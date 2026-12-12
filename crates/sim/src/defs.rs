@@ -329,6 +329,15 @@ pub struct PowersConfig {
     pub earth_shake: PowerDef,
     pub stir_currents: PowerDef,
     pub seed_waters: PowerDef,
+    #[serde(default)]
+    pub raise_seabed: PowerDef,
+    /// Raise the seabed never lifts a column shallower than this (meters).
+    #[serde(default = "default_raise_min")]
+    pub raise_seabed_min_depth: f64,
+}
+
+fn default_raise_min() -> f64 {
+    8.0
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

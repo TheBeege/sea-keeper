@@ -67,7 +67,7 @@ impl Sim {
                     .count()
                     >= *k
             }),
-            GoalKind::AllPowers => self.powers_used.iter().all(|&u| u),
+            GoalKind::AllPowers => Power::BASIC.iter().all(|p| self.powers_used[p.index()]),
             GoalKind::UsePower(p) => self.powers_used[p.index()],
         }
     }

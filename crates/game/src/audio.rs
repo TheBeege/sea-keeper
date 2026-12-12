@@ -47,6 +47,7 @@ impl SfxQueue {
                 Power::EarthShake => return, // the vent event plays the rumble
                 Power::StirCurrents => Sfx::Swirl,
                 Power::SeedWaters => Sfx::Sparkle,
+                Power::RaiseSeabed => Sfx::Rumble,
             },
             _ => return,
         };

@@ -145,7 +145,7 @@ fn earth_shake_opens_and_seals_a_vent() {
         }),
         Err(CommandError::OnCooldown { .. })
     ));
-    s.cooldowns = [0; 3];
+    s.cooldowns = [0; 4];
     s.queue(Command {
         power: Power::EarthShake,
         col,
@@ -338,4 +338,60 @@ fn reef_start_seeds_coral_in_warm_shallows() {
             assert!(sim.world.cells[cell].temperature >= 18.0);
         }
     }
+}
+
+#[test]
+fn raise_seabed_makes_shallows_until_the_floor() {
+    let mut s = Sim::new(data(), 3, Start::Kelp);
+    s.goals_done = vec![true; s.data.goals.len()];
+    let col = (0..s.world.columns.len())
+        .find(|&c| s.world.columns[c].depth > 1000.0)
+        .unwrap();
+    let before = s.world.columns[col].depth;
+    s.glory = 1000.0;
+    s.queue(Command {
+        power: Power::RaiseSeabed,
+        col,
+    })
+    .unwrap();
+    s.apply_pending_for_test();
+    let after = s.world.columns[col].depth;
+    assert!((after - before * 0.5).abs() < 1e-6, "{before} -> {after}");
+    assert!((s.glory - (1000.0 - s.power_cost(Power::RaiseSeabed))).abs() < 1e-9);
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::RaiseSeabed,
+            col
+        }),
+        Err(CommandError::OnCooldown { .. })
+    ));
+    // Keep raising: it stops at the floor and then refuses.
+    let floor = s.data.powers.raise_seabed_min_depth;
+    for _ in 0..20 {
+        s.cooldowns = [0; 4];
+        s.glory = 1000.0;
+        if s.queue(Command {
+            power: Power::RaiseSeabed,
+            col,
+        })
+        .is_err()
+        {
+            break;
+        }
+        s.apply_pending_for_test();
+    }
+    assert!(s.world.columns[col].depth <= floor + 1.0);
+    assert!(s.world.cells[World::cell_index(col, 0)].exists);
+    assert!(
+        !s.world.cells[World::cell_index(col, 2)].exists,
+        "midnight band is gone"
+    );
+    s.cooldowns = [0; 4];
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::RaiseSeabed,
+            col
+        }),
+        Err(CommandError::AlreadyShallow)
+    ));
 }

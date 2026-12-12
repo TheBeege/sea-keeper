@@ -13,7 +13,7 @@ use sim::{Band, Branch, Command, Power, Role, SLOTS, SpeciesState, Start, World}
 const TOP_BAR: f32 = 44.0;
 const PANEL_W: f32 = 400.0;
 const POWER_BAR_H: f32 = 70.0;
-const POWER_BAR_W: f32 = 640.0;
+const POWER_BAR_W: f32 = 846.0;
 const GOALS_W: f32 = 330.0;
 const GOALS_H: f32 = 130.0;
 
@@ -184,7 +184,7 @@ fn spawn_menu(mut commands: Commands) {
                 (
                     Text::new(
                         "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
-                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
+                         1-4 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
                     ),
                     font(13.0),
                     TextColor(QUIET),
@@ -320,6 +320,7 @@ fn spawn_hud(
             button(UiAction::Power(Power::EarthShake), "", 196.0),
             button(UiAction::Power(Power::StirCurrents), "", 196.0),
             button(UiAction::Power(Power::SeedWaters), "", 196.0),
+            button(UiAction::Power(Power::RaiseSeabed), "", 196.0),
         ],
     ));
     // Right panel.
@@ -496,6 +497,7 @@ fn power_keys(keys: Res<ButtonInput<KeyCode>>, mut targeting: ResMut<Targeting>)
         (KeyCode::Digit1, Power::EarthShake),
         (KeyCode::Digit2, Power::StirCurrents),
         (KeyCode::Digit3, Power::SeedWaters),
+        (KeyCode::Digit4, Power::RaiseSeabed),
     ] {
         if keys.just_pressed(k) {
             targeting.0 = if targeting.0 == Some(p) {
@@ -554,6 +556,11 @@ fn power_help(p: Power) -> &'static str {
             "Seed the waters: sprinkle iron and silica, like volcanic ash or desert dust, on a 3x3 \
              patch. Diatoms need both, and iron is the missing ingredient in much of the real ocean."
         }
+        Power::RaiseSeabed => {
+            "Raise the seabed: lift the seafloor to half its depth (neighbors by a quarter). \
+             Expensive, but it makes new shallows where kelp, coral and otters can move in. \
+             Shallow banks are some of the richest fishing grounds on Earth."
+        }
     }
 }
 
@@ -562,6 +569,7 @@ fn power_name(p: Power) -> &'static str {
         Power::EarthShake => "Earth-shake",
         Power::StirCurrents => "Stir the currents",
         Power::SeedWaters => "Seed the waters",
+        Power::RaiseSeabed => "Raise the seabed",
     }
 }
 

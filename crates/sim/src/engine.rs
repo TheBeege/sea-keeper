@@ -74,16 +74,24 @@ pub enum SimEvent {
     GoalCompleted { goal: usize },
 }
 
-/// The three MVP powers.
+/// Poseidon's powers: the three MVP powers plus the costly late-game Raise the seabed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Power {
     EarthShake,
     StirCurrents,
     SeedWaters,
+    RaiseSeabed,
 }
 
 impl Power {
-    pub const ALL: [Power; 3] = [Power::EarthShake, Power::StirCurrents, Power::SeedWaters];
+    pub const ALL: [Power; 4] = [
+        Power::EarthShake,
+        Power::StirCurrents,
+        Power::SeedWaters,
+        Power::RaiseSeabed,
+    ];
+    /// The starting powers that the "try every power" challenge asks for.
+    pub const BASIC: [Power; 3] = [Power::EarthShake, Power::StirCurrents, Power::SeedWaters];
     pub fn index(self) -> usize {
         self as usize
     }
@@ -106,6 +114,8 @@ pub enum CommandError {
     OutOfBounds,
     #[error("seeding only works where there is sunlit water")]
     NoSunlitWater,
+    #[error("the seabed here is already as high as Poseidon will raise it")]
+    AlreadyShallow,
 }
 
 /// Which branch the player starts on.
@@ -127,14 +137,14 @@ pub struct Sim {
     pub world: World,
     pub rules: Vec<SpeciesRules>,
     pub glory: f64,
-    pub cooldowns: [u32; 3],
+    pub cooldowns: [u32; 4],
     pub heatwave: bool,
     pub stats: SeasonStats,
     pub local: LocalHistory,
     /// Which goals are done, by index into `data.goals`.
     pub goals_done: Vec<bool>,
     /// Which powers have been used at least once.
-    pub powers_used: [bool; 3],
+    pub powers_used: [bool; 4],
     pub rng: ChaCha8Rng,
     #[serde(skip)]
     pub pending: Vec<Command>,
@@ -155,7 +165,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 3;
+pub const SAVE_VERSION: u32 = 4;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -168,6 +178,8 @@ struct SaveFile {
 pub enum SaveError {
     #[error("this save is from a newer version ({0})")]
     TooNew(u32),
+    #[error("this save is from an older version ({0}) and can't be loaded")]
+    TooOld(u32),
     #[error("the save is damaged: {0}")]
     Corrupt(String),
     #[error("the save's species list does not match the game data")]
@@ -197,12 +209,12 @@ impl Sim {
             world,
             rules,
             glory: data.world.starting_glory,
-            cooldowns: [0; 3],
+            cooldowns: [0; 4],
             heatwave: false,
             stats: SeasonStats::default(),
             local: LocalHistory::default(),
             goals_done: Vec::new(),
-            powers_used: [false; 3],
+            powers_used: [false; 4],
             rng,
             pending: Vec::new(),
             events: Vec::new(),
@@ -325,6 +337,7 @@ impl Sim {
             Power::EarthShake => &self.data.powers.earth_shake,
             Power::StirCurrents => &self.data.powers.stir_currents,
             Power::SeedWaters => &self.data.powers.seed_waters,
+            Power::RaiseSeabed => &self.data.powers.raise_seabed,
         }
     }
 
@@ -346,6 +359,11 @@ impl Sim {
         if cmd.power == Power::SeedWaters && !self.world.cells[World::cell_index(cmd.col, 0)].exists
         {
             return Err(CommandError::NoSunlitWater);
+        }
+        if cmd.power == Power::RaiseSeabed
+            && self.world.columns[cmd.col].depth <= self.data.powers.raise_seabed_min_depth + 1.0
+        {
+            return Err(CommandError::AlreadyShallow);
         }
         Ok(())
     }
@@ -402,6 +420,20 @@ impl Sim {
                         cell.silica += def.magnitude;
                     }
                 }
+            }
+            Power::RaiseSeabed => {
+                // Lift the seabed toward the light: the center loses `magnitude` of its depth,
+                // neighbors half as much. Shallows become room for kelp and coral.
+                let floor = self.data.powers.raise_seabed_min_depth;
+                for (c, d) in self.world.within(cmd.col, def.radius) {
+                    let frac = def.magnitude / (1.0 + d as f64);
+                    let depth = &mut self.world.columns[c].depth;
+                    if *depth > floor {
+                        *depth = (*depth * (1.0 - frac)).max(floor);
+                    }
+                    self.world.refresh_existence(c);
+                }
+                self.world.recompute_vent_distance();
             }
         }
     }
@@ -468,6 +500,9 @@ impl Sim {
             postcard::from_bytes(&raw).map_err(|e| SaveError::Corrupt(e.to_string()))?;
         if file.version > SAVE_VERSION {
             return Err(SaveError::TooNew(file.version));
+        }
+        if file.version < SAVE_VERSION {
+            return Err(SaveError::TooOld(file.version));
         }
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
         if ids != file.species_ids {

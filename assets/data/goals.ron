@@ -14,7 +14,7 @@
         (
             id: "try_powers",
             title: "Flex a little",
-            text: "Use each of your three powers once.",
+            text: "Use Earth-shake, Stir the currents and Seed the waters once each.",
             kind: AllPowers,
             reward: 15.0,
             done_line: "The seafloor shook, the currents churned, the water glittered. Amphitrite asks you to wipe your trident.",
@@ -106,6 +106,14 @@
             kind: Established(10),
             reward: 40.0,
             done_line: "Ten species. Demeter asks if you take apprentices.",
+        ),
+        (
+            id: "raise",
+            title: "Landscaping",
+            text: "Raise the seabed somewhere. New shallows are new homes for kelp and coral.",
+            kind: UsePower(RaiseSeabed),
+            reward: 40.0,
+            done_line: "In the myths you broke a chunk off Kos to throw at a giant, and it became the island of Nisyros. A shallow bank is more neighbourly. Real ones, like Georges Bank, are fishing hot spots.",
         ),
         (
             id: "triton",

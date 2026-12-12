@@ -127,6 +127,18 @@ pub fn reasonable_policy(sim: &mut Sim) {
             sim.world
                 .col_index(sim.world.width / 3, sim.world.height / 2)
         });
+    // Late game: spend spare Glory lifting the seabed next to kelp or coral, to grow the shallows.
+    if sim.glory >= 300.0
+        && let Some(col) = shallows_frontier(sim)
+        && sim
+            .queue(Command {
+                power: Power::RaiseSeabed,
+                col,
+            })
+            .is_ok()
+    {
+        return;
+    }
     let reserve = if active.len() < 3 {
         sim.power_cost(Power::EarthShake)
     } else {
@@ -139,6 +151,37 @@ pub fn reasonable_policy(sim: &mut Sim) {
             return;
         }
     }
+}
+
+/// A deeper column right next to kelp or coral, where raising the seabed would add habitat.
+fn shallows_frontier(sim: &Sim) -> Option<usize> {
+    let builders: Vec<usize> = ["giant_kelp", "reef_coral"]
+        .iter()
+        .filter_map(|id| sim.species_index(id))
+        .collect();
+    let mut best: Option<(f64, usize)> = None;
+    for col in 0..sim.world.columns.len() {
+        let depth = sim.world.columns[col].depth;
+        if !(45.0..800.0).contains(&depth) {
+            continue;
+        }
+        let near: f64 = sim
+            .world
+            .within(col, 1)
+            .into_iter()
+            .map(|(c, _)| {
+                let cell = World::cell_index(c, 0);
+                builders
+                    .iter()
+                    .map(|&b| sim.world.pop(cell, b))
+                    .sum::<f64>()
+            })
+            .sum();
+        if near > 0.0 && best.is_none_or(|(n, _)| near > n) {
+            best = Some((near, col));
+        }
+    }
+    best.map(|(_, c)| c)
 }
 
 const PROBE: [&str; 8] = [

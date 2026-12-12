@@ -109,6 +109,10 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
                 "The currents churn. Deep nutrients rise toward the light.".into()
             }
             Power::SeedWaters => "Iron and silica rain down. The diatoms send their thanks.".into(),
+            Power::RaiseSeabed => {
+                "The seabed heaves upward. Somewhere a confused flatfish is suddenly in the sunshine."
+                    .into()
+            }
         },
     };
     Some((line, None))

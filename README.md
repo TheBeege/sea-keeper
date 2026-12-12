@@ -20,7 +20,7 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 ## Controls
 
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
-1-3 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
+1-4 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
 Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
 
 ## Layout
@@ -35,7 +35,7 @@ Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 
 ## MVP status
 
 Four starting branches (hydrothermal vents, open ocean, kelp forest, coral reef), tiers T0-T4,
-42 species, 3 powers (earth-shake, stir currents, seed the waters), 16 of Olympus's challenges
+42 species, 4 powers (earth-shake, stir currents, seed the waters, and the costly raise the seabed), 17 of Olympus's challenges
 (optional goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the
 menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
 for vents in between.
