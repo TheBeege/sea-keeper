@@ -1,0 +1,9 @@
+// Costs in Glory; cooldowns and durations in ticks (13 ticks = 1 season).
+(
+    // magnitude = meters the seafloor rises around the new vent.
+    earth_shake: (cost: 40.0, cooldown_ticks: 26, radius: 1, magnitude: 200.0, duration_ticks: 0),
+    // magnitude = upwelling bonus.
+    stir_currents: (cost: 15.0, cooldown_ticks: 13, radius: 2, magnitude: 0.6, duration_ticks: 26),
+    // magnitude = iron and silica added per cell (iron is scaled by 0.1).
+    seed_waters: (cost: 10.0, cooldown_ticks: 4, radius: 1, magnitude: 5.0, duration_ticks: 0),
+)

@@ -1,0 +1,14 @@
+//! Poseidon ocean simulation: a headless, deterministic ecosystem model.
+//!
+//! See the technical design doc for the math and rules. This crate must never depend on Bevy.
+
+pub mod data;
+pub mod defs;
+mod rules;
+pub mod engine;
+mod tick;
+pub mod world;
+
+pub use defs::*;
+pub use engine::*;
+pub use world::{SEAFLOOR, SLOTS, World};

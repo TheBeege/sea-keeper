@@ -1,0 +1,621 @@
+//! The per-tick pipeline. See the technical design, section 5.
+
+use crate::defs::*;
+use crate::engine::{Food, Sim, SimEvent};
+use crate::world::{SEAFLOOR, SLOTS, World};
+
+impl Sim {
+    /// Season, light, temperature, vents, sulfide.
+    pub(crate) fn environment_step(&mut self) {
+        let season = self.season().index();
+        let seasons = self.data.seasons.clone();
+        let wc = self.data.world.clone();
+        let ev = self.data.events.clone();
+        let tps = wc.ticks_per_season;
+
+        // Columns: upwelling and clarity.
+        for col in &mut self.world.columns {
+            let mut up = wc.upwelling_base + seasons.mixing[season];
+            if col.stir_ticks > 0 {
+                up += col.stir_bonus;
+                col.stir_ticks -= 1;
+            }
+            col.clarity = 1.0;
+            if col.storm_ticks > 0 {
+                up += ev.storm_mixing;
+                col.clarity = ev.storm_clarity;
+                col.storm_ticks -= 1;
+            }
+            col.upwelling = up.clamp(0.0, 2.0);
+        }
+
+        // Vents age and wane.
+        let mut changed = false;
+        for v in self.world.vents.iter_mut().filter(|v| v.active) {
+            v.age += 1;
+            let left = v.remaining_ticks();
+            let wane = wc.vent_wane_seasons * tps;
+            if left == 0 {
+                v.active = false;
+                v.output = 0.0;
+                changed = true;
+                self.events.push(SimEvent::VentDied { col: v.col });
+            } else if left <= wane {
+                v.output = left as f64 / wane as f64;
+                if !v.warned {
+                    v.warned = true;
+                    self.events.push(SimEvent::VentWaning { col: v.col });
+                }
+            }
+        }
+        if changed {
+            self.world.recompute_vent_distance();
+        }
+
+        // Temperature and light per cell.
+        let heat = if self.heatwave { ev.heatwave_temp } else { 0.0 };
+        for col in 0..self.world.columns.len() {
+            let clarity = self.world.columns[col].clarity;
+            let deepest = self.world.deepest_water_slot(col).unwrap_or(0);
+            for slot in 0..SLOTS {
+                let cell = World::cell_index(col, slot);
+                if !self.world.cells[cell].exists {
+                    continue;
+                }
+                let base_slot = if slot == SEAFLOOR { deepest } else { slot };
+                let mut t = wc.band_temperature[base_slot];
+                if base_slot == 0 {
+                    t += seasons.surface_temp_offset[season] + heat;
+                }
+                let env = &mut self.world.cells[cell];
+                env.temperature = t;
+                env.light = if slot == 0 {
+                    seasons.light[season] * clarity
+                } else {
+                    0.0
+                };
+            }
+        }
+
+        // Vent heat, sulfide and iron.
+        let vents: Vec<(usize, f64)> = self
+            .world
+            .vents
+            .iter()
+            .filter(|v| v.active)
+            .map(|v| (v.col, v.output))
+            .collect();
+        for (vcol, out) in vents {
+            for (c, d) in self.world.within(vcol, 1) {
+                let floor = World::cell_index(c, SEAFLOOR);
+                let (heat, share) = if d == 0 {
+                    (wc.vent_heat_center, 1.0)
+                } else {
+                    (wc.vent_heat_neighbor, wc.sulfide_neighbor_share)
+                };
+                let env = &mut self.world.cells[floor];
+                env.temperature += heat * out;
+                let added = wc.sulfide_per_output * out * share;
+                env.sulfide += added;
+                self.stats.sulfide_produced += added;
+                if d == 0 {
+                    env.iron += wc.vent_iron * out;
+                }
+            }
+            if let Some(slot) = self.world.deepest_water_slot(vcol) {
+                let cell = World::cell_index(vcol, slot);
+                self.world.cells[cell].sulfide += wc.sulfide_per_output * out * wc.plume_share;
+                self.world.cells[cell].iron += wc.vent_iron * out * wc.plume_share;
+            }
+        }
+        for env in &mut self.world.cells {
+            env.sulfide *= 1.0 - wc.sulfide_decay;
+        }
+        self.rebuild_suitability();
+    }
+
+    /// Deep relaxation, upwelling, detritus sinking and advection by currents.
+    pub(crate) fn water_step(&mut self) {
+        let wc = self.data.world.clone();
+        let n = self.world.n_species;
+        let w = &mut self.world;
+
+        for col in 0..w.columns.len() {
+            // Deep water and seafloor relax toward the deep baseline.
+            for slot in 1..SLOTS {
+                let env = &mut w.cells[World::cell_index(col, slot)];
+                if !env.exists {
+                    continue;
+                }
+                env.nitrate += wc.deep_relax_rate * (wc.deep_nitrate - env.nitrate);
+                env.iron += wc.deep_relax_rate * (wc.deep_iron - env.iron);
+                env.silica += wc.deep_relax_rate * (wc.deep_silica - env.silica);
+            }
+            // Upwelling lifts nutrients one water band at a time.
+            let up = w.columns[col].upwelling;
+            for slot in (0..SEAFLOOR - 1).rev() {
+                let (a, b) = (World::cell_index(col, slot), World::cell_index(col, slot + 1));
+                if !w.cells[a].exists || !w.cells[b].exists {
+                    continue;
+                }
+                let k = up * wc.upwelling_flux;
+                let (lo, hi) = (w.cells[a], w.cells[b]);
+                let fx = |l: f64, h: f64| (k * (h - l)).max(0.0);
+                let (dn, di, ds) = (
+                    fx(lo.nitrate, hi.nitrate),
+                    fx(lo.iron, hi.iron),
+                    fx(lo.silica, hi.silica),
+                );
+                w.cells[a].nitrate += dn;
+                w.cells[a].iron += di;
+                w.cells[a].silica += ds;
+                w.cells[b].nitrate -= dn;
+                w.cells[b].iron -= di;
+                w.cells[b].silica -= ds;
+            }
+            // Detritus sinks, processed bottom-up so nothing moves twice.
+            for slot in (0..SEAFLOOR).rev() {
+                let a = World::cell_index(col, slot);
+                if !w.cells[a].exists {
+                    continue;
+                }
+                let below = World::cell_index(col, w.slot_below(col, slot));
+                let moved = w.cells[a].detritus * wc.detritus_sink;
+                w.cells[a].detritus -= moved;
+                w.cells[below].detritus += moved;
+            }
+        }
+
+        // Advection in the sunlit band (full speed) and twilight band (half speed).
+        let drifters: Vec<usize> = (0..n)
+            .filter(|&s| self.data.species[s].movement == Movement::Drifter)
+            .collect();
+        for (slot, speed) in [(0usize, 1.0f64), (1, 0.5)] {
+            let mut d_env = vec![(0.0f64, 0.0f64, 0.0f64, 0.0f64); w.columns.len()];
+            let mut d_pop = vec![0.0f64; w.columns.len() * n];
+            for col in 0..w.columns.len() {
+                let cell = World::cell_index(col, slot);
+                if !w.cells[cell].exists {
+                    continue;
+                }
+                let (cx, cy) = w.columns[col].current;
+                let (x, y) = w.col_xy(col);
+                let targets = [
+                    (cx.signum() as i64, 0i64, cx.abs()),
+                    (0i64, cy.signum() as i64, cy.abs()),
+                ];
+                for (dx, dy, mag) in targets {
+                    let f = wc.current_speed * speed * mag;
+                    if f <= 0.0 {
+                        continue;
+                    }
+                    let (nx, ny) = (x as i64 + dx, y as i64 + dy);
+                    if nx < 0 || ny < 0 || nx >= w.width as i64 || ny >= w.height as i64 {
+                        continue;
+                    }
+                    let ncol = (ny as usize) * w.width + nx as usize;
+                    if !w.cells[World::cell_index(ncol, slot)].exists {
+                        continue;
+                    }
+                    let e = w.cells[cell];
+                    let mv = (e.nitrate * f, e.iron * f, e.silica * f, e.detritus * f);
+                    d_env[col].0 -= mv.0;
+                    d_env[col].1 -= mv.1;
+                    d_env[col].2 -= mv.2;
+                    d_env[col].3 -= mv.3;
+                    d_env[ncol].0 += mv.0;
+                    d_env[ncol].1 += mv.1;
+                    d_env[ncol].2 += mv.2;
+                    d_env[ncol].3 += mv.3;
+                    for &s in &drifters {
+                        let m = w.pop[cell * n + s] * f;
+                        d_pop[col * n + s] -= m;
+                        d_pop[ncol * n + s] += m;
+                    }
+                }
+            }
+            for col in 0..w.columns.len() {
+                let cell = World::cell_index(col, slot);
+                if !w.cells[cell].exists {
+                    continue;
+                }
+                let e = &mut w.cells[cell];
+                e.nitrate += d_env[col].0;
+                e.iron += d_env[col].1;
+                e.silica += d_env[col].2;
+                e.detritus += d_env[col].3;
+                for &s in &drifters {
+                    w.pop[cell * n + s] += d_pop[col * n + s];
+                }
+            }
+        }
+    }
+
+    fn season_factor(&self, s: usize) -> f64 {
+        let def = &self.data.species[s];
+        if def.breeding_seasons.contains(&self.season()) {
+            1.0
+        } else {
+            def.off_season_factor
+        }
+    }
+
+    fn temp_factor(def: &SpeciesDef, t: f64) -> f64 {
+        let (lo, hi) = def.temp_range;
+        if t < lo || t > hi {
+            return 0.0;
+        }
+        let mid = (lo + hi) / 2.0;
+        let half = ((hi - lo) / 2.0).max(1e-6);
+        1.0 - 0.5 * ((t - mid) / half).powi(2)
+    }
+
+    /// Producer and symbiont-host growth, sharing nutrients and sulfide fairly.
+    pub(crate) fn producer_step(&mut self) {
+        let n = self.world.n_species;
+        let growers: Vec<usize> = (0..n)
+            .filter(|&s| {
+                matches!(
+                    self.data.species[s].role,
+                    Role::Producer | Role::SymbiontHost
+                )
+            })
+            .collect();
+        let factors: Vec<f64> = (0..n).map(|s| self.season_factor(s)).collect();
+        let mut growth = vec![0.0f64; n];
+        for cell in 0..self.world.n_cells() {
+            let env = self.world.cells[cell];
+            if !env.exists {
+                continue;
+            }
+            let mut demand = [0.0f64; 4]; // nitrate, iron, silica, sulfide
+            for &s in &growers {
+                growth[s] = 0.0;
+                let b = self.world.pop(cell, s);
+                if b <= 0.0 || !self.suitable(cell, s) {
+                    continue;
+                }
+                let def = &self.data.species[s];
+                let energy = match (def.role, def.energy) {
+                    (Role::SymbiontHost, _) | (_, Some(Energy::Sulfide)) => env.sulfide,
+                    _ => env.light,
+                };
+                let f_e = energy / (energy + def.k_energy.max(1e-9));
+                let f_n = def
+                    .needs
+                    .iter()
+                    .map(|need| {
+                        let a = nutrient(&env, need.nutrient);
+                        a / (a + need.k)
+                    })
+                    .fold(1.0f64, f64::min);
+                let f_t = Self::temp_factor(def, env.temperature);
+                let crowd = (1.0 - b / def.space_cap).max(0.0);
+                let g = def.mu * f_e * f_n * f_t * crowd * b * factors[s];
+                growth[s] = g.max(0.0);
+                for need in &def.needs {
+                    demand[nut_idx(need.nutrient)] += growth[s] * need.stoich;
+                }
+                if uses_sulfide(def) {
+                    demand[3] += growth[s] / def.efficiency.max(1e-9);
+                }
+            }
+            let avail = [env.nitrate, env.iron, env.silica, env.sulfide];
+            let ratio: Vec<f64> = (0..4)
+                .map(|r| {
+                    if demand[r] > avail[r] {
+                        avail[r] / demand[r]
+                    } else {
+                        1.0
+                    }
+                })
+                .collect();
+            for &s in &growers {
+                if growth[s] <= 0.0 {
+                    continue;
+                }
+                let def = &self.data.species[s];
+                let mut r = 1.0f64;
+                for need in &def.needs {
+                    r = r.min(ratio[nut_idx(need.nutrient)]);
+                }
+                if uses_sulfide(def) {
+                    r = r.min(ratio[3]);
+                }
+                let g = growth[s] * r;
+                let e = &mut self.world.cells[cell];
+                for need in &def.needs {
+                    *nutrient_mut(e, need.nutrient) -= g * need.stoich;
+                }
+                if uses_sulfide(def) {
+                    e.sulfide -= g / def.efficiency.max(1e-9);
+                }
+                *self.world.pop_mut(cell, s) += g;
+                self.stats.production[s] += g;
+            }
+            let e = &mut self.world.cells[cell];
+            e.nitrate = e.nitrate.max(0.0);
+            e.iron = e.iron.max(0.0);
+            e.silica = e.silica.max(0.0);
+            e.sulfide = e.sulfide.max(0.0);
+        }
+    }
+
+    /// Multi-prey saturating feeding from one snapshot.
+    pub(crate) fn feeding_step(&mut self) {
+        let n = self.world.n_species;
+        let ncells = self.world.n_cells();
+        let wc = &self.data.world;
+        let snapshot = self.world.pop.clone();
+        let det: Vec<f64> = self.world.cells.iter().map(|c| c.detritus).collect();
+        let consumers: Vec<usize> = (0..n)
+            .filter(|&s| self.data.species[s].role == Role::Consumer)
+            .collect();
+
+        // Pass 1: demand on each (cell, prey) and on detritus.
+        let mut demand = vec![0.0f64; ncells * n];
+        let mut det_demand = vec![0.0f64; ncells];
+        // (predator cell, predator, food, source cell, amount)
+        let mut asks: Vec<(usize, usize, Food, usize, f64)> = Vec::new();
+        for cell in 0..ncells {
+            if !self.world.cells[cell].exists {
+                continue;
+            }
+            let above = if cell % SLOTS > 0 && cell % SLOTS < SEAFLOOR {
+                Some(cell - 1)
+            } else {
+                None
+            };
+            for &i in &consumers {
+                let b_i = snapshot[cell * n + i];
+                if b_i <= 0.0 {
+                    continue;
+                }
+                let def = &self.data.species[i];
+                let migr = def.movement == Movement::Migrator;
+                let mut sources: Vec<(Food, usize, f64, f64)> = Vec::new(); // food, cell, avail, pref
+                for &(food, pref) in &self.diets[i] {
+                    match food {
+                        Food::Species(j) => {
+                            sources.push((food, cell, snapshot[cell * n + j], pref));
+                            if migr
+                                && let Some(a) = above
+                                && self.world.cells[a].exists
+                            {
+                                sources.push((
+                                    food,
+                                    a,
+                                    snapshot[a * n + j] * wc.migrator_reach,
+                                    pref,
+                                ));
+                            }
+                        }
+                        Food::Detritus => sources.push((food, cell, det[cell], pref)),
+                        Food::Sulfide => {}
+                    }
+                }
+                let denom = 1.0
+                    + def.handling
+                        * sources
+                            .iter()
+                            .map(|(_, _, a, p)| def.attack * p * a)
+                            .sum::<f64>();
+                for (food, src, avail, pref) in sources {
+                    let eaten = def.attack * pref * avail / denom * b_i;
+                    if eaten <= 0.0 {
+                        continue;
+                    }
+                    match food {
+                        Food::Species(j) => demand[src * n + j] += eaten,
+                        Food::Detritus => det_demand[src] += eaten,
+                        Food::Sulfide => {}
+                    }
+                    asks.push((cell, i, food, src, eaten));
+                }
+            }
+        }
+
+        // Pass 2: scale so no prey loses more than the cap, then apply.
+        let cap = wc.max_eaten_share;
+        let detritus_share = wc.detritus_from_feeding;
+        let factors: Vec<f64> = (0..n).map(|s| self.season_factor(s)).collect();
+        for (cell, i, food, src, eaten) in asks {
+            let scale = match food {
+                Food::Species(j) => {
+                    let d = demand[src * n + j];
+                    let limit = snapshot[src * n + j] * cap;
+                    if d > limit { limit / d } else { 1.0 }
+                }
+                Food::Detritus => {
+                    let d = det_demand[src];
+                    let limit = det[src] * cap;
+                    if d > limit { limit / d } else { 1.0 }
+                }
+                Food::Sulfide => 0.0,
+            };
+            let got = eaten * scale;
+            match food {
+                Food::Species(j) => *self.world.pop_mut(src, j) -= got,
+                Food::Detritus => self.world.cells[src].detritus -= got,
+                Food::Sulfide => {}
+            }
+            let def = &self.data.species[i];
+            let gain = got * def.efficiency * factors[i];
+            *self.world.pop_mut(cell, i) += gain;
+            self.stats.production[i] += gain;
+            let waste = got * detritus_share;
+            self.world.cells[cell].detritus += waste;
+            self.stats.detritus_produced += waste;
+        }
+        for v in &mut self.world.pop {
+            *v = v.max(0.0);
+        }
+        for c in &mut self.world.cells {
+            c.detritus = c.detritus.max(0.0);
+        }
+    }
+
+    /// Natural, crowding and habitat mortality; remineralization.
+    pub(crate) fn mortality_step(&mut self) {
+        let n = self.world.n_species;
+        let wc = self.data.world.clone();
+        for cell in 0..self.world.n_cells() {
+            if !self.world.cells[cell].exists {
+                continue;
+            }
+            for s in 0..n {
+                let b = self.world.pop(cell, s);
+                if b <= 0.0 {
+                    continue;
+                }
+                let def = &self.data.species[s];
+                let natural = (def.mortality * b + def.crowding * b * b).min(b);
+                let mut dead = natural;
+                if !self.suitable(cell, s) {
+                    dead += (b - natural) * wc.unsuitable_death;
+                }
+                *self.world.pop_mut(cell, s) -= dead;
+                self.world.cells[cell].detritus += dead;
+                self.stats.natural_mortality[s] += natural;
+                self.stats.detritus_produced += dead;
+            }
+            let e = &mut self.world.cells[cell];
+            let r = e.detritus * wc.remineralization;
+            e.detritus -= r;
+            e.nitrate += r * 0.15;
+            e.iron += r * 0.005;
+            e.silica += r * 0.1;
+        }
+    }
+
+    /// Food available to species `s` per unit of its own biomass in a cell.
+    pub(crate) fn food_score(&self, cell: usize, s: usize, own: f64) -> f64 {
+        let n = self.world.n_species;
+        let env = &self.world.cells[cell];
+        let food: f64 = self.diets[s]
+            .iter()
+            .map(|&(f, p)| {
+                p * match f {
+                    Food::Species(j) => self.world.pop[cell * n + j],
+                    Food::Detritus => env.detritus,
+                    Food::Sulfide => env.sulfide,
+                }
+            })
+            .sum();
+        food / (own + 1.0)
+    }
+
+    /// Swimmers move toward food; sessile species release larvae.
+    pub(crate) fn movement_step(&mut self) {
+        let n = self.world.n_species;
+        let ncells = self.world.n_cells();
+        let wc = self.data.world.clone();
+        let mut delta = vec![0.0f64; ncells * n];
+        for s in 0..n {
+            let def = &self.data.species[s];
+            match def.movement {
+                Movement::Swimmer => {
+                    for cell in 0..ncells {
+                        let b = self.world.pop(cell, s);
+                        if b <= 1e-6 {
+                            continue;
+                        }
+                        let here = self.food_score(cell, s, b);
+                        let col = cell / SLOTS;
+                        let slot = cell % SLOTS;
+                        let mut options: Vec<(usize, f64)> = Vec::new();
+                        for nc in self.world.neighbors4(col) {
+                            let t = World::cell_index(nc, slot);
+                            if self.suitable(t, s) {
+                                let sc = self.food_score(t, s, self.world.pop(t, s));
+                                if sc > here {
+                                    options.push((t, sc - here));
+                                }
+                            }
+                        }
+                        let total: f64 = options.iter().map(|o| o.1).sum();
+                        if total <= 0.0 {
+                            continue;
+                        }
+                        let moving = b * wc.swim_share;
+                        delta[cell * n + s] -= moving;
+                        for (t, wgt) in options {
+                            delta[t * n + s] += moving * wgt / total;
+                        }
+                    }
+                }
+                Movement::Sessile { larval_share } => {
+                    if !def.breeding_seasons.contains(&self.season()) {
+                        continue;
+                    }
+                    for cell in 0..ncells {
+                        let b = self.world.pop(cell, s);
+                        if b <= 1e-6 {
+                            continue;
+                        }
+                        let col = cell / SLOTS;
+                        let slot = cell % SLOTS;
+                        let targets: Vec<(usize, f64)> = self
+                            .world
+                            .within(col, wc.larval_radius)
+                            .into_iter()
+                            .map(|(c, d)| (World::cell_index(c, slot), 1.0 / (1.0 + d as f64)))
+                            .filter(|(t, _)| self.suitable(*t, s))
+                            .collect();
+                        let total: f64 = targets.iter().map(|t| t.1).sum();
+                        if total <= 0.0 {
+                            continue;
+                        }
+                        let larvae = b * larval_share;
+                        delta[cell * n + s] -= larvae;
+                        for (t, wgt) in targets {
+                            delta[t * n + s] += larvae * wgt / total;
+                        }
+                    }
+                }
+                Movement::Drifter | Movement::Migrator => {}
+            }
+        }
+        for (p, d) in self.world.pop.iter_mut().zip(delta) {
+            *p = (*p + d).max(0.0);
+        }
+    }
+
+    /// Extinction floor and sanity clamps.
+    pub(crate) fn cleanup_step(&mut self) {
+        let floor = self.data.world.extinction_floor;
+        for v in &mut self.world.pop {
+            if *v < floor || !v.is_finite() {
+                *v = 0.0;
+            }
+        }
+    }
+}
+
+fn uses_sulfide(def: &SpeciesDef) -> bool {
+    def.role == Role::SymbiontHost || def.energy == Some(Energy::Sulfide)
+}
+
+fn nut_idx(n: Nutrient) -> usize {
+    match n {
+        Nutrient::Nitrate => 0,
+        Nutrient::Iron => 1,
+        Nutrient::Silica => 2,
+    }
+}
+
+fn nutrient(e: &crate::world::CellEnv, n: Nutrient) -> f64 {
+    match n {
+        Nutrient::Nitrate => e.nitrate,
+        Nutrient::Iron => e.iron,
+        Nutrient::Silica => e.silica,
+    }
+}
+
+fn nutrient_mut(e: &mut crate::world::CellEnv, n: Nutrient) -> &mut f64 {
+    match n {
+        Nutrient::Nitrate => &mut e.nitrate,
+        Nutrient::Iron => &mut e.iron,
+        Nutrient::Silica => &mut e.silica,
+    }
+}

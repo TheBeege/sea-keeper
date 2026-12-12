@@ -1,0 +1,269 @@
+//! The world grid: columns, depth slots, per-cell environment and populations.
+
+use crate::defs::{Band, WorldConfig};
+use rand::Rng;
+use rand_chacha::ChaCha8Rng;
+use serde::{Deserialize, Serialize};
+
+/// Number of depth slots per column (4 water bands + seafloor).
+pub const SLOTS: usize = 5;
+/// Slot index of the seafloor cell.
+pub const SEAFLOOR: usize = 4;
+
+/// Per-column state.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Column {
+    /// Seafloor depth in meters.
+    pub depth: f64,
+    /// Horizontal current in the sunlit band, cells per tick scale.
+    pub current: (f64, f64),
+    /// Upwelling bonus from the Stir power.
+    pub stir_bonus: f64,
+    pub stir_ticks: u32,
+    /// Storm effect from Zeus.
+    pub storm_ticks: u32,
+    /// Current upwelling (computed each tick).
+    pub upwelling: f64,
+    /// Water clarity, 0 to 1 (computed each tick).
+    pub clarity: f64,
+}
+
+/// Environment of one cell.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+pub struct CellEnv {
+    pub exists: bool,
+    pub nitrate: f64,
+    pub iron: f64,
+    pub silica: f64,
+    pub sulfide: f64,
+    pub detritus: f64,
+    pub temperature: f64,
+    pub light: f64,
+}
+
+/// A hydrothermal vent on a seafloor cell.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Vent {
+    pub col: usize,
+    /// Current output, 0 to 1.
+    pub output: f64,
+    /// Age in ticks.
+    pub age: u32,
+    /// Total lifespan in ticks.
+    pub lifespan: u32,
+    pub active: bool,
+    /// Set once the waning warning has been sent.
+    pub warned: bool,
+}
+
+impl Vent {
+    pub fn remaining_ticks(&self) -> u32 {
+        self.lifespan.saturating_sub(self.age)
+    }
+}
+
+/// The whole grid.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct World {
+    pub width: usize,
+    pub height: usize,
+    pub n_species: usize,
+    pub columns: Vec<Column>,
+    /// Indexed `col * SLOTS + slot`.
+    pub cells: Vec<CellEnv>,
+    /// Indexed `cell * n_species + species`.
+    pub pop: Vec<f64>,
+    pub vents: Vec<Vent>,
+    /// Chebyshev distance from each column to the nearest active vent (u32::MAX if none).
+    pub vent_distance: Vec<u32>,
+}
+
+impl World {
+    pub fn col_index(&self, x: usize, y: usize) -> usize {
+        y * self.width + x
+    }
+    pub fn col_xy(&self, col: usize) -> (usize, usize) {
+        (col % self.width, col / self.width)
+    }
+    pub fn cell_index(col: usize, slot: usize) -> usize {
+        col * SLOTS + slot
+    }
+    pub fn n_cells(&self) -> usize {
+        self.cells.len()
+    }
+    pub fn pop(&self, cell: usize, species: usize) -> f64 {
+        self.pop[cell * self.n_species + species]
+    }
+    pub fn pop_mut(&mut self, cell: usize, species: usize) -> &mut f64 {
+        &mut self.pop[cell * self.n_species + species]
+    }
+    /// Total biomass of one species across the map.
+    pub fn total(&self, species: usize) -> f64 {
+        (0..self.cells.len()).map(|c| self.pop(c, species)).sum()
+    }
+
+    /// Does water band `band` exist in a column of this depth?
+    pub fn band_exists(depth: f64, band: Band) -> bool {
+        match band {
+            Band::Seafloor => true,
+            b => depth > b.depth_range().0,
+        }
+    }
+
+    /// The deepest water slot in a column, if any.
+    pub fn deepest_water_slot(&self, col: usize) -> Option<usize> {
+        (0..SEAFLOOR)
+            .rev()
+            .find(|&s| self.cells[Self::cell_index(col, s)].exists)
+    }
+
+    /// The slot below a water slot: the next water band, or the seafloor.
+    pub fn slot_below(&self, col: usize, slot: usize) -> usize {
+        ((slot + 1)..SLOTS)
+            .find(|&s| self.cells[Self::cell_index(col, s)].exists)
+            .unwrap_or(SEAFLOOR)
+    }
+
+    /// 4-neighbor columns.
+    pub fn neighbors4(&self, col: usize) -> impl Iterator<Item = usize> + '_ {
+        let (x, y) = self.col_xy(col);
+        let (w, h) = (self.width as i64, self.height as i64);
+        [(-1i64, 0i64), (1, 0), (0, -1), (0, 1)]
+            .into_iter()
+            .filter_map(move |(dx, dy)| {
+                let (nx, ny) = (x as i64 + dx, y as i64 + dy);
+                (nx >= 0 && ny >= 0 && nx < w && ny < h).then(|| (ny * w + nx) as usize)
+            })
+    }
+
+    /// Columns within Chebyshev radius `r`, with their distance.
+    pub fn within(&self, col: usize, r: i32) -> Vec<(usize, u32)> {
+        let (x, y) = self.col_xy(col);
+        let mut out = Vec::new();
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (nx, ny) = (x as i64 + dx as i64, y as i64 + dy as i64);
+                if nx >= 0 && ny >= 0 && nx < self.width as i64 && ny < self.height as i64 {
+                    out.push((
+                        (ny as usize) * self.width + nx as usize,
+                        dx.unsigned_abs().max(dy.unsigned_abs()),
+                    ));
+                }
+            }
+        }
+        out
+    }
+
+    /// Recompute which bands exist after a depth change.
+    pub fn refresh_existence(&mut self, col: usize) {
+        let depth = self.columns[col].depth;
+        for slot in 0..SLOTS {
+            let exists = Self::band_exists(depth, Band::from_index(slot));
+            let cell = Self::cell_index(col, slot);
+            if self.cells[cell].exists && !exists {
+                // Band vanished: its contents drop to the seafloor.
+                let moved = self.cells[cell];
+                let floor = Self::cell_index(col, SEAFLOOR);
+                self.cells[floor].detritus += moved.detritus;
+                for s in 0..self.n_species {
+                    let b = self.pop(cell, s);
+                    self.cells[floor].detritus += b;
+                    *self.pop_mut(cell, s) = 0.0;
+                }
+                self.cells[cell] = CellEnv::default();
+            }
+            self.cells[cell].exists = exists;
+        }
+    }
+
+    pub fn recompute_vent_distance(&mut self) {
+        let mut dist = vec![u32::MAX; self.columns.len()];
+        for vent in self.vents.iter().filter(|v| v.active) {
+            for (c, d) in self.within(vent.col, 6) {
+                dist[c] = dist[c].min(d);
+            }
+        }
+        self.vent_distance = dist;
+    }
+
+    /// Generate a map: a continental shelf in the west, a mid-ocean ridge in the middle,
+    /// abyssal plains elsewhere.
+    pub fn generate(cfg: &WorldConfig, n_species: usize, rng: &mut ChaCha8Rng) -> World {
+        let (w, h) = (cfg.width, cfg.height);
+        let ridge_phase: f64 = rng.random_range(0.0..std::f64::consts::TAU);
+        let mut columns = Vec::with_capacity(w * h);
+        for y in 0..h {
+            for x in 0..w {
+                let ridge_x = w as f64 * 0.55 + 1.5 * ((y as f64) * 0.35 + ridge_phase).sin();
+                let dx = x as f64 - ridge_x;
+                let mut depth = 4300.0 - 1900.0 * (-(dx / 2.0).powi(2)).exp();
+                depth += rng.random_range(-150.0..150.0);
+                // Western continental shelf and slope.
+                depth = match x {
+                    0 => 60.0 + rng.random_range(0.0..60.0),
+                    1 => 150.0 + rng.random_range(0.0..40.0),
+                    2 => 700.0 + rng.random_range(0.0..200.0),
+                    3 => depth.min(2200.0),
+                    _ => depth,
+                };
+                let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
+                let (rx, ry) = (x as f64 - cx, y as f64 - cy);
+                let r = (rx * rx + ry * ry).sqrt().max(1.0);
+                // A gentle clockwise gyre, stronger toward the edges.
+                let strength = (r / cx).min(1.0);
+                let current = (ry / r * strength, -rx / r * strength);
+                columns.push(Column {
+                    depth,
+                    current,
+                    stir_bonus: 0.0,
+                    stir_ticks: 0,
+                    storm_ticks: 0,
+                    upwelling: cfg.upwelling_base,
+                    clarity: 1.0,
+                });
+            }
+        }
+        let mut cells = vec![CellEnv::default(); w * h * SLOTS];
+        for (col, column) in columns.iter().enumerate() {
+            for slot in 0..SLOTS {
+                let band = Band::from_index(slot);
+                let cell = &mut cells[col * SLOTS + slot];
+                cell.exists = World::band_exists(column.depth, band);
+                if !cell.exists {
+                    continue;
+                }
+                if band == Band::Sunlit {
+                    cell.nitrate = cfg.surface_nitrate;
+                    cell.iron = cfg.surface_iron;
+                    cell.silica = cfg.surface_silica;
+                } else {
+                    cell.nitrate = cfg.deep_nitrate;
+                    cell.iron = cfg.deep_iron;
+                    cell.silica = cfg.deep_silica;
+                }
+            }
+        }
+        let mut world = World {
+            width: w,
+            height: h,
+            n_species,
+            columns,
+            cells,
+            pop: vec![0.0; w * h * SLOTS * n_species],
+            vents: Vec::new(),
+            vent_distance: Vec::new(),
+        };
+        world.recompute_vent_distance();
+        world
+    }
+
+    /// The column on the ridge crest nearest the map center: the deepest-but-ridge column
+    /// is the shallowest column in the middle row east of the shelf.
+    pub fn ridge_column(&self) -> usize {
+        let y = self.height / 2;
+        (4..self.width)
+            .map(|x| self.col_index(x, y))
+            .min_by(|a, b| self.columns[*a].depth.total_cmp(&self.columns[*b].depth))
+            .unwrap_or(0)
+    }
+}

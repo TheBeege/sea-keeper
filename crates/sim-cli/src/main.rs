@@ -1,0 +1,276 @@
+//! Headless runner: simulate a seed for N years, optionally with a scripted player,
+//! print a season log, write CSV, and run scenario checks.
+//!
+//! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|open]
+//!                [--policy none|reasonable] [--csv FILE] [--check] [--quiet]
+
+use sim::*;
+use std::fmt::Write as _;
+use std::time::Instant;
+
+struct Args {
+    data: String,
+    seed: u64,
+    years: u32,
+    start: Start,
+    policy: String,
+    csv: Option<String>,
+    check: bool,
+    quiet: bool,
+}
+
+fn parse_args() -> Args {
+    let mut a = Args {
+        data: "assets/data".into(),
+        seed: 1,
+        years: 10,
+        start: Start::Vents,
+        policy: "reasonable".into(),
+        csv: None,
+        check: false,
+        quiet: false,
+    };
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let mut i = 0;
+    while i < argv.len() {
+        let next = || argv.get(i + 1).cloned().unwrap_or_default();
+        match argv[i].as_str() {
+            "--data" => a.data = next(),
+            "--seed" => a.seed = next().parse().expect("seed"),
+            "--years" => a.years = next().parse().expect("years"),
+            "--start" => {
+                a.start = match next().as_str() {
+                    "open" => Start::OpenOcean,
+                    _ => Start::Vents,
+                }
+            }
+            "--policy" => a.policy = next(),
+            "--csv" => a.csv = Some(next()),
+            "--check" => {
+                a.check = true;
+                i += 1;
+                continue;
+            }
+            "--quiet" => {
+                a.quiet = true;
+                i += 1;
+                continue;
+            }
+            other => panic!("unknown argument {other}"),
+        }
+        i += 2;
+    }
+    a
+}
+
+/// A simple "reasonable player": keeps a second vent open, stirs and seeds the sunlit zone.
+pub fn reasonable_policy(sim: &mut Sim) {
+    if sim.tick % sim.ticks_per_season() != 1 {
+        return;
+    }
+    let active: Vec<usize> = sim.world.vents.iter().filter(|v| v.active).map(|v| v.col).collect();
+    // Open vents along the ridge until there are three.
+    if active.len() < 3 && sim.glory >= sim.power_cost(Power::EarthShake) {
+        let ridge = sim.world.ridge_column();
+        let (rx, ry) = sim.world.col_xy(ridge);
+        let offsets = [0i64, 3, -3, 6, -6];
+        for dy in offsets {
+            let y = ry as i64 + dy;
+            if y < 0 || y >= sim.world.height as i64 {
+                continue;
+            }
+            let col = sim.world.col_index(rx, y as usize);
+            if !sim.world.vents.iter().any(|v| v.col == col && v.active)
+                && sim.queue(Command { power: Power::EarthShake, col }).is_ok()
+            {
+                return;
+            }
+        }
+    }
+    // Stir the middle of the map, then seed it.
+    let center = sim.world.col_index(sim.world.width / 3, sim.world.height / 2);
+    if sim.glory >= 60.0 && sim.queue(Command { power: Power::StirCurrents, col: center }).is_ok()
+    {
+        return;
+    }
+    if sim.glory >= 60.0 {
+        let _ = sim.queue(Command { power: Power::SeedWaters, col: center });
+    }
+}
+
+fn state_char(s: SpeciesState) -> char {
+    match s {
+        SpeciesState::Locked => '.',
+        SpeciesState::Eligible => 'e',
+        SpeciesState::Establishing { .. } => '+',
+        SpeciesState::Established => '#',
+        SpeciesState::Cooldown { .. } => 'x',
+    }
+}
+
+fn main() {
+    let args = parse_args();
+    let data = data::load_dir(&args.data).unwrap_or_else(|e| {
+        eprintln!("data error: {e}");
+        std::process::exit(2);
+    });
+    let names: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
+    let mut sim = Sim::new(data, args.seed, args.start);
+    let tps = sim.ticks_per_season();
+    let total_ticks = args.years as u64 * 4 * tps;
+
+    let mut csv = String::from("tick,year,season,glory");
+    for n in &names {
+        let _ = write!(csv, ",{n}");
+    }
+    csv.push('\n');
+
+    let mut first_arrival: Option<u64> = None;
+    let mut first_t3: [Option<u64>; 2] = [None, None];
+    let mut sunlit_by_season: Vec<[f64; 4]> = Vec::new();
+    let mut max_cell_ratio: f64 = 0.0;
+    let mut sim_time = std::time::Duration::ZERO;
+
+    while sim.tick < total_ticks {
+        if args.policy == "reasonable" {
+            reasonable_policy(&mut sim);
+        }
+        let t0 = Instant::now();
+        sim.step();
+        sim_time += t0.elapsed();
+        for ev in sim.drain_events() {
+            match &ev {
+                SimEvent::Arrived { .. } if first_arrival.is_none() => {
+                    first_arrival = Some(sim.tick)
+                }
+                SimEvent::Established { species } => {
+                    let def = &sim.data.species[*species];
+                    let b = if def.branch == Branch::Vents { 0 } else { 1 };
+                    if def.tier == 3 && first_t3[b].is_none() {
+                        first_t3[b] = Some(sim.tick);
+                    }
+                }
+                _ => {}
+            }
+            if !args.quiet {
+                match &ev {
+                    SimEvent::SeasonStarted { .. } => {}
+                    SimEvent::Arrived { species, .. }
+                    | SimEvent::Established { species }
+                    | SimEvent::FailedToEstablish { species }
+                    | SimEvent::Collapsed { species }
+                    | SimEvent::Recolonizing { species } => {
+                        println!("  t{:5} {:?} {}", sim.tick, ev_name(&ev), names[*species])
+                    }
+                    other => println!("  t{:5} {other:?}", sim.tick),
+                }
+            }
+        }
+        // Track sunlit producer totals per season for the bloom check.
+        let year = ((sim.tick - 1) / (4 * tps)) as usize;
+        if sunlit_by_season.len() <= year {
+            sunlit_by_season.push([0.0; 4]);
+        }
+        let si = sim.season().index();
+        let producers: f64 = (0..names.len())
+            .filter(|&s| sim.data.species[s].energy == Some(Energy::Light))
+            .map(|s| sim.total_in_slot(s, 0))
+            .sum();
+        sunlit_by_season[year][si] = sunlit_by_season[year][si].max(producers);
+
+        for s in 0..names.len() {
+            let cap = sim.data.species[s].space_cap;
+            if matches!(sim.data.species[s].role, Role::Producer | Role::SymbiontHost) {
+                for c in 0..sim.world.n_cells() {
+                    max_cell_ratio = max_cell_ratio.max(sim.world.pop(c, s) / cap);
+                }
+            }
+        }
+
+        if sim.tick % tps == 0 {
+            let _ = write!(csv, "{},{},{:?},{:.1}", sim.tick, sim.year(), sim.season(), sim.glory);
+            for s in 0..names.len() {
+                let _ = write!(csv, ",{:.3}", sim.world.total(s));
+            }
+            csv.push('\n');
+            if !args.quiet && sim.tick % (4 * tps) == 0 {
+                let states: String = sim.rules.iter().map(|r| state_char(r.state)).collect();
+                println!(
+                    "year {:3} glory {:7.0} states [{}] vents {}",
+                    sim.year() - 1,
+                    sim.glory,
+                    states,
+                    sim.world.vents.iter().filter(|v| v.active).count()
+                );
+                let mut line = String::new();
+                for (s, n) in names.iter().enumerate() {
+                    let t = sim.world.total(s);
+                    if t > 0.0 {
+                        let _ = write!(line, "{n}={t:.0} ");
+                    }
+                }
+                println!("    {line}");
+            }
+        }
+    }
+    let elapsed = sim_time;
+    if let Some(path) = &args.csv {
+        std::fs::write(path, csv).expect("write csv");
+    }
+    println!(
+        "ran {} years in {:.2}s ({:.1} ms/year); established {}/{}",
+        args.years,
+        elapsed.as_secs_f64(),
+        elapsed.as_secs_f64() * 1000.0 / args.years as f64,
+        sim.established_count(),
+        names.len()
+    );
+    println!(
+        "first arrival: {:?} ticks; first T3 established: vents {:?}, open ocean {:?} (ticks; 1 tick = 1 s at 1x)",
+        first_arrival, first_t3[0], first_t3[1]
+    );
+
+    if args.check {
+        let mut failures = Vec::new();
+        let years_with_spring_peak = sunlit_by_season
+            .iter()
+            .skip(1)
+            .filter(|y| y[0] >= y[1] && y[0] >= y[2] && y[0] >= y[3] && y[0] > 0.0)
+            .count();
+        let counted = sunlit_by_season.len().saturating_sub(1).max(1);
+        println!("spring bloom peaks: {years_with_spring_peak}/{counted} years");
+        // Player stirring changes the seasons on purpose, so only judge the bloom without a player.
+        if args.policy == "none" && (years_with_spring_peak as f64) < 0.8 * counted as f64 {
+            failures.push("spring bloom does not dominate".to_string());
+        }
+        if max_cell_ratio > 1.1 {
+            failures.push(format!("cell exceeded space cap: {max_cell_ratio:.2}x"));
+        }
+        if first_arrival.is_none_or(|t| t > 600) {
+            failures.push(format!("first arrival too late: {first_arrival:?}"));
+        }
+        let ms_per_year = elapsed.as_secs_f64() * 1000.0 / args.years as f64;
+        if ms_per_year > 100.0 {
+            failures.push(format!("too slow: {ms_per_year:.1} ms per year"));
+        }
+        if failures.is_empty() {
+            println!("CHECKS PASSED");
+        } else {
+            for f in &failures {
+                println!("CHECK FAILED: {f}");
+            }
+            std::process::exit(1);
+        }
+    }
+}
+
+fn ev_name(ev: &SimEvent) -> &'static str {
+    match ev {
+        SimEvent::Arrived { .. } => "arrived",
+        SimEvent::Established { .. } => "ESTABLISHED",
+        SimEvent::FailedToEstablish { .. } => "failed",
+        SimEvent::Collapsed { .. } => "collapsed",
+        SimEvent::Recolonizing { .. } => "wiped out",
+        _ => "",
+    }
+}

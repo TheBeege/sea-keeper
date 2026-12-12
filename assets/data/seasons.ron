@@ -1,0 +1,6 @@
+// Indexed Spring, Summer, Autumn, Winter.
+(
+    light: (0.8, 1.0, 0.6, 0.3),
+    mixing: (0.3, 0.0, 0.4, 0.8),
+    surface_temp_offset: (0.0, 4.0, 2.0, -2.0),
+)

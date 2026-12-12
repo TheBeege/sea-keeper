@@ -1,0 +1,285 @@
+//! Data definitions loaded from `assets/data/*.ron`.
+//!
+//! Every tuning number in the game lives in these structs. Nothing here
+//! should be hard-coded elsewhere.
+
+use serde::{Deserialize, Serialize};
+
+/// Which starting branch a species belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Branch {
+    Vents,
+    OpenOcean,
+}
+
+/// How a species gets its energy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Role {
+    /// Grows on light or sulfide plus nutrients.
+    Producer,
+    /// Hosts symbiotic bacteria; grows on sulfide without eating.
+    SymbiontHost,
+    /// Eats other species and/or detritus.
+    Consumer,
+}
+
+/// Energy source for producers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Energy {
+    Light,
+    Sulfide,
+}
+
+/// Dissolved nutrients tracked per cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Nutrient {
+    Nitrate,
+    Iron,
+    Silica,
+}
+
+/// Depth slots in a column. `Seafloor` is the bottom cell of every column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Band {
+    Sunlit,
+    Twilight,
+    Midnight,
+    Abyss,
+    Seafloor,
+}
+
+impl Band {
+    pub const ALL: [Band; 5] = [
+        Band::Sunlit,
+        Band::Twilight,
+        Band::Midnight,
+        Band::Abyss,
+        Band::Seafloor,
+    ];
+    pub const WATER: [Band; 4] = [Band::Sunlit, Band::Twilight, Band::Midnight, Band::Abyss];
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    pub fn from_index(i: usize) -> Band {
+        Band::ALL[i]
+    }
+
+    /// Top and bottom depth in meters for water bands.
+    pub fn depth_range(self) -> (f64, f64) {
+        match self {
+            Band::Sunlit => (0.0, 200.0),
+            Band::Twilight => (200.0, 1000.0),
+            Band::Midnight => (1000.0, 4000.0),
+            Band::Abyss => (4000.0, 11000.0),
+            Band::Seafloor => (0.0, 11000.0),
+        }
+    }
+}
+
+/// The four seasons. A season is `ticks_per_season` ticks long.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Season {
+    Spring,
+    Summer,
+    Autumn,
+    Winter,
+}
+
+impl Season {
+    pub const ALL: [Season; 4] = [Season::Spring, Season::Summer, Season::Autumn, Season::Winter];
+    pub fn index(self) -> usize {
+        self as usize
+    }
+    pub fn from_index(i: usize) -> Season {
+        Season::ALL[i % 4]
+    }
+}
+
+/// How a species moves between cells.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Movement {
+    /// Carried by currents.
+    Drifter,
+    /// Swims toward better feeding.
+    Swimmer,
+    /// Adults never move; releases larvae in breeding seasons.
+    Sessile { larval_share: f64 },
+    /// Lives in its band but also feeds in the band above.
+    Migrator,
+}
+
+/// One entry of a diet list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DietItem {
+    /// A species id, or `detritus`, or `sulfide`.
+    pub food: String,
+    pub preference: f64,
+}
+
+/// A producer's requirement for one nutrient.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NutrientNeed {
+    pub nutrient: Nutrient,
+    /// Half-saturation constant.
+    pub k: f64,
+    /// Nutrient used per unit of new biomass.
+    pub stoich: f64,
+}
+
+/// One species. See the technical design, section 8.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SpeciesDef {
+    pub id: String,
+    pub name: String,
+    pub branch: Branch,
+    pub tier: u8,
+    pub role: Role,
+    #[serde(default)]
+    pub energy: Option<Energy>,
+    #[serde(default)]
+    pub needs: Vec<NutrientNeed>,
+    /// Max growth per tick for producers and symbiont hosts.
+    #[serde(default)]
+    pub mu: f64,
+    /// Half-saturation for light or sulfide.
+    #[serde(default)]
+    pub k_energy: f64,
+    /// Crowding cap per cell for producers and hosts.
+    #[serde(default = "default_space_cap")]
+    pub space_cap: f64,
+    #[serde(default)]
+    pub diet: Vec<DietItem>,
+    #[serde(default)]
+    pub attack: f64,
+    #[serde(default)]
+    pub handling: f64,
+    /// Share of eaten food (or sulfide) that becomes new biomass.
+    pub efficiency: f64,
+    /// Natural mortality per tick.
+    pub mortality: f64,
+    /// Crowding mortality coefficient (q).
+    pub crowding: f64,
+    pub bands: Vec<Band>,
+    pub temp_range: (f64, f64),
+    #[serde(default)]
+    pub needs_vent_within: Option<u32>,
+    pub movement: Movement,
+    pub body_mass_g: f64,
+    pub breeding_seasons: Vec<Season>,
+    pub off_season_factor: f64,
+    /// Minimum viable population (total biomass).
+    pub mvp: f64,
+    pub founder_biomass: f64,
+    pub establish_seasons: u32,
+    pub glory: f64,
+    pub fact: String,
+}
+
+fn default_space_cap() -> f64 {
+    200.0
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SpeciesFile {
+    pub species: Vec<SpeciesDef>,
+}
+
+/// Map and physics constants.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct WorldConfig {
+    pub width: usize,
+    pub height: usize,
+    pub ticks_per_season: u32,
+    /// Deep-water nutrient baselines that deep bands relax toward.
+    pub deep_nitrate: f64,
+    pub deep_iron: f64,
+    pub deep_silica: f64,
+    /// Starting sunlit nutrients.
+    pub surface_nitrate: f64,
+    pub surface_iron: f64,
+    pub surface_silica: f64,
+    pub deep_relax_rate: f64,
+    pub upwelling_base: f64,
+    pub upwelling_flux: f64,
+    pub detritus_sink: f64,
+    pub remineralization: f64,
+    pub detritus_from_feeding: f64,
+    pub sulfide_decay: f64,
+    pub sulfide_neighbor_share: f64,
+    pub plume_share: f64,
+    pub vent_iron: f64,
+    pub vent_heat_center: f64,
+    pub vent_heat_neighbor: f64,
+    pub current_speed: f64,
+    pub swim_share: f64,
+    pub unsuitable_death: f64,
+    pub extinction_floor: f64,
+    pub max_eaten_share: f64,
+    pub migrator_reach: f64,
+    pub larval_radius: i32,
+    pub band_temperature: [f64; 4],
+    pub vent_lifespan_seasons: (u32, u32),
+    pub starting_vent_lifespan_seasons: u32,
+    pub vent_wane_seasons: u32,
+    pub sulfide_per_output: f64,
+    pub glory_tithe: f64,
+    pub glory_per_species: f64,
+    pub glory_health_mvp_multiple: f64,
+    pub collapse_penalty: f64,
+    pub attraction_multiple: f64,
+    pub attraction_seasons: u32,
+    pub failure_cooldown_seasons: u32,
+    pub starting_glory: f64,
+}
+
+/// Season modifiers, indexed Spring, Summer, Autumn, Winter.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SeasonsConfig {
+    pub light: [f64; 4],
+    pub mixing: [f64; 4],
+    pub surface_temp_offset: [f64; 4],
+}
+
+/// One power's tuning.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PowerDef {
+    pub cost: f64,
+    /// Cooldown in ticks.
+    pub cooldown_ticks: u32,
+    pub radius: i32,
+    /// Power-specific magnitude (upwelling bonus, nutrient amount, seafloor raise in m).
+    pub magnitude: f64,
+    /// Duration in ticks for lasting effects.
+    pub duration_ticks: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PowersConfig {
+    pub earth_shake: PowerDef,
+    pub stir_currents: PowerDef,
+    pub seed_waters: PowerDef,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EventsConfig {
+    /// Chance per season per map quarter.
+    pub storm_chance: f64,
+    pub storm_mixing: f64,
+    pub storm_clarity: f64,
+    pub storm_ticks: u32,
+    /// Chance per summer.
+    pub heatwave_chance: f64,
+    pub heatwave_temp: f64,
+}
+
+/// Everything the sim needs, loaded together.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GameData {
+    pub species: Vec<SpeciesDef>,
+    pub world: WorldConfig,
+    pub seasons: SeasonsConfig,
+    pub powers: PowersConfig,
+    pub events: EventsConfig,
+}

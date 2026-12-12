@@ -1,0 +1,17 @@
+[package]
+name = "sim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+ron.workspace = true
+rand.workspace = true
+rand_chacha = { workspace = true, features = ["serde"] }
+thiserror.workspace = true
+postcard = { version = "1", features = ["use-std"] }
+zstd = "0.13"
+
+[dev-dependencies]
+proptest = "1"

@@ -1,0 +1,496 @@
+//! The `Sim`: world state, rule state, commands, events and saves.
+
+use crate::defs::*;
+use crate::world::{SEAFLOOR, Vent, World};
+use rand::{Rng, SeedableRng};
+use rand_chacha::ChaCha8Rng;
+use serde::{Deserialize, Serialize};
+
+/// Where a species stands in the arrival and establishment process.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum SpeciesState {
+    Locked,
+    Eligible,
+    Establishing { seasons_ok: u32 },
+    Established,
+    Cooldown { seasons_left: u32 },
+}
+
+/// Rule-side bookkeeping for one species.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SpeciesRules {
+    pub state: SpeciesState,
+    /// Consecutive seasons the food supply met the attraction threshold.
+    pub attraction_count: u32,
+    /// Halves the food requirement when a once-established species returns.
+    pub recolonizing: bool,
+    /// Already penalized for being below MVP.
+    pub collapsed: bool,
+    /// Glory earned by this species last season.
+    pub last_glory: f64,
+    /// Surplus (production minus natural mortality) of the last two seasons.
+    pub surplus_history: [f64; 2],
+    /// Total biomass at the end of each of the last 20 seasons (oldest first).
+    pub history: Vec<f64>,
+}
+
+/// Per-species statistics accumulated over the current season.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SeasonStats {
+    pub production: Vec<f64>,
+    pub natural_mortality: Vec<f64>,
+    pub detritus_produced: f64,
+    pub sulfide_produced: f64,
+}
+
+/// Something the player (or Triton) should hear about.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum SimEvent {
+    SeasonStarted { season: Season, year: u32 },
+    Arrived { species: usize, col: usize },
+    Established { species: usize },
+    FailedToEstablish { species: usize },
+    Collapsed { species: usize },
+    Recolonizing { species: usize },
+    VentOpened { col: usize },
+    VentSealed { col: usize },
+    VentWaning { col: usize },
+    VentDied { col: usize },
+    Storm { quarter: usize },
+    HeatWave,
+    PowerUsed { power: Power, col: usize },
+}
+
+/// The three MVP powers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Power {
+    EarthShake,
+    StirCurrents,
+    SeedWaters,
+}
+
+impl Power {
+    pub const ALL: [Power; 3] = [Power::EarthShake, Power::StirCurrents, Power::SeedWaters];
+    pub fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// A player command, applied at the start of the next tick.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Command {
+    pub power: Power,
+    pub col: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum CommandError {
+    #[error("not enough Glory ({have:.0} of {need:.0})")]
+    NotEnoughGlory { have: f64, need: f64 },
+    #[error("still recharging ({ticks} ticks left)")]
+    OnCooldown { ticks: u32 },
+    #[error("that column is outside the map")]
+    OutOfBounds,
+    #[error("seeding only works where there is sunlit water")]
+    NoSunlitWater,
+}
+
+/// Which branch the player starts on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Start {
+    Vents,
+    OpenOcean,
+}
+
+/// The whole simulation. Owns no rendering or input state.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Sim {
+    #[serde(skip)]
+    pub data: GameData,
+    pub seed: u64,
+    pub tick: u64,
+    pub world: World,
+    pub rules: Vec<SpeciesRules>,
+    pub glory: f64,
+    pub cooldowns: [u32; 3],
+    pub heatwave: bool,
+    pub stats: SeasonStats,
+    pub rng: ChaCha8Rng,
+    #[serde(skip)]
+    pub pending: Vec<Command>,
+    #[serde(skip)]
+    pub events: Vec<SimEvent>,
+    /// Per-species diet, resolved to indices once.
+    #[serde(skip)]
+    pub(crate) diets: Vec<Vec<(Food, f64)>>,
+    /// Cached habitat suitability, `cell * n_species + species`. Rebuilt every tick.
+    #[serde(skip)]
+    pub(crate) suit: Vec<bool>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Food {
+    Species(usize),
+    Detritus,
+    Sulfide,
+}
+
+pub const SAVE_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct SaveFile {
+    version: u32,
+    species_ids: Vec<String>,
+    sim: Sim,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SaveError {
+    #[error("this save is from a newer version ({0})")]
+    TooNew(u32),
+    #[error("the save is damaged: {0}")]
+    Corrupt(String),
+    #[error("the save's species list does not match the game data")]
+    SpeciesMismatch,
+}
+
+impl Sim {
+    /// Start a new game.
+    pub fn new(data: GameData, seed: u64, start: Start) -> Sim {
+        let mut rng = ChaCha8Rng::seed_from_u64(seed);
+        let n = data.species.len();
+        let world = World::generate(&data.world, n, &mut rng);
+        let rules = (0..n)
+            .map(|_| SpeciesRules {
+                state: SpeciesState::Locked,
+                attraction_count: 0,
+                recolonizing: false,
+                collapsed: false,
+                last_glory: 0.0,
+                surplus_history: [0.0; 2],
+                history: Vec::new(),
+            })
+            .collect();
+        let mut sim = Sim {
+            seed,
+            tick: 0,
+            world,
+            rules,
+            glory: data.world.starting_glory,
+            cooldowns: [0; 3],
+            heatwave: false,
+            stats: SeasonStats::default(),
+            rng,
+            pending: Vec::new(),
+            events: Vec::new(),
+            diets: Vec::new(),
+            suit: Vec::new(),
+            data,
+        };
+        sim.resolve_diets();
+        sim.reset_stats();
+        match start {
+            Start::Vents => {
+                let col = sim.world.ridge_column();
+                let lifespan =
+                    sim.data.world.starting_vent_lifespan_seasons * sim.data.world.ticks_per_season;
+                sim.open_vent(col, lifespan);
+                sim.environment_step();
+                sim.seed_established("sulfur_bacteria");
+            }
+            Start::OpenOcean => {
+                sim.environment_step();
+                sim.seed_established("diatoms");
+                sim.seed_established("prochlorococcus");
+            }
+        }
+        sim.events.clear();
+        sim
+    }
+
+    pub(crate) fn resolve_diets(&mut self) {
+        let ids: Vec<&str> = self.data.species.iter().map(|s| s.id.as_str()).collect();
+        self.diets = self
+            .data
+            .species
+            .iter()
+            .map(|s| {
+                s.diet
+                    .iter()
+                    .map(|d| {
+                        let food = match d.food.as_str() {
+                            "detritus" => Food::Detritus,
+                            "sulfide" => Food::Sulfide,
+                            id => Food::Species(ids.iter().position(|x| *x == id).unwrap()),
+                        };
+                        (food, d.preference)
+                    })
+                    .collect()
+            })
+            .collect();
+    }
+
+    pub(crate) fn reset_stats(&mut self) {
+        let n = self.data.species.len();
+        self.stats = SeasonStats {
+            production: vec![0.0; n],
+            natural_mortality: vec![0.0; n],
+            detritus_produced: 0.0,
+            sulfide_produced: 0.0,
+        };
+    }
+
+    pub fn species_index(&self, id: &str) -> Option<usize> {
+        self.data.species.iter().position(|s| s.id == id)
+    }
+
+    /// Place a species as already established (used for starting species).
+    fn seed_established(&mut self, id: &str) {
+        let s = self.species_index(id).expect("starting species exists");
+        let total = self.data.species[s].founder_biomass * 4.0;
+        self.place_founders(s, total);
+        self.rules[s].state = SpeciesState::Established;
+        self.rules[s].history.push(self.world.total(s));
+    }
+
+    pub(crate) fn open_vent(&mut self, col: usize, lifespan: u32) {
+        self.world.vents.push(Vent {
+            col,
+            output: 1.0,
+            age: 0,
+            lifespan,
+            active: true,
+            warned: false,
+        });
+        self.world.recompute_vent_distance();
+    }
+
+    pub fn ticks_per_season(&self) -> u64 {
+        self.data.world.ticks_per_season as u64
+    }
+
+    pub fn season(&self) -> Season {
+        Season::from_index(((self.tick / self.ticks_per_season()) % 4) as usize)
+    }
+
+    pub fn year(&self) -> u32 {
+        (self.tick / (self.ticks_per_season() * 4)) as u32 + 1
+    }
+
+    /// Validate and queue a command. It applies at the start of the next tick.
+    pub fn queue(&mut self, cmd: Command) -> Result<(), CommandError> {
+        self.check_command(&cmd)?;
+        self.pending.push(cmd);
+        Ok(())
+    }
+
+    pub fn power_def(&self, power: Power) -> &PowerDef {
+        match power {
+            Power::EarthShake => &self.data.powers.earth_shake,
+            Power::StirCurrents => &self.data.powers.stir_currents,
+            Power::SeedWaters => &self.data.powers.seed_waters,
+        }
+    }
+
+    pub fn check_command(&self, cmd: &Command) -> Result<(), CommandError> {
+        if cmd.col >= self.world.columns.len() {
+            return Err(CommandError::OutOfBounds);
+        }
+        let def = self.power_def(cmd.power);
+        let cd = self.cooldowns[cmd.power.index()];
+        if cd > 0 {
+            return Err(CommandError::OnCooldown { ticks: cd });
+        }
+        if self.glory < def.cost {
+            return Err(CommandError::NotEnoughGlory {
+                have: self.glory,
+                need: def.cost,
+            });
+        }
+        if cmd.power == Power::SeedWaters && !self.world.cells[World::cell_index(cmd.col, 0)].exists
+        {
+            return Err(CommandError::NoSunlitWater);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn apply_command(&mut self, cmd: Command) {
+        if self.check_command(&cmd).is_err() {
+            return;
+        }
+        let def = self.power_def(cmd.power).clone();
+        self.glory -= def.cost;
+        self.cooldowns[cmd.power.index()] = def.cooldown_ticks;
+        self.events.push(SimEvent::PowerUsed {
+            power: cmd.power,
+            col: cmd.col,
+        });
+        match cmd.power {
+            Power::EarthShake => {
+                if let Some(v) = self
+                    .world
+                    .vents
+                    .iter_mut()
+                    .find(|v| v.col == cmd.col && v.active)
+                {
+                    v.active = false;
+                    v.output = 0.0;
+                    self.world.recompute_vent_distance();
+                    self.events.push(SimEvent::VentSealed { col: cmd.col });
+                } else {
+                    let (lo, hi) = self.data.world.vent_lifespan_seasons;
+                    let seasons = self.rng.random_range(lo..=hi);
+                    for (c, d) in self.world.within(cmd.col, def.radius) {
+                        let raise = def.magnitude / (1.0 + d as f64);
+                        let depth = &mut self.world.columns[c].depth;
+                        *depth = (*depth - raise).max(30.0);
+                        self.world.refresh_existence(c);
+                    }
+                    self.open_vent(cmd.col, seasons * self.data.world.ticks_per_season);
+                    self.events.push(SimEvent::VentOpened { col: cmd.col });
+                }
+            }
+            Power::StirCurrents => {
+                for (c, _) in self.world.within(cmd.col, def.radius) {
+                    let col = &mut self.world.columns[c];
+                    col.stir_bonus = def.magnitude;
+                    col.stir_ticks = def.duration_ticks;
+                }
+            }
+            Power::SeedWaters => {
+                for (c, _) in self.world.within(cmd.col, def.radius) {
+                    let cell = &mut self.world.cells[World::cell_index(c, 0)];
+                    if cell.exists {
+                        cell.iron += def.magnitude * 0.1;
+                        cell.silica += def.magnitude;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Advance one tick (one game week).
+    pub fn step(&mut self) {
+        let cmds = std::mem::take(&mut self.pending);
+        for c in cmds {
+            self.apply_command(c);
+        }
+        for cd in &mut self.cooldowns {
+            *cd = cd.saturating_sub(1);
+        }
+        self.environment_step();
+        self.water_step();
+        self.producer_step();
+        self.feeding_step();
+        self.mortality_step();
+        self.movement_step();
+        self.cleanup_step();
+        self.tick += 1;
+        if self.tick % self.ticks_per_season() == 0 {
+            self.season_end();
+        }
+    }
+
+    /// Apply queued commands immediately (tests and tools only).
+    #[doc(hidden)]
+    pub fn apply_pending_for_test(&mut self) {
+        let cmds = std::mem::take(&mut self.pending);
+        for c in cmds {
+            self.apply_command(c);
+        }
+    }
+
+    /// Advance many ticks.
+    pub fn run(&mut self, ticks: u64) {
+        for _ in 0..ticks {
+            self.step();
+        }
+    }
+
+    /// Take all events produced since the last call.
+    pub fn drain_events(&mut self) -> Vec<SimEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    /// Serialize to a compressed save.
+    pub fn save(&self) -> Vec<u8> {
+        let file = SaveFile {
+            version: SAVE_VERSION,
+            species_ids: self.data.species.iter().map(|s| s.id.clone()).collect(),
+            sim: self.clone(),
+        };
+        let raw = postcard::to_allocvec(&file).expect("sim state serializes");
+        zstd::encode_all(raw.as_slice(), 3).expect("compression works in memory")
+    }
+
+    /// Load a save made by [`Sim::save`], re-attaching game data.
+    pub fn load(bytes: &[u8], data: GameData) -> Result<Sim, SaveError> {
+        let raw = zstd::decode_all(bytes).map_err(|e| SaveError::Corrupt(e.to_string()))?;
+        let file: SaveFile =
+            postcard::from_bytes(&raw).map_err(|e| SaveError::Corrupt(e.to_string()))?;
+        if file.version > SAVE_VERSION {
+            return Err(SaveError::TooNew(file.version));
+        }
+        let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
+        if ids != file.species_ids {
+            return Err(SaveError::SpeciesMismatch);
+        }
+        let mut sim = file.sim;
+        sim.data = data;
+        sim.resolve_diets();
+        Ok(sim)
+    }
+
+    /// Glory a power costs.
+    pub fn power_cost(&self, power: Power) -> f64 {
+        self.power_def(power).cost
+    }
+
+    /// Is a species allowed in this cell right now? Uses the per-tick cache when present.
+    pub fn suitable(&self, cell: usize, s: usize) -> bool {
+        let n = self.world.n_species;
+        if self.suit.len() == self.world.n_cells() * n {
+            return self.suit[cell * n + s];
+        }
+        self.compute_suitable(cell, s)
+    }
+
+    /// Rebuild the suitability cache from the current environment.
+    pub(crate) fn rebuild_suitability(&mut self) {
+        self.suit.clear();
+        let n = self.world.n_species;
+        let mut v = Vec::with_capacity(self.world.n_cells() * n);
+        for cell in 0..self.world.n_cells() {
+            for s in 0..n {
+                v.push(self.compute_suitable(cell, s));
+            }
+        }
+        self.suit = v;
+    }
+
+    fn compute_suitable(&self, cell: usize, s: usize) -> bool {
+        let env = &self.world.cells[cell];
+        if !env.exists {
+            return false;
+        }
+        let def = &self.data.species[s];
+        let slot = cell % crate::world::SLOTS;
+        let col = cell / crate::world::SLOTS;
+        if !def.bands.iter().any(|b| b.index() == slot) {
+            return false;
+        }
+        if env.temperature < def.temp_range.0 || env.temperature > def.temp_range.1 {
+            return false;
+        }
+        if let Some(r) = def.needs_vent_within
+            && self.world.vent_distance[col] > r
+        {
+            return false;
+        }
+        // Light producers need a sunlit cell; seafloor cells deeper than the sunlit zone have none.
+        if def.energy == Some(Energy::Light) && slot == SEAFLOOR {
+            return false;
+        }
+        true
+    }
+}

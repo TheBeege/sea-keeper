@@ -1,0 +1,8 @@
+(
+    storm_chance: 0.10,
+    storm_mixing: 0.5,
+    storm_clarity: 0.5,
+    storm_ticks: 4,
+    heatwave_chance: 0.15,
+    heatwave_temp: 3.0,
+)
