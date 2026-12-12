@@ -71,4 +71,4 @@ Run `cargo fmt`, `cargo clippy` and `cargo test -p sim` before opening a PR. Bal
 
 ## License
 
-Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.
+Licensed under the [MIT License](LICENSE).
