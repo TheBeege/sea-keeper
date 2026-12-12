@@ -11,10 +11,11 @@ pub enum Branch {
     Vents,
     OpenOcean,
     Kelp,
+    Reef,
 }
 
 impl Branch {
-    pub const ALL: [Branch; 3] = [Branch::Vents, Branch::OpenOcean, Branch::Kelp];
+    pub const ALL: [Branch; 4] = [Branch::Vents, Branch::OpenOcean, Branch::Kelp, Branch::Reef];
 
     pub fn index(self) -> usize {
         self as usize
@@ -26,6 +27,7 @@ impl Branch {
             Branch::Vents => 'V',
             Branch::OpenOcean => 'O',
             Branch::Kelp => 'K',
+            Branch::Reef => 'R',
         }
     }
 
@@ -34,6 +36,7 @@ impl Branch {
             Branch::Vents => "vents",
             Branch::OpenOcean => "open ocean",
             Branch::Kelp => "kelp forest",
+            Branch::Reef => "coral reef",
         }
     }
 }
@@ -267,6 +270,10 @@ pub struct WorldConfig {
     pub failure_cooldown_seasons: u32,
     pub starting_glory: f64,
     /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
+    /// Sunlit-water temperature offset at the north edge and the south edge of the map (C).
+    /// Twilight water gets half of it.
+    #[serde(default)]
+    pub latitude_temp: (f64, f64),
     /// How strongly upwelling on the shallow shelf draws on offshore deep water (0 = none).
     #[serde(default)]
     pub coastal_upwelling: f64,

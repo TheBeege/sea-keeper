@@ -175,9 +175,10 @@ fn spawn_menu(mut commands: Commands) {
                         ..default()
                     },
                     children![
-                        button(UiAction::Start(Start::Vents), "Start at the vents", 180.0),
-                        button(UiAction::Start(Start::OpenOcean), "Start in open ocean", 180.0),
-                        button(UiAction::Start(Start::Kelp), "Start in the kelp", 180.0),
+                        button(UiAction::Start(Start::Vents), "Vents", 130.0),
+                        button(UiAction::Start(Start::OpenOcean), "Open ocean", 130.0),
+                        button(UiAction::Start(Start::Kelp), "Kelp forest", 130.0),
+                        button(UiAction::Start(Start::Reef), "Coral reef", 130.0),
                     ]
                 ),
                 (
@@ -225,7 +226,11 @@ fn spawn_hud(
     let col = match filter.0 {
         Branch::Vents => w.ridge_column(),
         Branch::OpenOcean => w.col_index(w.width / 3, w.height / 2),
-        Branch::Kelp => w.col_index(1, w.height / 2),
+        Branch::Kelp => w.col_index(1, w.height / 3),
+        Branch::Reef => w.col_index(
+            (w.width as f64 * 0.78) as usize,
+            (w.height as f64 * 0.84) as usize,
+        ),
     };
     let c = col_center(w, col);
     cam.target = Some(Vec3::new(
@@ -389,14 +394,9 @@ fn spawn_hud(
                     Branch::Vents => "Vents",
                     Branch::OpenOcean => "Open ocean",
                     Branch::Kelp => "Kelp",
+                    Branch::Reef => "Reef",
                 };
-                c.spawn(sized_button(
-                    UiAction::CodexTab(b),
-                    label,
-                    100.0,
-                    12.0,
-                    22.0,
-                ));
+                c.spawn(sized_button(UiAction::CodexTab(b), label, 78.0, 12.0, 22.0));
             }
         });
         p.spawn(Node {
@@ -460,6 +460,7 @@ fn on_activate(
                 Start::Vents => Branch::Vents,
                 Start::OpenOcean => Branch::OpenOcean,
                 Start::Kelp => Branch::Kelp,
+                Start::Reef => Branch::Reef,
             }));
         }
         UiAction::Continue => commands.insert_resource(NewGame(None)),

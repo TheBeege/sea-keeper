@@ -14,6 +14,8 @@
     upwelling_flux: 0.04,
     // Shelf columns have no deep band; this share of upwelling comes from offshore deep water.
     coastal_upwelling: 0.5,
+    // Surface temperature offset at the north and south edges: kelp in the cool north, coral in the warm south.
+    latitude_temp: (-6.0, 10.0),
     detritus_sink: 0.2,
     remineralization: 0.05,
     detritus_from_feeding: 0.3,

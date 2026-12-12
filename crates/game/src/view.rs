@@ -283,6 +283,49 @@ fn species_look(
             1.0,
         ),
         "moon_jelly" => (sphere().into(), Color::srgba(0.85, 0.85, 1.0, 0.5), 1.1),
+        "reef_coral" => (
+            Cone {
+                radius: 0.6,
+                height: 0.7,
+            }
+            .into(),
+            Color::srgb(0.95, 0.55, 0.45),
+            1.0,
+        ),
+        "parrotfish" => (
+            Capsule3d::new(0.25, 0.6).into(),
+            Color::srgb(0.2, 0.75, 0.65),
+            1.0,
+        ),
+        "crown_of_thorns" => (
+            Cylinder::new(0.6, 0.15).into(),
+            Color::srgb(0.55, 0.2, 0.35),
+            0.7,
+        ),
+        "sea_cucumber" => (
+            Capsule3d::new(0.15, 0.6).into(),
+            Color::srgb(0.35, 0.25, 0.2),
+            0.6,
+        ),
+        "giant_triton" => (
+            Cone {
+                radius: 0.3,
+                height: 0.9,
+            }
+            .into(),
+            Color::srgb(0.9, 0.8, 0.6),
+            0.8,
+        ),
+        "humphead_wrasse" => (
+            Capsule3d::new(0.45, 1.0).into(),
+            Color::srgb(0.25, 0.55, 0.5),
+            1.6,
+        ),
+        "reef_shark" => (
+            Capsule3d::new(0.3, 1.6).into(),
+            Color::srgb(0.6, 0.6, 0.62),
+            1.8,
+        ),
         "giant_kelp" => (
             Cylinder::new(0.12, 3.0).into(),
             Color::srgb(0.45, 0.4, 0.12),
@@ -502,6 +545,7 @@ fn sync_haze(
             s.data.species[i].role == Role::Producer
                 && s.data.species[i].energy == Some(Energy::Light)
                 && s.data.species[i].id != "giant_kelp" // drawn as stalks instead
+                && s.data.species[i].id != "reef_coral" // drawn as coral heads
         })
         .collect();
     for (h, mut m, mut vis) in &mut q {

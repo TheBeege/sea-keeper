@@ -54,6 +54,15 @@ impl Sim {
 
         // Temperature and light per cell.
         let heat = if self.heatwave { ev.heatwave_temp } else { 0.0 };
+        let (north, south) = wc.latitude_temp;
+        let h = self.world.height.max(2) as f64;
+        let lat: Vec<f64> = (0..self.world.columns.len())
+            .map(|c| {
+                let y = (c / self.world.width) as f64 / (h - 1.0);
+                north + (south - north) * y
+            })
+            .collect();
+        #[allow(clippy::needless_range_loop)]
         for col in 0..self.world.columns.len() {
             let clarity = self.world.columns[col].clarity;
             let deepest = self.world.deepest_water_slot(col).unwrap_or(0);
@@ -65,7 +74,9 @@ impl Sim {
                 let base_slot = if slot == SEAFLOOR { deepest } else { slot };
                 let mut t = wc.band_temperature[base_slot];
                 if base_slot == 0 {
-                    t += seasons.surface_temp_offset[season] + heat;
+                    t += seasons.surface_temp_offset[season] + heat + lat[col];
+                } else if base_slot == 1 {
+                    t += lat[col] * 0.5;
                 }
                 let env = &mut self.world.cells[cell];
                 env.temperature = t;

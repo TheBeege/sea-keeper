@@ -27,6 +27,7 @@ jobs:
           cargo run --release -p sim-cli -- --years 40 --start vents --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start open --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start kelp --check --quiet
+          cargo run --release -p sim-cli -- --years 40 --start reef --check --quiet
           cargo run --release -p sim-cli -- --years 30 --policy none --check --quiet
 
   game:

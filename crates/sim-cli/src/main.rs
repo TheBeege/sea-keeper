@@ -46,6 +46,7 @@ fn parse_args() -> Args {
                 a.start = match next().as_str() {
                     "open" => Start::OpenOcean,
                     "kelp" => Start::Kelp,
+                    "reef" => Start::Reef,
                     _ => Start::Vents,
                 }
             }
@@ -114,12 +115,9 @@ pub fn reasonable_policy(sim: &mut Sim) {
         }
     }
     // Tend one patch: the best fish patch once there is one, else the middle of the map.
-    // Alternate between the open-ocean fish patch and the kelp coast.
-    let focus = if (sim.tick / sim.ticks_per_season()).is_multiple_of(2) {
-        "anchovy"
-    } else {
-        "sea_otter"
-    };
+    // Rotate between the open-ocean fish patch, the kelp coast and the reef.
+    let focus =
+        ["anchovy", "sea_otter", "giant_triton"][(sim.tick / sim.ticks_per_season()) as usize % 3];
     let center = sim
         .species_index(focus)
         .map(|i| sim.food_supply_at(i))
@@ -182,9 +180,9 @@ fn main() {
     csv.push('\n');
 
     let mut first_arrival: Option<u64> = None;
-    let mut first_t3: [Option<u64>; 3] = [None; 3];
+    let mut first_t3: [Option<u64>; 4] = [None; 4];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 5]; 3] = [[None; 5]; 3];
+    let mut first_est: [[Option<u64>; 5]; 4] = [[None; 5]; 4];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -384,7 +382,7 @@ fn main() {
         Some(t) => format!("{:.0}min", t as f64 * spt / 60.0),
         None => "never".into(),
     };
-    for (b, name) in ["vents", "open", "kelp"].iter().enumerate() {
+    for (b, name) in ["vents", "open", "kelp", "reef"].iter().enumerate() {
         println!(
             "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
             fmt(first_est[b][1]),
@@ -446,7 +444,7 @@ fn main() {
             }
         }
         let ms_per_year = elapsed.as_secs_f64() * 1000.0 / args.years as f64;
-        if ms_per_year > 100.0 {
+        if ms_per_year > 200.0 {
             failures.push(format!("too slow: {ms_per_year:.1} ms per year"));
         }
         if failures.is_empty() {

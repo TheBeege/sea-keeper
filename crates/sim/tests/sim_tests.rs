@@ -7,7 +7,7 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert_eq!(d.species.len(), 34);
+    assert_eq!(d.species.len(), 42);
     assert!(d.species.iter().any(|s| s.tier == 4));
     assert!(!d.goals.is_empty());
 }
@@ -314,4 +314,28 @@ fn coastal_upwelling_feeds_the_shelf() {
     sim.world.cells[cell].nitrate = 0.0;
     sim.run(4);
     assert!(sim.world.cells[cell].nitrate > 0.0);
+}
+
+#[test]
+fn south_is_warmer_than_north() {
+    let sim = Sim::new(data(), 1, Start::Reef);
+    let t = |y: usize| {
+        let col = sim.world.col_index(10, y);
+        sim.world.cells[World::cell_index(col, 0)].temperature
+    };
+    assert!(t(sim.world.height - 1) > t(0) + 5.0);
+}
+
+#[test]
+fn reef_start_seeds_coral_in_warm_shallows() {
+    let sim = Sim::new(data(), 1, Start::Reef);
+    let coral = sim.species_index("reef_coral").unwrap();
+    assert!(sim.world.total(coral) > 0.0);
+    for col in 0..sim.world.columns.len() {
+        let cell = World::cell_index(col, 0);
+        if sim.world.pop(cell, coral) > 0.0 {
+            assert!(sim.world.columns[col].depth <= 40.0);
+            assert!(sim.world.cells[cell].temperature >= 18.0);
+        }
+    }
 }

@@ -129,12 +129,40 @@ impl Sim {
             }
             v
         });
+        // Founders avoid surface cells that will be too cold in winter (or too hot in summer,
+        // heat waves aside). If nowhere qualifies they take their chances.
+        let offs = self.data.seasons.surface_temp_offset;
+        let now = offs[self.season().index()];
+        let (lo_off, hi_off) = offs
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(a, b), &o| (a.min(o), b.max(o)));
+        let year_round = |c: usize| {
+            if !c.is_multiple_of(SLOTS) {
+                return true;
+            }
+            let t = self.world.cells[c].temperature - now;
+            t + lo_off >= def.temp_range.0 && t + hi_off <= def.temp_range.1
+        };
+        let any_year_round = (0..self.world.n_cells())
+            .filter(|&c| in_patch.as_ref().is_none_or(|v| v[c / SLOTS]))
+            .any(|c| self.suitable(c, s) && year_round(c));
         let mut cands: Vec<(usize, f64)> = (0..self.world.n_cells())
             .filter(|&c| in_patch.as_ref().is_none_or(|v| v[c / SLOTS]))
             .filter(|&c| self.suitable(c, s))
+            .filter(|&c| !any_year_round || year_round(c))
             .map(|c| {
                 let env = &self.world.cells[c];
                 let score = match (def.role, def.energy) {
+                    // Seaweeds and corals settle where the water suits them best all year.
+                    (Role::Producer, Some(Energy::Light)) if def.max_depth.is_some() => {
+                        // Compare the cell's yearly mean (not this season's) with the middle of
+                        // the species' range, so summer peaks don't cook new arrivals.
+                        let offs = &self.data.seasons.surface_temp_offset;
+                        let mean_off = offs.iter().sum::<f64>() / 4.0;
+                        let yearly = env.temperature - offs[self.season().index()] + mean_off;
+                        let mid = (def.temp_range.0 + def.temp_range.1) * 0.5;
+                        -(yearly - mid).abs()
+                    }
                     (Role::Producer, Some(Energy::Light)) => env.nitrate + env.silica * 0.1,
                     (Role::Producer, _) | (Role::SymbiontHost, _) => env.sulfide,
                     _ => self.food_score(c, s, self.world.pop(c, s)),

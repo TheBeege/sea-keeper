@@ -108,12 +108,20 @@
             done_line: "Ten species. Demeter asks if you take apprentices.",
         ),
         (
+            id: "triton",
+            title: "Namesake",
+            text: "Settle giant tritons on the reef.",
+            kind: Species("giant_triton"),
+            reward: 40.0,
+            done_line: "Giant tritons! They eat crown-of-thorns starfish, and their shells make a fine trumpet. I would know, Lord.",
+        ),
+        (
             id: "three_gardens",
-            title: "Three gardens",
-            text: "Settle three species each at the vents, in the open ocean and in the kelp.",
+            title: "Four gardens",
+            text: "Settle three species each at the vents, in the open ocean, in the kelp and on the reef.",
             kind: AllBranches(3),
             reward: 60.0,
-            done_line: "Vents, open water and kelp, all yours. Amphitrite has started calling it 'our' ocean.",
+            done_line: "Vents, open water, kelp and reef, all yours. Amphitrite has started calling it 'our' ocean.",
         ),
         (
             id: "fifteen",

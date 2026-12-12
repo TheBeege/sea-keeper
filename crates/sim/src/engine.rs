@@ -114,6 +114,7 @@ pub enum Start {
     Vents,
     OpenOcean,
     Kelp,
+    Reef,
 }
 
 /// The whole simulation. Owns no rendering or input state.
@@ -229,6 +230,11 @@ impl Sim {
                 sim.environment_step();
                 sim.seed_established("giant_kelp");
                 sim.seed_established("sea_lettuce");
+            }
+            Start::Reef => {
+                sim.environment_step();
+                sim.seed_established("reef_coral");
+                sim.seed_established("turf_algae");
             }
         }
         sim.events.clear();

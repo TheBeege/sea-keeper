@@ -34,14 +34,16 @@ Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicks
 
 ## MVP status
 
-Three starting branches (hydrothermal vents, open ocean, kelp forest), tiers T0-T4, 34 species,
-3 powers (earth-shake, stir currents, seed the waters), 15 of Olympus's challenges (optional
-goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the menu.
+Four starting branches (hydrothermal vents, open ocean, kelp forest, coral reef), tiers T0-T4,
+42 species, 3 powers (earth-shake, stir currents, seed the waters), 16 of Olympus's challenges
+(optional goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the
+menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
+for vents in between.
 
 Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
-tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes, tier 4 (Humboldt
-squid, bluefin tuna, leatherback turtle, grenadier, harbor seal) after roughly 1.5-3.5 hours of
-tending. Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
+tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes (the reef is the
+hardest branch: 1-2.5 hours), tier 4 (Humboldt squid, bluefin tuna, leatherback turtle,
+grenadier, harbor seal, blacktip reef shark) after roughly 1.5-3.5 hours of tending. Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
 good seasons (3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
 
 Tending pays off:
@@ -49,7 +51,9 @@ Tending pays off:
   coccolithophores to diatoms, which feeds krill and fish.
 - The kelp coast lives on coastal upwelling. Left alone, urchins graze it into an urchin barren;
   keep it fed until otters or sheephead arrive and the trophic cascade holds the urchins down.
-- Without a player the sea settles about 10-14 species; with steady tending about 20-25.
+- Reefs are warm, clear and touchy: heat waves bleach the shallowest, hottest corals, and
+  crown-of-thorns starfish boom and bust until giant tritons or humphead wrasse arrive.
+- Without a player the sea settles about 13-18 species; with steady tending about 24-33.
 
 Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
 

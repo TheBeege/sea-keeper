@@ -159,7 +159,7 @@ sp(id="grenadier", name="Grenadier", branch="Vents", tier=4, role="Consumer",
 SHALLOW = 50.0  # giant kelp rarely grows deeper than about 40 m
 sp(id="giant_kelp", name="Giant kelp", branch="Kelp", tier=1, role="Producer", energy="Light",
    needs=[("Nitrate",0.5,0.03),("Iron",0.01,0.002)], mu=0.3, k_energy=0.3, space_cap=400.0,
-   efficiency=1.0, mortality=0.005, crowding=0.0003, bands=LIGHT, temp_range=(5.0,21.0),
+   efficiency=1.0, mortality=0.005, crowding=0.0003, bands=LIGHT, temp_range=(5.0,22.0),
    movement=("Sessile",0.02), mass=50000.0, breed=ALL, off=1.0, mvp=30.0, founder=60.0, est=2, glory=0.5,
    max_depth=SHALLOW,
    fact="Giant kelp can grow about 60 centimeters in a single day, one of the fastest growth rates of any living thing.")
@@ -197,6 +197,55 @@ sp(id="harbor_seal", name="Harbor seal", branch="Kelp", tier=4, role="Consumer",
    diet=[("sheephead",1.0),("sardine",0.5),("anchovy",0.5)],
    bands=LIGHT, temp_range=(0.0,24.0), movement="Swimmer", mass=90000.0, breed=["Spring"], off=0.5,
    fact="When harbor seals dive, their heart rate can drop to around a tenth of its resting rate to save oxygen.", **T4)
+
+# ---------- Coral reef: warm, clear, shallow water in the south ----------
+REEF_DEPTH = 40.0
+sp(id="reef_coral", name="Reef-building coral", branch="Reef", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.1,0.02),("Iron",0.005,0.001)], mu=0.08, k_energy=0.3, space_cap=300.0,
+   efficiency=1.0, mortality=0.003, crowding=0.0002, bands=LIGHT, temp_range=(18.0,30.5),
+   movement=("Sessile",0.01), mass=100000.0, breed=["Summer"], off=0.2, mvp=30.0, founder=60.0, est=2, glory=0.5,
+   max_depth=REEF_DEPTH,
+   fact="Reef corals are animals that farm algae inside their own cells. In water just a degree or two too warm they expel the algae and turn white, which is coral bleaching.")
+sp(id="turf_algae", name="Turf algae", branch="Reef", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.3,0.15),("Iron",0.01,0.005)], mu=0.5, k_energy=0.3, space_cap=60.0,
+   efficiency=1.0, mortality=0.08, crowding=0.003, bands=LIGHT, temp_range=(12.0,33.0),
+   movement=("Sessile",0.05), mass=1.0, breed=ALL, off=1.0, mvp=10.0, founder=20.0, est=2, glory=0.5,
+   max_depth=REEF_DEPTH,
+   fact="Turf algae are short, fast-growing algal lawns. If nothing grazes them, they smother young corals.")
+sp(id="parrotfish", name="Parrotfish", branch="Reef", tier=2, role="Consumer",
+   diet=[("turf_algae",1.0),("reef_coral",0.2)],
+   attack=0.12, handling=3.0, efficiency=0.25, mortality=0.02, crowding=0.0008,
+   bands=LIGHT, temp_range=(18.0,32.0), movement="Swimmer", mass=2000.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
+   fact="Parrotfish scrape algae off coral with beak-like teeth and grind up the rock with it. A large one can poop out hundreds of kilograms of fine white sand a year.")
+sp(id="crown_of_thorns", name="Crown-of-thorns starfish", branch="Reef", tier=2, role="Consumer",
+   diet=[("reef_coral",1.0)],
+   attack=0.05, handling=4.0, efficiency=0.25, mortality=0.01, crowding=0.0005,
+   bands=LIGHT, temp_range=(18.0,32.0), movement=("Sessile",0.05), mass=3000.0, breed=["Summer"], off=0.3,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=REEF_DEPTH,
+   fact="Crown-of-thorns starfish eat coral by pushing their stomach out through their mouth and digesting the living tissue in place.")
+sp(id="sea_cucumber", name="Sea cucumber", branch="Reef", tier=2, role="Consumer",
+   diet=[("detritus",1.0),("turf_algae",0.2)],
+   attack=0.08, handling=3.0, efficiency=0.25, mortality=0.006, crowding=0.0008,
+   bands=LIGHT, temp_range=(18.0,32.0), movement=("Sessile",0.05), mass=500.0, breed=["Summer"], off=0.3,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
+   fact="Some sea cucumbers defend themselves by squirting out sticky threads, or even their own guts, and then grow them back.")
+sp(id="giant_triton", name="Giant triton", branch="Reef", tier=3, role="Consumer",
+   diet=[("crown_of_thorns",1.0),("sea_cucumber",0.7)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.003, crowding=0.0005,
+   bands=LIGHT, temp_range=(18.0,31.0), movement=("Sessile",0.03), mass=2000.0, breed=["Summer"], off=0.3,
+   mvp=2.0, founder=3.0, est=4, glory=1.5, max_depth=REEF_DEPTH,
+   fact="The giant triton is one of the few animals that eats crown-of-thorns starfish, and people have blown its shell as a trumpet for thousands of years.")
+sp(id="humphead_wrasse", name="Humphead wrasse", branch="Reef", tier=3, role="Consumer",
+   diet=[("crown_of_thorns",1.0),("parrotfish",0.8),("sea_cucumber",0.3)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.003, crowding=0.0005,
+   bands=LIGHT, temp_range=(18.0,31.0), movement="Swimmer", mass=50000.0, breed=["Summer"], off=0.3,
+   mvp=2.0, founder=3.0, est=4, glory=1.5, max_depth=60.0,
+   fact="Humphead wrasse can grow to about two meters long, and they are among the few fish that will eat toxic crown-of-thorns starfish.")
+sp(id="reef_shark", name="Blacktip reef shark", branch="Reef", tier=4, role="Consumer",
+   diet=[("parrotfish",1.0),("humphead_wrasse",0.2),("sardine",0.3)],
+   bands=LIGHT, temp_range=(18.0,32.0), movement="Swimmer", mass=15000.0, breed=["Summer"], off=0.5,
+   fact="Blacktip reef sharks hunt in lagoons so shallow that their black-tipped dorsal fins often stick out of the water.", **T4)
 
 def f(x):
     if isinstance(x,float): return repr(x) if 'e' not in repr(x) else repr(x)

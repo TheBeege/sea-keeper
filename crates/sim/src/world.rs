@@ -209,6 +209,14 @@ impl World {
                     5 => depth.min(2200.0),
                     _ => depth,
                 };
+                // A warm, shallow reef platform in the south-east.
+                let (reef_x, reef_y) = (w as f64 * 0.78, h as f64 * 0.84);
+                let reef_r = ((x as f64 - reef_x).powi(2) + (y as f64 - reef_y).powi(2)).sqrt();
+                if x >= 6 && reef_r < 2.6 {
+                    depth = 6.0 + reef_r * 10.0 + rng.random_range(0.0..8.0);
+                } else if x >= 6 && reef_r < 3.6 {
+                    depth = depth.min(600.0 + rng.random_range(0.0..300.0));
+                }
                 let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
                 let (rx, ry) = (x as f64 - cx, y as f64 - cy);
                 let r = (rx * rx + ry * ry).sqrt().max(1.0);
