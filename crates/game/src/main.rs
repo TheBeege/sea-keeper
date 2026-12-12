@@ -1,2 +1,41 @@
+//! Poseidon: shape the sea, and life will come.
+//!
+//! The Bevy app. The ecosystem itself lives in the `sim` crate; this binary drives it
+//! on a timer, sends it player commands, and draws it.
+
+mod camera;
+mod sim_plugin;
+mod triton;
+mod ui;
+mod view;
+
 use bevy::prelude::*;
-fn main() { App::new().add_plugins(DefaultPlugins).run(); }
+
+/// Top-level app state.
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum AppState {
+    #[default]
+    Menu,
+    Playing,
+}
+
+fn main() {
+    App::new()
+        .add_plugins(DefaultPlugins.set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Poseidon".into(),
+                resolution: (1600, 900).into(),
+                ..default()
+            }),
+            ..default()
+        }))
+        .init_state::<AppState>()
+        .insert_resource(ClearColor(Color::srgb(0.02, 0.06, 0.12)))
+        .add_plugins((
+            sim_plugin::SimPlugin,
+            camera::CameraPlugin,
+            view::ViewPlugin,
+            ui::UiPlugin,
+        ))
+        .run();
+}

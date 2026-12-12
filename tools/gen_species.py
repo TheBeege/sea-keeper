@@ -1,0 +1,164 @@
+import sys
+S = []
+def sp(**k): S.append(k)
+ALL = ["Spring","Summer","Autumn","Winter"]
+# ---------- Vents ----------
+sp(id="sulfur_bacteria", name="Sulfur-oxidizing bacteria", branch="Vents", tier=1, role="Producer", energy="Sulfide",
+   needs=[("Nitrate",0.2,0.05)], mu=0.6, k_energy=2.0, space_cap=150.0, efficiency=0.5, mortality=0.05, crowding=0.001,
+   bands=["Seafloor"], temp_range=(1.0,60.0), vent=1, movement="Drifter", mass=1e-9, breed=ALL, off=1.0,
+   mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Bacteria such as Beggiatoa form white mats on vent rocks, getting their energy from hydrogen sulfide instead of sunlight.")
+sp(id="vent_archaea", name="Heat-loving archaea", branch="Vents", tier=1, role="Producer", energy="Sulfide",
+   needs=[("Nitrate",0.2,0.05)], mu=0.5, k_energy=3.0, space_cap=100.0, efficiency=0.5, mortality=0.05, crowding=0.001,
+   bands=["Seafloor"], temp_range=(25.0,122.0), vent=0, movement="Drifter", mass=1e-9, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=2, glory=0.5,
+   fact="Some vent microbes thrive above 100 °C. One, Methanopyrus kandleri, has grown at 122 °C in the lab.")
+sp(id="giant_tubeworm", name="Giant tubeworm", branch="Vents", tier=2, role="SymbiontHost",
+   mu=0.08, k_energy=3.0, space_cap=80.0, efficiency=0.4, mortality=0.01, crowding=0.0005,
+   bands=["Seafloor"], temp_range=(2.0,35.0), vent=0, movement=("Sessile",0.02), mass=500.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Riftia pachyptila has no mouth or gut. Bacteria living inside its body turn vent chemicals into food for it.")
+sp(id="vent_mussel", name="Vent mussel", branch="Vents", tier=2, role="SymbiontHost",
+   mu=0.06, k_energy=2.0, space_cap=100.0, efficiency=0.4, mortality=0.01, crowding=0.0005,
+   bands=["Seafloor"], temp_range=(2.0,30.0), vent=1, movement=("Sessile",0.02), mass=100.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Bathymodiolus mussels keep bacteria in their gills that feed them, and they can still filter food from the water too.")
+sp(id="vent_shrimp", name="Vent shrimp", branch="Vents", tier=2, role="Consumer",
+   diet=[("sulfur_bacteria",1.0),("vent_archaea",0.5)], attack=0.1, handling=3.0, efficiency=0.25, mortality=0.02, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,40.0), vent=0, movement="Swimmer", mass=2.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Rimicaris vent shrimp swarm on chimneys. Nearly blind as adults, they sense the faint infrared glow of hot vents.")
+sp(id="pompeii_worm", name="Pompeii worm", branch="Vents", tier=2, role="Consumer",
+   diet=[("vent_archaea",1.0),("sulfur_bacteria",0.6)], attack=0.1, handling=3.0, efficiency=0.25, mortality=0.02, crowding=0.002,
+   bands=["Seafloor"], temp_range=(20.0,80.0), vent=0, movement=("Sessile",0.02), mass=1.0, breed=ALL, off=1.0,
+   mvp=5.0, founder=10.0, est=3, glory=0.5,
+   fact="Alvinella pompejana lives in tubes on hot chimney walls and is one of the most heat-tolerant animals known. A fleece of bacteria covers its back.")
+sp(id="vent_limpet", name="Vent limpet", branch="Vents", tier=2, role="Consumer",
+   diet=[("sulfur_bacteria",1.0)], attack=0.1, handling=3.0, efficiency=0.25, mortality=0.02, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,30.0), vent=1, movement=("Sessile",0.03), mass=0.5, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Vent limpets graze films of bacteria off rocks and can carpet the surfaces around a vent.")
+sp(id="yeti_crab", name="Yeti crab", branch="Vents", tier=2, role="Consumer",
+   diet=[("sulfur_bacteria",1.0)], attack=0.08, handling=3.5, efficiency=0.25, mortality=0.015, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,25.0), vent=1, movement="Swimmer", mass=30.0, breed=ALL, off=1.0,
+   mvp=5.0, founder=10.0, est=3, glory=0.5,
+   fact="Kiwa yeti crabs grow bacteria on their hairy arms and wave them in vent water to farm their own food.")
+sp(id="vent_crab", name="Vent crab", branch="Vents", tier=3, role="Consumer",
+   diet=[("giant_tubeworm",0.6),("vent_mussel",0.5),("vent_limpet",0.4),("vent_shrimp",0.3)],
+   attack=0.06, handling=6.0, efficiency=0.2, mortality=0.008, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,35.0), vent=2, movement="Swimmer", mass=200.0, breed=ALL, off=1.0,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Bythograea vent crabs are top predators at many Pacific vents, nipping the red plumes off tubeworms.")
+sp(id="vent_eelpout", name="Vent eelpout", branch="Vents", tier=3, role="Consumer",
+   diet=[("vent_limpet",0.6),("vent_shrimp",0.5),("giant_tubeworm",0.3)],
+   attack=0.06, handling=6.0, efficiency=0.2, mortality=0.008, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,30.0), vent=2, movement="Swimmer", mass=150.0, breed=ALL, off=1.0,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="The vent eelpout Thermarces cerberus is named after Cerberus, the three-headed dog that guards Hades' underworld.")
+sp(id="vent_octopus", name="Vent octopus", branch="Vents", tier=3, role="Consumer",
+   diet=[("vent_limpet",0.6),("vent_shrimp",0.4),("yeti_crab",0.3)],
+   attack=0.06, handling=6.0, efficiency=0.2, mortality=0.01, crowding=0.001,
+   bands=["Seafloor"], temp_range=(2.0,25.0), vent=2, movement="Swimmer", mass=100.0, breed=ALL, off=1.0,
+   mvp=4.0, founder=8.0, est=4, glory=1.5,
+   fact="Vulcanoctopus hydrothermalis is a small, pale, nearly blind octopus that hunts on the vent fields of the East Pacific Rise.")
+sp(id="squat_lobster", name="Squat lobster", branch="Vents", tier=3, role="Consumer",
+   diet=[("detritus",0.8),("sulfur_bacteria",0.4)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.005,
+   bands=["Seafloor"], temp_range=(1.0,30.0), vent=3, movement="Swimmer", mass=20.0, breed=ALL, off=1.0,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Munidopsis squat lobsters scavenge around vents and across the deep seafloor, eating whatever drifts down.")
+# ---------- Open ocean ----------
+LIGHT=["Sunlit"]
+sp(id="diatoms", name="Diatoms", branch="OpenOcean", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",1.0,0.15),("Iron",0.05,0.005),("Silica",1.0,0.12)], mu=0.7, k_energy=0.25, space_cap=200.0,
+   efficiency=1.0, mortality=0.08, crowding=0.002, bands=LIGHT, temp_range=(-2.0,25.0), movement="Drifter", mass=1e-8,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Diatoms build glass shells from silica, and together they make roughly a fifth of the oxygen produced on Earth each year.")
+sp(id="coccolithophores", name="Coccolithophores", branch="OpenOcean", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.3,0.15),("Iron",0.03,0.005)], mu=0.45, k_energy=0.3, space_cap=200.0,
+   efficiency=1.0, mortality=0.08, crowding=0.002, bands=LIGHT, temp_range=(5.0,30.0), movement="Drifter", mass=1e-9,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Coccolithophores armor themselves with chalk plates. The White Cliffs of Dover are largely made of their ancient remains.")
+sp(id="dinoflagellates", name="Dinoflagellates", branch="OpenOcean", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.5,0.15),("Iron",0.03,0.005)], mu=0.35, k_energy=0.3, space_cap=200.0,
+   efficiency=1.0, mortality=0.07, crowding=0.002, bands=LIGHT, temp_range=(10.0,32.0), movement="Drifter", mass=1e-8,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Some dinoflagellates glow blue when disturbed, which is what makes waves sparkle at night.")
+sp(id="prochlorococcus", name="Prochlorococcus", branch="OpenOcean", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.1,0.15),("Iron",0.01,0.005)], mu=0.3, k_energy=0.2, space_cap=40.0,
+   efficiency=1.0, mortality=0.08, crowding=0.003, bands=LIGHT, temp_range=(12.0,32.0), movement="Drifter", mass=1e-12,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Prochlorococcus is the smallest and most abundant photosynthetic organism on Earth, with an estimated 3 octillion cells.")
+sp(id="copepods", name="Copepods", branch="OpenOcean", tier=2, role="Consumer",
+   diet=[("diatoms",1.0),("dinoflagellates",0.8),("coccolithophores",0.6),("prochlorococcus",0.5)],
+   attack=0.2, handling=2.0, efficiency=0.3, mortality=0.04, crowding=0.001,
+   bands=LIGHT, temp_range=(-2.0,32.0), movement="Drifter", mass=0.001, breed=["Spring","Summer","Autumn"], off=0.5,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Copepods, tiny crustaceans about the size of a grain of rice, may be the most numerous animals on Earth.")
+sp(id="krill", name="Krill", branch="OpenOcean", tier=2, role="Consumer",
+   diet=[("diatoms",1.0),("copepods",0.3),("dinoflagellates",0.4)],
+   attack=0.15, handling=2.5, efficiency=0.3, mortality=0.02, crowding=0.001,
+   bands=LIGHT, temp_range=(-2.0,24.0), movement="Drifter", mass=1.0, breed=["Spring","Summer"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Antarctic krill may make up the largest total weight of any wild animal species, hundreds of millions of tonnes.")
+sp(id="salps", name="Salps", branch="OpenOcean", tier=2, role="Consumer",
+   diet=[("prochlorococcus",1.0),("coccolithophores",0.8),("diatoms",0.6),("dinoflagellates",0.5)],
+   attack=0.25, handling=1.5, efficiency=0.25, mortality=0.1, crowding=0.001,
+   bands=["Sunlit","Twilight"], temp_range=(4.0,30.0), movement="Drifter", mass=5.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Salps bud off long chains of clones, so a swarm can explode across huge stretches of ocean in weeks.")
+sp(id="anchovy", name="Anchovy", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("copepods",1.0),("krill",0.5),("diatoms",0.3)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
+   bands=LIGHT, temp_range=(8.0,26.0), movement="Swimmer", mass=20.0, breed=["Spring","Summer"], off=0.3,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="The Peruvian anchoveta supports one of the largest single-species fisheries on Earth.")
+sp(id="sardine", name="Sardine", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("copepods",0.8),("diatoms",0.6),("krill",0.3)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
+   bands=LIGHT, temp_range=(10.0,26.0), movement="Swimmer", mass=50.0, breed=["Spring","Summer"], off=0.3,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Every winter, billions of sardines run up South Africa's east coast in the Sardine Run, chased by dolphins, sharks and seabirds.")
+sp(id="lanternfish", name="Lanternfish", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("copepods",1.0),("krill",0.7)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
+   bands=["Twilight"], temp_range=(3.0,20.0), movement="Migrator", mass=5.0, breed=["Spring","Summer","Autumn"], off=0.4,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Lanternfish make the largest daily migration on Earth, rising hundreds of meters to feed at night and sinking by day.")
+sp(id="moon_jelly", name="Moon jellyfish", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("copepods",1.0),("krill",0.3),("salps",0.3)],
+   attack=0.12, handling=4.0, efficiency=0.25, mortality=0.04, crowding=0.001,
+   bands=LIGHT, temp_range=(6.0,30.0), movement="Drifter", mass=100.0, breed=["Spring","Summer"], off=0.3,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Moon jellyfish have no brain, heart or blood, yet they thrive in seas where fish have been overfished.")
+
+def f(x):
+    if isinstance(x,float): return repr(x) if 'e' not in repr(x) else repr(x)
+    return str(x)
+out = ["// MVP species. Numbers are tunable starting values, not measurements.","// Facts are real; see the technical design for sources.","(","    species: ["]
+for s in S:
+    L=[]
+    L.append(f'id: "{s["id"]}"'); L.append(f'name: "{s["name"]}"'); L.append(f'branch: {s["branch"]}')
+    L.append(f'tier: {s["tier"]}'); L.append(f'role: {s["role"]}')
+    if "energy" in s: L.append(f'energy: Some({s["energy"]})')
+    if s.get("needs"): L.append('needs: [' + ", ".join(f'(nutrient: {n}, k: {k}, stoich: {st})' for n,k,st in s["needs"]) + ']')
+    for key in ["mu","k_energy","space_cap"]:
+        if key in s: L.append(f'{key}: {float(s[key])}')
+    if s.get("diet"): L.append('diet: [' + ", ".join(f'(food: "{a}", preference: {b})' for a,b in s["diet"]) + ']')
+    for key in ["attack","handling"]:
+        if key in s: L.append(f'{key}: {s[key]}')
+    for key in ["efficiency","mortality","crowding"]: L.append(f'{key}: {s[key]}')
+    L.append('bands: [' + ", ".join(s["bands"]) + ']')
+    L.append(f'temp_range: ({float(s["temp_range"][0])}, {float(s["temp_range"][1])})')
+    if "vent" in s: L.append(f'needs_vent_within: Some({s["vent"]})')
+    m=s["movement"]
+    L.append('movement: ' + (f'Sessile(larval_share: {m[1]})' if isinstance(m,tuple) else m))
+    L.append(f'body_mass_g: {float(s["mass"])}')
+    L.append('breeding_seasons: [' + ", ".join(s["breed"]) + ']')
+    L.append(f'off_season_factor: {float(s["off"])}')
+    L.append(f'mvp: {s["mvp"]}'); L.append(f'founder_biomass: {s["founder"]}'); L.append(f'establish_seasons: {s["est"]}')
+    L.append(f'glory: {s["glory"]}'); L.append('fact: "' + s["fact"].replace('"','\\"') + '"')
+    out.append("        (\n" + ",\n".join("            "+x for x in L) + ",\n        ),")
+out.append("    ],"); out.append(")")
+open(sys.argv[1],"w").write("\n".join(out)+"\n")
+print(len(S))

@@ -134,7 +134,10 @@ impl Sim {
             // Upwelling lifts nutrients one water band at a time.
             let up = w.columns[col].upwelling;
             for slot in (0..SEAFLOOR - 1).rev() {
-                let (a, b) = (World::cell_index(col, slot), World::cell_index(col, slot + 1));
+                let (a, b) = (
+                    World::cell_index(col, slot),
+                    World::cell_index(col, slot + 1),
+                );
                 if !w.cells[a].exists || !w.cells[b].exists {
                     continue;
                 }

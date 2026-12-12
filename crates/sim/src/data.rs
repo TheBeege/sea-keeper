@@ -119,10 +119,7 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
         }
         if s.tier > 1 && s.role == Role::Consumer {
             let has_lower = s.diet.iter().any(|d| {
-                d.food == "detritus"
-                    || species
-                        .iter()
-                        .any(|o| o.id == d.food && o.tier < s.tier)
+                d.food == "detritus" || species.iter().any(|o| o.id == d.food && o.tier < s.tier)
             });
             if !has_lower {
                 return Err(DataError::TierGap {

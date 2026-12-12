@@ -68,7 +68,13 @@ pub fn reasonable_policy(sim: &mut Sim) {
     if sim.tick % sim.ticks_per_season() != 1 {
         return;
     }
-    let active: Vec<usize> = sim.world.vents.iter().filter(|v| v.active).map(|v| v.col).collect();
+    let active: Vec<usize> = sim
+        .world
+        .vents
+        .iter()
+        .filter(|v| v.active)
+        .map(|v| v.col)
+        .collect();
     // Open vents along the ridge until there are three.
     if active.len() < 3 && sim.glory >= sim.power_cost(Power::EarthShake) {
         let ridge = sim.world.ridge_column();
@@ -81,20 +87,36 @@ pub fn reasonable_policy(sim: &mut Sim) {
             }
             let col = sim.world.col_index(rx, y as usize);
             if !sim.world.vents.iter().any(|v| v.col == col && v.active)
-                && sim.queue(Command { power: Power::EarthShake, col }).is_ok()
+                && sim
+                    .queue(Command {
+                        power: Power::EarthShake,
+                        col,
+                    })
+                    .is_ok()
             {
                 return;
             }
         }
     }
     // Stir the middle of the map, then seed it.
-    let center = sim.world.col_index(sim.world.width / 3, sim.world.height / 2);
-    if sim.glory >= 60.0 && sim.queue(Command { power: Power::StirCurrents, col: center }).is_ok()
+    let center = sim
+        .world
+        .col_index(sim.world.width / 3, sim.world.height / 2);
+    if sim.glory >= 60.0
+        && sim
+            .queue(Command {
+                power: Power::StirCurrents,
+                col: center,
+            })
+            .is_ok()
     {
         return;
     }
     if sim.glory >= 60.0 {
-        let _ = sim.queue(Command { power: Power::SeedWaters, col: center });
+        let _ = sim.queue(Command {
+            power: Power::SeedWaters,
+            col: center,
+        });
     }
 }
 
@@ -180,20 +202,30 @@ fn main() {
 
         for s in 0..names.len() {
             let cap = sim.data.species[s].space_cap;
-            if matches!(sim.data.species[s].role, Role::Producer | Role::SymbiontHost) {
+            if matches!(
+                sim.data.species[s].role,
+                Role::Producer | Role::SymbiontHost
+            ) {
                 for c in 0..sim.world.n_cells() {
                     max_cell_ratio = max_cell_ratio.max(sim.world.pop(c, s) / cap);
                 }
             }
         }
 
-        if sim.tick % tps == 0 {
-            let _ = write!(csv, "{},{},{:?},{:.1}", sim.tick, sim.year(), sim.season(), sim.glory);
+        if sim.tick.is_multiple_of(tps) {
+            let _ = write!(
+                csv,
+                "{},{},{:?},{:.1}",
+                sim.tick,
+                sim.year(),
+                sim.season(),
+                sim.glory
+            );
             for s in 0..names.len() {
                 let _ = write!(csv, ",{:.3}", sim.world.total(s));
             }
             csv.push('\n');
-            if !args.quiet && sim.tick % (4 * tps) == 0 {
+            if !args.quiet && sim.tick.is_multiple_of(4 * tps) {
                 let states: String = sim.rules.iter().map(|r| state_char(r.state)).collect();
                 println!(
                     "year {:3} glory {:7.0} states [{}] vents {}",

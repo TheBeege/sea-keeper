@@ -4,8 +4,8 @@
 
 pub mod data;
 pub mod defs;
-mod rules;
 pub mod engine;
+mod rules;
 mod tick;
 pub mod world;
 

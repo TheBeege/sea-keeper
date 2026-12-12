@@ -14,22 +14,35 @@ fn data_loads_and_validates() {
 fn unknown_food_is_rejected() {
     let mut d = data();
     d.species[4].diet[0].food = "unicorn".into();
-    assert!(matches!(data::validate(&d), Err(data::DataError::UnknownFood { .. })));
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::UnknownFood { .. })
+    ));
 }
 
 #[test]
 fn empty_diet_is_rejected() {
     let mut d = data();
-    let i = d.species.iter().position(|s| s.role == Role::Consumer).unwrap();
+    let i = d
+        .species
+        .iter()
+        .position(|s| s.role == Role::Consumer)
+        .unwrap();
     d.species[i].diet.clear();
-    assert!(matches!(data::validate(&d), Err(data::DataError::EmptyDiet(_))));
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::EmptyDiet(_))
+    ));
 }
 
 #[test]
 fn producer_without_energy_is_rejected() {
     let mut d = data();
     d.species[0].energy = None;
-    assert!(matches!(data::validate(&d), Err(data::DataError::NoEnergy(_))));
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::NoEnergy(_))
+    ));
 }
 
 #[test]
@@ -37,15 +50,24 @@ fn duplicate_species_is_rejected() {
     let mut d = data();
     let copy = d.species[0].clone();
     d.species.push(copy);
-    assert!(matches!(data::validate(&d), Err(data::DataError::DuplicateSpecies(_))));
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::DuplicateSpecies(_))
+    ));
 }
 
 #[test]
 fn tier_gap_is_rejected() {
     let mut d = data();
     let i = d.species.iter().position(|s| s.id == "anchovy").unwrap();
-    d.species[i].diet = vec![DietItem { food: "sardine".into(), preference: 1.0 }];
-    assert!(matches!(data::validate(&d), Err(data::DataError::TierGap { .. })));
+    d.species[i].diet = vec![DietItem {
+        food: "sardine".into(),
+        preference: 1.0,
+    }];
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::TierGap { .. })
+    ));
 }
 
 #[test]
@@ -106,16 +128,27 @@ fn earth_shake_opens_and_seals_a_vent() {
     let mut s = Sim::new(data(), 3, Start::OpenOcean);
     s.glory = 1000.0;
     let col = s.world.ridge_column();
-    s.queue(Command { power: Power::EarthShake, col }).unwrap();
+    s.queue(Command {
+        power: Power::EarthShake,
+        col,
+    })
+    .unwrap();
     s.step();
     assert!(s.world.vents.iter().any(|v| v.col == col && v.active));
     // Cooldown blocks an immediate second use.
     assert!(matches!(
-        s.queue(Command { power: Power::EarthShake, col }),
+        s.queue(Command {
+            power: Power::EarthShake,
+            col
+        }),
         Err(CommandError::OnCooldown { .. })
     ));
     s.cooldowns = [0; 3];
-    s.queue(Command { power: Power::EarthShake, col }).unwrap();
+    s.queue(Command {
+        power: Power::EarthShake,
+        col,
+    })
+    .unwrap();
     s.step();
     assert!(!s.world.vents.iter().any(|v| v.col == col && v.active));
 }
@@ -124,10 +157,17 @@ fn earth_shake_opens_and_seals_a_vent() {
 fn powers_cost_glory_and_check_balance() {
     let mut s = Sim::new(data(), 3, Start::OpenOcean);
     s.glory = 5.0;
-    let err = s.queue(Command { power: Power::SeedWaters, col: 100 });
+    let err = s.queue(Command {
+        power: Power::SeedWaters,
+        col: 100,
+    });
     assert!(matches!(err, Err(CommandError::NotEnoughGlory { .. })));
     s.glory = 100.0;
-    s.queue(Command { power: Power::SeedWaters, col: 100 }).unwrap();
+    s.queue(Command {
+        power: Power::SeedWaters,
+        col: 100,
+    })
+    .unwrap();
     s.step();
     assert!(s.glory < 100.0);
 }
@@ -138,7 +178,11 @@ fn seeding_adds_nutrients() {
     s.glory = 100.0;
     let col = 100;
     let before = s.world.cells[World::cell_index(col, 0)].silica;
-    s.queue(Command { power: Power::SeedWaters, col }).unwrap();
+    s.queue(Command {
+        power: Power::SeedWaters,
+        col,
+    })
+    .unwrap();
     s.apply_pending_for_test();
     let after = s.world.cells[World::cell_index(col, 0)].silica;
     assert!(after > before + 4.0);
@@ -170,7 +214,11 @@ fn corrupted_save_gives_error() {
 fn species_arrive_and_establish() {
     let mut s = Sim::new(data(), 5, Start::Vents);
     s.run(13 * 4 * 5);
-    assert!(s.established_count() >= 4, "only {} established", s.established_count());
+    assert!(
+        s.established_count() >= 4,
+        "only {} established",
+        s.established_count()
+    );
 }
 
 #[test]
@@ -181,5 +229,9 @@ fn vents_eventually_die() {
     s.run(13 * 7);
     assert!(s.world.vents.iter().all(|v| !v.active));
     let events: Vec<_> = s.drain_events();
-    assert!(events.iter().any(|e| matches!(e, SimEvent::VentDied { .. })));
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, SimEvent::VentDied { .. }))
+    );
 }

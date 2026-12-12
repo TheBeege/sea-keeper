@@ -1,0 +1,693 @@
+//! Menu, top bar, power bar, Triton's feed, codex, species page and cell inspector.
+
+use crate::AppState;
+use crate::camera::OrbitCam;
+use crate::sim_plugin::{Feed, NewGame, SimRes, Speed};
+use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
+use bevy::picking::hover::Hovered;
+use bevy::prelude::*;
+use bevy::ui::Pressed;
+use bevy::ui_widgets::{Activate, Button};
+use sim::{Band, Branch, Command, Power, Role, SLOTS, SpeciesState, Start, World};
+
+const TOP_BAR: f32 = 44.0;
+const PANEL_W: f32 = 400.0;
+const POWER_BAR_H: f32 = 70.0;
+const POWER_BAR_W: f32 = 640.0;
+
+const BG: Color = Color::srgba(0.02, 0.05, 0.1, 0.88);
+const BTN: Color = Color::srgb(0.1, 0.2, 0.32);
+const BTN_HOVER: Color = Color::srgb(0.16, 0.3, 0.46);
+const BTN_PRESS: Color = Color::srgb(0.3, 0.5, 0.7);
+const BTN_ACTIVE: Color = Color::srgb(0.55, 0.42, 0.12);
+const INK: Color = Color::srgb(0.92, 0.95, 1.0);
+const QUIET: Color = Color::srgb(0.6, 0.7, 0.8);
+
+/// Is the cursor over a UI panel (so the world should ignore it)?
+pub fn cursor_over_ui(p: Vec2, window: &Window) -> bool {
+    let (w, h) = (window.width(), window.height());
+    p.y < TOP_BAR || p.x > w - PANEL_W || (p.y > h - POWER_BAR_H && p.x < POWER_BAR_W)
+}
+
+/// The power being aimed, if any.
+#[derive(Resource, Default)]
+pub struct Targeting(pub Option<Power>);
+
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+enum UiAction {
+    Start(Start),
+    Speed(f32),
+    Pause,
+    Power(Power),
+    Codex(usize),
+    Overlay,
+    SliceUp,
+    SliceDown,
+}
+
+#[derive(Component)]
+struct MenuRoot;
+#[derive(Component)]
+struct HudRoot;
+#[derive(Component)]
+struct TopText;
+#[derive(Component)]
+struct FeedText;
+#[derive(Component)]
+struct InfoText;
+#[derive(Component)]
+struct ChartBar(usize);
+#[derive(Component)]
+struct ChartBox;
+#[derive(Component)]
+struct ButtonLabel;
+
+pub struct UiPlugin;
+
+impl Plugin for UiPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Targeting>()
+            .add_systems(OnEnter(AppState::Menu), spawn_menu)
+            .add_systems(OnExit(AppState::Menu), despawn::<MenuRoot>)
+            .add_systems(OnEnter(AppState::Playing), spawn_hud)
+            .add_systems(Update, button_colors)
+            .add_systems(
+                Update,
+                (
+                    power_keys,
+                    world_click,
+                    update_top,
+                    update_powers,
+                    update_feed,
+                    update_codex,
+                    update_info,
+                )
+                    .run_if(in_state(AppState::Playing)),
+            )
+            .add_observer(on_activate);
+    }
+}
+
+fn despawn<T: Component>(mut commands: Commands, q: Query<Entity, With<T>>) {
+    for e in &q {
+        commands.entity(e).despawn();
+    }
+}
+
+fn font(size: f32) -> TextFont {
+    TextFont {
+        font_size: FontSize::Px(size),
+        ..default()
+    }
+}
+
+fn button(action: UiAction, label: &str, width: f32) -> impl Bundle {
+    sized_button(action, label, width, 14.0, 30.0)
+}
+
+fn sized_button(action: UiAction, label: &str, width: f32, size: f32, min_h: f32) -> impl Bundle {
+    (
+        Button,
+        Hovered::default(),
+        action,
+        Node {
+            width: px(width),
+            min_height: px(min_h),
+            padding: UiRect::axes(px(6), px(3)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(6)),
+            ..default()
+        },
+        BackgroundColor(BTN),
+        children![(ButtonLabel, Text::new(label), font(size), TextColor(INK))],
+    )
+}
+
+fn spawn_menu(mut commands: Commands) {
+    commands.spawn((
+        MenuRoot,
+        Node {
+            width: percent(100),
+            height: percent(100),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..default()
+        },
+        children![(
+            Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: px(16),
+                padding: UiRect::all(px(32)),
+                width: px(640),
+                border_radius: BorderRadius::all(px(12)),
+                ..default()
+            },
+            BackgroundColor(BG),
+            children![
+                (Text::new("POSEIDON"), font(48.0), TextColor(INK)),
+                (
+                    Text::new(
+                        "The sea is empty and Olympus is laughing. You can't command a single \
+                         fish, but you can shake the seafloor, stir the currents and seed the \
+                         water. Build the conditions, and life will come."
+                    ),
+                    font(17.0),
+                    TextColor(QUIET),
+                ),
+                (
+                    Node {
+                        column_gap: px(16),
+                        ..default()
+                    },
+                    children![
+                        button(UiAction::Start(Start::Vents), "Start at the vents", 260.0),
+                        button(UiAction::Start(Start::OpenOcean), "Start in the open ocean", 260.0),
+                    ]
+                ),
+                (
+                    Text::new(
+                        "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
+                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0 speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load"
+                    ),
+                    font(13.0),
+                    TextColor(QUIET),
+                ),
+            ]
+        )],
+    ));
+}
+
+fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<HudRoot>>) {
+    for e in &old {
+        commands.entity(e).despawn();
+    }
+    // Top bar.
+    commands.spawn((
+        HudRoot,
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(0),
+            left: px(0),
+            width: percent(100),
+            height: px(TOP_BAR),
+            align_items: AlignItems::Center,
+            padding: UiRect::horizontal(px(12)),
+            column_gap: px(8),
+            ..default()
+        },
+        BackgroundColor(BG),
+        children![
+            (
+                TopText,
+                Text::new(""),
+                font(15.0),
+                TextColor(INK),
+                Node {
+                    flex_grow: 1.0,
+                    ..default()
+                }
+            ),
+            button(UiAction::Pause, "Pause", 70.0),
+            button(UiAction::Speed(1.0), "1x", 44.0),
+            button(UiAction::Speed(3.0), "3x", 44.0),
+            button(UiAction::Speed(10.0), "10x", 50.0),
+            button(UiAction::Overlay, "Overlay", 90.0),
+            button(UiAction::SliceUp, "Shallower", 100.0),
+            button(UiAction::SliceDown, "Deeper", 80.0),
+        ],
+    ));
+    // Power bar.
+    commands.spawn((
+        HudRoot,
+        Node {
+            position_type: PositionType::Absolute,
+            bottom: px(0),
+            left: px(0),
+            width: px(POWER_BAR_W),
+            height: px(POWER_BAR_H),
+            align_items: AlignItems::Center,
+            padding: UiRect::horizontal(px(12)),
+            column_gap: px(10),
+            ..default()
+        },
+        BackgroundColor(BG),
+        children![
+            button(UiAction::Power(Power::EarthShake), "", 196.0),
+            button(UiAction::Power(Power::StirCurrents), "", 196.0),
+            button(UiAction::Power(Power::SeedWaters), "", 196.0),
+        ],
+    ));
+    // Right panel.
+    let panel = commands
+        .spawn((
+            HudRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(TOP_BAR),
+                right: px(0),
+                width: px(PANEL_W),
+                bottom: px(0),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::all(px(10)),
+                row_gap: px(8),
+                overflow: Overflow::clip(),
+                ..default()
+            },
+            BackgroundColor(BG),
+        ))
+        .id();
+    commands.entity(panel).with_children(|p| {
+        p.spawn((Text::new("Triton's feed"), font(15.0), TextColor(INK)));
+        p.spawn(Node {
+            height: px(200),
+            flex_shrink: 0.0,
+            overflow: Overflow::clip(),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn((FeedText, Text::new(""), font(13.0), TextColor(QUIET)));
+        });
+        p.spawn(Node {
+            height: px(175),
+            flex_shrink: 0.0,
+            overflow: Overflow::clip(),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn((InfoText, Text::new(""), font(13.0), TextColor(INK)));
+        });
+        p.spawn((
+            ChartBox,
+            Node {
+                height: px(50),
+                align_items: AlignItems::FlexEnd,
+                column_gap: px(2),
+                ..default()
+            },
+        ))
+        .with_children(|c| {
+            for i in 0..20 {
+                c.spawn((
+                    ChartBar(i),
+                    Node {
+                        width: px(14),
+                        height: px(0),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgb(0.35, 0.75, 0.6)),
+                ));
+            }
+        });
+        p.spawn((
+            Text::new("Codex (click a species)"),
+            font(15.0),
+            TextColor(INK),
+        ));
+        p.spawn(Node {
+            flex_direction: FlexDirection::Row,
+            flex_wrap: FlexWrap::Wrap,
+            column_gap: px(4),
+            row_gap: px(3),
+            ..default()
+        })
+        .with_children(|c| {
+            for (i, _) in sim.0.data.species.iter().enumerate() {
+                c.spawn(sized_button(UiAction::Codex(i), "", 122.0, 12.0, 24.0));
+            }
+        });
+    });
+}
+
+fn button_colors(
+    targeting: Res<Targeting>,
+    selection: Res<Selection>,
+    mut q: Query<(&Hovered, Has<Pressed>, &UiAction, &mut BackgroundColor), With<Button>>,
+) {
+    for (hovered, pressed, action, mut bg) in &mut q {
+        let active = match action {
+            UiAction::Power(p) => targeting.0 == Some(*p),
+            UiAction::Codex(s) => selection.species == Some(*s),
+            _ => false,
+        };
+        bg.0 = if pressed {
+            BTN_PRESS
+        } else if active {
+            BTN_ACTIVE
+        } else if hovered.get() {
+            BTN_HOVER
+        } else {
+            BTN
+        };
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn on_activate(
+    ev: On<Activate>,
+    actions: Query<&UiAction>,
+    mut commands: Commands,
+    mut speed: ResMut<Speed>,
+    mut targeting: ResMut<Targeting>,
+    mut selection: ResMut<Selection>,
+    mut overlay: ResMut<Overlay>,
+    mut slice: ResMut<DepthSlice>,
+) {
+    let Ok(action) = actions.get(ev.entity) else {
+        return;
+    };
+    match *action {
+        UiAction::Start(start) => commands.insert_resource(NewGame(start)),
+        UiAction::Speed(m) => speed.set(m),
+        UiAction::Pause => speed.toggle_pause(),
+        UiAction::Power(p) => {
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
+        }
+        UiAction::Codex(s) => {
+            selection.species = if selection.species == Some(s) {
+                None
+            } else {
+                Some(s)
+            };
+            if selection.species.is_some() && *overlay == Overlay::None {
+                *overlay = Overlay::Species;
+            }
+        }
+        UiAction::Overlay => *overlay = overlay.next(),
+        UiAction::SliceUp => slice.0 = slice.0.saturating_sub(1),
+        UiAction::SliceDown => slice.0 = (slice.0 + 1).min(3),
+    }
+}
+
+fn power_keys(keys: Res<ButtonInput<KeyCode>>, mut targeting: ResMut<Targeting>) {
+    for (k, p) in [
+        (KeyCode::Digit1, Power::EarthShake),
+        (KeyCode::Digit2, Power::StirCurrents),
+        (KeyCode::Digit3, Power::SeedWaters),
+    ] {
+        if keys.just_pressed(k) {
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
+        }
+    }
+    if keys.just_pressed(KeyCode::Escape) {
+        targeting.0 = None;
+    }
+}
+
+fn world_click(
+    buttons: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    pointer: Res<Pointer>,
+    mut targeting: ResMut<Targeting>,
+    mut selection: ResMut<Selection>,
+    mut sim: ResMut<SimRes>,
+    mut feed: ResMut<Feed>,
+) {
+    if !buttons.just_pressed(MouseButton::Left) {
+        return;
+    }
+    let Some(col) = pointer.hovered_col else {
+        return;
+    };
+    match targeting.0 {
+        Some(power) => match sim.0.queue(Command { power, col }) {
+            Ok(()) => {
+                if !keys.pressed(KeyCode::ShiftLeft) {
+                    targeting.0 = None;
+                }
+            }
+            Err(e) => feed.push(format!("Triton: Can't do that, lord. {e}."), None),
+        },
+        None => selection.col = Some(col),
+    }
+}
+
+fn power_name(p: Power) -> &'static str {
+    match p {
+        Power::EarthShake => "Earth-shake",
+        Power::StirCurrents => "Stir the currents",
+        Power::SeedWaters => "Seed the waters",
+    }
+}
+
+fn update_top(
+    sim: Res<SimRes>,
+    speed: Res<Speed>,
+    overlay: Res<Overlay>,
+    slice: Res<DepthSlice>,
+    targeting: Res<Targeting>,
+    mut q: Query<&mut Text, With<TopText>>,
+) {
+    let s = &sim.0;
+    let speed_txt = if speed.multiplier == 0.0 {
+        "PAUSED".to_string()
+    } else {
+        format!("{}x", speed.multiplier)
+    };
+    let band = ["surface", "twilight", "midnight", "abyss"][slice.0.min(3)];
+    let aim = match targeting.0 {
+        Some(p) => format!(
+            "   |   Aiming {}: click a column (Esc cancels)",
+            power_name(p)
+        ),
+        None => String::new(),
+    };
+    for mut t in &mut q {
+        **t = format!(
+            "Glory {:.0}   |   {:?}, year {}   |   {}   |   Overlay: {}   |   View from: {}   |   Established {}/{}{}",
+            s.glory,
+            s.season(),
+            s.year(),
+            speed_txt,
+            overlay.label(),
+            band,
+            s.established_count(),
+            s.data.species.len(),
+            aim
+        );
+    }
+}
+
+fn update_powers(
+    sim: Res<SimRes>,
+    buttons: Query<(&UiAction, &Children)>,
+    mut labels: Query<&mut Text, With<ButtonLabel>>,
+) {
+    let s = &sim.0;
+    for (action, children) in &buttons {
+        let UiAction::Power(p) = action else { continue };
+        let cd = s.cooldowns[p.index()];
+        let key = p.index() + 1;
+        let txt = if cd > 0 {
+            format!(
+                "{key} {} ({:.0})\nready in {cd} weeks",
+                power_name(*p),
+                s.power_cost(*p)
+            )
+        } else {
+            format!("{key} {} ({:.0} Glory)", power_name(*p), s.power_cost(*p))
+        };
+        if let Some(&child) = children.first()
+            && let Ok(mut t) = labels.get_mut(child)
+        {
+            **t = txt;
+        }
+    }
+}
+
+fn update_feed(feed: Res<Feed>, mut q: Query<&mut Text, With<FeedText>>) {
+    if !feed.is_changed() {
+        return;
+    }
+    let lines: Vec<&str> = feed
+        .lines
+        .iter()
+        .rev()
+        .take(6)
+        .map(|l| l.text.as_str())
+        .collect();
+    for mut t in &mut q {
+        **t = lines.join("\n");
+    }
+}
+
+fn state_label(state: SpeciesState) -> &'static str {
+    match state {
+        SpeciesState::Locked => "locked",
+        SpeciesState::Eligible => "could arrive",
+        SpeciesState::Establishing { .. } => "settling in",
+        SpeciesState::Established => "established",
+        SpeciesState::Cooldown { .. } => "left, may return",
+    }
+}
+
+fn update_codex(
+    sim: Res<SimRes>,
+    buttons: Query<(&UiAction, &Children)>,
+    mut labels: Query<&mut Text, With<ButtonLabel>>,
+) {
+    let s = &sim.0;
+    for (action, children) in &buttons {
+        let UiAction::Codex(i) = action else { continue };
+        let def = &s.data.species[*i];
+        let mark = match s.rules[*i].state {
+            SpeciesState::Established => "#",
+            SpeciesState::Establishing { .. } => "+",
+            SpeciesState::Eligible => "?",
+            SpeciesState::Cooldown { .. } => "x",
+            SpeciesState::Locked => ".",
+        };
+        let branch = if def.branch == Branch::Vents {
+            "V"
+        } else {
+            "O"
+        };
+        let txt = format!("{mark} {branch}{} {}", def.tier, def.name);
+        if let Some(&child) = children.first()
+            && let Ok(mut t) = labels.get_mut(child)
+            && **t != txt
+        {
+            **t = txt;
+        }
+    }
+}
+
+fn update_info(
+    sim: Res<SimRes>,
+    selection: Res<Selection>,
+    pointer: Res<Pointer>,
+    mut cam: ResMut<OrbitCam>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mut text: Query<&mut Text, With<InfoText>>,
+    mut bars: Query<(&ChartBar, &mut Node)>,
+) {
+    let s = &sim.0;
+    let mut out = String::new();
+    let mut history: Vec<f64> = Vec::new();
+    if let Some(sp) = selection.species {
+        let def = &s.data.species[sp];
+        let r = &s.rules[sp];
+        let diet: Vec<String> = def
+            .diet
+            .iter()
+            .map(|d| {
+                s.species_index(&d.food)
+                    .map(|j| s.data.species[j].name.clone())
+                    .unwrap_or_else(|| d.food.clone())
+            })
+            .collect();
+        let eaten_by: Vec<&str> = s
+            .data
+            .species
+            .iter()
+            .filter(|o| o.diet.iter().any(|d| d.food == def.id))
+            .map(|o| o.name.as_str())
+            .collect();
+        let food = match def.role {
+            Role::Producer => format!(
+                "{:?} plus nutrients",
+                def.energy.unwrap_or(sim::Energy::Light)
+            ),
+            Role::SymbiontHost => "sulfide, through bacteria living inside it".into(),
+            Role::Consumer => diet.join(", "),
+        };
+        out.push_str(&format!(
+            "{} (tier {}, {}): {}\nBiomass {:.1} (needs {:.0} to stay)\nEats: {}\nEaten by: {}\nLives in: {:?}, {:.0} to {:.0} C{}\nActually true: {}\n",
+            def.name,
+            def.tier,
+            if def.branch == Branch::Vents { "vents" } else { "open ocean" },
+            state_label(r.state),
+            s.world.total(sp),
+            def.mvp,
+            food,
+            if eaten_by.is_empty() { "nobody yet".into() } else { eaten_by.join(", ") },
+            def.bands,
+            def.temp_range.0,
+            def.temp_range.1,
+            match def.needs_vent_within {
+                Some(0) => ", on a vent".to_string(),
+                Some(r) => format!(", within {r} zones of a vent"),
+                None => String::new(),
+            },
+            def.fact
+        ));
+        history = r.history.clone();
+    }
+    let col = pointer.hovered_col.or(selection.col);
+    if let Some(col) = col {
+        let w = &s.world;
+        let depth = w.columns[col].depth;
+        out.push_str(&format!(
+            "\nZone {:?}, depth {:.0} m{}\n",
+            w.col_xy(col),
+            depth,
+            if w.vents.iter().any(|v| v.col == col && v.active) {
+                ", ACTIVE VENT"
+            } else {
+                ""
+            }
+        ));
+        for slot in 0..SLOTS {
+            let cell = World::cell_index(col, slot);
+            let env = &w.cells[cell];
+            if !env.exists {
+                continue;
+            }
+            let mut pops: Vec<(f64, &str)> = (0..w.n_species)
+                .map(|sp| (w.pop(cell, sp), s.data.species[sp].name.as_str()))
+                .filter(|p| p.0 > 0.05)
+                .collect();
+            pops.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let life: Vec<String> = pops
+                .iter()
+                .take(3)
+                .map(|(b, n)| format!("{n} {b:.0}"))
+                .collect();
+            out.push_str(&format!(
+                "{:?}: {:.0} C, N {:.1}, Fe {:.2}, Si {:.1}, H2S {:.1}. {}\n",
+                Band::from_index(slot),
+                env.temperature,
+                env.nitrate,
+                env.iron,
+                env.silica,
+                env.sulfide,
+                if life.is_empty() {
+                    "empty".into()
+                } else {
+                    life.join(", ")
+                }
+            ));
+        }
+        if keys.just_pressed(KeyCode::KeyC) {
+            let c = col_center(w, col);
+            cam.target = Some(Vec3::new(c.x, depth_to_y(depth) * 0.5, c.z));
+        }
+    }
+    if out.is_empty() {
+        out = "Hover a zone to inspect it, or pick a species below.".into();
+    }
+    for mut t in &mut text {
+        if **t != out {
+            **t = out.clone();
+        }
+    }
+    let max = history.iter().cloned().fold(0.0, f64::max).max(1e-9);
+    let offset = 20usize.saturating_sub(history.len());
+    for (bar, mut node) in &mut bars {
+        let v = if bar.0 >= offset {
+            history[bar.0 - offset]
+        } else {
+            0.0
+        };
+        node.height = px((v / max * 50.0) as f32);
+    }
+}

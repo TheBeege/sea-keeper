@@ -386,7 +386,7 @@ impl Sim {
         self.movement_step();
         self.cleanup_step();
         self.tick += 1;
-        if self.tick % self.ticks_per_season() == 0 {
+        if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
     }
