@@ -7,7 +7,9 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert_eq!(d.species.len(), 23);
+    assert_eq!(d.species.len(), 27);
+    assert!(d.species.iter().any(|s| s.tier == 4));
+    assert!(!d.goals.is_empty());
 }
 
 #[test]

@@ -244,12 +244,12 @@ pub struct WorldConfig {
     /// Radius (in columns) of the patch founders look at when deciding to come.
     #[serde(default = "two")]
     pub attraction_radius: i32,
-    #[serde(default = "ones4")]
-    pub tier_attraction_multiple: [f64; 4],
+    #[serde(default = "ones5")]
+    pub tier_attraction_multiple: [f64; 5],
     /// Seasons of sustained surplus needed before founders arrive (index = tier).
     /// Falls back to `attraction_seasons` where zero.
     #[serde(default)]
-    pub tier_attraction_seasons: [u32; 4],
+    pub tier_attraction_seasons: [u32; 5],
 }
 
 fn one() -> f64 {
@@ -260,8 +260,8 @@ fn two() -> i32 {
     2
 }
 
-fn ones4() -> [f64; 4] {
-    [1.0; 4]
+fn ones5() -> [f64; 5] {
+    [1.0; 5]
 }
 
 /// Season modifiers, indexed Spring, Summer, Autumn, Winter.

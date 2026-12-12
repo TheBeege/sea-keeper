@@ -283,6 +283,34 @@ fn species_look(
             1.0,
         ),
         "moon_jelly" => (sphere().into(), Color::srgba(0.85, 0.85, 1.0, 0.5), 1.1),
+        "humboldt_squid" => (
+            Cone {
+                radius: 0.3,
+                height: 1.4,
+            }
+            .into(),
+            Color::srgb(0.8, 0.25, 0.25),
+            1.6,
+        ),
+        "bluefin_tuna" => (
+            Capsule3d::new(0.35, 1.4).into(),
+            Color::srgb(0.2, 0.3, 0.55),
+            2.0,
+        ),
+        "leatherback" => (
+            Cylinder::new(0.8, 0.3).into(),
+            Color::srgb(0.2, 0.22, 0.25),
+            2.2,
+        ),
+        "grenadier" => (
+            Cone {
+                radius: 0.25,
+                height: 1.6,
+            }
+            .into(),
+            Color::srgb(0.6, 0.55, 0.5),
+            1.6,
+        ),
         _ => return None, // phytoplankton are drawn as haze
     };
     Some((meshes.add(mesh), mat(materials, color, false), size))

@@ -15,7 +15,7 @@ const PANEL_W: f32 = 400.0;
 const POWER_BAR_H: f32 = 70.0;
 const POWER_BAR_W: f32 = 640.0;
 const GOALS_W: f32 = 330.0;
-const GOALS_H: f32 = 170.0;
+const GOALS_H: f32 = 130.0;
 
 const BG: Color = Color::srgba(0.02, 0.05, 0.1, 0.88);
 const BTN: Color = Color::srgb(0.1, 0.2, 0.32);
@@ -294,7 +294,7 @@ fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<H
     commands.entity(panel).with_children(|p| {
         p.spawn((Text::new("Triton's feed"), font(15.0), TextColor(INK)));
         p.spawn(Node {
-            height: px(200),
+            height: px(170),
             flex_shrink: 0.0,
             overflow: Overflow::clip(),
             ..default()
@@ -303,7 +303,7 @@ fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<H
             c.spawn((FeedText, Text::new(""), font(13.0), TextColor(QUIET)));
         });
         p.spawn(Node {
-            height: px(175),
+            height: px(170),
             flex_shrink: 0.0,
             overflow: Overflow::clip(),
             ..default()
@@ -661,7 +661,7 @@ fn update_info(
         let progress = match r.state {
             SpeciesState::Eligible => {
                 let (supply, _) = s.food_supply_at(sp);
-                let tier = (def.tier as usize).min(3);
+                let tier = (def.tier as usize).min(4);
                 let needed = s.data.world.attraction_multiple
                     * s.data.world.tier_attraction_multiple[tier]
                     * s.founder_needs(sp);

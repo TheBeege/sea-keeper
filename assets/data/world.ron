@@ -46,7 +46,7 @@
     seconds_per_tick: 4.0,
     attraction_radius: 2,
     // Index = tier. Higher tiers need a denser prey patch.
-    tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0),
+    tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0, 1.5),
     // Seasons of sustained prey surplus before founders arrive. A lean season costs 2.
-    tier_attraction_seasons: (3, 3, 6, 32),
+    tier_attraction_seasons: (3, 3, 6, 32, 40),
 )

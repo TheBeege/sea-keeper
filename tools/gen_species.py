@@ -1,7 +1,7 @@
 import sys
 S = []
 # Seasons founders must stay above MVP, by tier (pacing). Overrides per-species "est".
-EST_BY_TIER = {1: 2, 2: 4, 3: 6}
+EST_BY_TIER = {1: 2, 2: 4, 3: 6, 4: 8}
 
 def sp(**k): S.append(k)
 ALL = ["Spring","Summer","Autumn","Winter"]
@@ -134,6 +134,26 @@ sp(id="moon_jelly", name="Moon jellyfish", branch="OpenOcean", tier=3, role="Con
    bands=LIGHT, temp_range=(6.0,30.0), movement="Drifter", mass=100.0, breed=["Spring","Summer"], off=0.3,
    mvp=5.0, founder=10.0, est=4, glory=1.5,
    fact="Moon jellyfish have no brain, heart or blood, yet they thrive in seas where fish have been overfished.")
+
+# ---------- Tier 4: where the routes start to converge ----------
+T4 = dict(attack=0.05, handling=8.0, efficiency=0.2, mortality=0.004, crowding=0.0003,
+          mvp=2.0, founder=4.0, est=8, glory=2.0)
+sp(id="humboldt_squid", name="Humboldt squid", branch="OpenOcean", tier=4, role="Consumer",
+   diet=[("lanternfish",1.0),("anchovy",0.6),("sardine",0.5),("krill",0.3)],
+   bands=["Twilight"], temp_range=(4.0,28.0), movement="Migrator", mass=10000.0, breed=ALL, off=1.0,
+   fact="Humboldt squid flash their skin red and white in rapid patterns, which is why Mexican fishermen call them diablos rojos, red devils.", **T4)
+sp(id="bluefin_tuna", name="Bluefin tuna", branch="OpenOcean", tier=4, role="Consumer",
+   diet=[("anchovy",1.0),("sardine",1.0),("lanternfish",0.3)],
+   bands=LIGHT, temp_range=(3.0,30.0), movement="Swimmer", mass=200000.0, breed=["Spring","Summer"], off=0.3,
+   fact="Bluefin tuna keep their swimming muscles warmer than the water around them, a rare trick among fish that lets them hunt in cold seas.", **T4)
+sp(id="leatherback", name="Leatherback turtle", branch="OpenOcean", tier=4, role="Consumer",
+   diet=[("moon_jelly",1.0),("salps",0.3)],
+   bands=LIGHT, temp_range=(4.0,32.0), movement="Swimmer", mass=400000.0, breed=["Summer"], off=0.5,
+   fact="Leatherback turtles live almost entirely on jellyfish, and they can dive more than 1,000 meters deep to find them.", **T4)
+sp(id="grenadier", name="Grenadier", branch="Vents", tier=4, role="Consumer",
+   diet=[("squat_lobster",1.0),("vent_eelpout",0.5),("vent_octopus",0.3)],
+   bands=["Seafloor"], temp_range=(1.0,20.0), movement="Swimmer", mass=2000.0, breed=ALL, off=1.0,
+   fact="Grenadiers, also called rattails, are among the most abundant fishes on the deep seafloor, and they find food partly by smell.", **T4)
 
 def f(x):
     if isinstance(x,float): return repr(x) if 'e' not in repr(x) else repr(x)

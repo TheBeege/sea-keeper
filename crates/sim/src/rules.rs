@@ -72,7 +72,7 @@ impl Sim {
     /// Seasons of sustained surplus a species needs before founders arrive.
     pub fn attraction_needed(&self, s: usize) -> u32 {
         let wc = &self.data.world;
-        let tier = (self.data.species[s].tier as usize).min(3);
+        let tier = (self.data.species[s].tier as usize).min(4);
         match wc.tier_attraction_seasons[tier] {
             0 => wc.attraction_seasons,
             n => n,
@@ -192,7 +192,7 @@ impl Sim {
                         continue;
                     }
                     self.rules[s].state = SpeciesState::Eligible;
-                    let tier = (def.tier as usize).min(3);
+                    let tier = (def.tier as usize).min(4);
                     let multiple = wc.attraction_multiple * wc.tier_attraction_multiple[tier];
                     let (supply, center) = self.food_supply_at(s);
                     let patch = (supply.is_finite()).then_some(center);

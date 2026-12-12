@@ -177,7 +177,7 @@ fn main() {
     let mut first_arrival: Option<u64> = None;
     let mut first_t3: [Option<u64>; 2] = [None, None];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 4]; 2] = [[None; 4]; 2];
+    let mut first_est: [[Option<u64>; 5]; 2] = [[None; 5]; 2];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -209,7 +209,7 @@ fn main() {
                 SimEvent::Established { species } => {
                     let def = &sim.data.species[*species];
                     let b = if def.branch == Branch::Vents { 0 } else { 1 };
-                    let t = (def.tier as usize).min(3);
+                    let t = (def.tier as usize).min(4);
                     if first_est[b][t].is_none() {
                         first_est[b][t] = Some(sim.tick);
                     }
@@ -379,10 +379,11 @@ fn main() {
     };
     for (b, name) in ["vents", "open"].iter().enumerate() {
         println!(
-            "{name:>6}: first established T1 {} | T2 {} | T3 {}  (at 1x)",
+            "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
             fmt(first_est[b][1]),
             fmt(first_est[b][2]),
-            fmt(first_est[b][3])
+            fmt(first_est[b][3]),
+            fmt(first_est[b][4])
         );
     }
     let per_season = |y: usize| {

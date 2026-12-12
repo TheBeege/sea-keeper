@@ -34,16 +34,20 @@ Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicks
 
 ## MVP status
 
-Vents + open ocean branches, tiers T0-T3, 23 species, 3 powers (earth-shake, stir currents,
-seed the waters).
+Vents + open ocean branches, tiers T0-T4, 27 species, 3 powers (earth-shake, stir currents,
+seed the waters), and 13 of Olympus's challenges (optional goals that pay Glory).
 
 Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
-tier-2 species around 10 minutes, first tier-3 species after 35-50 minutes. Founders judge the
-best local patch (5x5 zones), and higher tiers need longer runs of good seasons (3/3/6/32).
-All of it is tunable in `assets/data/world.ron`.
+tier-2 species around 10 minutes, first tier-3 species after 35-50 minutes, tier 4 (Humboldt
+squid, bluefin tuna, leatherback turtle, grenadier) after roughly 2 hours of tending. Founders
+judge the best local patch (5x5 zones), and higher tiers need longer runs of good seasons
+(3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
 
-Known gaps: no audio, no localisation files yet, and the powers have only a modest effect on the
-open-ocean branch (the vent branch depends on them much more).
+Tending pays off: diatoms grow fast but need rich water, so stirring and seeding a patch tips it
+from coccolithophores to diatoms, which feeds krill and fish. Without a player the sea settles
+about 8-10 species; with steady tending about 18-20.
+
+Known gaps: no audio, no localisation files yet.
 
 ## Contributing
 
