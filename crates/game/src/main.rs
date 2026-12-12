@@ -3,6 +3,7 @@
 //! The Bevy app. The ecosystem itself lives in the `sim` crate; this binary drives it
 //! on a timer, sends it player commands, and draws it.
 
+mod audio;
 mod camera;
 mod sim_plugin;
 mod triton;
@@ -21,14 +22,21 @@ pub enum AppState {
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "Poseidon".into(),
-                resolution: (1600, 900).into(),
-                ..default()
-            }),
-            ..default()
-        }))
+        .add_plugins(
+            DefaultPlugins
+                .set(WindowPlugin {
+                    primary_window: Some(Window {
+                        title: "Poseidon".into(),
+                        resolution: (1600, 900).into(),
+                        ..default()
+                    }),
+                    ..default()
+                })
+                .set(AssetPlugin {
+                    file_path: sim_plugin::assets_root(),
+                    ..default()
+                }),
+        )
         .init_state::<AppState>()
         .insert_resource(ClearColor(Color::srgb(0.02, 0.06, 0.12)))
         .add_plugins((
@@ -36,6 +44,7 @@ fn main() {
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
+            audio::AudioFxPlugin,
         ))
         .run();
 }

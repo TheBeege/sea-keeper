@@ -21,7 +21,7 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
 1-3 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
-Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load.
+Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
 
 ## Layout
 

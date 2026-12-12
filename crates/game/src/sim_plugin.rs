@@ -60,7 +60,7 @@ impl Feed {
 
 /// Request to start a new game.
 #[derive(Resource)]
-pub struct NewGame(pub Start);
+pub struct NewGame(pub Option<Start>);
 
 pub struct SimPlugin;
 
@@ -76,6 +76,15 @@ impl Plugin for SimPlugin {
                 (speed_keys, run_ticks, save_keys).run_if(in_state(AppState::Playing)),
             );
     }
+}
+
+/// The asset root (the folder holding `data/` and `audio/`), as Bevy's asset path.
+pub fn assets_root() -> String {
+    let dir = data_dir();
+    let dir = std::fs::canonicalize(&dir).unwrap_or(dir);
+    dir.parent()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "assets".into())
 }
 
 /// Find `assets/data` next to the working directory, the executable, or the source tree.
@@ -110,13 +119,31 @@ fn start_new_game(
     mut feed: ResMut<Feed>,
     mut next: ResMut<NextState<AppState>>,
 ) {
-    let seed = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(1);
-    let sim = Sim::new(data.0.clone(), seed, req.0);
     feed.lines.clear();
-    feed.push(triton::opening_line(req.0), None);
+    let loaded = match req.0 {
+        Some(_) => None,
+        None => std::fs::read(autosave_path())
+            .ok()
+            .and_then(|bytes| Sim::load(&bytes, data.0.clone()).ok()),
+    };
+    let sim = match (loaded, req.0) {
+        (Some(sim), _) => {
+            feed.push(
+                "Welcome back, Lord. The sea kept going without you, mostly.",
+                None,
+            );
+            sim
+        }
+        (None, start) => {
+            let start = start.unwrap_or(Start::Vents);
+            let seed = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(1);
+            feed.push(triton::opening_line(start), None);
+            Sim::new(data.0.clone(), seed, start)
+        }
+    };
     commands.insert_resource(SimRes(sim));
     commands.remove_resource::<NewGame>();
     next.set(AppState::Playing);
@@ -158,6 +185,7 @@ fn run_ticks(
     mut speed: ResMut<Speed>,
     mut sim: ResMut<SimRes>,
     mut feed: ResMut<Feed>,
+    mut sfx: ResMut<crate::audio::SfxQueue>,
 ) {
     if speed.multiplier <= 0.0 {
         return;
@@ -169,8 +197,13 @@ fn run_ticks(
         speed.acc -= 1.0;
         steps += 1;
         sim.0.step();
+        if sim.0.tick.is_multiple_of(sim.0.ticks_per_season()) {
+            let _ = std::fs::create_dir_all("saves");
+            let _ = std::fs::write(autosave_path(), sim.0.save());
+        }
         let events = sim.0.drain_events();
         for ev in events {
+            sfx.push_event(&ev);
             if let Some((text, col)) = triton::describe(&sim.0, &ev) {
                 feed.push(text, col);
             }
@@ -183,6 +216,11 @@ fn run_ticks(
 
 fn save_path() -> PathBuf {
     PathBuf::from("saves/quicksave.bin")
+}
+
+/// Written at the start of every season; the menu's Continue button loads it.
+pub fn autosave_path() -> PathBuf {
+    PathBuf::from("saves/autosave.bin")
 }
 
 fn save_keys(

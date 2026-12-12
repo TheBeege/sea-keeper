@@ -41,6 +41,7 @@ pub struct Targeting(pub Option<Power>);
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 enum UiAction {
     Start(Start),
+    Continue,
     Speed(f32),
     Pause,
     Power(Power),
@@ -175,7 +176,7 @@ fn spawn_menu(mut commands: Commands) {
                 (
                     Text::new(
                         "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
-                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0 speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load"
+                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0 speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
                     ),
                     font(13.0),
                     TextColor(QUIET),
@@ -183,6 +184,23 @@ fn spawn_menu(mut commands: Commands) {
             ]
         )],
     ));
+    if crate::sim_plugin::autosave_path().exists() {
+        commands.spawn((
+            MenuRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                top: percent(72),
+                width: percent(100),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            children![button(
+                UiAction::Continue,
+                "Continue where you left off",
+                300.0
+            )],
+        ));
+    }
 }
 
 fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<HudRoot>>) {
@@ -391,7 +409,8 @@ fn on_activate(
         return;
     };
     match *action {
-        UiAction::Start(start) => commands.insert_resource(NewGame(start)),
+        UiAction::Start(start) => commands.insert_resource(NewGame(Some(start))),
+        UiAction::Continue => commands.insert_resource(NewGame(None)),
         UiAction::Speed(m) => speed.set(m),
         UiAction::Pause => speed.toggle_pause(),
         UiAction::Power(p) => {
