@@ -249,8 +249,17 @@ fn main() {
         }
         let si = sim.season().index();
         let producers: f64 = (0..names.len())
-            .filter(|&s| sim.data.species[s].energy == Some(Energy::Light))
-            .map(|s| sim.total_in_slot(s, 0))
+            .filter(|&s| {
+                sim.data.species[s].energy == Some(Energy::Light)
+                    && sim.data.species[s].branch == Branch::OpenOcean // phytoplankton only
+            })
+            .map(|s| {
+                // Temperate (northern) half only: the tropics have no strong spring bloom.
+                let half = sim.world.width * (sim.world.height / 2);
+                (0..half)
+                    .map(|c| sim.world.pop(World::cell_index(c, 0), s))
+                    .sum::<f64>()
+            })
             .sum();
         sunlit_by_season[year][si] = sunlit_by_season[year][si].max(producers);
 
@@ -421,7 +430,8 @@ fn main() {
         let counted = sunlit_by_season.len().saturating_sub(1).max(1);
         println!("spring bloom peaks: {years_with_spring_peak}/{counted} years");
         // Player stirring changes the seasons on purpose, so only judge the bloom without a player.
-        if args.policy == "none" && (years_with_spring_peak as f64) < 0.8 * counted as f64 {
+        // Temperate seas also get autumn blooms in some years, so spring must win 70% of years.
+        if args.policy == "none" && (years_with_spring_peak as f64) < 0.7 * counted as f64 {
             failures.push("spring bloom does not dominate".to_string());
         }
         if max_cell_ratio > 1.1 {
