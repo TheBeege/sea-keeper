@@ -14,6 +14,8 @@ const TOP_BAR: f32 = 44.0;
 const PANEL_W: f32 = 400.0;
 const POWER_BAR_H: f32 = 70.0;
 const POWER_BAR_W: f32 = 640.0;
+const GOALS_W: f32 = 330.0;
+const GOALS_H: f32 = 170.0;
 
 const BG: Color = Color::srgba(0.02, 0.05, 0.1, 0.88);
 const BTN: Color = Color::srgb(0.1, 0.2, 0.32);
@@ -26,7 +28,10 @@ const QUIET: Color = Color::srgb(0.6, 0.7, 0.8);
 /// Is the cursor over a UI panel (so the world should ignore it)?
 pub fn cursor_over_ui(p: Vec2, window: &Window) -> bool {
     let (w, h) = (window.width(), window.height());
-    p.y < TOP_BAR || p.x > w - PANEL_W || (p.y > h - POWER_BAR_H && p.x < POWER_BAR_W)
+    p.y < TOP_BAR
+        || p.x > w - PANEL_W
+        || (p.y > h - POWER_BAR_H && p.x < POWER_BAR_W)
+        || (p.x < GOALS_W && p.y < TOP_BAR + GOALS_H)
 }
 
 /// The power being aimed, if any.
@@ -79,6 +84,7 @@ impl Plugin for UiPlugin {
                     update_top,
                     update_powers,
                     update_feed,
+                    update_goals,
                     update_codex,
                     update_info,
                 )
@@ -183,6 +189,33 @@ fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<H
     for e in &old {
         commands.entity(e).despawn();
     }
+    // Olympus's challenges, top left.
+    commands
+        .spawn((
+            HudRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(TOP_BAR + 6.0),
+                left: px(6),
+                width: px(GOALS_W),
+                height: px(GOALS_H),
+                flex_direction: FlexDirection::Column,
+                padding: UiRect::all(px(8)),
+                row_gap: px(4),
+                overflow: Overflow::clip(),
+                border_radius: BorderRadius::all(px(6)),
+                ..default()
+            },
+            BackgroundColor(BG),
+        ))
+        .with_children(|p| {
+            p.spawn((
+                Text::new("Olympus's challenges"),
+                font(15.0),
+                TextColor(INK),
+            ));
+            p.spawn((GoalsText, Text::new(""), font(12.0), TextColor(QUIET)));
+        });
     // Top bar.
     commands.spawn((
         HudRoot,
@@ -500,6 +533,31 @@ fn update_powers(
             && let Ok(mut t) = labels.get_mut(child)
         {
             **t = txt;
+        }
+    }
+}
+
+#[derive(Component)]
+struct GoalsText;
+
+fn update_goals(sim: Res<SimRes>, mut q: Query<&mut Text, With<GoalsText>>) {
+    let s = &sim.0;
+    let active = s.active_goals();
+    let text = if active.is_empty() {
+        "All challenges done. Olympus is out of ideas, and frankly a bit jealous.".to_string()
+    } else {
+        active
+            .iter()
+            .map(|&g| {
+                let d = &s.data.goals[g];
+                format!("* {} (+{:.0}): {}", d.title, d.reward, d.text)
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    for mut t in &mut q {
+        if **t != text {
+            **t = text.clone();
         }
     }
 }

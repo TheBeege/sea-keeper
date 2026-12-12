@@ -312,4 +312,5 @@ pub struct GameData {
     pub seasons: SeasonsConfig,
     pub powers: PowersConfig,
     pub events: EventsConfig,
+    pub goals: Vec<crate::goals::GoalDef>,
 }

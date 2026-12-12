@@ -27,6 +27,8 @@ pub enum DataError {
     TierGap { species: String, tier: u8 },
     #[error("species '{0}' has no allowed bands")]
     NoBands(String),
+    #[error("goal '{0}' names unknown species '{1}'")]
+    UnknownGoalSpecies(String, String),
     #[error("species '{0}': {1}")]
     BadValue(String, String),
 }
@@ -58,6 +60,7 @@ pub fn load_dir(dir: impl AsRef<Path>) -> Result<GameData, DataError> {
         seasons: read(dir, "seasons.ron")?,
         powers: read(dir, "powers.ron")?,
         events: read(dir, "events.ron")?,
+        goals: read::<crate::goals::GoalsFile>(dir, "goals.ron")?.goals,
     };
     validate(&data)?;
     Ok(data)
@@ -69,6 +72,13 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
     for (i, s) in species.iter().enumerate() {
         if species[..i].iter().any(|o| o.id == s.id) {
             return Err(DataError::DuplicateSpecies(s.id.clone()));
+        }
+    }
+    for g in &data.goals {
+        if let crate::goals::GoalKind::Species(id) = &g.kind
+            && !species.iter().any(|s| &s.id == id)
+        {
+            return Err(DataError::UnknownGoalSpecies(g.id.clone(), id.clone()));
         }
     }
     for s in species {

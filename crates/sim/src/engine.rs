@@ -71,6 +71,7 @@ pub enum SimEvent {
     Storm { quarter: usize },
     HeatWave,
     PowerUsed { power: Power, col: usize },
+    GoalCompleted { goal: usize },
 }
 
 /// The three MVP powers.
@@ -128,6 +129,10 @@ pub struct Sim {
     pub heatwave: bool,
     pub stats: SeasonStats,
     pub local: LocalHistory,
+    /// Which goals are done, by index into `data.goals`.
+    pub goals_done: Vec<bool>,
+    /// Which powers have been used at least once.
+    pub powers_used: [bool; 3],
     pub rng: ChaCha8Rng,
     #[serde(skip)]
     pub pending: Vec<Command>,
@@ -148,7 +153,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 2;
+pub const SAVE_VERSION: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -194,6 +199,8 @@ impl Sim {
             heatwave: false,
             stats: SeasonStats::default(),
             local: LocalHistory::default(),
+            goals_done: Vec::new(),
+            powers_used: [false; 3],
             rng,
             pending: Vec::new(),
             events: Vec::new(),
@@ -342,6 +349,7 @@ impl Sim {
             power: cmd.power,
             col: cmd.col,
         });
+        self.powers_used[cmd.power.index()] = true;
         match cmd.power {
             Power::EarthShake => {
                 if let Some(v) = self
@@ -406,6 +414,7 @@ impl Sim {
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
+        self.check_goals();
     }
 
     /// Apply queued commands immediately (tests and tools only).

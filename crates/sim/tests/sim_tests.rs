@@ -163,6 +163,7 @@ fn powers_cost_glory_and_check_balance() {
     });
     assert!(matches!(err, Err(CommandError::NotEnoughGlory { .. })));
     s.glory = 100.0;
+    s.goals_done = vec![true; s.data.goals.len()]; // no goal rewards in this test
     s.queue(Command {
         power: Power::SeedWaters,
         col: 100,
@@ -261,4 +262,30 @@ fn founders_judge_a_local_patch_near_the_vent() {
         vx.abs_diff(cx) <= 2 && vy.abs_diff(cy) <= 2,
         "patch should be at the vent"
     );
+}
+
+#[test]
+fn goals_complete_in_order_and_pay_glory() {
+    let mut s = Sim::new(data(), 1, Start::Vents);
+    assert_eq!(s.active_goals(), vec![0, 1, 2]);
+    s.run(13 * 8);
+    let events: Vec<SimEvent> = s.drain_events();
+    let first = events
+        .iter()
+        .any(|e| matches!(e, SimEvent::GoalCompleted { goal: 0 }));
+    assert!(
+        first,
+        "first goal (any species settled) should be done within two years"
+    );
+    assert!(!s.active_goals().contains(&0));
+}
+
+#[test]
+fn goal_with_unknown_species_is_rejected() {
+    let mut d = data();
+    d.goals[0].kind = sim::goals::GoalKind::Species("unicorn".into());
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::UnknownGoalSpecies(..))
+    ));
 }

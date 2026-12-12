@@ -1,0 +1,89 @@
+//! Olympus's challenges: optional goals that guide a new Poseidon and pay out Glory.
+
+use crate::defs::Branch;
+use crate::engine::{Power, Sim, SimEvent, SpeciesState};
+use serde::{Deserialize, Serialize};
+
+/// What a goal asks for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum GoalKind {
+    /// At least this many species established at once.
+    Established(usize),
+    /// Any species of this tier established.
+    Tier(u8),
+    /// This species established.
+    Species(String),
+    /// At least this many active vents at once.
+    ActiveVents(usize),
+    /// At least this many species established in each of the two branches.
+    BothBranches(usize),
+    /// Every power used at least once.
+    AllPowers,
+    /// This power used at least once.
+    UsePower(Power),
+}
+
+/// One goal from `goals.ron`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GoalDef {
+    pub id: String,
+    pub title: String,
+    pub text: String,
+    pub kind: GoalKind,
+    pub reward: f64,
+    /// What Triton says when it is done.
+    pub done_line: String,
+}
+
+/// File layout of `goals.ron`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct GoalsFile {
+    pub goals: Vec<GoalDef>,
+}
+
+/// How many unfinished goals are shown at once.
+pub const ACTIVE_GOALS: usize = 3;
+
+impl Sim {
+    fn goal_met(&self, kind: &GoalKind) -> bool {
+        let est = |s: usize| self.rules[s].state == SpeciesState::Established;
+        let n = self.data.species.len();
+        match kind {
+            GoalKind::Established(k) => self.established_count() >= *k,
+            GoalKind::Tier(t) => (0..n).any(|s| est(s) && self.data.species[s].tier == *t),
+            GoalKind::Species(id) => self.species_index(id).is_some_and(est),
+            GoalKind::ActiveVents(k) => self.world.vents.iter().filter(|v| v.active).count() >= *k,
+            GoalKind::BothBranches(k) => [Branch::Vents, Branch::OpenOcean].iter().all(|b| {
+                (0..n)
+                    .filter(|&s| est(s) && self.data.species[s].branch == *b)
+                    .count()
+                    >= *k
+            }),
+            GoalKind::AllPowers => self.powers_used.iter().all(|&u| u),
+            GoalKind::UsePower(p) => self.powers_used[p.index()],
+        }
+    }
+
+    /// Indices of the goals currently shown (the first few unfinished ones).
+    pub fn active_goals(&self) -> Vec<usize> {
+        (0..self.data.goals.len())
+            .filter(|&g| !self.goals_done.get(g).copied().unwrap_or(false))
+            .take(ACTIVE_GOALS)
+            .collect()
+    }
+
+    /// Complete any active goal whose condition holds. Called at season end and after powers.
+    pub(crate) fn check_goals(&mut self) {
+        if self.goals_done.len() != self.data.goals.len() {
+            self.goals_done.resize(self.data.goals.len(), false);
+        }
+        for g in self.active_goals() {
+            let def = &self.data.goals[g];
+            if self.goal_met(&def.kind) {
+                self.goals_done[g] = true;
+                self.glory += def.reward;
+                self.events.push(SimEvent::GoalCompleted { goal: g });
+            }
+        }
+    }
+}

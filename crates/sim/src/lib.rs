@@ -5,6 +5,7 @@
 pub mod data;
 pub mod defs;
 pub mod engine;
+pub mod goals;
 mod rules;
 mod tick;
 pub mod world;

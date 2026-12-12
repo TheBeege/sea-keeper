@@ -286,7 +286,12 @@ fn main() {
                         .world
                         .within(center, 2)
                         .iter()
-                        .map(|&(c, _)| sim.local.production[1].get(c * n + s).copied().unwrap_or(0.0))
+                        .map(|&(c, _)| {
+                            sim.local.production[1]
+                                .get(c * n + s)
+                                .copied()
+                                .unwrap_or(0.0)
+                        })
                         .sum::<f64>();
                 }
             }
@@ -309,7 +314,12 @@ fn main() {
                         .world
                         .within(center, 2)
                         .iter()
-                        .map(|&(c, _)| sim.local.production[1].get(c * n + s).copied().unwrap_or(0.0))
+                        .map(|&(c, _)| {
+                            sim.local.production[1]
+                                .get(c * n + s)
+                                .copied()
+                                .unwrap_or(0.0)
+                        })
                         .sum();
                     let _ = write!(line, "{sp}={p:.0} ");
                 }

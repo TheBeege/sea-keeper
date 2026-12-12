@@ -89,6 +89,13 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
             "Helios is showing off. A marine heat wave this summer; the anchovies are sweating."
                 .into()
         }
+        SimEvent::GoalCompleted { goal } => {
+            let g = &sim.data.goals[*goal];
+            format!(
+                "Challenge done: {} (+{:.0} Glory). {}",
+                g.title, g.reward, g.done_line
+            )
+        }
         SimEvent::PowerUsed { power, .. } => match power {
             Power::EarthShake => return None,
             Power::StirCurrents => {
