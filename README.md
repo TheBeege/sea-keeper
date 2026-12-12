@@ -77,10 +77,11 @@ macOS, `%APPDATA%\poseidon\saves` on Windows).
 1. Bump `version` in the root `Cargo.toml` (all crates share it) and run `cargo check` so
    `Cargo.lock` follows.
 2. Move the notes under `## [Unreleased]` in `CHANGELOG.md` to a new `## [x.y.z] - date` section.
-3. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. Commit and push, then on GitHub choose Releases, Draft a new release, create the tag
+   `vX.Y.Z` on `main`, and publish.
 
-The Release workflow checks that the tag matches the version, builds every platform and
-publishes the release with the changelog section as its notes.
+The Release workflow then checks that the tag matches the version, builds every platform,
+attaches the downloads and adds the changelog section to the release notes.
 
 ## Contributing
 
