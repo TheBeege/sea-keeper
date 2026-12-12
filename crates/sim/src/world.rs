@@ -36,6 +36,8 @@ pub struct CellEnv {
     pub iron: f64,
     pub silica: f64,
     pub sulfide: f64,
+    #[serde(default)]
+    pub methane: f64,
     pub detritus: f64,
     pub temperature: f64,
     pub light: f64,
@@ -74,6 +76,12 @@ pub struct World {
     /// Indexed `cell * n_species + species`.
     pub pop: Vec<f64>,
     pub vents: Vec<Vent>,
+    /// Columns with a cold seep on the seafloor (fixed at map generation).
+    #[serde(default)]
+    pub seeps: Vec<usize>,
+    /// Which seeps are leaking. Dormant seeps wake when Poseidon shakes the slope.
+    #[serde(default)]
+    pub seep_active: Vec<bool>,
     /// Chebyshev distance from each column to the nearest active vent (u32::MAX if none).
     pub vent_distance: Vec<u32>,
 }
@@ -262,10 +270,31 @@ impl World {
             cells,
             pop: vec![0.0; w * h * SLOTS * n_species],
             vents: Vec::new(),
+            seeps: Vec::new(),
+            seep_active: Vec::new(),
             vent_distance: Vec::new(),
         };
+        // Cold seeps sit on the continental slope, where buried organic matter has turned to
+        // methane. Placed without the RNG so other map features don't shift.
+        world.seeps = [0.2, 0.5, 0.8]
+            .iter()
+            .enumerate()
+            .map(|(i, f)| world.col_index(4 + i % 2, ((h as f64) * f) as usize))
+            .collect();
+        world.seep_active = vec![false; world.seeps.len()];
         world.recompute_vent_distance();
         world
+    }
+
+    /// The seep at or next to this column, if any.
+    pub fn seep_near(&self, col: usize) -> Option<usize> {
+        self.within(col, 1)
+            .into_iter()
+            .find_map(|(c, _)| self.seeps.iter().position(|&s| s == c))
+    }
+
+    pub fn any_seep_active(&self) -> bool {
+        self.seep_active.iter().any(|&a| a)
     }
 
     /// The column on the ridge crest nearest the map center: the deepest-but-ridge column

@@ -171,14 +171,15 @@ fn spawn_menu(mut commands: Commands) {
                 ),
                 (
                     Node {
-                        column_gap: px(16),
+                        column_gap: px(10),
                         ..default()
                     },
                     children![
-                        button(UiAction::Start(Start::Vents), "Vents", 130.0),
-                        button(UiAction::Start(Start::OpenOcean), "Open ocean", 130.0),
-                        button(UiAction::Start(Start::Kelp), "Kelp forest", 130.0),
-                        button(UiAction::Start(Start::Reef), "Coral reef", 130.0),
+                        button(UiAction::Start(Start::Vents), "Vents", 112.0),
+                        button(UiAction::Start(Start::Seeps), "Cold seeps", 112.0),
+                        button(UiAction::Start(Start::OpenOcean), "Open ocean", 112.0),
+                        button(UiAction::Start(Start::Kelp), "Kelp forest", 112.0),
+                        button(UiAction::Start(Start::Reef), "Coral reef", 112.0),
                     ]
                 ),
                 (
@@ -225,6 +226,7 @@ fn spawn_hud(
     let w = &sim.0.world;
     let col = match filter.0 {
         Branch::Vents => w.ridge_column(),
+        Branch::Seeps => w.seeps.get(1).copied().unwrap_or(0),
         Branch::OpenOcean => w.col_index(w.width / 3, w.height / 2),
         Branch::Kelp => w.col_index(1, w.height / 3),
         Branch::Reef => w.col_index(
@@ -394,11 +396,12 @@ fn spawn_hud(
             for b in Branch::ALL {
                 let label = match b {
                     Branch::Vents => "Vents",
+                    Branch::Seeps => "Seeps",
                     Branch::OpenOcean => "Open ocean",
                     Branch::Kelp => "Kelp",
                     Branch::Reef => "Reef",
                 };
-                c.spawn(sized_button(UiAction::CodexTab(b), label, 78.0, 12.0, 22.0));
+                c.spawn(sized_button(UiAction::CodexTab(b), label, 62.0, 11.0, 22.0));
             }
         });
         p.spawn(Node {
@@ -462,6 +465,7 @@ fn on_activate(
                 Start::Vents => Branch::Vents,
                 Start::OpenOcean => Branch::OpenOcean,
                 Start::Kelp => Branch::Kelp,
+                Start::Seeps => Branch::Seeps,
                 Start::Reef => Branch::Reef,
             }));
         }
@@ -546,7 +550,8 @@ fn power_help(p: Power) -> &'static str {
         Power::EarthShake => {
             "Earth-shake: raise the seafloor and crack open a hydrothermal vent, or seal one by \
              aiming at it. Vents feed chemosynthetic life for decades, then fade. Real vents \
-             cluster along mid-ocean ridges, so try near the ridge."
+             cluster along mid-ocean ridges, so try near the ridge. Shake a pale mound on the \
+             western slope instead to wake a cold seep: slow methane that never runs out."
         }
         Power::StirCurrents => {
             "Stir the currents: boost upwelling in a 5x5 patch for two seasons. Cold, rich deep \
@@ -851,8 +856,13 @@ fn update_info(
                 .take(3)
                 .map(|(b, n)| format!("{n} {b:.0}"))
                 .collect();
+            let methane = if env.methane > 0.05 {
+                format!(", CH4 {:.1}", env.methane)
+            } else {
+                String::new()
+            };
             out.push_str(&format!(
-                "{:?}: {:.0} C, N {:.1}, Fe {:.2}, Si {:.1}, H2S {:.1}. {}\n",
+                "{:?}: {:.0} C, N {:.1}, Fe {:.2}, Si {:.1}, H2S {:.1}{methane}. {}\n",
                 Band::from_index(slot),
                 env.temperature,
                 env.nitrate,

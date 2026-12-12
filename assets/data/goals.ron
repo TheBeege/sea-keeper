@@ -125,11 +125,11 @@
         ),
         (
             id: "three_gardens",
-            title: "Four gardens",
-            text: "Settle three species each at the vents, in the open ocean, in the kelp and on the reef.",
+            title: "Five gardens",
+            text: "Settle three species each at the vents, the seeps, in the open ocean, in the kelp and on the reef.",
             kind: AllBranches(3),
             reward: 60.0,
-            done_line: "Vents, open water, kelp and reef, all yours. Amphitrite has started calling it 'our' ocean.",
+            done_line: "Vents, seeps, open water, kelp and reef, all yours. Amphitrite has started calling it 'our' ocean.",
         ),
         (
             id: "fifteen",

@@ -8,6 +8,10 @@ pub fn opening_line(start: Start) -> String {
         Start::Vents => "Triton: Lord, the sea is empty and Olympus is laughing. \
             At least the vent on the ridge is warm, and the bacteria have moved in."
             .into(),
+        Start::Seeps => "Triton: Lord, the sea is empty and Olympus is laughing. \
+            Down on the slope, natural gas is leaking out of the mud, and the microbes are \
+            eating it. Slow, steady, and it smells like rotten eggs. Home!"
+            .into(),
         Start::OpenOcean => "Triton: Lord, the sea is empty and Olympus is laughing. \
             A little sunlight, a few diatoms. It's a start."
             .into(),
@@ -67,6 +71,14 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
         SimEvent::VentOpened { col } => {
             return Some((
                 "The earth shakes, and a new vent starts belching sulfide. Lovely.".into(),
+                Some(*col),
+            ));
+        }
+        SimEvent::SeepWoken { col } => {
+            return Some((
+                "The slope shudders and the mud cracks. Natural gas starts to seep out, \
+                 slowly, the way it will for thousands of years. Patience, Lord."
+                    .into(),
                 Some(*col),
             ));
         }

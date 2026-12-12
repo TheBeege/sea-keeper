@@ -38,6 +38,10 @@
     starting_vent_lifespan_seasons: 200,
     vent_wane_seasons: 4,
     sulfide_per_output: 10.0,
+    // Cold seeps: methane per tick at a seep (neighbors get a third), and what becomes sulfide.
+    seep_methane: 5.0,
+    methane_decay: 0.1,
+    methane_to_sulfide: 0.5,
     glory_tithe: 1.0,
     glory_per_species: 0.5,
     glory_health_mvp_multiple: 10.0,

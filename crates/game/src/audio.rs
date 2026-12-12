@@ -42,7 +42,9 @@ impl SfxQueue {
             SimEvent::Established { .. } => Sfx::Settled,
             SimEvent::FailedToEstablish { .. } | SimEvent::Collapsed { .. } => Sfx::Left,
             SimEvent::GoalCompleted { .. } => Sfx::Goal,
-            SimEvent::VentOpened { .. } | SimEvent::VentSealed { .. } => Sfx::Rumble,
+            SimEvent::VentOpened { .. }
+            | SimEvent::VentSealed { .. }
+            | SimEvent::SeepWoken { .. } => Sfx::Rumble,
             SimEvent::PowerUsed { power, .. } => match power {
                 Power::EarthShake => return, // the vent event plays the rumble
                 Power::StirCurrents => Sfx::Swirl,

@@ -108,6 +108,13 @@ struct OverlayTile(usize);
 struct WaterSurface;
 #[derive(Component)]
 struct VentVisual(usize);
+/// A cold seep: a pale mound of methane ice with a thin stream of bubbles.
+#[derive(Component)]
+struct SeepVisual(usize);
+#[derive(Component)]
+struct SeepBubble {
+    phase: f32,
+}
 #[derive(Component)]
 struct PlumePuff {
     phase: f32,
@@ -161,6 +168,7 @@ impl Plugin for ViewPlugin {
                     sync_haze,
                     sync_vents,
                     animate_plumes,
+                    animate_seeps,
                     sync_life,
                     animate_critters,
                     sync_overlay,
@@ -321,6 +329,33 @@ fn species_look(
             Color::srgb(0.25, 0.55, 0.5),
             1.6,
         ),
+        "methane_archaea" => (
+            Cylinder::new(0.8, 0.08).into(),
+            Color::srgb(0.85, 0.75, 0.9),
+            1.0,
+        ),
+        "seep_tubeworm" => (
+            Cylinder::new(0.08, 2.6).into(),
+            Color::srgb(0.85, 0.75, 0.55),
+            1.0,
+        ),
+        "seep_mussel" => (sphere().into(), Color::srgb(0.3, 0.25, 0.2), 0.5),
+        "seep_clam" => (sphere().into(), Color::srgb(0.95, 0.93, 0.88), 0.6),
+        "ice_worm" => (
+            Capsule3d::new(0.06, 0.3).into(),
+            Color::srgb(0.95, 0.6, 0.65),
+            1.0,
+        ),
+        "hagfish" => (
+            Capsule3d::new(0.12, 1.4).into(),
+            Color::srgb(0.75, 0.55, 0.6),
+            1.0,
+        ),
+        "seep_sea_star" => (
+            Cylinder::new(0.5, 0.1).into(),
+            Color::srgb(0.95, 0.45, 0.25),
+            1.0,
+        ),
         "reef_shark" => (
             Capsule3d::new(0.3, 1.6).into(),
             Color::srgb(0.6, 0.6, 0.62),
@@ -399,6 +434,7 @@ fn build_scene(
             With<OverlayTile>,
             With<WaterSurface>,
             With<VentVisual>,
+            With<SeepVisual>,
             With<Critter>,
         )>,
     >,
@@ -453,6 +489,39 @@ fn build_scene(
         glow_mesh: meshes.add(Sphere::new(0.7)),
         looks,
     };
+
+    // Cold seeps never move or die, so spawn them once.
+    let mound_mesh = meshes.add(Sphere::new(1.0));
+    let mound_mat = mat(&mut materials, Color::srgb(0.93, 0.93, 0.85), false);
+    let bubble_mesh = meshes.add(Sphere::new(0.25));
+    let bubble_mat = mat(&mut materials, Color::srgba(0.85, 0.95, 1.0, 0.6), true);
+    for &col in &world.seeps {
+        let c = col_center(world, col);
+        let y = depth_to_y(world.columns[col].depth);
+        commands
+            .spawn((
+                SeepVisual(col),
+                Transform::from_translation(Vec3::new(c.x - 1.5, y, c.z - 1.5)),
+                Visibility::Visible,
+            ))
+            .with_children(|p| {
+                p.spawn((
+                    Mesh3d(mound_mesh.clone()),
+                    MeshMaterial3d(mound_mat.clone()),
+                    Transform::from_scale(Vec3::new(1.8, 0.6, 1.4)),
+                ));
+                for i in 0..5 {
+                    p.spawn((
+                        SeepBubble {
+                            phase: i as f32 / 5.0,
+                        },
+                        Mesh3d(bubble_mesh.clone()),
+                        MeshMaterial3d(bubble_mat.clone()),
+                        Transform::from_xyz(0.0, 1.0, 0.0),
+                    ));
+                }
+            });
+    }
 
     let unit_cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
     for col in 0..world.columns.len() {
@@ -647,6 +716,37 @@ fn animate_plumes(
                     (f * 7.0).cos() * 0.6,
                 );
                 tr.scale = Vec3::splat((0.6 + f * 2.2) * output.max(0.15));
+            }
+        }
+    }
+}
+
+/// Bubbles drift up from each seep; the seep follows the seabed if Poseidon raises it.
+fn animate_seeps(
+    time: Res<Time>,
+    sim: Res<SimRes>,
+    mut seeps: Query<(&SeepVisual, &Children, &mut Transform), Without<SeepBubble>>,
+    mut bubbles: Query<(&SeepBubble, &mut Transform, &mut Visibility), Without<SeepVisual>>,
+) {
+    let t = time.elapsed_secs() * 0.4;
+    for (sv, children, mut tr) in &mut seeps {
+        let world = &sim.0.world;
+        tr.translation.y = depth_to_y(world.columns[sv.0].depth);
+        let leaking = world
+            .seeps
+            .iter()
+            .position(|&c| c == sv.0)
+            .is_some_and(|i| world.seep_active[i]);
+        for child in children.iter() {
+            if let Ok((b, mut bt, mut vis)) = bubbles.get_mut(child) {
+                *vis = if leaking {
+                    Visibility::Inherited
+                } else {
+                    Visibility::Hidden
+                };
+                let f = (t + b.phase).fract();
+                bt.translation = Vec3::new((f * 11.0).sin() * 0.3, 0.8 + f * 10.0, 0.0);
+                bt.scale = Vec3::splat(0.6 + f);
             }
         }
     }

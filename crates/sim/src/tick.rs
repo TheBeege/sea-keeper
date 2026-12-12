@@ -120,8 +120,22 @@ impl Sim {
                 self.world.cells[cell].iron += wc.vent_iron * out * wc.plume_share;
             }
         }
+        // Cold seeps: a slow, steady leak of methane that never runs out.
+        for i in 0..self.world.seeps.len() {
+            if !self.world.seep_active[i] {
+                continue;
+            }
+            let scol = self.world.seeps[i];
+            for (c, d) in self.world.within(scol, 1) {
+                let floor = World::cell_index(c, SEAFLOOR);
+                let added = wc.seep_methane * if d == 0 { 1.0 } else { 1.0 / 3.0 };
+                self.world.cells[floor].methane += added;
+                self.stats.col_methane[c] += added;
+            }
+        }
         for env in &mut self.world.cells {
             env.sulfide *= 1.0 - wc.sulfide_decay;
+            env.methane *= 1.0 - wc.methane_decay;
         }
         self.rebuild_suitability();
     }
@@ -293,7 +307,7 @@ impl Sim {
             if !env.exists {
                 continue;
             }
-            let mut demand = [0.0f64; 4]; // nitrate, iron, silica, sulfide
+            let mut demand = [0.0f64; 5]; // nitrate, iron, silica, sulfide, methane
             for &s in &growers {
                 growth[s] = 0.0;
                 let b = self.world.pop(cell, s);
@@ -302,6 +316,7 @@ impl Sim {
                 }
                 let def = &self.data.species[s];
                 let energy = match (def.role, def.energy) {
+                    (_, Some(Energy::Methane)) => env.methane,
                     (Role::SymbiontHost, _) | (_, Some(Energy::Sulfide)) => env.sulfide,
                     _ => env.light,
                 };
@@ -321,12 +336,12 @@ impl Sim {
                 for need in &def.needs {
                     demand[nut_idx(need.nutrient)] += growth[s] * need.stoich;
                 }
-                if uses_sulfide(def) {
-                    demand[3] += growth[s] / def.efficiency.max(1e-9);
+                if let Some(k) = chem_idx(def) {
+                    demand[k] += growth[s] / def.efficiency.max(1e-9);
                 }
             }
-            let avail = [env.nitrate, env.iron, env.silica, env.sulfide];
-            let ratio: Vec<f64> = (0..4)
+            let avail = [env.nitrate, env.iron, env.silica, env.sulfide, env.methane];
+            let ratio: Vec<f64> = (0..5)
                 .map(|r| {
                     if demand[r] > avail[r] {
                         avail[r] / demand[r]
@@ -344,16 +359,22 @@ impl Sim {
                 for need in &def.needs {
                     r = r.min(ratio[nut_idx(need.nutrient)]);
                 }
-                if uses_sulfide(def) {
-                    r = r.min(ratio[3]);
+                if let Some(k) = chem_idx(def) {
+                    r = r.min(ratio[k]);
                 }
                 let g = growth[s] * r;
                 let e = &mut self.world.cells[cell];
                 for need in &def.needs {
                     *nutrient_mut(e, need.nutrient) -= g * need.stoich;
                 }
-                if uses_sulfide(def) {
-                    e.sulfide -= g / def.efficiency.max(1e-9);
+                match chem_idx(def) {
+                    Some(3) => e.sulfide -= g / def.efficiency.max(1e-9),
+                    Some(_) => {
+                        let used = g / def.efficiency.max(1e-9);
+                        e.methane -= used;
+                        e.sulfide += used * self.data.world.methane_to_sulfide;
+                    }
+                    None => {}
                 }
                 *self.world.pop_mut(cell, s) += g;
                 self.stats.production[s] += g;
@@ -364,6 +385,7 @@ impl Sim {
             e.iron = e.iron.max(0.0);
             e.silica = e.silica.max(0.0);
             e.sulfide = e.sulfide.max(0.0);
+            e.methane = e.methane.max(0.0);
         }
     }
 
@@ -621,8 +643,13 @@ impl Sim {
     }
 }
 
-fn uses_sulfide(def: &SpeciesDef) -> bool {
-    def.role == Role::SymbiontHost || def.energy == Some(Energy::Sulfide)
+/// Which chemical energy pool a species draws on: 3 = sulfide, 4 = methane, None = light.
+fn chem_idx(def: &SpeciesDef) -> Option<usize> {
+    match (def.role, def.energy) {
+        (_, Some(Energy::Methane)) => Some(4),
+        (Role::SymbiontHost, _) | (_, Some(Energy::Sulfide)) => Some(3),
+        _ => None,
+    }
 }
 
 fn nut_idx(n: Nutrient) -> usize {

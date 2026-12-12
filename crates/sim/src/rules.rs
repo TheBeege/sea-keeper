@@ -25,6 +25,9 @@ impl Sim {
         let mut density = vec![0.0; cols];
         for (c, d) in density.iter_mut().enumerate() {
             *d = match def.role {
+                Role::Producer | Role::SymbiontHost if def.energy == Some(Energy::Methane) => {
+                    lh.methane[1].get(c).map_or(0.0, |_| avg(&lh.methane, c)) * def.efficiency
+                }
                 Role::Producer | Role::SymbiontHost => avg(&lh.sulfide, c) * def.efficiency,
                 Role::Consumer => self.diets[s]
                     .iter()
@@ -96,18 +99,26 @@ impl Sim {
 
     fn eligible(&self, s: usize) -> bool {
         let def = &self.data.species[s];
-        let food_ok = match def.role {
-            Role::Producer => match def.energy {
-                Some(Energy::Light) => true,
-                _ => self.world.vents.iter().any(|v| v.active),
-            },
-            Role::SymbiontHost => self.world.vents.iter().any(|v| v.active),
-            Role::Consumer => self.diets[s].iter().any(|&(f, _)| match f {
+        let seeps = self.world.any_seep_active();
+        // Sulfide comes from active vents, or from seeps once methane-eaters are turning
+        // methane into sulfide there.
+        let sulfide = self.world.vents.iter().any(|v| v.active)
+            || (seeps
+                && self.data.species.iter().enumerate().any(|(j, o)| {
+                    o.energy == Some(Energy::Methane)
+                        && o.role == Role::Producer
+                        && self.rules[j].state == SpeciesState::Established
+                }));
+        let food_ok = match (def.role, def.energy) {
+            (Role::Producer, Some(Energy::Light)) => true,
+            (Role::Producer | Role::SymbiontHost, Some(Energy::Methane)) => seeps,
+            (Role::Producer | Role::SymbiontHost, _) => sulfide,
+            (Role::Consumer, _) => self.diets[s].iter().any(|&(f, _)| match f {
                 Food::Species(j) => self.rules[j].state == SpeciesState::Established,
                 Food::Detritus => self.data.species.iter().enumerate().any(|(j, o)| {
                     o.branch == def.branch && self.rules[j].state == SpeciesState::Established
                 }),
-                Food::Sulfide => self.world.vents.iter().any(|v| v.active),
+                Food::Sulfide => sulfide,
             }),
         };
         food_ok && self.any_suitable_cell(s)
@@ -164,6 +175,8 @@ impl Sim {
                         -(yearly - mid).abs()
                     }
                     (Role::Producer, Some(Energy::Light)) => env.nitrate + env.silica * 0.1,
+                    (Role::Producer, Some(Energy::Methane))
+                    | (Role::SymbiontHost, Some(Energy::Methane)) => env.methane,
                     (Role::Producer, _) | (Role::SymbiontHost, _) => env.sulfide,
                     _ => self.food_score(c, s, self.world.pop(c, s)),
                 };
@@ -192,6 +205,7 @@ impl Sim {
             (&mut lh.production, &self.stats.col_production),
             (&mut lh.detritus, &self.stats.col_detritus),
             (&mut lh.sulfide, &self.stats.col_sulfide),
+            (&mut lh.methane, &self.stats.col_methane),
         ] {
             hist[0] = std::mem::take(&mut hist[1]);
             hist[1] = now.clone();

@@ -25,6 +25,7 @@ jobs:
       - name: Balance checks (every start)
         run: |
           cargo run --release -p sim-cli -- --years 40 --start vents --check --quiet
+          cargo run --release -p sim-cli -- --years 40 --start seeps --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start open --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start kelp --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start reef --check --quiet

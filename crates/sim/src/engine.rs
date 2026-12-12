@@ -45,6 +45,8 @@ pub struct SeasonStats {
     pub col_production: Vec<f64>,
     pub col_detritus: Vec<f64>,
     pub col_sulfide: Vec<f64>,
+    #[serde(default)]
+    pub col_methane: Vec<f64>,
 }
 
 /// Per-column food production of the last two seasons, for attraction.
@@ -53,25 +55,60 @@ pub struct LocalHistory {
     pub production: [Vec<f64>; 2],
     pub detritus: [Vec<f64>; 2],
     pub sulfide: [Vec<f64>; 2],
+    #[serde(default)]
+    pub methane: [Vec<f64>; 2],
 }
 
 /// Something the player (or Triton) should hear about.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum SimEvent {
-    SeasonStarted { season: Season, year: u32 },
-    Arrived { species: usize, col: usize },
-    Established { species: usize },
-    FailedToEstablish { species: usize },
-    Collapsed { species: usize },
-    Recolonizing { species: usize },
-    VentOpened { col: usize },
-    VentSealed { col: usize },
-    VentWaning { col: usize },
-    VentDied { col: usize },
-    Storm { quarter: usize },
+    SeasonStarted {
+        season: Season,
+        year: u32,
+    },
+    Arrived {
+        species: usize,
+        col: usize,
+    },
+    Established {
+        species: usize,
+    },
+    FailedToEstablish {
+        species: usize,
+    },
+    Collapsed {
+        species: usize,
+    },
+    Recolonizing {
+        species: usize,
+    },
+    VentOpened {
+        col: usize,
+    },
+    /// Earth-shake woke a dormant cold seep.
+    SeepWoken {
+        col: usize,
+    },
+    VentSealed {
+        col: usize,
+    },
+    VentWaning {
+        col: usize,
+    },
+    VentDied {
+        col: usize,
+    },
+    Storm {
+        quarter: usize,
+    },
     HeatWave,
-    PowerUsed { power: Power, col: usize },
-    GoalCompleted { goal: usize },
+    PowerUsed {
+        power: Power,
+        col: usize,
+    },
+    GoalCompleted {
+        goal: usize,
+    },
 }
 
 /// Poseidon's powers: the three MVP powers plus the costly late-game Raise the seabed.
@@ -122,6 +159,7 @@ pub enum CommandError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Start {
     Vents,
+    Seeps,
     OpenOcean,
     Kelp,
     Reef,
@@ -165,7 +203,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 4;
+pub const SAVE_VERSION: u32 = 5;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -233,6 +271,14 @@ impl Sim {
                 sim.environment_step();
                 sim.seed_established("sulfur_bacteria");
             }
+            Start::Seeps => {
+                sim.world.seep_active.iter_mut().for_each(|a| *a = true);
+                // Let methane build up first, as it has for thousands of years.
+                for _ in 0..8 {
+                    sim.environment_step();
+                }
+                sim.seed_established("methane_archaea");
+            }
             Start::OpenOcean => {
                 sim.environment_step();
                 sim.seed_established("diatoms");
@@ -285,6 +331,7 @@ impl Sim {
             col_production: vec![0.0; self.world.columns.len() * n],
             col_detritus: vec![0.0; self.world.columns.len()],
             col_sulfide: vec![0.0; self.world.columns.len()],
+            col_methane: vec![0.0; self.world.columns.len()],
         };
     }
 
@@ -392,6 +439,16 @@ impl Sim {
                     v.output = 0.0;
                     self.world.recompute_vent_distance();
                     self.events.push(SimEvent::VentSealed { col: cmd.col });
+                } else if let Some(i) = self
+                    .world
+                    .seep_near(cmd.col)
+                    .filter(|&i| !self.world.seep_active[i])
+                {
+                    // Shaking the slope cracks the mud and the methane starts to leak.
+                    self.world.seep_active[i] = true;
+                    self.events.push(SimEvent::SeepWoken {
+                        col: self.world.seeps[i],
+                    });
                 } else {
                     let (lo, hi) = self.data.world.vent_lifespan_seasons;
                     let seasons = self.rng.random_range(lo..=hi);

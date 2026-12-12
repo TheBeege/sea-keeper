@@ -34,8 +34,9 @@ Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 
 
 ## MVP status
 
-Four starting branches (hydrothermal vents, open ocean, kelp forest, coral reef), tiers T0-T4,
-42 species, 4 powers (earth-shake, stir currents, seed the waters, and the costly raise the seabed), 17 of Olympus's challenges
+Five starting branches (hydrothermal vents, cold seeps, open ocean, kelp forest, coral reef),
+tiers T0-T4, 49 species, 4 powers (earth-shake, stir currents, seed the waters, and the costly
+raise the seabed), 17 of Olympus's challenges
 (optional goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the
 menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
 for vents in between.
@@ -43,7 +44,8 @@ for vents in between.
 Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
 tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes (the reef is the
 hardest branch: 1-2.5 hours), tier 4 (Humboldt squid, bluefin tuna, leatherback turtle,
-grenadier, harbor seal, blacktip reef shark) after roughly 1.5-3.5 hours of tending. Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
+grenadier, harbor seal, blacktip reef shark) after roughly 1.5-3.5 hours of tending.
+Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
 good seasons (3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
 
 Tending pays off:
@@ -53,7 +55,12 @@ Tending pays off:
   keep it fed until otters or sheephead arrive and the trophic cascade holds the urchins down.
 - Reefs are warm, clear and touchy: heat waves bleach the shallowest, hottest corals, and
   crown-of-thorns starfish boom and bust until giant tritons or humphead wrasse arrive.
-- Without a player the sea settles about 13-18 species; with steady tending about 24-33.
+- Cold seeps on the western slope leak methane forever but slowly. They sleep until you
+  earth-shake one (or start there); methane-eating archaea then make the sulfide that feeds
+  seep tubeworms and clams, while seep mussels eat the methane directly.
+- Raise the seabed (150 Glory) lifts a zone to half its depth: new shallows for kelp and coral,
+  and somewhere to spend late-game Glory.
+- Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
 
 Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
 

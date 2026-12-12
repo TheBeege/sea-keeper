@@ -1,7 +1,7 @@
 //! Headless runner: simulate a seed for N years, optionally with a scripted player,
 //! print a season log, write CSV, and run scenario checks.
 //!
-//! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|open]
+//! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|seeps|open|kelp|reef]
 //!                [--policy none|reasonable] [--csv FILE] [--check] [--quiet]
 
 use sim::*;
@@ -44,6 +44,7 @@ fn parse_args() -> Args {
             "--years" => a.years = next().parse().expect("years"),
             "--start" => {
                 a.start = match next().as_str() {
+                    "seeps" => Start::Seeps,
                     "open" => Start::OpenOcean,
                     "kelp" => Start::Kelp,
                     "reef" => Start::Reef,
@@ -127,6 +128,18 @@ pub fn reasonable_policy(sim: &mut Sim) {
             sim.world
                 .col_index(sim.world.width / 3, sim.world.height / 2)
         });
+    // With three vents going, wake the cold seeps one by one.
+    if active.len() >= 3
+        && let Some(i) = sim.world.seep_active.iter().position(|&a| !a)
+        && sim
+            .queue(Command {
+                power: Power::EarthShake,
+                col: sim.world.seeps[i],
+            })
+            .is_ok()
+    {
+        return;
+    }
     // Late game: spend spare Glory lifting the seabed next to kelp or coral, to grow the shallows.
     if sim.glory >= 300.0
         && let Some(col) = shallows_frontier(sim)
@@ -223,9 +236,9 @@ fn main() {
     csv.push('\n');
 
     let mut first_arrival: Option<u64> = None;
-    let mut first_t3: [Option<u64>; 4] = [None; 4];
+    let mut first_t3: [Option<u64>; 5] = [None; 5];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 5]; 4] = [[None; 5]; 4];
+    let mut first_est: [[Option<u64>; 5]; 5] = [[None; 5]; 5];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -426,7 +439,7 @@ fn main() {
     );
     println!(
         "first arrival: {:?} ticks; first T3 established: vents {:?}, open ocean {:?} (ticks)",
-        first_arrival, first_t3[0], first_t3[1]
+        first_arrival, first_t3[0], first_t3[2]
     );
 
     let spt = sim.data.world.seconds_per_tick;
@@ -434,7 +447,10 @@ fn main() {
         Some(t) => format!("{:.0}min", t as f64 * spt / 60.0),
         None => "never".into(),
     };
-    for (b, name) in ["vents", "open", "kelp", "reef"].iter().enumerate() {
+    for (b, name) in ["vents", "seeps", "open", "kelp", "reef"]
+        .iter()
+        .enumerate()
+    {
         println!(
             "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
             fmt(first_est[b][1]),

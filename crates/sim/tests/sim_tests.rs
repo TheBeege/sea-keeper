@@ -7,7 +7,7 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert_eq!(d.species.len(), 42);
+    assert_eq!(d.species.len(), 49);
     assert!(d.species.iter().any(|s| s.tier == 4));
     assert!(!d.goals.is_empty());
 }
@@ -394,4 +394,61 @@ fn raise_seabed_makes_shallows_until_the_floor() {
         }),
         Err(CommandError::AlreadyShallow)
     ));
+}
+
+#[test]
+fn seeps_leak_methane_on_the_slope_and_feed_a_food_web() {
+    let mut s = Sim::new(data(), 5, Start::Seeps);
+    assert_eq!(s.world.seeps.len(), 3);
+    for &c in &s.world.seeps {
+        let d = s.world.columns[c].depth;
+        assert!((500.0..=2500.0).contains(&d), "seep at {d} m");
+        assert!(s.world.cells[World::cell_index(c, SEAFLOOR)].methane > 0.0);
+    }
+    let archaea = s.species_index("methane_archaea").unwrap();
+    assert!(s.world.total(archaea) > 0.0, "seeps start seeds archaea");
+    // Archaea turn methane into sulfide, which feeds the tubeworms and clams.
+    s.run(s.ticks_per_season() * 4 * 8);
+    let est = |s: &Sim, id: &str| {
+        s.rules[s.species_index(id).unwrap()].state == SpeciesState::Established
+    };
+    assert!(est(&s, "methane_archaea"));
+    assert!(
+        est(&s, "seep_mussel") || est(&s, "seep_tubeworm") || est(&s, "seep_clam"),
+        "a seep host settles within 8 years"
+    );
+}
+
+#[test]
+fn seeps_do_not_shift_the_rest_of_the_map() {
+    // Seeps are placed without the RNG, so the same seed gives the same ridge as before.
+    let a = Sim::new(data(), 9, Start::Vents);
+    let b = Sim::new(data(), 9, Start::Seeps);
+    assert_eq!(a.world.columns.len(), b.world.columns.len());
+    for c in 0..a.world.columns.len() {
+        assert_eq!(a.world.columns[c].depth, b.world.columns[c].depth);
+    }
+}
+
+#[test]
+fn earth_shake_wakes_a_dormant_seep() {
+    let mut s = Sim::new(data(), 4, Start::OpenOcean);
+    assert!(
+        !s.world.any_seep_active(),
+        "seeps sleep unless you start there"
+    );
+    s.glory = 100.0;
+    let col = s.world.seeps[0];
+    let vents_before = s.world.vents.len();
+    s.queue(Command {
+        power: Power::EarthShake,
+        col,
+    })
+    .unwrap();
+    s.apply_pending_for_test();
+    assert!(s.world.seep_active[0]);
+    assert_eq!(s.world.vents.len(), vents_before, "no vent opened");
+    assert!(s.drain_events().contains(&SimEvent::SeepWoken { col }));
+    s.run(2);
+    assert!(s.world.cells[World::cell_index(col, SEAFLOOR)].methane > 0.0);
 }

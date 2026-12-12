@@ -9,13 +9,20 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Branch {
     Vents,
+    Seeps,
     OpenOcean,
     Kelp,
     Reef,
 }
 
 impl Branch {
-    pub const ALL: [Branch; 4] = [Branch::Vents, Branch::OpenOcean, Branch::Kelp, Branch::Reef];
+    pub const ALL: [Branch; 5] = [
+        Branch::Vents,
+        Branch::Seeps,
+        Branch::OpenOcean,
+        Branch::Kelp,
+        Branch::Reef,
+    ];
 
     pub fn index(self) -> usize {
         self as usize
@@ -25,6 +32,7 @@ impl Branch {
     pub fn letter(self) -> char {
         match self {
             Branch::Vents => 'V',
+            Branch::Seeps => 'S',
             Branch::OpenOcean => 'O',
             Branch::Kelp => 'K',
             Branch::Reef => 'R',
@@ -34,6 +42,7 @@ impl Branch {
     pub fn label(self) -> &'static str {
         match self {
             Branch::Vents => "vents",
+            Branch::Seeps => "cold seeps",
             Branch::OpenOcean => "open ocean",
             Branch::Kelp => "kelp forest",
             Branch::Reef => "coral reef",
@@ -57,6 +66,8 @@ pub enum Role {
 pub enum Energy {
     Light,
     Sulfide,
+    /// Methane leaking from cold seeps.
+    Methane,
 }
 
 /// Dissolved nutrients tracked per cell.
@@ -269,7 +280,6 @@ pub struct WorldConfig {
     pub attraction_seasons: u32,
     pub failure_cooldown_seasons: u32,
     pub starting_glory: f64,
-    /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
     /// Sunlit-water temperature offset at the north edge and the south edge of the map (C).
     /// Twilight water gets half of it.
     #[serde(default)]
@@ -283,12 +293,24 @@ pub struct WorldConfig {
     /// Radius (in columns) of the patch founders look at when deciding to come.
     #[serde(default = "two")]
     pub attraction_radius: i32,
+    /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
     #[serde(default = "ones5")]
     pub tier_attraction_multiple: [f64; 5],
     /// Seasons of sustained surplus needed before founders arrive (index = tier).
     /// Falls back to `attraction_seasons` where zero.
     #[serde(default)]
     pub tier_attraction_seasons: [u32; 5],
+    /// Methane a cold seep leaks into its seafloor cell per tick (neighbors get a third).
+    /// Seeps never die: slow and steady, unlike vents.
+    #[serde(default)]
+    pub seep_methane: f64,
+    /// Share of methane lost per tick (escapes or is eaten by free-living microbes).
+    #[serde(default)]
+    pub methane_decay: f64,
+    /// Sulfide released per unit of methane that methane-eating producers use. In real
+    /// sediments, archaea and sulfate-reducing bacteria turn methane into sulfide together.
+    #[serde(default)]
+    pub methane_to_sulfide: f64,
 }
 
 fn one() -> f64 {
