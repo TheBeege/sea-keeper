@@ -7,7 +7,7 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert_eq!(d.species.len(), 27);
+    assert_eq!(d.species.len(), 34);
     assert!(d.species.iter().any(|s| s.tier == 4));
     assert!(!d.goals.is_empty());
 }
@@ -290,4 +290,28 @@ fn goal_with_unknown_species_is_rejected() {
         data::validate(&d),
         Err(data::DataError::UnknownGoalSpecies(..))
     ));
+}
+
+#[test]
+fn kelp_only_grows_in_shallow_water() {
+    let sim = Sim::new(data(), 1, Start::Kelp);
+    let kelp = sim.species_index("giant_kelp").unwrap();
+    let max = sim.data.species[kelp].max_depth.unwrap();
+    for col in 0..sim.world.columns.len() {
+        let cell = World::cell_index(col, 0);
+        if sim.world.columns[col].depth > max {
+            assert_eq!(sim.world.pop(cell, kelp), 0.0, "kelp in deep column {col}");
+        }
+    }
+    assert!(sim.world.total(kelp) > 0.0, "kelp start seeds kelp");
+}
+
+#[test]
+fn coastal_upwelling_feeds_the_shelf() {
+    let mut sim = Sim::new(data(), 1, Start::Kelp);
+    let coast = sim.world.col_index(0, 12);
+    let cell = World::cell_index(coast, 0);
+    sim.world.cells[cell].nitrate = 0.0;
+    sim.run(4);
+    assert!(sim.world.cells[cell].nitrate > 0.0);
 }

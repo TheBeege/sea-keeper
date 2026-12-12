@@ -4,7 +4,7 @@
 use crate::camera::MainCamera;
 use crate::{AppState, sim_plugin::SimRes};
 use bevy::prelude::*;
-use sim::{Band, Energy, Role, SEAFLOOR, SLOTS, World};
+use sim::{Band, Energy, Movement, Role, SEAFLOOR, SLOTS, World};
 use std::collections::HashMap;
 
 /// Mesh, material and scale for one species.
@@ -283,6 +283,32 @@ fn species_look(
             1.0,
         ),
         "moon_jelly" => (sphere().into(), Color::srgba(0.85, 0.85, 1.0, 0.5), 1.1),
+        "giant_kelp" => (
+            Cylinder::new(0.12, 3.0).into(),
+            Color::srgb(0.45, 0.4, 0.12),
+            1.4,
+        ),
+        "purple_urchin" => (sphere().into(), Color::srgb(0.4, 0.15, 0.45), 0.45),
+        "red_abalone" => (
+            Cylinder::new(0.5, 0.2).into(),
+            Color::srgb(0.6, 0.3, 0.25),
+            0.6,
+        ),
+        "sea_otter" => (
+            Capsule3d::new(0.3, 1.0).into(),
+            Color::srgb(0.4, 0.28, 0.18),
+            1.5,
+        ),
+        "sheephead" => (
+            Capsule3d::new(0.25, 0.8).into(),
+            Color::srgb(0.75, 0.3, 0.3),
+            1.2,
+        ),
+        "harbor_seal" => (
+            Capsule3d::new(0.4, 1.3).into(),
+            Color::srgb(0.55, 0.55, 0.5),
+            1.8,
+        ),
         "humboldt_squid" => (
             Cone {
                 radius: 0.3,
@@ -475,6 +501,7 @@ fn sync_haze(
         .filter(|&i| {
             s.data.species[i].role == Role::Producer
                 && s.data.species[i].energy == Some(Energy::Light)
+                && s.data.species[i].id != "giant_kelp" // drawn as stalks instead
         })
         .collect();
     for (h, mut m, mut vis) in &mut q {
@@ -632,7 +659,8 @@ fn sync_life(
             if list.len() < want {
                 let c = col_center(world, col);
                 let (top, bottom) = slot_y_range(world, col, slot);
-                let sessile = slot == SEAFLOOR;
+                let sessile = slot == SEAFLOOR
+                    || matches!(s.data.species[sp].movement, Movement::Sessile { .. });
                 for i in list.len()..want {
                     let hx = hash(cell, sp, i * 3) - 0.5;
                     let hz = hash(cell, sp, i * 3 + 1) - 0.5;

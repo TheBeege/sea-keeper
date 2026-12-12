@@ -155,6 +155,49 @@ sp(id="grenadier", name="Grenadier", branch="Vents", tier=4, role="Consumer",
    bands=["Seafloor"], temp_range=(1.0,20.0), movement="Swimmer", mass=2000.0, breed=ALL, off=1.0,
    fact="Grenadiers, also called rattails, are among the most abundant fishes on the deep seafloor, and they find food partly by smell.", **T4)
 
+# ---------- Kelp forest (coastal route): the shallow, cool, nutrient-fed western shelf ----------
+SHALLOW = 50.0  # giant kelp rarely grows deeper than about 40 m
+sp(id="giant_kelp", name="Giant kelp", branch="Kelp", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.5,0.03),("Iron",0.01,0.002)], mu=0.3, k_energy=0.3, space_cap=400.0,
+   efficiency=1.0, mortality=0.005, crowding=0.0003, bands=LIGHT, temp_range=(5.0,21.0),
+   movement=("Sessile",0.02), mass=50000.0, breed=ALL, off=1.0, mvp=30.0, founder=60.0, est=2, glory=0.5,
+   max_depth=SHALLOW,
+   fact="Giant kelp can grow about 60 centimeters in a single day, one of the fastest growth rates of any living thing.")
+sp(id="sea_lettuce", name="Sea lettuce", branch="Kelp", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",0.5,0.15),("Iron",0.02,0.005)], mu=0.5, k_energy=0.3, space_cap=60.0,
+   efficiency=1.0, mortality=0.08, crowding=0.002, bands=LIGHT, temp_range=(4.0,28.0),
+   movement=("Sessile",0.05), mass=10.0, breed=ALL, off=1.0, mvp=10.0, founder=20.0, est=2, glory=0.5,
+   max_depth=SHALLOW,
+   fact="Sea lettuce is a green alga as thin as tissue paper: its sheets are only two cells thick.")
+sp(id="purple_urchin", name="Purple sea urchin", branch="Kelp", tier=2, role="Consumer",
+   diet=[("giant_kelp",1.0),("sea_lettuce",0.6),("detritus",0.3)],
+   attack=0.06, handling=3.0, efficiency=0.25, mortality=0.01, crowding=0.0005,
+   bands=LIGHT, temp_range=(4.0,26.0), movement=("Sessile",0.05), mass=80.0, breed=["Spring","Summer"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=SHALLOW,
+   fact="With no predators around, purple urchins can mow a kelp forest down to bare rock, an urchin barren that can last for decades.")
+sp(id="red_abalone", name="Red abalone", branch="Kelp", tier=2, role="Consumer",
+   diet=[("giant_kelp",1.0),("detritus",0.5)],
+   attack=0.05, handling=3.0, efficiency=0.25, mortality=0.01, crowding=0.0008,
+   bands=LIGHT, temp_range=(6.0,22.0), movement=("Sessile",0.03), mass=1500.0, breed=["Spring","Summer"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=SHALLOW,
+   fact="Abalone line their shells with mother-of-pearl, built from microscopic tiles of chalk stacked like bricks in mortar.")
+sp(id="sea_otter", name="Sea otter", branch="Kelp", tier=3, role="Consumer",
+   diet=[("purple_urchin",1.0),("red_abalone",0.6)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.004, crowding=0.0005,
+   bands=LIGHT, temp_range=(2.0,22.0), movement="Swimmer", mass=30000.0, breed=ALL, off=1.0,
+   mvp=2.0, founder=4.0, est=4, glory=1.5, max_depth=100.0,
+   fact="Sea otters have the densest fur of any animal, up to about a million hairs per square inch, because they have no blubber.")
+sp(id="sheephead", name="California sheephead", branch="Kelp", tier=3, role="Consumer",
+   diet=[("purple_urchin",1.0),("red_abalone",0.3)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.004, crowding=0.0005,
+   bands=LIGHT, temp_range=(9.0,26.0), movement="Swimmer", mass=3000.0, breed=["Spring","Summer"], off=0.3,
+   mvp=2.0, founder=4.0, est=4, glory=1.5, max_depth=100.0,
+   fact="California sheephead are all born female. The biggest females later turn into males, complete with a new color scheme.")
+sp(id="harbor_seal", name="Harbor seal", branch="Kelp", tier=4, role="Consumer",
+   diet=[("sheephead",1.0),("sardine",0.5),("anchovy",0.5)],
+   bands=LIGHT, temp_range=(0.0,24.0), movement="Swimmer", mass=90000.0, breed=["Spring"], off=0.5,
+   fact="When harbor seals dive, their heart rate can drop to around a tenth of its resting rate to save oxygen.", **T4)
+
 def f(x):
     if isinstance(x,float): return repr(x) if 'e' not in repr(x) else repr(x)
     return str(x)
@@ -174,6 +217,7 @@ for s in S:
     L.append('bands: [' + ", ".join(s["bands"]) + ']')
     L.append(f'temp_range: ({float(s["temp_range"][0])}, {float(s["temp_range"][1])})')
     if "vent" in s: L.append(f'needs_vent_within: Some({s["vent"]})')
+    if "max_depth" in s: L.append(f'max_depth: Some({float(s["max_depth"])})')
     m=s["movement"]
     L.append('movement: ' + (f'Sessile(larval_share: {m[1]})' if isinstance(m,tuple) else m))
     L.append(f'body_mass_g: {float(s["mass"])}')

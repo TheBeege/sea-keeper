@@ -34,6 +34,10 @@ pub fn cursor_over_ui(p: Vec2, window: &Window) -> bool {
         || (p.x < GOALS_W && p.y < TOP_BAR + GOALS_H)
 }
 
+/// Which branch the codex shows.
+#[derive(Resource)]
+pub struct CodexFilter(pub Branch);
+
 /// The power being aimed, if any.
 #[derive(Resource, Default)]
 pub struct Targeting(pub Option<Power>);
@@ -42,6 +46,7 @@ pub struct Targeting(pub Option<Power>);
 enum UiAction {
     Start(Start),
     Continue,
+    CodexTab(Branch),
     Speed(f32),
     Pause,
     Power(Power),
@@ -73,6 +78,7 @@ pub struct UiPlugin;
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Targeting>()
+            .insert_resource(CodexFilter(Branch::Vents))
             .add_systems(OnEnter(AppState::Menu), spawn_menu)
             .add_systems(OnExit(AppState::Menu), despawn::<MenuRoot>)
             .add_systems(OnEnter(AppState::Playing), spawn_hud)
@@ -169,8 +175,9 @@ fn spawn_menu(mut commands: Commands) {
                         ..default()
                     },
                     children![
-                        button(UiAction::Start(Start::Vents), "Start at the vents", 260.0),
-                        button(UiAction::Start(Start::OpenOcean), "Start in the open ocean", 260.0),
+                        button(UiAction::Start(Start::Vents), "Start at the vents", 180.0),
+                        button(UiAction::Start(Start::OpenOcean), "Start in open ocean", 180.0),
+                        button(UiAction::Start(Start::Kelp), "Start in the kelp", 180.0),
                     ]
                 ),
                 (
@@ -203,10 +210,29 @@ fn spawn_menu(mut commands: Commands) {
     }
 }
 
-fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<HudRoot>>) {
+fn spawn_hud(
+    mut commands: Commands,
+    sim: Res<SimRes>,
+    old: Query<Entity, With<HudRoot>>,
+    filter: Res<CodexFilter>,
+    mut cam: ResMut<OrbitCam>,
+) {
     for e in &old {
         commands.entity(e).despawn();
     }
+    // Glide the camera to where the chosen branch lives.
+    let w = &sim.0.world;
+    let col = match filter.0 {
+        Branch::Vents => w.ridge_column(),
+        Branch::OpenOcean => w.col_index(w.width / 3, w.height / 2),
+        Branch::Kelp => w.col_index(1, w.height / 2),
+    };
+    let c = col_center(w, col);
+    cam.target = Some(Vec3::new(
+        c.x,
+        depth_to_y(w.columns[col].depth.min(1500.0)) * 0.5,
+        c.z,
+    ));
     // Olympus's challenges, top left.
     commands
         .spawn((
@@ -351,11 +377,28 @@ fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<H
                 ));
             }
         });
-        p.spawn((
-            Text::new("Codex (click a species)"),
-            font(15.0),
-            TextColor(INK),
-        ));
+        p.spawn(Node {
+            column_gap: px(4),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn((Text::new("Codex"), font(15.0), TextColor(INK)));
+            for b in Branch::ALL {
+                let label = match b {
+                    Branch::Vents => "Vents",
+                    Branch::OpenOcean => "Open ocean",
+                    Branch::Kelp => "Kelp",
+                };
+                c.spawn(sized_button(
+                    UiAction::CodexTab(b),
+                    label,
+                    100.0,
+                    12.0,
+                    22.0,
+                ));
+            }
+        });
         p.spawn(Node {
             flex_direction: FlexDirection::Row,
             flex_wrap: FlexWrap::Wrap,
@@ -374,12 +417,14 @@ fn spawn_hud(mut commands: Commands, sim: Res<SimRes>, old: Query<Entity, With<H
 fn button_colors(
     targeting: Res<Targeting>,
     selection: Res<Selection>,
+    filter: Res<CodexFilter>,
     mut q: Query<(&Hovered, Has<Pressed>, &UiAction, &mut BackgroundColor), With<Button>>,
 ) {
     for (hovered, pressed, action, mut bg) in &mut q {
         let active = match action {
             UiAction::Power(p) => targeting.0 == Some(*p),
             UiAction::Codex(s) => selection.species == Some(*s),
+            UiAction::CodexTab(b) => filter.0 == *b,
             _ => false,
         };
         bg.0 = if pressed {
@@ -409,8 +454,16 @@ fn on_activate(
         return;
     };
     match *action {
-        UiAction::Start(start) => commands.insert_resource(NewGame(Some(start))),
+        UiAction::Start(start) => {
+            commands.insert_resource(NewGame(Some(start)));
+            commands.insert_resource(CodexFilter(match start {
+                Start::Vents => Branch::Vents,
+                Start::OpenOcean => Branch::OpenOcean,
+                Start::Kelp => Branch::Kelp,
+            }));
+        }
         UiAction::Continue => commands.insert_resource(NewGame(None)),
+        UiAction::CodexTab(b) => commands.insert_resource(CodexFilter(b)),
         UiAction::Speed(m) => speed.set(m),
         UiAction::Pause => speed.toggle_pause(),
         UiAction::Power(p) => {
@@ -609,13 +662,22 @@ fn state_label(state: SpeciesState) -> &'static str {
 
 fn update_codex(
     sim: Res<SimRes>,
-    buttons: Query<(&UiAction, &Children)>,
+    filter: Res<CodexFilter>,
+    mut buttons: Query<(&UiAction, &Children, &mut Node)>,
     mut labels: Query<&mut Text, With<ButtonLabel>>,
 ) {
     let s = &sim.0;
-    for (action, children) in &buttons {
+    for (action, children, mut node) in &mut buttons {
         let UiAction::Codex(i) = action else { continue };
         let def = &s.data.species[*i];
+        let display = if def.branch == filter.0 {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
         let mark = match s.rules[*i].state {
             SpeciesState::Established => "#",
             SpeciesState::Establishing { .. } => "+",
@@ -623,12 +685,7 @@ fn update_codex(
             SpeciesState::Cooldown { .. } => "x",
             SpeciesState::Locked => ".",
         };
-        let branch = if def.branch == Branch::Vents {
-            "V"
-        } else {
-            "O"
-        };
-        let txt = format!("{mark} {branch}{} {}", def.tier, def.name);
+        let txt = format!("{mark} T{} {}", def.tier, def.name);
         if let Some(&child) = children.first()
             && let Ok(mut t) = labels.get_mut(child)
             && **t != txt
@@ -705,7 +762,7 @@ fn update_info(
             "{} (tier {}, {}): {}\nBiomass {:.1} (needs {:.0} to stay)\n{}Eats: {}\nEaten by: {}\nLives in: {:?}, {:.0} to {:.0} C{}\nActually true: {}\n",
             def.name,
             def.tier,
-            if def.branch == Branch::Vents { "vents" } else { "open ocean" },
+            def.branch.label(),
             state_label(r.state),
             s.world.total(sp),
             def.mvp,
@@ -775,7 +832,7 @@ fn update_info(
         }
     }
     if out.is_empty() {
-        out = "Hover a zone to inspect it, or pick a species below.".into();
+        out = "Hover a zone to inspect it, or pick a species below.\n\nCodex marks: # settled, + settling in, ? could arrive, x left (may return), . locked.".into();
     }
     for mut t in &mut text {
         if **t != out {

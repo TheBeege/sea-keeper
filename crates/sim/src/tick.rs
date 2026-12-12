@@ -134,6 +134,16 @@ impl Sim {
             }
             // Upwelling lifts nutrients one water band at a time.
             let up = w.columns[col].upwelling;
+            // On the shelf there is no deep band below the surface: the upwelled water comes
+            // from offshore deep water instead (coastal upwelling, as off California and Peru).
+            let surface = World::cell_index(col, 0);
+            if w.cells[surface].exists && !w.cells[World::cell_index(col, 1)].exists {
+                let k = up * wc.upwelling_flux * wc.coastal_upwelling;
+                let e = &mut w.cells[surface];
+                e.nitrate += (k * (wc.deep_nitrate - e.nitrate)).max(0.0);
+                e.iron += (k * (wc.deep_iron - e.iron)).max(0.0);
+                e.silica += (k * (wc.deep_silica - e.silica)).max(0.0);
+            }
             for slot in (0..SEAFLOOR - 1).rev() {
                 let (a, b) = (
                     World::cell_index(col, slot),

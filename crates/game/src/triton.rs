@@ -11,6 +11,9 @@ pub fn opening_line(start: Start) -> String {
         Start::OpenOcean => "Triton: Lord, the sea is empty and Olympus is laughing. \
             A little sunlight, a few diatoms. It's a start."
             .into(),
+        Start::Kelp => "Triton: Lord, the sea is empty and Olympus is laughing. \
+            But the coast is cool and rocky, and the kelp has taken hold. Mind the urchins."
+            .into(),
     }
 }
 

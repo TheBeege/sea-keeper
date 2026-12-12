@@ -34,20 +34,24 @@ Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicks
 
 ## MVP status
 
-Vents + open ocean branches, tiers T0-T4, 27 species, 3 powers (earth-shake, stir currents,
-seed the waters), and 13 of Olympus's challenges (optional goals that pay Glory).
+Three starting branches (hydrothermal vents, open ocean, kelp forest), tiers T0-T4, 34 species,
+3 powers (earth-shake, stir currents, seed the waters), 15 of Olympus's challenges (optional
+goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the menu.
 
 Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
-tier-2 species around 10 minutes, first tier-3 species after 35-50 minutes, tier 4 (Humboldt
-squid, bluefin tuna, leatherback turtle, grenadier) after roughly 2 hours of tending. Founders
-judge the best local patch (5x5 zones), and higher tiers need longer runs of good seasons
-(3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
+tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes, tier 4 (Humboldt
+squid, bluefin tuna, leatherback turtle, grenadier, harbor seal) after roughly 1.5-3.5 hours of
+tending. Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
+good seasons (3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
 
-Tending pays off: diatoms grow fast but need rich water, so stirring and seeding a patch tips it
-from coccolithophores to diatoms, which feeds krill and fish. Without a player the sea settles
-about 8-10 species; with steady tending about 18-20.
+Tending pays off:
+- Diatoms grow fast but need rich water, so stirring and seeding a patch tips it from
+  coccolithophores to diatoms, which feeds krill and fish.
+- The kelp coast lives on coastal upwelling. Left alone, urchins graze it into an urchin barren;
+  keep it fed until otters or sheephead arrive and the trophic cascade holds the urchins down.
+- Without a player the sea settles about 10-14 species; with steady tending about 20-25.
 
-Known gaps: no audio, no localisation files yet.
+Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
 
 ## Contributing
 

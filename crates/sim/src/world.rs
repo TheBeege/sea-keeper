@@ -199,11 +199,14 @@ impl World {
                 let mut depth = 4300.0 - 1900.0 * (-(dx / 2.0).powi(2)).exp();
                 depth += rng.random_range(-150.0..150.0);
                 // Western continental shelf and slope.
+                // Columns 0-1 are a shallow rocky coast where kelp can grow.
                 depth = match x {
-                    0 => 60.0 + rng.random_range(0.0..60.0),
-                    1 => 150.0 + rng.random_range(0.0..40.0),
-                    2 => 700.0 + rng.random_range(0.0..200.0),
-                    3 => depth.min(2200.0),
+                    0 => 10.0 + rng.random_range(0.0..20.0),
+                    1 => 25.0 + rng.random_range(0.0..25.0),
+                    2 => 60.0 + rng.random_range(0.0..60.0),
+                    3 => 150.0 + rng.random_range(0.0..40.0),
+                    4 => 700.0 + rng.random_range(0.0..200.0),
+                    5 => depth.min(2200.0),
                     _ => depth,
                 };
                 let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
@@ -261,7 +264,7 @@ impl World {
     /// is the shallowest column in the middle row east of the shelf.
     pub fn ridge_column(&self) -> usize {
         let y = self.height / 2;
-        (4..self.width)
+        (6..self.width)
             .map(|x| self.col_index(x, y))
             .min_by(|a, b| self.columns[*a].depth.total_cmp(&self.columns[*b].depth))
             .unwrap_or(0)

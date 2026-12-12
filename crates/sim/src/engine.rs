@@ -113,6 +113,7 @@ pub enum CommandError {
 pub enum Start {
     Vents,
     OpenOcean,
+    Kelp,
 }
 
 /// The whole simulation. Owns no rendering or input state.
@@ -223,6 +224,11 @@ impl Sim {
                 sim.environment_step();
                 sim.seed_established("diatoms");
                 sim.seed_established("prochlorococcus");
+            }
+            Start::Kelp => {
+                sim.environment_step();
+                sim.seed_established("giant_kelp");
+                sim.seed_established("sea_lettuce");
             }
         }
         sim.events.clear();
@@ -510,6 +516,11 @@ impl Sim {
         }
         if let Some(r) = def.needs_vent_within
             && self.world.vent_distance[col] > r
+        {
+            return false;
+        }
+        if let Some(d) = def.max_depth
+            && self.world.columns[col].depth > d
         {
             return false;
         }

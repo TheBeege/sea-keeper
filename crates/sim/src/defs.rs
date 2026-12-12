@@ -10,6 +10,32 @@ use serde::{Deserialize, Serialize};
 pub enum Branch {
     Vents,
     OpenOcean,
+    Kelp,
+}
+
+impl Branch {
+    pub const ALL: [Branch; 3] = [Branch::Vents, Branch::OpenOcean, Branch::Kelp];
+
+    pub fn index(self) -> usize {
+        self as usize
+    }
+
+    /// One-letter tag used in the codex.
+    pub fn letter(self) -> char {
+        match self {
+            Branch::Vents => 'V',
+            Branch::OpenOcean => 'O',
+            Branch::Kelp => 'K',
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Branch::Vents => "vents",
+            Branch::OpenOcean => "open ocean",
+            Branch::Kelp => "kelp forest",
+        }
+    }
 }
 
 /// How a species gets its energy.
@@ -170,6 +196,9 @@ pub struct SpeciesDef {
     pub temp_range: (f64, f64),
     #[serde(default)]
     pub needs_vent_within: Option<u32>,
+    /// Only lives where the seafloor is at most this deep (meters).
+    #[serde(default)]
+    pub max_depth: Option<f64>,
     pub movement: Movement,
     pub body_mass_g: f64,
     pub breeding_seasons: Vec<Season>,
@@ -238,6 +267,9 @@ pub struct WorldConfig {
     pub failure_cooldown_seasons: u32,
     pub starting_glory: f64,
     /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
+    /// How strongly upwelling on the shallow shelf draws on offshore deep water (0 = none).
+    #[serde(default)]
+    pub coastal_upwelling: f64,
     /// Real seconds per tick at 1x speed (presentation pacing; the sim itself is tick-based).
     #[serde(default = "one")]
     pub seconds_per_tick: f64,

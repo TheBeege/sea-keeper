@@ -1,5 +1,6 @@
 // Olympus's challenges, shown three at a time in order. Rewards are Glory.
-// Kinds: Established(n), Tier(t), Species("id"), ActiveVents(n), BothBranches(n), AllPowers, UsePower(Power).
+// Kinds: Established(n), Tier(t), Species("id"), ActiveVents(n), BothBranches(n), AllBranches(n),
+// AllPowers, UsePower(Power).
 (
     goals: [
         (
@@ -83,6 +84,14 @@
             done_line: "A predator! Zeus has stopped sending lightning and started sending notes.",
         ),
         (
+            id: "otters",
+            title: "Otters, please",
+            text: "Settle sea otters on the kelp coast.",
+            kind: Species("sea_otter"),
+            reward: 40.0,
+            done_line: "Otters eat the urchins, the urchins stop eating the kelp, the kelp comes back. Ecologists call it a trophic cascade. Otters call it lunch.",
+        ),
+        (
             id: "lanternfish",
             title: "Night shift",
             text: "Settle lanternfish.",
@@ -97,6 +106,14 @@
             kind: Established(10),
             reward: 40.0,
             done_line: "Ten species. Demeter asks if you take apprentices.",
+        ),
+        (
+            id: "three_gardens",
+            title: "Three gardens",
+            text: "Settle three species each at the vents, in the open ocean and in the kelp.",
+            kind: AllBranches(3),
+            reward: 60.0,
+            done_line: "Vents, open water and kelp, all yours. Amphitrite has started calling it 'our' ocean.",
         ),
         (
             id: "fifteen",

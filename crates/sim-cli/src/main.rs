@@ -45,6 +45,7 @@ fn parse_args() -> Args {
             "--start" => {
                 a.start = match next().as_str() {
                     "open" => Start::OpenOcean,
+                    "kelp" => Start::Kelp,
                     _ => Start::Vents,
                 }
             }
@@ -113,8 +114,14 @@ pub fn reasonable_policy(sim: &mut Sim) {
         }
     }
     // Tend one patch: the best fish patch once there is one, else the middle of the map.
+    // Alternate between the open-ocean fish patch and the kelp coast.
+    let focus = if (sim.tick / sim.ticks_per_season()).is_multiple_of(2) {
+        "anchovy"
+    } else {
+        "sea_otter"
+    };
     let center = sim
-        .species_index("anchovy")
+        .species_index(focus)
         .map(|i| sim.food_supply_at(i))
         .filter(|&(f, _)| f > 0.0)
         .map(|(_, c)| c)
@@ -175,9 +182,9 @@ fn main() {
     csv.push('\n');
 
     let mut first_arrival: Option<u64> = None;
-    let mut first_t3: [Option<u64>; 2] = [None, None];
+    let mut first_t3: [Option<u64>; 3] = [None; 3];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 5]; 2] = [[None; 5]; 2];
+    let mut first_est: [[Option<u64>; 5]; 3] = [[None; 5]; 3];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -208,7 +215,7 @@ fn main() {
                 }
                 SimEvent::Established { species } => {
                     let def = &sim.data.species[*species];
-                    let b = if def.branch == Branch::Vents { 0 } else { 1 };
+                    let b = def.branch.index();
                     let t = (def.tier as usize).min(4);
                     if first_est[b][t].is_none() {
                         first_est[b][t] = Some(sim.tick);
@@ -377,7 +384,7 @@ fn main() {
         Some(t) => format!("{:.0}min", t as f64 * spt / 60.0),
         None => "never".into(),
     };
-    for (b, name) in ["vents", "open"].iter().enumerate() {
+    for (b, name) in ["vents", "open", "kelp"].iter().enumerate() {
         println!(
             "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
             fmt(first_est[b][1]),

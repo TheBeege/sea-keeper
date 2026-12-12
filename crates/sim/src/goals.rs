@@ -15,8 +15,10 @@ pub enum GoalKind {
     Species(String),
     /// At least this many active vents at once.
     ActiveVents(usize),
-    /// At least this many species established in each of the two branches.
+    /// At least this many species established in each of the two deep-water branches.
     BothBranches(usize),
+    /// At least this many species established in every branch.
+    AllBranches(usize),
     /// Every power used at least once.
     AllPowers,
     /// This power used at least once.
@@ -54,6 +56,12 @@ impl Sim {
             GoalKind::Species(id) => self.species_index(id).is_some_and(est),
             GoalKind::ActiveVents(k) => self.world.vents.iter().filter(|v| v.active).count() >= *k,
             GoalKind::BothBranches(k) => [Branch::Vents, Branch::OpenOcean].iter().all(|b| {
+                (0..n)
+                    .filter(|&s| est(s) && self.data.species[s].branch == *b)
+                    .count()
+                    >= *k
+            }),
+            GoalKind::AllBranches(k) => Branch::ALL.iter().all(|b| {
                 (0..n)
                     .filter(|&s| est(s) && self.data.species[s].branch == *b)
                     .count()
