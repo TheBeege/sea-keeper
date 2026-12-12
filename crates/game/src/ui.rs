@@ -184,7 +184,7 @@ fn spawn_menu(mut commands: Commands) {
                 (
                     Text::new(
                         "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
-                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0 speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
+                         1-3 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
                     ),
                     font(13.0),
                     TextColor(QUIET),
@@ -295,6 +295,7 @@ fn spawn_hud(
             button(UiAction::Speed(1.0), "1x", 44.0),
             button(UiAction::Speed(3.0), "3x", 44.0),
             button(UiAction::Speed(10.0), "10x", 50.0),
+            button(UiAction::Speed(30.0), "30x", 50.0),
             button(UiAction::Overlay, "Overlay", 90.0),
             button(UiAction::SliceUp, "Shallower", 100.0),
             button(UiAction::SliceDown, "Deeper", 80.0),
@@ -537,6 +538,25 @@ fn world_click(
     }
 }
 
+/// What a power does, shown while aiming it or hovering its button.
+fn power_help(p: Power) -> &'static str {
+    match p {
+        Power::EarthShake => {
+            "Earth-shake: raise the seafloor and crack open a hydrothermal vent, or seal one by \
+             aiming at it. Vents feed chemosynthetic life for decades, then fade. Real vents \
+             cluster along mid-ocean ridges, so try near the ridge."
+        }
+        Power::StirCurrents => {
+            "Stir the currents: boost upwelling in a 5x5 patch for two seasons. Cold, rich deep \
+             water rises to the light, and plankton follow. On the shallow coast it feeds the kelp."
+        }
+        Power::SeedWaters => {
+            "Seed the waters: sprinkle iron and silica, like volcanic ash or desert dust, on a 3x3 \
+             patch. Diatoms need both, and iron is the missing ingredient in much of the real ocean."
+        }
+    }
+}
+
 fn power_name(p: Power) -> &'static str {
     match p {
         Power::EarthShake => "Earth-shake",
@@ -696,6 +716,7 @@ fn update_codex(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn update_info(
     sim: Res<SimRes>,
     selection: Res<Selection>,
@@ -704,9 +725,19 @@ fn update_info(
     keys: Res<ButtonInput<KeyCode>>,
     mut text: Query<&mut Text, With<InfoText>>,
     mut bars: Query<(&ChartBar, &mut Node)>,
+    targeting: Res<Targeting>,
+    power_buttons: Query<(&UiAction, &Hovered)>,
 ) {
     let s = &sim.0;
     let mut out = String::new();
+    let hovered_power = power_buttons.iter().find_map(|(a, h)| match a {
+        UiAction::Power(p) if h.get() => Some(*p),
+        _ => None,
+    });
+    if let Some(p) = hovered_power.or(targeting.0) {
+        out.push_str(power_help(p));
+        out.push_str("\n\n");
+    }
     let mut history: Vec<f64> = Vec::new();
     if let Some(sp) = selection.species {
         let def = &s.data.species[sp];

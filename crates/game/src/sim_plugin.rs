@@ -157,6 +157,7 @@ fn speed_keys(keys: Res<ButtonInput<KeyCode>>, mut speed: ResMut<Speed>) {
         (KeyCode::Digit8, 1.0),
         (KeyCode::Digit9, 3.0),
         (KeyCode::Digit0, 10.0),
+        (KeyCode::Minus, 30.0),
     ] {
         if keys.just_pressed(key) {
             speed.set(m);
