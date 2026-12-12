@@ -34,12 +34,19 @@
     starting_vent_lifespan_seasons: 200,
     vent_wane_seasons: 4,
     sulfide_per_output: 10.0,
-    glory_tithe: 2.0,
-    glory_per_species: 1.0,
+    glory_tithe: 1.0,
+    glory_per_species: 0.5,
     glory_health_mvp_multiple: 10.0,
     collapse_penalty: 0.1,
     attraction_multiple: 2.0,
     attraction_seasons: 3,
     failure_cooldown_seasons: 4,
     starting_glory: 60.0,
+    // At 1x a season lasts 13 ticks x 4 s = 52 s, a year about 3.5 minutes.
+    seconds_per_tick: 4.0,
+    attraction_radius: 2,
+    // Index = tier. Higher tiers need a denser prey patch.
+    tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0),
+    // Seasons of sustained prey surplus before founders arrive. A lean season costs 2.
+    tier_attraction_seasons: (3, 3, 6, 32),
 )

@@ -7,37 +7,76 @@ use crate::world::{SEAFLOOR, SLOTS, World};
 use rand::Rng;
 
 impl Sim {
-    /// Food a candidate species could count on per season, from established food sources.
-    pub fn food_supply(&self, s: usize) -> f64 {
+    /// Food a candidate species could count on per season in the best patch of the map
+    /// (a square of `attraction_radius` around one column), and that patch's center column.
+    /// Founders need a dense patch, so a well-tended corner beats a thin global average.
+    pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
         let def = &self.data.species[s];
-        match def.role {
-            Role::Producer => match def.energy {
-                Some(Energy::Light) => f64::INFINITY,
-                _ => self.stats.sulfide_produced * def.efficiency,
-            },
-            Role::SymbiontHost => self.stats.sulfide_produced * def.efficiency,
-            Role::Consumer => self.diets[s]
-                .iter()
-                .map(|&(f, p)| match f {
-                    Food::Species(j) => {
-                        if self.rules[j].state == SpeciesState::Established {
-                            p * self.surplus(j)
-                        } else {
-                            0.0
-                        }
-                    }
-                    Food::Detritus => p * self.stats.detritus_produced * 0.05,
-                    Food::Sulfide => p * self.stats.sulfide_produced,
-                })
-                .sum::<f64>()
-                .max(0.0),
+        if def.role == Role::Producer && def.energy == Some(Energy::Light) {
+            return (f64::INFINITY, 0);
         }
+        let n = self.data.species.len();
+        let cols = self.world.columns.len();
+        let lh = &self.local;
+        if lh.sulfide[1].len() != cols {
+            return (0.0, 0);
+        }
+        let avg = |h: &[Vec<f64>; 2], i: usize| ((h[0][i] + h[1][i]) * 0.5).max(0.0);
+        let mut density = vec![0.0; cols];
+        for (c, d) in density.iter_mut().enumerate() {
+            *d = match def.role {
+                Role::Producer | Role::SymbiontHost => avg(&lh.sulfide, c) * def.efficiency,
+                Role::Consumer => self.diets[s]
+                    .iter()
+                    .map(|&(f, p)| match f {
+                        Food::Species(j) => {
+                            if self.rules[j].state == SpeciesState::Established {
+                                p * avg(&lh.production, c * n + j)
+                            } else {
+                                0.0
+                            }
+                        }
+                        Food::Detritus => p * avg(&lh.detritus, c) * 0.05,
+                        Food::Sulfide => p * avg(&lh.sulfide, c),
+                    })
+                    .sum(),
+            };
+        }
+        let r = self.data.world.attraction_radius;
+        let mut best = (0.0, 0);
+        for c in 0..cols {
+            let sum: f64 = self
+                .world
+                .within(c, r)
+                .iter()
+                .map(|&(k, _)| density[k])
+                .sum();
+            if sum > best.0 {
+                best = (sum, c);
+            }
+        }
+        best
+    }
+
+    /// Food supply in the best patch (see [`Sim::food_supply_at`]).
+    pub fn food_supply(&self, s: usize) -> f64 {
+        self.food_supply_at(s).0
     }
 
     /// Average seasonal surplus of a species over the last two seasons.
     pub fn surplus(&self, s: usize) -> f64 {
         let h = self.rules[s].surplus_history;
         ((h[0] + h[1]) / 2.0).max(0.0)
+    }
+
+    /// Seasons of sustained surplus a species needs before founders arrive.
+    pub fn attraction_needed(&self, s: usize) -> u32 {
+        let wc = &self.data.world;
+        let tier = (self.data.species[s].tier as usize).min(3);
+        match wc.tier_attraction_seasons[tier] {
+            0 => wc.attraction_seasons,
+            n => n,
+        }
     }
 
     /// What founders need to survive one season.
@@ -75,9 +114,23 @@ impl Sim {
     }
 
     /// Put `amount` of species `s` into its best cells (up to 4), by food score.
-    pub(crate) fn place_founders(&mut self, s: usize, amount: f64) -> Option<usize> {
+    pub(crate) fn place_founders(
+        &mut self,
+        s: usize,
+        amount: f64,
+        patch: Option<usize>,
+    ) -> Option<usize> {
         let def = self.data.species[s].clone();
+        let r = self.data.world.attraction_radius + 1;
+        let in_patch: Option<Vec<bool>> = patch.map(|center| {
+            let mut v = vec![false; self.world.columns.len()];
+            for (k, _) in self.world.within(center, r) {
+                v[k] = true;
+            }
+            v
+        });
         let mut cands: Vec<(usize, f64)> = (0..self.world.n_cells())
+            .filter(|&c| in_patch.as_ref().is_none_or(|v| v[c / SLOTS]))
             .filter(|&c| self.suitable(c, s))
             .map(|c| {
                 let env = &self.world.cells[c];
@@ -105,6 +158,19 @@ impl Sim {
         let n = self.data.species.len();
         let wc = self.data.world.clone();
 
+        // Local history for attraction.
+        let lh = &mut self.local;
+        for (hist, now) in [
+            (&mut lh.production, &self.stats.col_production),
+            (&mut lh.detritus, &self.stats.col_detritus),
+            (&mut lh.sulfide, &self.stats.col_sulfide),
+        ] {
+            hist[0] = std::mem::take(&mut hist[1]);
+            hist[1] = now.clone();
+            if hist[0].len() != hist[1].len() {
+                hist[0] = hist[1].clone();
+            }
+        }
         // Surplus history: gross production is what predators could intercept.
         for s in 0..n {
             let surplus = self.stats.production[s];
@@ -126,13 +192,19 @@ impl Sim {
                         continue;
                     }
                     self.rules[s].state = SpeciesState::Eligible;
-                    if self.food_supply(s) >= wc.attraction_multiple * self.founder_needs(s) {
+                    let tier = (def.tier as usize).min(3);
+                    let multiple = wc.attraction_multiple * wc.tier_attraction_multiple[tier];
+                    let (supply, center) = self.food_supply_at(s);
+                    let patch = (supply.is_finite()).then_some(center);
+                    if supply >= multiple * self.founder_needs(s) {
                         self.rules[s].attraction_count += 1;
                     } else {
-                        self.rules[s].attraction_count = 0;
+                        // A lean season sets the scouts back, but does not erase all progress.
+                        self.rules[s].attraction_count =
+                            self.rules[s].attraction_count.saturating_sub(2);
                     }
-                    if self.rules[s].attraction_count >= wc.attraction_seasons
-                        && let Some(col) = self.place_founders(s, def.founder_biomass)
+                    if self.rules[s].attraction_count >= self.attraction_needed(s)
+                        && let Some(col) = self.place_founders(s, def.founder_biomass, patch)
                     {
                         self.rules[s].state = SpeciesState::Establishing { seasons_ok: 0 };
                         self.rules[s].attraction_count = 0;

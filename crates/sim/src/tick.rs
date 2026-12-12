@@ -98,6 +98,7 @@ impl Sim {
                 let added = wc.sulfide_per_output * out * share;
                 env.sulfide += added;
                 self.stats.sulfide_produced += added;
+                self.stats.col_sulfide[floor / SLOTS] += added;
                 if d == 0 {
                     env.iron += wc.vent_iron * out;
                 }
@@ -335,6 +336,7 @@ impl Sim {
                 }
                 *self.world.pop_mut(cell, s) += g;
                 self.stats.production[s] += g;
+                self.stats.col_production[(cell / SLOTS) * self.data.species.len() + s] += g;
             }
             let e = &mut self.world.cells[cell];
             e.nitrate = e.nitrate.max(0.0);
@@ -446,9 +448,11 @@ impl Sim {
             let gain = got * def.efficiency * factors[i];
             *self.world.pop_mut(cell, i) += gain;
             self.stats.production[i] += gain;
+            self.stats.col_production[(cell / SLOTS) * self.data.species.len() + i] += gain;
             let waste = got * detritus_share;
             self.world.cells[cell].detritus += waste;
             self.stats.detritus_produced += waste;
+            self.stats.col_detritus[cell / SLOTS] += waste;
         }
         for v in &mut self.world.pop {
             *v = v.max(0.0);
@@ -481,6 +485,7 @@ impl Sim {
                 self.world.cells[cell].detritus += dead;
                 self.stats.natural_mortality[s] += natural;
                 self.stats.detritus_produced += dead;
+                self.stats.col_detritus[cell / SLOTS] += dead;
             }
             let e = &mut self.world.cells[cell];
             let r = e.detritus * wc.remineralization;

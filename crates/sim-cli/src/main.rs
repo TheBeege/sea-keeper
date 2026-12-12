@@ -17,6 +17,7 @@ struct Args {
     csv: Option<String>,
     check: bool,
     quiet: bool,
+    ratios: bool,
 }
 
 fn parse_args() -> Args {
@@ -29,6 +30,7 @@ fn parse_args() -> Args {
         csv: None,
         check: false,
         quiet: false,
+        ratios: false,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -48,6 +50,11 @@ fn parse_args() -> Args {
             "--csv" => a.csv = Some(next()),
             "--check" => {
                 a.check = true;
+                i += 1;
+                continue;
+            }
+            "--ratios" => {
+                a.ratios = true;
                 i += 1;
                 continue;
             }
@@ -79,7 +86,7 @@ pub fn reasonable_policy(sim: &mut Sim) {
     if active.len() < 3 && sim.glory >= sim.power_cost(Power::EarthShake) {
         let ridge = sim.world.ridge_column();
         let (rx, ry) = sim.world.col_xy(ridge);
-        let offsets = [0i64, 3, -3, 6, -6];
+        let offsets = [0i64, 2, -2, 4, -4];
         for dy in offsets {
             let y = ry as i64 + dy;
             if y < 0 || y >= sim.world.height as i64 {
@@ -98,25 +105,27 @@ pub fn reasonable_policy(sim: &mut Sim) {
             }
         }
     }
-    // Stir the middle of the map, then seed it.
+    // Tend one patch: the best fish patch once there is one, else the middle of the map.
     let center = sim
-        .world
-        .col_index(sim.world.width / 3, sim.world.height / 2);
-    if sim.glory >= 60.0
-        && sim
-            .queue(Command {
-                power: Power::StirCurrents,
-                col: center,
-            })
-            .is_ok()
-    {
-        return;
-    }
-    if sim.glory >= 60.0 {
-        let _ = sim.queue(Command {
-            power: Power::SeedWaters,
-            col: center,
+        .species_index("anchovy")
+        .map(|i| sim.food_supply_at(i))
+        .filter(|&(f, _)| f > 0.0)
+        .map(|(_, c)| c)
+        .unwrap_or_else(|| {
+            sim.world
+                .col_index(sim.world.width / 3, sim.world.height / 2)
         });
+    let reserve = if active.len() < 3 {
+        sim.power_cost(Power::EarthShake)
+    } else {
+        0.0
+    };
+    for power in [Power::StirCurrents, Power::SeedWaters] {
+        if sim.glory >= reserve + sim.power_cost(power)
+            && sim.queue(Command { power, col: center }).is_ok()
+        {
+            return;
+        }
     }
 }
 
@@ -149,6 +158,11 @@ fn main() {
 
     let mut first_arrival: Option<u64> = None;
     let mut first_t3: [Option<u64>; 2] = [None, None];
+    // first_est[branch][tier]
+    let mut first_est: [[Option<u64>; 4]; 2] = [[None; 4]; 2];
+    let mut glory_spent = 0.0;
+    let mut glory_by_year: Vec<f64> = Vec::new();
+    let mut powers_used = 0u32;
     let mut sunlit_by_season: Vec<[f64; 4]> = Vec::new();
     let mut max_cell_ratio: f64 = 0.0;
     let mut sim_time = std::time::Duration::ZERO;
@@ -168,9 +182,17 @@ fn main() {
                 SimEvent::Established { species } => {
                     let def = &sim.data.species[*species];
                     let b = if def.branch == Branch::Vents { 0 } else { 1 };
+                    let t = (def.tier as usize).min(3);
+                    if first_est[b][t].is_none() {
+                        first_est[b][t] = Some(sim.tick);
+                    }
                     if def.tier == 3 && first_t3[b].is_none() {
                         first_t3[b] = Some(sim.tick);
                     }
+                }
+                SimEvent::PowerUsed { power, .. } => {
+                    glory_spent += sim.power_cost(*power);
+                    powers_used += 1;
                 }
                 _ => {}
             }
@@ -225,6 +247,19 @@ fn main() {
                 let _ = write!(csv, ",{:.3}", sim.world.total(s));
             }
             csv.push('\n');
+            if sim.tick.is_multiple_of(4 * tps) {
+                glory_by_year.push(sim.glory + glory_spent);
+            }
+            if args.ratios && sim.tick.is_multiple_of(4 * tps) && sim.year() % 2 == 1 {
+                let mut line = String::new();
+                for (s, n) in names.iter().enumerate() {
+                    if sim.data.species[s].tier >= 2 {
+                        let r = sim.food_supply(s) / sim.founder_needs(s).max(1e-12);
+                        let _ = write!(line, "{n}={r:.0} ");
+                    }
+                }
+                println!("year {:3} ratios: {line}", sim.year() - 1);
+            }
             if !args.quiet && sim.tick.is_multiple_of(4 * tps) {
                 let states: String = sim.rules.iter().map(|r| state_char(r.state)).collect();
                 println!(
@@ -258,8 +293,41 @@ fn main() {
         names.len()
     );
     println!(
-        "first arrival: {:?} ticks; first T3 established: vents {:?}, open ocean {:?} (ticks; 1 tick = 1 s at 1x)",
+        "first arrival: {:?} ticks; first T3 established: vents {:?}, open ocean {:?} (ticks)",
         first_arrival, first_t3[0], first_t3[1]
+    );
+
+    let spt = sim.data.world.seconds_per_tick;
+    let fmt = |t: Option<u64>| match t {
+        Some(t) => format!("{:.0}min", t as f64 * spt / 60.0),
+        None => "never".into(),
+    };
+    for (b, name) in ["vents", "open"].iter().enumerate() {
+        println!(
+            "{name:>6}: first established T1 {} | T2 {} | T3 {}  (at 1x)",
+            fmt(first_est[b][1]),
+            fmt(first_est[b][2]),
+            fmt(first_est[b][3])
+        );
+    }
+    let per_season = |y: usize| {
+        let a = glory_by_year
+            .get(y.saturating_sub(1))
+            .copied()
+            .unwrap_or(0.0);
+        let b = glory_by_year.get(y).copied().unwrap_or(a);
+        (b - a) / 4.0
+    };
+    println!(
+        "glory income per season: year 2 {:.0}, year 10 {:.0}, year 20 {:.0}, year 35 {:.0}",
+        per_season(2),
+        per_season(10),
+        per_season(20),
+        per_season(35)
+    );
+    println!(
+        "glory: spent {glory_spent:.0} on {powers_used} powers, balance {:.0} at the end",
+        sim.glory
     );
 
     if args.check {
@@ -278,8 +346,21 @@ fn main() {
         if max_cell_ratio > 1.1 {
             failures.push(format!("cell exceeded space cap: {max_cell_ratio:.2}x"));
         }
-        if first_arrival.is_none_or(|t| t > 600) {
+        let minutes = |t: u64| t as f64 * spt / 60.0;
+        if first_arrival.is_none_or(|t| minutes(t) > 10.0) {
             failures.push(format!("first arrival too late: {first_arrival:?}"));
+        }
+        // Pacing (design target): with a reasonable player, the first T3 settles after
+        // 25-90 minutes at 1x, and T2 before that. Only judged on runs long enough to see it.
+        if args.policy == "reasonable" && minutes(total_ticks) >= 120.0 {
+            let t3 = first_est.iter().filter_map(|b| b[3]).min();
+            match t3 {
+                Some(t) if (25.0..=90.0).contains(&minutes(t)) => {}
+                other => failures.push(format!(
+                    "first T3 outside 25-90 min: {:?}",
+                    other.map(minutes)
+                )),
+            }
         }
         let ms_per_year = elapsed.as_secs_f64() * 1000.0 / args.years as f64;
         if ms_per_year > 100.0 {

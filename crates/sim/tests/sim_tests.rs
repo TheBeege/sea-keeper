@@ -235,3 +235,30 @@ fn vents_eventually_die() {
             .any(|e| matches!(e, SimEvent::VentDied { .. }))
     );
 }
+
+#[test]
+fn higher_tiers_need_longer_attraction() {
+    let sim = Sim::new(data(), 1, Start::Vents);
+    let by_tier = |t: u8| {
+        let s = sim.data.species.iter().position(|d| d.tier == t).unwrap();
+        sim.attraction_needed(s)
+    };
+    assert!(by_tier(3) > by_tier(2));
+    assert!(by_tier(2) >= by_tier(1));
+}
+
+#[test]
+fn founders_judge_a_local_patch_near_the_vent() {
+    let mut sim = Sim::new(data(), 1, Start::Vents);
+    sim.run(13 * 4);
+    let worm = sim.species_index("giant_tubeworm").unwrap();
+    let (supply, center) = sim.food_supply_at(worm);
+    assert!(supply > 0.0, "a vent patch should feed tubeworms");
+    let vent = sim.world.vents.iter().find(|v| v.active).unwrap().col;
+    let (vx, vy) = sim.world.col_xy(vent);
+    let (cx, cy) = sim.world.col_xy(center);
+    assert!(
+        vx.abs_diff(cx) <= 2 && vy.abs_diff(cy) <= 2,
+        "patch should be at the vent"
+    );
+}

@@ -237,6 +237,31 @@ pub struct WorldConfig {
     pub attraction_seasons: u32,
     pub failure_cooldown_seasons: u32,
     pub starting_glory: f64,
+    /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
+    /// Real seconds per tick at 1x speed (presentation pacing; the sim itself is tick-based).
+    #[serde(default = "one")]
+    pub seconds_per_tick: f64,
+    /// Radius (in columns) of the patch founders look at when deciding to come.
+    #[serde(default = "two")]
+    pub attraction_radius: i32,
+    #[serde(default = "ones4")]
+    pub tier_attraction_multiple: [f64; 4],
+    /// Seasons of sustained surplus needed before founders arrive (index = tier).
+    /// Falls back to `attraction_seasons` where zero.
+    #[serde(default)]
+    pub tier_attraction_seasons: [u32; 4],
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+fn two() -> i32 {
+    2
+}
+
+fn ones4() -> [f64; 4] {
+    [1.0; 4]
 }
 
 /// Season modifiers, indexed Spring, Summer, Autumn, Winter.

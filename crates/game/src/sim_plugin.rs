@@ -14,9 +14,6 @@ pub struct SimRes(pub Sim);
 #[derive(Resource, Clone)]
 pub struct DataRes(pub GameData);
 
-/// Ticks per second at 1x speed (tunable; one tick is one game week).
-pub const BASE_TICKS_PER_SECOND: f32 = 1.0;
-
 /// Speed multiplier; 0 is paused.
 #[derive(Resource)]
 pub struct Speed {
@@ -165,7 +162,8 @@ fn run_ticks(
     if speed.multiplier <= 0.0 {
         return;
     }
-    speed.acc += time.delta_secs() * BASE_TICKS_PER_SECOND * speed.multiplier;
+    let ticks_per_second = 1.0 / sim.0.data.world.seconds_per_tick.max(0.01) as f32;
+    speed.acc += time.delta_secs() * ticks_per_second * speed.multiplier;
     let mut steps = 0;
     while speed.acc >= 1.0 && steps < 12 {
         speed.acc -= 1.0;

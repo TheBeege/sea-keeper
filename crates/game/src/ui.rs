@@ -600,14 +600,39 @@ fn update_info(
             Role::SymbiontHost => "sulfide, through bacteria living inside it".into(),
             Role::Consumer => diet.join(", "),
         };
+        let progress = match r.state {
+            SpeciesState::Eligible => {
+                let (supply, _) = s.food_supply_at(sp);
+                let tier = (def.tier as usize).min(3);
+                let needed = s.data.world.attraction_multiple
+                    * s.data.world.tier_attraction_multiple[tier]
+                    * s.founder_needs(sp);
+                format!(
+                    "Scouts: {} of {} good seasons. Best patch has {:.0}% of the food they want.\n",
+                    r.attraction_count,
+                    s.attraction_needed(sp),
+                    if supply.is_finite() {
+                        (supply / needed.max(1e-9) * 100.0).min(999.0)
+                    } else {
+                        100.0
+                    }
+                )
+            }
+            SpeciesState::Establishing { seasons_ok } => format!(
+                "Settling in: {} of {} seasons above {:.0}.\n",
+                seasons_ok, def.establish_seasons, def.mvp
+            ),
+            _ => String::new(),
+        };
         out.push_str(&format!(
-            "{} (tier {}, {}): {}\nBiomass {:.1} (needs {:.0} to stay)\nEats: {}\nEaten by: {}\nLives in: {:?}, {:.0} to {:.0} C{}\nActually true: {}\n",
+            "{} (tier {}, {}): {}\nBiomass {:.1} (needs {:.0} to stay)\n{}Eats: {}\nEaten by: {}\nLives in: {:?}, {:.0} to {:.0} C{}\nActually true: {}\n",
             def.name,
             def.tier,
             if def.branch == Branch::Vents { "vents" } else { "open ocean" },
             state_label(r.state),
             s.world.total(sp),
             def.mvp,
+            progress,
             food,
             if eaten_by.is_empty() { "nobody yet".into() } else { eaten_by.join(", ") },
             def.bands,

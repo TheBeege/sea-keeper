@@ -7,6 +7,9 @@ use bevy::prelude::*;
 use sim::{Band, Energy, Role, SEAFLOOR, SLOTS, World};
 use std::collections::HashMap;
 
+/// Mesh, material and scale for one species.
+type Look = (Handle<Mesh>, Handle<StandardMaterial>, f32);
+
 /// World units per column.
 pub const COL: f32 = 10.0;
 /// World units per meter of depth (vertical exaggeration x5 relative to a 3 km column).
@@ -132,7 +135,7 @@ struct Palette {
     plume_mesh: Handle<Mesh>,
     chimney_mesh: Handle<Mesh>,
     glow_mesh: Handle<Mesh>,
-    looks: Vec<Option<(Handle<Mesh>, Handle<StandardMaterial>, f32)>>,
+    looks: Vec<Option<Look>>,
 }
 
 #[derive(Resource, Default)]
@@ -285,6 +288,7 @@ fn species_look(
     Some((meshes.add(mesh), mat(materials, color, false), size))
 }
 
+#[allow(clippy::type_complexity)]
 fn build_scene(
     mut commands: Commands,
     sim: Res<SimRes>,

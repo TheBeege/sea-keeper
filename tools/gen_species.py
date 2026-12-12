@@ -1,5 +1,8 @@
 import sys
 S = []
+# Seasons founders must stay above MVP, by tier (pacing). Overrides per-species "est".
+EST_BY_TIER = {1: 2, 2: 4, 3: 6}
+
 def sp(**k): S.append(k)
 ALL = ["Spring","Summer","Autumn","Winter"]
 # ---------- Vents ----------
@@ -156,7 +159,7 @@ for s in S:
     L.append(f'body_mass_g: {float(s["mass"])}')
     L.append('breeding_seasons: [' + ", ".join(s["breed"]) + ']')
     L.append(f'off_season_factor: {float(s["off"])}')
-    L.append(f'mvp: {s["mvp"]}'); L.append(f'founder_biomass: {s["founder"]}'); L.append(f'establish_seasons: {s["est"]}')
+    L.append(f'mvp: {s["mvp"]}'); L.append(f'founder_biomass: {s["founder"]}'); L.append(f'establish_seasons: {EST_BY_TIER.get(s["tier"], s["est"])}')
     L.append(f'glory: {s["glory"]}'); L.append('fact: "' + s["fact"].replace('"','\\"') + '"')
     out.append("        (\n" + ",\n".join("            "+x for x in L) + ",\n        ),")
 out.append("    ],"); out.append(")")

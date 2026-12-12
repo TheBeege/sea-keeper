@@ -41,6 +41,18 @@ pub struct SeasonStats {
     pub natural_mortality: Vec<f64>,
     pub detritus_produced: f64,
     pub sulfide_produced: f64,
+    /// Production per column and species, `col * n_species + species`.
+    pub col_production: Vec<f64>,
+    pub col_detritus: Vec<f64>,
+    pub col_sulfide: Vec<f64>,
+}
+
+/// Per-column food production of the last two seasons, for attraction.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct LocalHistory {
+    pub production: [Vec<f64>; 2],
+    pub detritus: [Vec<f64>; 2],
+    pub sulfide: [Vec<f64>; 2],
 }
 
 /// Something the player (or Triton) should hear about.
@@ -115,6 +127,7 @@ pub struct Sim {
     pub cooldowns: [u32; 3],
     pub heatwave: bool,
     pub stats: SeasonStats,
+    pub local: LocalHistory,
     pub rng: ChaCha8Rng,
     #[serde(skip)]
     pub pending: Vec<Command>,
@@ -135,7 +148,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 1;
+pub const SAVE_VERSION: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -180,6 +193,7 @@ impl Sim {
             cooldowns: [0; 3],
             heatwave: false,
             stats: SeasonStats::default(),
+            local: LocalHistory::default(),
             rng,
             pending: Vec::new(),
             events: Vec::new(),
@@ -237,6 +251,9 @@ impl Sim {
             natural_mortality: vec![0.0; n],
             detritus_produced: 0.0,
             sulfide_produced: 0.0,
+            col_production: vec![0.0; self.world.columns.len() * n],
+            col_detritus: vec![0.0; self.world.columns.len()],
+            col_sulfide: vec![0.0; self.world.columns.len()],
         };
     }
 
@@ -248,7 +265,7 @@ impl Sim {
     fn seed_established(&mut self, id: &str) {
         let s = self.species_index(id).expect("starting species exists");
         let total = self.data.species[s].founder_biomass * 4.0;
-        self.place_founders(s, total);
+        self.place_founders(s, total, None);
         self.rules[s].state = SpeciesState::Established;
         self.rules[s].history.push(self.world.total(s));
     }

@@ -35,9 +35,21 @@ Space pause, 8/9/0 = 1x/3x/10x, O cycles overlays, [ ] depth slice, F5/F9 quicks
 ## MVP status
 
 Vents + open ocean branches, tiers T0-T3, 23 species, 3 powers (earth-shake, stir currents,
-seed the waters). Known gaps: pacing is much faster than the design target, Glory is too
-plentiful, no audio, no localisation files yet, no CI.
+seed the waters).
+
+Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
+tier-2 species around 10 minutes, first tier-3 species after 35-50 minutes. Founders judge the
+best local patch (5x5 zones), and higher tiers need longer runs of good seasons (3/3/6/32).
+All of it is tunable in `assets/data/world.ron`.
+
+Known gaps: no audio, no localisation files yet, and the powers have only a modest effect on the
+open-ocean branch (the vent branch depends on them much more).
+
+## Contributing
+
+Run `cargo fmt`, `cargo clippy` and `cargo test -p sim` before opening a PR. Balance changes go in
+`assets/data/*.ron`; check them with `sim-cli --check` (see Run above).
 
 ## License
 
-MIT OR Apache-2.0
+Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.
