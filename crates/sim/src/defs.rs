@@ -210,6 +210,9 @@ pub struct SpeciesDef {
     pub temp_range: (f64, f64),
     #[serde(default)]
     pub needs_vent_within: Option<u32>,
+    /// Only lives within this many columns of a leaking cold seep.
+    #[serde(default)]
+    pub needs_seep_within: Option<u32>,
     /// Only lives where the seafloor is at most this deep (meters).
     #[serde(default)]
     pub max_depth: Option<f64>,

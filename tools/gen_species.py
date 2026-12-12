@@ -73,27 +73,27 @@ sp(id="squat_lobster", name="Squat lobster", branch="Vents", tier=3, role="Consu
 # ---------- Cold seeps: slow, steady methane on the continental slope ----------
 sp(id="methane_archaea", name="Methane-eating archaea", branch="Seeps", tier=1, role="Producer", energy="Methane",
    needs=[("Nitrate",0.2,0.05)], mu=0.5, k_energy=3.0, space_cap=200.0, efficiency=0.4, mortality=0.02, crowding=0.001,
-   bands=["Seafloor"], temp_range=(0.0,30.0), movement="Drifter", mass=1e-9, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(0.0,30.0), seep=1, movement="Drifter", mass=1e-9, breed=ALL, off=1.0,
    mvp=10.0, founder=20.0, est=2, glory=0.5,
    fact="ANME archaea team up with sulfate-reducing bacteria in tiny clumps that turn methane into sulfide. In seafloor mud they eat most of the methane before it can escape.")
 sp(id="seep_tubeworm", name="Seep tubeworm", branch="Seeps", tier=2, role="SymbiontHost",
    mu=0.04, k_energy=2.0, space_cap=80.0, efficiency=0.4, mortality=0.004, crowding=0.0005,
-   bands=["Seafloor"], temp_range=(1.0,25.0), movement=("Sessile",0.02), mass=300.0, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(1.0,25.0), seep=1, movement=("Sessile",0.02), mass=300.0, breed=ALL, off=1.0,
    mvp=8.0, founder=16.0, est=3, glory=0.5,
    fact="Lamellibrachia tubeworms at Gulf of Mexico seeps grow so slowly that the biggest are thought to be over 250 years old. Buried roots pull sulfide out of the mud.")
 sp(id="seep_mussel", name="Seep mussel", branch="Seeps", tier=2, role="SymbiontHost", energy="Methane",
    mu=0.06, k_energy=2.0, space_cap=100.0, efficiency=0.4, mortality=0.008, crowding=0.0005,
-   bands=["Seafloor"], temp_range=(1.0,25.0), movement=("Sessile",0.02), mass=100.0, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(1.0,25.0), seep=1, movement=("Sessile",0.02), mass=100.0, breed=ALL, off=1.0,
    mvp=8.0, founder=16.0, est=3, glory=0.5,
    fact="Bathymodiolus childressi mussels keep methane-eating bacteria in their gills. In effect they run on natural gas.")
 sp(id="seep_clam", name="Giant white clam", branch="Seeps", tier=2, role="SymbiontHost",
    mu=0.05, k_energy=2.0, space_cap=80.0, efficiency=0.4, mortality=0.006, crowding=0.0005,
-   bands=["Seafloor"], temp_range=(1.0,25.0), movement=("Sessile",0.02), mass=200.0, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(1.0,25.0), seep=1, movement=("Sessile",0.02), mass=200.0, breed=ALL, off=1.0,
    mvp=8.0, founder=16.0, est=3, glory=0.5,
    fact="Vesicomyid clams push a foot into the mud to soak up sulfide for the bacteria in their gills. Unlike most clams, their blood is red with hemoglobin.")
 sp(id="ice_worm", name="Ice worm", branch="Seeps", tier=2, role="Consumer",
    diet=[("methane_archaea",1.0)], attack=0.1, handling=3.0, efficiency=0.25, mortality=0.015, crowding=0.002,
-   bands=["Seafloor"], temp_range=(1.0,25.0), movement=("Sessile",0.03), mass=1.0, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(1.0,25.0), seep=1, movement=("Sessile",0.03), mass=1.0, breed=ALL, off=1.0,
    mvp=4.0, founder=8.0, est=3, glory=0.5,
    fact="Ice worms were discovered in 1997 burrowing into mounds of methane ice on the Gulf of Mexico seafloor, where they graze on microbes.")
 sp(id="hagfish", name="Hagfish", branch="Seeps", tier=3, role="Consumer",
@@ -105,7 +105,7 @@ sp(id="hagfish", name="Hagfish", branch="Seeps", tier=3, role="Consumer",
 sp(id="seep_sea_star", name="Seep sea star", branch="Seeps", tier=3, role="Consumer",
    diet=[("seep_mussel",1.0),("seep_clam",0.4),("ice_worm",0.3)],
    attack=0.06, handling=6.0, efficiency=0.2, mortality=0.006, crowding=0.001,
-   bands=["Seafloor"], temp_range=(1.0,20.0), movement="Swimmer", mass=200.0, breed=ALL, off=1.0,
+   bands=["Seafloor"], temp_range=(1.0,20.0), seep=2, movement="Swimmer", mass=200.0, breed=ALL, off=1.0,
    mvp=4.0, founder=8.0, est=4, glory=1.5,
    fact="Sea stars eat mussels by prying the shell open a crack, pushing their own stomach inside, and digesting the mussel in its shell.")
 # ---------- Open ocean ----------
@@ -304,6 +304,7 @@ for s in S:
     L.append('bands: [' + ", ".join(s["bands"]) + ']')
     L.append(f'temp_range: ({float(s["temp_range"][0])}, {float(s["temp_range"][1])})')
     if "vent" in s: L.append(f'needs_vent_within: Some({s["vent"]})')
+    if "seep" in s: L.append(f'needs_seep_within: Some({s["seep"]})')
     if "max_depth" in s: L.append(f'max_depth: Some({float(s["max_depth"])})')
     m=s["movement"]
     L.append('movement: ' + (f'Sessile(larval_share: {m[1]})' if isinstance(m,tuple) else m))

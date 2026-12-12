@@ -598,6 +598,18 @@ impl Sim {
         self.suit = v;
     }
 
+    fn near_active_seep(&self, col: usize, r: u32) -> bool {
+        let (x, y) = self.world.col_xy(col);
+        self.world
+            .seeps
+            .iter()
+            .zip(&self.world.seep_active)
+            .any(|(&s, &on)| {
+                let (sx, sy) = self.world.col_xy(s);
+                on && x.abs_diff(sx).max(y.abs_diff(sy)) as u32 <= r
+            })
+    }
+
     fn compute_suitable(&self, cell: usize, s: usize) -> bool {
         let env = &self.world.cells[cell];
         if !env.exists {
@@ -614,6 +626,11 @@ impl Sim {
         }
         if let Some(r) = def.needs_vent_within
             && self.world.vent_distance[col] > r
+        {
+            return false;
+        }
+        if let Some(r) = def.needs_seep_within
+            && !self.near_active_seep(col, r)
         {
             return false;
         }
