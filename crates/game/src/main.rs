@@ -3,6 +3,9 @@
 //! The Bevy app. The ecosystem itself lives in the `sim` crate; this binary drives it
 //! on a timer, sends it player commands, and draws it.
 
+// No console window behind the game on Windows release builds.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod audio;
 mod camera;
 mod sim_plugin;

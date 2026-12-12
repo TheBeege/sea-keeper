@@ -64,6 +64,24 @@ Tending pays off:
 
 Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
 
+## Download
+
+Builds for Windows, macOS (Apple silicon and Intel) and Linux are on the
+[Releases page](https://github.com/TheBeege/sea-keeper/releases). Unpack and run `poseidon`,
+keeping the `assets` folder next to it. Saves go to your user data folder
+(`~/.local/share/poseidon/saves` on Linux, `~/Library/Application Support/poseidon/saves` on
+macOS, `%APPDATA%\poseidon\saves` on Windows).
+
+## Releasing
+
+1. Bump `version` in the root `Cargo.toml` (all crates share it) and run `cargo check` so
+   `Cargo.lock` follows.
+2. Move the notes under `## [Unreleased]` in `CHANGELOG.md` to a new `## [x.y.z] - date` section.
+3. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+
+The Release workflow checks that the tag matches the version, builds every platform and
+publishes the release with the changelog section as its notes.
+
 ## Contributing
 
 Run `cargo fmt`, `cargo clippy` and `cargo test -p sim` before opening a PR. Balance changes go in
