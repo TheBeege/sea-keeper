@@ -18,6 +18,7 @@ struct Args {
     check: bool,
     quiet: bool,
     ratios: bool,
+    probe: Option<(usize, usize)>,
 }
 
 fn parse_args() -> Args {
@@ -31,6 +32,7 @@ fn parse_args() -> Args {
         check: false,
         quiet: false,
         ratios: false,
+        probe: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -52,6 +54,11 @@ fn parse_args() -> Args {
                 a.check = true;
                 i += 1;
                 continue;
+            }
+            "--probe" => {
+                let v = next();
+                let (x, y) = v.split_once(',').expect("--probe x,y");
+                a.probe = Some((x.parse().unwrap(), y.parse().unwrap()));
             }
             "--ratios" => {
                 a.ratios = true;
@@ -129,6 +136,17 @@ pub fn reasonable_policy(sim: &mut Sim) {
     }
 }
 
+const PROBE: [&str; 8] = [
+    "diatoms",
+    "coccolithophores",
+    "dinoflagellates",
+    "prochlorococcus",
+    "copepods",
+    "krill",
+    "anchovy",
+    "sardine",
+];
+
 fn state_char(s: SpeciesState) -> char {
     match s {
         SpeciesState::Locked => '.',
@@ -160,6 +178,7 @@ fn main() {
     let mut first_t3: [Option<u64>; 2] = [None, None];
     // first_est[branch][tier]
     let mut first_est: [[Option<u64>; 4]; 2] = [[None; 4]; 2];
+    let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
     let mut powers_used = 0u32;
@@ -170,6 +189,14 @@ fn main() {
     while sim.tick < total_ticks {
         if args.policy == "reasonable" {
             reasonable_policy(&mut sim);
+        } else if let Some(xy) = args.policy.strip_prefix("tend:") {
+            // Experiment: tend one patch with every power but earth-shake, Glory permitting.
+            let (x, y) = xy.split_once(',').expect("tend:x,y");
+            let col = sim.world.col_index(x.parse().unwrap(), y.parse().unwrap());
+            sim.glory = sim.glory.max(1000.0);
+            for power in [Power::StirCurrents, Power::SeedWaters] {
+                let _ = sim.queue(Command { power, col });
+            }
         }
         let t0 = Instant::now();
         sim.step();
@@ -249,6 +276,44 @@ fn main() {
             csv.push('\n');
             if sim.tick.is_multiple_of(4 * tps) {
                 glory_by_year.push(sim.glory + glory_spent);
+            }
+            if let Some((x, y)) = args.probe {
+                let center = sim.world.col_index(x, y);
+                let n = names.len();
+                for (k, sp) in PROBE.iter().enumerate() {
+                    let s = sim.species_index(sp).unwrap();
+                    probe_acc[k] += sim
+                        .world
+                        .within(center, 2)
+                        .iter()
+                        .map(|&(c, _)| sim.local.production[1].get(c * n + s).copied().unwrap_or(0.0))
+                        .sum::<f64>();
+                }
+            }
+            if args.probe.is_some() && sim.tick.is_multiple_of(4 * tps) {
+                let mut line = String::new();
+                for (k, sp) in PROBE.iter().enumerate() {
+                    let _ = write!(line, "{sp}={:.0} ", probe_acc[k]);
+                }
+                probe_acc = [0.0; 8];
+                println!("year {:3} patch production: {line}", sim.year() - 1);
+            }
+            if false {
+                let (x, y) = args.probe.unwrap();
+                let center = sim.world.col_index(x, y);
+                let n = names.len();
+                let mut line = String::new();
+                for sp in ["diatoms", "copepods", "krill", "anchovy", "sardine"] {
+                    let s = sim.species_index(sp).unwrap();
+                    let p: f64 = sim
+                        .world
+                        .within(center, 2)
+                        .iter()
+                        .map(|&(c, _)| sim.local.production[1].get(c * n + s).copied().unwrap_or(0.0))
+                        .sum();
+                    let _ = write!(line, "{sp}={p:.0} ");
+                }
+                println!("year {:3} patch production: {line}", sim.year() - 1);
             }
             if args.ratios && sim.tick.is_multiple_of(4 * tps) && sim.year() % 2 == 1 {
                 let mut line = String::new();

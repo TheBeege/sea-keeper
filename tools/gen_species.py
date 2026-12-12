@@ -73,7 +73,7 @@ sp(id="squat_lobster", name="Squat lobster", branch="Vents", tier=3, role="Consu
 # ---------- Open ocean ----------
 LIGHT=["Sunlit"]
 sp(id="diatoms", name="Diatoms", branch="OpenOcean", tier=1, role="Producer", energy="Light",
-   needs=[("Nitrate",1.0,0.15),("Iron",0.05,0.005),("Silica",1.0,0.12)], mu=0.7, k_energy=0.25, space_cap=200.0,
+   needs=[("Nitrate",2.0,0.15),("Iron",0.05,0.005),("Silica",1.0,0.12)], mu=1.0, k_energy=0.25, space_cap=200.0,
    efficiency=1.0, mortality=0.08, crowding=0.002, bands=LIGHT, temp_range=(-2.0,25.0), movement="Drifter", mass=1e-8,
    breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
    fact="Diatoms build glass shells from silica, and together they make roughly a fifth of the oxygen produced on Earth each year.")
