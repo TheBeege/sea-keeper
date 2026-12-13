@@ -1187,6 +1187,10 @@ update-failed-install = Δεν ήταν δυνατή η εγκατάσταση �
 update-try-again = Δοκιμή ξανά
 update-close = Κλείσιμο
 
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = Η μπάρα δυνάμεων έγινε πιο μικρή
+powerbar-tiles-text = Οι δυνάμεις σου δεν χωρούν πια ως κάρτες, οπότε η καθεμία είναι τώρα ένα πλακίδιο. Πέρασε τον δείκτη ή πάτησε ένα πλακίδιο για να δεις όνομα, κόστος και πλήκτρο.
+
 # Στατιστικά και ιστορία του κόσμου
 stats-open = Στατιστικά και ιστορία
 stats-title = Η ιστορία του κόσμου
@@ -1213,39 +1217,3 @@ stats-records-begin = Αρχή των αρχείων (ο κόσμος είναι
 stats-returned = Επέστρεψε: { $species }
 stats-challenge = Η δοκιμασία ολοκληρώθηκε
 stats-endgame = Ο Όλυμπος υποχωρεί
-
-# Λειτουργία φωτογραφίας
-action-photo-mode = Λειτουργία φωτογραφίας
-action-take-photo = Λήψη φωτογραφίας
-photo-blur = Βάθος πεδίου
-photo-blur-off = Ανενεργό
-photo-blur-soft = Απαλό
-photo-blur-strong = Έντονο
-photo-brightness = Φωτεινότητα
-photo-clarity = Διαύγεια νερού
-photo-clarity-clear = Χωρίς θολούρα
-photo-degrees = { $n }°
-photo-exit = Έξοδος
-photo-filter = Φίλτρο
-photo-filter-abyss = Άβυσσος
-photo-filter-cool = Ψυχρό
-photo-filter-faded = Ξεθωριασμένο
-photo-filter-glow = Λάμψη
-photo-filter-natural = Φυσικό
-photo-filter-noir = Νουάρ
-photo-filter-vivid = Ζωηρό
-photo-filter-warm = Θερμό
-photo-focus = Εστίαση
-photo-focus-value = { $n }
-photo-fov = Οπτικό πεδίο
-photo-hint = { $pan } για κίνηση, { $updown } για άνοδο και κάθοδο, Shift για ταχύτητα. Σύρε με το δεξί κουμπί για να κοιτάξεις γύρω, κύλισε για να γλιστρήσεις. Κάνε κλικ στη θάλασσα για εστίαση. Το { $key } κρύβει αυτό το πλαίσιο.
-photo-open-failed = Ο φάκελος δεν άνοιξε: { $error }
-photo-open-folder = Άνοιγμα φακέλου
-photo-percent = { $percent }%
-photo-reset = Επαναφορά
-photo-save-failed = Η φωτογραφία δεν αποθηκεύτηκε: { $error }
-photo-saved = Αποθηκεύτηκε: { $name }
-photo-stops = { $n } EV
-photo-take = Λήψη
-photo-tilt = Κλίση
-photo-title = Λειτουργία φωτογραφίας

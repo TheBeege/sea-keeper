@@ -1172,6 +1172,11 @@ update-failed-install = No se pudo instalar la actualización: { $detail }
 update-try-again = Reintentar
 update-close = Cerrar
 
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = La barra de poderes ahora es compacta
+powerbar-tiles-text = Tus poderes ya no caben como tarjetas, así que ahora cada uno es una casilla. Pasa el cursor o toca una para ver su nombre, su coste y su tecla.
+
 # Estadísticas e historia del mundo
 stats-open = Estadísticas e historia
 stats-title = Historia del mundo

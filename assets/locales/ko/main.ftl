@@ -1118,6 +1118,11 @@ update-failed-install = 업데이트를 설치하지 못했습니다: { $detail 
 update-try-again = 다시 시도
 update-close = 닫기
 
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = 권능 막대가 작아졌습니다
+powerbar-tiles-text = 권능이 너무 많아 카드로는 다 들어가지 않으므로 이제 타일로 표시됩니다. 타일에 마우스를 올리거나 탭하면 이름, 비용, 단축키를 볼 수 있습니다.
+
 # 세계 통계와 역사
 stats-open = 통계와 역사
 stats-title = 세계의 역사

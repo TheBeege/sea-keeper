@@ -1121,6 +1121,11 @@ update-failed-install = अपडेट इंस्टॉल नहीं ह�
 update-try-again = फिर कोशिश करें
 update-close = बंद करें
 
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = शक्ति पट्टी अब छोटी हो गई है
+powerbar-tiles-text = आपकी शक्तियाँ अब कार्ड के रूप में नहीं समातीं, इसलिए हर शक्ति अब एक टाइल है। किसी टाइल पर कर्सर ले जाइए या टैप कीजिए, उसका नाम, कीमत और कुंजी दिख जाएगी।
+
 # दुनिया के आँकड़े और इतिहास
 stats-open = आँकड़े और इतिहास
 stats-title = दुनिया का इतिहास
