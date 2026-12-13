@@ -441,7 +441,7 @@ def droop(x, cents, start, length):
     return np.interp(pos, np.arange(n), x)
 
 
-LEFT = [("G4", "F4", "E4", "A3"), ("C5", "B4", "A4", "D4"), ("A4", "G4", "F4", "E4"), ("D5", "C5", "B4", "E4")]
+LEFT = [("G4", "F4", "E4", "A3")]  # Beege's pick
 
 
 def left(v):
@@ -529,15 +529,6 @@ def rumble(v):
             place(rocks, knock * r.uniform(0.1, 0.6) * np.exp(-at * 0.8), at)
     mono = (norm(boom, 1) * 0.75 + norm(drum, 1) * 0.7 + growl * 0.55 + norm(rocks, 1) * 0.3
             + norm(crack, 1) * 0.35)
-    if v == 1:
-        # The other take: a small foreshock, a breath of quiet, then the main shock lower
-        # and slower, with the drum and rocks rolling longer.
-        fore = np.zeros(n)
-        place(fore, norm(tympanon(95, 0.5, seed=777), 1) * 0.5, 0.0)
-        place(fore, norm(crack, 1)[: int(SR * 0.1)] * 0.25, 0.0)
-        main = resample(mono, 0.82)[: n - int(SR * 0.55)]
-        mono = fore
-        place(mono, main, 0.55)
     y = stereo(mono)
     # Decorrelate the rocks between the ears so the slide feels wide.
     y[:, 1] = mono - norm(rocks, 1) * 0.3 + np.roll(norm(rocks, 1), 911) * 0.3
@@ -568,14 +559,15 @@ def swirl(v):
     y = np.zeros((n, 2))
     for k, (st, ln) in enumerate(turns):
         m = int(SR * ln)
-        noise = pink(m, 300 + 10 * v + k)
+        # Halfway between a dull rush (brown noise) and an airy hiss (pink): Beege found
+        # the first too tame and the second a bit much.
+        noise = norm(brown(m, 300 + 10 * v + k), 1) + norm(pink(m, 300 + 10 * v + k), 1)
         X, length = stft(noise)
         freqs = np.fft.rfftfreq(2048, 1 / SR)
         frames = X.shape[0]
-        # A wide band of air that sweeps from a low rush up to a bright hiss and back.
-        centre = 300 * 2 ** (3.3 * np.sin(np.pi * np.linspace(0, 1, frames)))
-        G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 1.1) ** 2)
-        swish = norm(istft(X * G, length), 1) * np.sin(np.pi * np.linspace(0, 1, m)) ** 1.2 * (0.9 + 0.1 * k)
+        centre = 320 * 2 ** (2.5 * np.sin(np.pi * np.linspace(0, 1, frames)))
+        G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 0.8) ** 2)
+        swish = norm(istft(X * G, length), 1) * np.sin(np.pi * np.linspace(0, 1, m)) ** 1.35 * (0.8 + 0.12 * k)
         ang = d * 2 * np.pi * np.linspace(0, 1, m)  # once round the listener
         pan = 0.5 + 0.45 * np.sin(ang)
         place(y[:, 0], swish * np.sqrt(1 - pan), st)
@@ -586,13 +578,13 @@ def swirl(v):
         step = ln / len(run)
         for i, nn in enumerate(run):
             p = 0.5 + 0.4 * np.sin(d * 2 * np.pi * i / len(run))
-            sig = lyre(nn, 0.6, 0.99, 0.5, seed=330 + 20 * k + i) * 0.11
+            sig = lyre(nn, 0.6, 0.99, 0.5, seed=330 + 20 * k + i) * 0.16
             place(y[:, 0], sig * np.sqrt(1 - p), st + i * step)
             place(y[:, 1], sig * np.sqrt(p), st + i * step)
     # Whirlpool: a gurgle whose pitch spins up as the vortex tightens.
     f = 90 * 2 ** (1.5 * np.clip(tt / 1.6, 0, 1))
     whirl = band(np.random.default_rng(340 + v).standard_normal(n), 60, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f / 10) / SR))
-    whirl = norm(whirl, 1) * env(n, 0.4, 0.6) * 0.18
+    whirl = norm(whirl, 1) * env(n, 0.4, 0.6) * 0.21
     y += stereo(whirl)
     y += bubbles(sec, 20, 1.5, 4.0, start=1.2, spread=0.7, seed=350 + v) * 0.2
     return room(y, 0.7, 0.12)
@@ -814,13 +806,11 @@ def build(out):
     jobs = [("ambient", lambda: ambient(), "ambient"), ("goal", goal, "goal")]
     jobs.append(("arrived", lambda: arrived(0), "arrived"))
     jobs.append(("settled", lambda: settled(0), "settled"))
-    for v in range(len(LEFT)):
-        jobs.append((f"left_{v + 1}", lambda v=v: left(v), "left"))
-    for v in range(2):
-        jobs.append((f"rumble_{v + 1}", lambda v=v: rumble(v), "rumble"))
+    jobs.append(("left", lambda: left(0), "left"))
+    jobs.append(("rumble", lambda: rumble(0), "rumble"))
+    jobs.append(("sparkle", lambda: sparkle(0), "sparkle"))
     for v in range(3):
         jobs.append((f"swirl_{v + 1}", lambda v=v: swirl(v), "swirl"))
-        jobs.append((f"sparkle_{v + 1}", lambda v=v: sparkle(v), "sparkle"))
     for name, src, a, b in CALLS:
         jobs.append((f"calls/{name}", lambda s=src, a=a, b=b: call(s, a, b), "call"))
     for name, fn in [("crackle", layer_crackle), ("fish", layer_fish), ("vent", layer_vent),

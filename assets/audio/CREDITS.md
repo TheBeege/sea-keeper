@@ -4,8 +4,8 @@ Everything here is built by `tools/gen_audio.py`.
 
 ## Synthesized (MIT, like the rest of the repository)
 
-All feedback cues (`arrived`, `settled`, `left_*`, `goal`, `rumble_*`, `swirl_*`,
-`sparkle_*`), the sea bed in `ambient.ogg`, and `life/vent`, `life/school` and `life/otter_*`
+All feedback cues (`arrived`, `settled`, `left`, `goal`, `rumble`, `swirl_*`,
+`sparkle`), the sea bed in `ambient.ogg`, and `life/vent`, `life/school` and `life/otter_*`
 are synthesized. The instruments are models of ancient Greek ones: the lyre (Karplus-Strong
 plucked string with a soundbox), krotala, kymbala, tympanon and a conch, in Pythagorean
 tuning. Bubbles follow van den Doel, "Physically based models for liquid sounds" (ACM

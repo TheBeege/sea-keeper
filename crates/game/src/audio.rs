@@ -40,24 +40,15 @@ impl Sfx {
         match self {
             Sfx::Arrived => &["audio/arrived.ogg"],
             Sfx::Settled => &["audio/settled.ogg"],
-            Sfx::Left => &[
-                "audio/left_1.ogg",
-                "audio/left_2.ogg",
-                "audio/left_3.ogg",
-                "audio/left_4.ogg",
-            ],
+            Sfx::Left => &["audio/left.ogg"],
             Sfx::Goal => &["audio/goal.ogg"],
-            Sfx::Rumble => &["audio/rumble_1.ogg", "audio/rumble_2.ogg"],
+            Sfx::Rumble => &["audio/rumble.ogg"],
             Sfx::Swirl => &[
                 "audio/swirl_1.ogg",
                 "audio/swirl_2.ogg",
                 "audio/swirl_3.ogg",
             ],
-            Sfx::Sparkle => &[
-                "audio/sparkle_1.ogg",
-                "audio/sparkle_2.ogg",
-                "audio/sparkle_3.ogg",
-            ],
+            Sfx::Sparkle => &["audio/sparkle.ogg"],
         }
     }
 
@@ -74,10 +65,9 @@ impl Sfx {
     /// How far (as a playback-speed ratio) the pitch may wander either way.
     fn pitch_spread(self) -> f32 {
         match self {
-            // Beege picked these exact takes; play them as they are.
-            Sfx::Goal | Sfx::Arrived | Sfx::Settled => 0.0,
-            Sfx::Rumble => 0.08,
-            _ => 0.03,
+            // Beege picked exact takes for the rest; play them as they are.
+            Sfx::Swirl => 0.03,
+            _ => 0.0,
         }
     }
 
