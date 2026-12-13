@@ -575,6 +575,17 @@ impl Sim {
         out
     }
 
+    /// A copy for display, without the per-tick work buffers (which can be tens of MB on a
+    /// big map and are rebuilt on the next step anyway).
+    pub fn snapshot(&mut self) -> Sim {
+        let scratch = std::mem::take(&mut self.scratch);
+        let feed = std::mem::take(&mut self.feed);
+        let copy = self.clone();
+        self.scratch = scratch;
+        self.feed = feed;
+        copy
+    }
+
     /// Apply queued commands immediately (tests and tools only).
     #[doc(hidden)]
     pub fn apply_pending_for_test(&mut self) {

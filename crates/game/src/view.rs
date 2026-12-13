@@ -122,7 +122,7 @@ struct PlumePuff {
 
 /// An animal, plant or microbe colony.
 #[derive(Component)]
-struct Critter {
+pub struct Critter {
     base: Vec3,
     phase: f32,
     slot: usize,

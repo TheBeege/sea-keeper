@@ -53,6 +53,7 @@ fn main() {
             ui::UiPlugin,
             audio::AudioFxPlugin,
             devshot::DevShotPlugin,
+            devshot::BenchPlugin,
         ))
         .run();
 }

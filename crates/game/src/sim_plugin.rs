@@ -10,6 +10,87 @@ use std::path::PathBuf;
 #[derive(Resource)]
 pub struct SimRes(pub Sim);
 
+/// Runs the simulation on its own thread, so a slow tick on a big map never holds up a
+/// frame. The worker owns the real `Sim`; after each batch of ticks it sends back a copy,
+/// which becomes [`SimRes`]. Commands queued on `SimRes` travel to the worker with the next
+/// batch. Anything that replaces `SimRes` wholesale (new game, load) must call
+/// [`SimWorker::reset`] so the worker picks up the new state.
+#[derive(Resource)]
+pub struct SimWorker {
+    jobs: std::sync::mpsc::Sender<Job>,
+    done: std::sync::Mutex<std::sync::mpsc::Receiver<Done>>,
+    busy: bool,
+    needs_reset: bool,
+    epoch: u64,
+}
+
+struct Job {
+    epoch: u64,
+    reset: Option<Box<Sim>>,
+    commands: Vec<sim::Command>,
+    ticks: u32,
+}
+
+struct Done {
+    epoch: u64,
+    sim: Box<Sim>,
+    events: Vec<sim::SimEvent>,
+}
+
+impl SimWorker {
+    fn spawn() -> SimWorker {
+        let (jobs, job_rx) = std::sync::mpsc::channel::<Job>();
+        let (done_tx, done) = std::sync::mpsc::channel::<Done>();
+        std::thread::Builder::new()
+            .name("sim".into())
+            .spawn(move || {
+                let mut current: Option<Sim> = None;
+                while let Ok(job) = job_rx.recv() {
+                    if let Some(s) = job.reset {
+                        current = Some(*s);
+                    }
+                    let Some(sim) = current.as_mut() else {
+                        continue;
+                    };
+                    sim.pending.extend(job.commands);
+                    let mut events = Vec::new();
+                    for _ in 0..job.ticks {
+                        sim.step();
+                        if sim.tick.is_multiple_of(sim.ticks_per_season()) {
+                            let _ = std::fs::create_dir_all(save_dir());
+                            let _ = std::fs::write(autosave_path(), sim.save());
+                        }
+                        events.extend(sim.drain_events());
+                    }
+                    let out = Done {
+                        epoch: job.epoch,
+                        sim: Box::new(sim.snapshot()),
+                        events,
+                    };
+                    if done_tx.send(out).is_err() {
+                        break;
+                    }
+                }
+            })
+            .expect("can start the simulation thread");
+        SimWorker {
+            jobs,
+            done: std::sync::Mutex::new(done),
+            busy: false,
+            needs_reset: true,
+            epoch: 0,
+        }
+    }
+
+    /// `SimRes` was replaced: send it to the worker with the next batch, and drop any batch
+    /// still running on the old state.
+    pub fn reset(&mut self) {
+        self.needs_reset = true;
+        self.busy = false;
+        self.epoch += 1;
+    }
+}
+
 /// Game data, kept for new games and loading saves.
 #[derive(Resource, Clone)]
 pub struct DataRes(pub GameData);
@@ -70,6 +151,7 @@ impl Plugin for SimPlugin {
         app.insert_resource(DataRes(data))
             .init_resource::<Speed>()
             .init_resource::<Feed>()
+            .insert_resource(SimWorker::spawn())
             .add_systems(Update, start_new_game.run_if(resource_exists::<NewGame>))
             .add_systems(
                 Update,
@@ -118,7 +200,9 @@ fn start_new_game(
     data: Res<DataRes>,
     mut feed: ResMut<Feed>,
     mut next: ResMut<NextState<AppState>>,
+    mut worker: ResMut<SimWorker>,
 ) {
+    worker.reset();
     feed.lines.clear();
     let loaded = match req.0 {
         Some(_) => None,
@@ -182,33 +266,53 @@ fn run_ticks(
     time: Res<Time>,
     mut speed: ResMut<Speed>,
     mut sim: ResMut<SimRes>,
+    mut worker: ResMut<SimWorker>,
     mut feed: ResMut<Feed>,
     mut sfx: ResMut<crate::audio::SfxQueue>,
 ) {
+    // Collect a finished batch first, even while paused.
+    if worker.busy {
+        let got = worker.done.get_mut().ok().and_then(|rx| rx.try_recv().ok());
+        if let Some(done) = got {
+            worker.busy = false;
+            if done.epoch == worker.epoch {
+                // Commands queued while the batch ran go with the next one.
+                let pending = std::mem::take(&mut sim.0.pending);
+                sim.0 = *done.sim;
+                sim.0.pending = pending;
+                for ev in done.events {
+                    sfx.push_event(&ev);
+                    if let Some((text, col)) = triton::describe(&sim.0, &ev) {
+                        feed.push(text, col);
+                    }
+                }
+            }
+        }
+    }
     if speed.multiplier <= 0.0 {
         return;
     }
     let ticks_per_second = 1.0 / sim.0.data.world.seconds_per_tick.max(0.01) as f32;
     speed.acc += time.delta_secs() * ticks_per_second * speed.multiplier;
-    let mut steps = 0;
-    while speed.acc >= 1.0 && steps < 12 {
-        speed.acc -= 1.0;
-        steps += 1;
-        sim.0.step();
-        if sim.0.tick.is_multiple_of(sim.0.ticks_per_season()) {
-            let _ = std::fs::create_dir_all(save_dir());
-            let _ = std::fs::write(autosave_path(), sim.0.save());
-        }
-        let events = sim.0.drain_events();
-        for ev in events {
-            sfx.push_event(&ev);
-            if let Some((text, col)) = triton::describe(&sim.0, &ev) {
-                feed.push(text, col);
-            }
-        }
+    if worker.busy || speed.acc < 1.0 {
+        // If the sim can't keep up, don't let a backlog build.
+        speed.acc = speed.acc.min(12.0);
+        return;
     }
-    if steps >= 12 {
+    let ticks = (speed.acc.floor() as u32).min(12);
+    speed.acc -= ticks as f32;
+    if ticks >= 12 {
         speed.acc = 0.0;
+    }
+    let reset = std::mem::take(&mut worker.needs_reset).then(|| Box::new(sim.0.snapshot()));
+    let job = Job {
+        epoch: worker.epoch,
+        reset,
+        commands: std::mem::take(&mut sim.0.pending),
+        ticks,
+    };
+    if worker.jobs.send(job).is_ok() {
+        worker.busy = true;
     }
 }
 
@@ -237,6 +341,7 @@ fn save_keys(
     mut sim: ResMut<SimRes>,
     data: Res<DataRes>,
     mut feed: ResMut<Feed>,
+    mut worker: ResMut<SimWorker>,
 ) {
     if keys.just_pressed(KeyCode::F5) {
         let path = save_path();
@@ -254,6 +359,7 @@ fn save_keys(
             Ok(bytes) => match Sim::load(&bytes, data.0.clone()) {
                 Ok(loaded) => {
                     sim.0 = loaded;
+                    worker.reset();
                     feed.push(crate::i18n::t("load-done"), None);
                 }
                 Err(e) => feed.push(
