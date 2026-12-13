@@ -1,0 +1,339 @@
+# Poseidon: 简体中文 (Simplified Chinese)
+
+language-name = 简体中文
+
+## Main menu
+
+menu-title = 波塞冬
+menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
+menu-controls =
+    右键拖动 旋转  |  滚轮 缩放  |  WASD 平移  |  R/F 上/下  |  Q/E 转向
+    1-4 神力  |  Esc 取消  |  空格 暂停  |  8/9/0/- 速度  |  O 叠加图层
+    {"[ ]"} 深度切片  |  F5/F9 存档/读档  |  M 静音
+menu-continue = 继续上次的游戏
+
+## Starting branches
+
+start-vents = 热液喷口
+start-seeps = 冷泉
+start-open = 远洋
+start-kelp = 海藻林
+start-reef = 珊瑚礁
+
+## Codex tabs
+
+tab-vents = 热液
+tab-seeps = 冷泉
+tab-open = 远洋
+tab-kelp = 海藻林
+tab-reef = 珊瑚礁
+
+## Branch names inside sentences
+
+branch-vents = 热液喷口
+branch-seeps = 冷泉
+branch-open = 远洋
+branch-kelp = 海藻林
+branch-reef = 珊瑚礁
+
+## HUD
+
+hud-challenges = 奥林匹斯的挑战
+hud-feed = 特里同的消息
+hud-codex = 图鉴
+btn-pause = 暂停
+btn-overlay = 图层
+btn-shallower = 更浅
+btn-deeper = 更深
+speed-mult = { $mult }x
+top-paused = 已暂停
+top-status = 荣耀 { $glory }   |   第 { $year } 年{ $season }   |   { $speed }   |   图层：{ $overlay }   |   视角：{ $band }   |   已定居 { $settled }/{ $total }
+top-aiming = 正在瞄准「{ $power }」：点击一个区域（Esc 取消）
+
+## Seasons
+
+season-spring = 春季
+season-summer = 夏季
+season-autumn = 秋季
+season-winter = 冬季
+
+## Depth bands
+
+band-sunlit = 透光层
+band-twilight = 弱光层
+band-midnight = 无光层
+band-abyss = 深渊层
+band-seafloor = 海底
+view-surface = 表层
+view-twilight = 弱光层
+view-midnight = 无光层
+view-abyss = 深渊层
+
+## Overlays
+
+overlay-off = 关闭
+overlay-nitrate = 硝酸盐
+overlay-iron = 铁
+overlay-silica = 硅
+overlay-sulfide = 硫化物
+overlay-temperature = 水温
+overlay-species = 所选物种
+
+## Powers
+
+power-earth-shake = 撼动大地
+power-stir-currents = 搅动洋流
+power-seed-waters = 播撒海水
+power-raise-seabed = 抬升海床
+power-button = { $key } { $name }（{ $cost } 荣耀）
+power-button-cooldown =
+    { $key } { $name }（{ $cost }）
+    { $weeks } 周后就绪
+power-help-earth-shake = 撼动大地：抬升海底，裂开一处热液喷口；瞄准已有的喷口则会将其封闭。喷口能养活化能合成生物数十年，然后逐渐衰竭。真实的热液喷口沿大洋中脊成群分布，所以试试在中脊附近。若改为撼动西侧斜坡上的浅色土丘，就能唤醒一处冷泉：缓慢渗出、永不枯竭的甲烷。
+power-help-stir-currents = 搅动洋流：在 5x5 区域内增强上升流，持续两个季节。寒冷而富含营养的深层海水升向光亮处，浮游生物随之而来。在浅海岸边，它能滋养海藻。
+power-help-seed-waters = 播撒海水：像火山灰或沙漠尘埃一样，在 3x3 区域撒下铁和硅。硅藻两者都需要，而在现实的大片海洋中，铁正是所缺的那一味。
+power-help-raise-seabed = 抬升海床：把海底抬升到当前深度的一半（相邻区域抬升四分之一）。代价高昂，但能造出新的浅滩，让海藻、珊瑚和海獭迁入。浅滩是地球上最富饶的渔场之一。
+
+## Why a power failed
+
+cant-do = 特里同：主上，这可办不到。{ $reason }。
+err-not-enough-glory = 荣耀不足（{ $have }/{ $need }）
+err-cooldown = 仍在冷却（还剩 { $ticks } 周）
+err-out-of-bounds = 该区域在地图之外
+err-no-sunlit-water = 播撒只能在有阳光的水域进行
+err-already-shallow = 这里的海床已经被波塞冬抬到最高了
+
+## Olympus's challenges
+
+goals-all-done = 所有挑战均已完成。奥林匹斯已经想不出新花样了，说实话还有点嫉妒。
+goal-line = * { $title }（+{ $reward }）：{ $text }
+
+## Codex and species page
+
+state-locked = 未解锁
+state-eligible = 可能到来
+state-establishing = 正在定居
+state-established = 已定居
+state-cooldown = 已离开，可能回来
+codex-entry = { $mark } T{ $tier } { $name }
+info-species-header = { $name }（第 { $tier } 级，{ $branch }）：{ $state }
+info-biomass = 生物量 { $biomass }（需要 { $mvp } 才能留下）
+info-scouts = 侦察：{ $needed } 个好季节中已有 { $count } 个。最佳区域有它们所需食物的 { $percent }%。
+info-settling = 正在定居：{ $needed } 个季节中已有 { $count } 个高于 { $mvp }。
+info-eats = 食物：{ $food }
+info-eaten-by = 天敌：{ $eaters }
+info-nobody-yet = 暂无
+info-lives-in = 栖息：{ $bands }，{ $low }–{ $high } °C
+info-on-vent = ，位于喷口上
+info-near-vent = ，距喷口 { $zones } 个区域以内
+info-fact = 真实知识：{ $fact }
+list-sep = 、
+food-producer = { $energy }加营养盐
+food-symbiont = 硫化物，通过体内共生的细菌获取
+energy-light = 光
+energy-sulfide = 硫化物
+energy-methane = 甲烷
+
+## Zone inspector
+
+zone-header = 区域 ({ $x }, { $y })，深度 { $depth } 米
+zone-active-vent = ，活跃喷口
+zone-layer = { $band }：{ $temp } °C，N { $n }，Fe { $fe }，Si { $si }，H2S { $h2s }{ $methane }。{ $life }
+zone-empty = 空
+info-help =
+    将鼠标悬停在区域上查看详情，或在下方选择一个物种。
+
+    图鉴标记：# 已定居，+ 正在定居，? 可能到来，x 已离开（可能回来），. 未解锁。
+
+## Saves
+
+save-done = 已存档。神也喜欢存档点。
+save-failed = 存档失败：{ $error }
+load-done = 已读档。大海记得一切。
+load-failed = 读档失败：{ $error }
+load-none = 还没有快速存档。按 F5 存档。
+welcome-back = 欢迎回来，主上。没有您，大海也大致照常运转。
+
+## Triton's feed
+
+opening-vents = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。好在中脊上的喷口还热着，细菌已经住进去了。
+opening-seeps = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。下面的斜坡上，天然气正从泥里渗出来，微生物正吃得起劲。缓慢、稳定，闻起来像臭鸡蛋。这就是家！
+opening-open = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。一点阳光，几个硅藻。总算开了个头。
+opening-kelp = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。不过海岸清凉多岩，海藻已经扎下根了。当心海胆。
+opening-reef = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。南边的海水温暖清澈，珊瑚已经住进来了。当心热浪，还有野心勃勃的海星。
+feed-season = 第 { $year } 年{ $season }。{ $flavor }
+flavor-spring = 珀耳塞福涅回来了。浮游生物要大爆发了。
+flavor-summer = 夏天到了。赫利俄斯火力全开，表层海水变得平静。
+flavor-autumn = 珀耳塞福涅又回冥界去了。海水开始重新混合。
+flavor-winter = 冬天到了。得墨忒耳在生闷气，风暴搅动着深海。
+feed-arrived = 特里同吹响海螺：发现{ $species }！好好喂着，直到它们定居下来。
+feed-established = { $species }已经安家落户。奥林匹斯有点刮目相看。
+feed-failed = { $species }放弃并离开了。缺了点什么：食物、温度，或者空间。
+feed-collapsed = { $species }数量正在崩溃。宙斯笑得太厉害，把雷霆都掉了。
+feed-recolonizing = 我们失去了最后一只{ $species }。如果食物回来，它们也许会回来。
+feed-vent-opened = 大地震动，一处新喷口开始喷吐硫化物。真不错。
+feed-seep-woken = 斜坡颤抖，泥层开裂。天然气开始缓缓渗出，接下来几千年都会如此。耐心点，主上。
+feed-vent-sealed = 您封住了一处喷口。那里的居民可不太高兴。
+feed-vent-waning = 主上，有个喷口在喘粗气了。要不要在附近再震出一个新的？
+feed-vent-died = 一处喷口冷却了。那里的管虫撑不了多久。
+feed-storm = 您那位兄长又在拿雷电砸我们的浮游生物了。（一场风暴搅动了海水。）
+feed-heatwave = 赫利俄斯在炫耀。今年夏天有海洋热浪，鳀鱼都在冒汗。
+feed-goal-done = 挑战完成：{ $title }（+{ $reward } 荣耀）。{ $line }
+feed-stir = 洋流翻涌。深处的营养物质升向光明。
+feed-seed = 铁和硅如雨洒落。硅藻们向您致谢。
+feed-raise = 海床向上隆起。某处一条困惑的比目鱼突然晒到了太阳。
+
+## Species
+
+species-sulfur_bacteria = 硫氧化细菌
+species-sulfur_bacteria-fact = 贝氏硫菌（Beggiatoa）等细菌在喷口岩石上形成白色菌席，它们从硫化氢而非阳光中获取能量。
+species-vent_archaea = 嗜热古菌
+species-vent_archaea-fact = 有些喷口微生物在 100 °C 以上仍能茁壮生长。其中的坎氏甲烷嗜高热菌（Methanopyrus kandleri）曾在实验室中于 122 °C 下生长。
+species-giant_tubeworm = 巨型管虫
+species-giant_tubeworm-fact = 巨型管虫（Riftia pachyptila）既没有嘴也没有肠道。生活在它体内的细菌把喷口的化学物质转化为它的食物。
+species-vent_mussel = 喷口贻贝
+species-vent_mussel-fact = 深海偏顶蛤（Bathymodiolus）在鳃中养着为它们提供养分的细菌，同时也能从水中滤食。
+species-vent_shrimp = 喷口虾
+species-vent_shrimp-fact = 盲虾（Rimicaris）成群聚集在烟囱上。成年后几乎失明，却能感知热液喷口发出的微弱红外光。
+species-pompeii_worm = 庞贝虫
+species-pompeii_worm-fact = 庞贝虫（Alvinella pompejana）住在滚烫烟囱壁上的管子里，是已知最耐热的动物之一。它的背上覆盖着一层细菌“羊毛”。
+species-vent_limpet = 喷口帽贝
+species-vent_limpet-fact = 喷口帽贝刮食岩石上的细菌膜，能密密麻麻地铺满喷口周围的表面。
+species-yeti_crab = 雪人蟹
+species-yeti_crab-fact = 基瓦雪人蟹（Kiwa）在多毛的螯足上培养细菌，并在喷口水中挥舞双臂，自己“种”食物。
+species-vent_crab = 喷口蟹
+species-vent_crab-fact = 深海热泉蟹（Bythograea）是许多太平洋喷口的顶级捕食者，专啄管虫的红色羽鳃。
+species-vent_eelpout = 喷口绵鳚
+species-vent_eelpout-fact = 喷口绵鳚 Thermarces cerberus 得名于刻耳柏洛斯，就是那只看守哈迪斯冥界的三头犬。
+species-vent_octopus = 喷口章鱼
+species-vent_octopus-fact = 热液火神章鱼（Vulcanoctopus hydrothermalis）是一种小而苍白、几乎失明的章鱼，在东太平洋海隆的喷口区捕猎。
+species-squat_lobster = 铠甲虾
+species-squat_lobster-fact = 拟刺铠虾（Munidopsis）在喷口周围和整片深海海底觅食，什么东西漂下来就吃什么。
+species-methane_archaea = 食甲烷古菌
+species-methane_archaea-fact = ANME 古菌与硫酸盐还原菌结成微小的团块，把甲烷转化为硫化物。在海底泥中，它们在大部分甲烷逸出之前就把它吃掉了。
+species-seep_tubeworm = 冷泉管虫
+species-seep_tubeworm-fact = 墨西哥湾冷泉的 Lamellibrachia 管虫长得极慢，最大的个体估计已超过 250 岁。它们用埋在泥里的“根”吸取硫化物。
+species-seep_mussel = 冷泉贻贝
+species-seep_mussel-fact = Bathymodiolus childressi 贻贝在鳃中养着食甲烷细菌。实际上，它们是靠天然气过活的。
+species-seep_clam = 大白蛤
+species-seep_clam-fact = 囊螂科（Vesicomyidae）蛤类把足伸进泥里，为鳃中的细菌吸取硫化物。与多数蛤不同，它们的血液因含血红蛋白而呈红色。
+species-ice_worm = 冰虫
+species-ice_worm-fact = 冰虫于 1997 年被发现，它们钻进墨西哥湾海底的甲烷冰丘里，以微生物为食。
+species-hagfish = 盲鳗
+species-hagfish-fact = 抓住一条盲鳗，它会在不到半秒内放出黏液，膨胀到原体积的约一万倍。然后它会把自己打个结，把身体擦干净。
+species-seep_sea_star = 冷泉海星
+species-seep_sea_star-fact = 海星吃贻贝时会把壳撬开一条缝，把自己的胃塞进去，在壳里直接消化贻贝。
+species-diatoms = 硅藻
+species-diatoms-fact = 硅藻用硅建造玻璃外壳，它们合起来每年产生地球上大约五分之一的氧气。
+species-coccolithophores = 颗石藻
+species-coccolithophores-fact = 颗石藻用白垩质小板武装自己。英国多佛的白色悬崖大部分就是由它们的古老遗骸构成的。
+species-dinoflagellates = 甲藻
+species-dinoflagellates-fact = 有些甲藻受到扰动时会发出蓝光，夜晚海浪闪闪发光就是这个原因。
+species-prochlorococcus = 原绿球藻
+species-prochlorococcus-fact = 原绿球藻（Prochlorococcus）是地球上最小、数量最多的光合生物，估计约有 3×10²⁷ 个细胞。
+species-copepods = 桡足类
+species-copepods-fact = 桡足类是米粒大小的小型甲壳动物，可能是地球上数量最多的动物。
+species-krill = 磷虾
+species-krill-fact = 南极磷虾的总重量可能是所有野生动物物种中最大的，达数亿吨。
+species-salps = 樽海鞘
+species-salps-fact = 樽海鞘会出芽生成长长的克隆链，因此一个群体能在几周内在大片海域中爆发。
+species-anchovy = 鳀鱼
+species-anchovy-fact = 秘鲁鳀支撑着地球上规模最大的单一物种渔业之一。
+species-sardine = 沙丁鱼
+species-sardine-fact = 每年冬天，数十亿条沙丁鱼沿南非东海岸北上，这就是“沙丁鱼大迁徙”，海豚、鲨鱼和海鸟紧随其后。
+species-lanternfish = 灯笼鱼
+species-lanternfish-fact = 灯笼鱼进行着地球上规模最大的昼夜迁移：夜里上浮数百米觅食，白天再沉下去。
+species-moon_jelly = 海月水母
+species-moon_jelly-fact = 海月水母没有脑、没有心脏也没有血液，却能在鱼类被过度捕捞的海域里兴旺繁衍。
+species-humboldt_squid = 洪堡鱿鱼
+species-humboldt_squid-fact = 洪堡鱿鱼能让皮肤快速闪烁红白两色，所以墨西哥渔民叫它们“红魔鬼”（diablos rojos）。
+species-bluefin_tuna = 蓝鳍金枪鱼
+species-bluefin_tuna-fact = 蓝鳍金枪鱼能让游泳肌肉保持比周围海水更高的温度，这在鱼类中很少见，让它们能在冷水中捕猎。
+species-leatherback = 棱皮龟
+species-leatherback-fact = 棱皮龟几乎只吃水母，为了找水母能潜到 1000 多米深。
+species-grenadier = 鼠尾鳕
+species-grenadier-fact = 鼠尾鳕又叫“老鼠尾巴”，是深海海底最常见的鱼类之一，部分靠嗅觉寻找食物。
+species-giant_kelp = 巨藻
+species-giant_kelp-fact = 巨藻一天能长约 60 厘米，是所有生物中生长最快的之一。
+species-sea_lettuce = 石莼
+species-sea_lettuce-fact = 石莼是一种薄如纸巾的绿藻：叶片只有两层细胞厚。
+species-purple_urchin = 紫海胆
+species-purple_urchin-fact = 没有天敌时，紫海胆能把整片海藻林啃成光秃秃的岩石，这种“海胆荒漠”可以持续几十年。
+species-red_abalone = 红鲍
+species-red_abalone-fact = 鲍鱼的壳内衬着珍珠层，由微小的白垩“瓷砖”像砖块和灰浆一样层层堆砌而成。
+species-sea_otter = 海獭
+species-sea_otter-fact = 海獭没有脂肪层，却拥有动物界最浓密的毛皮，每平方英寸可达约一百万根毛。
+species-sheephead = 加州羊头鱼
+species-sheephead-fact = 加州羊头鱼生下来全是雌性。最大的雌鱼之后会变成雄性，连体色都会换一套。
+species-harbor_seal = 港海豹
+species-harbor_seal-fact = 港海豹潜水时，心率能降到静息时的大约十分之一，以节省氧气。
+species-reef_coral = 造礁珊瑚
+species-reef_coral-fact = 造礁珊瑚是在自己细胞里养藻类的动物。水温只要高出一两度，它们就会排出藻类变成白色，这就是珊瑚白化。
+species-turf_algae = 草皮藻
+species-turf_algae-fact = 草皮藻是低矮而生长迅速的藻类“草坪”。如果没有东西啃食，它们会闷死幼小的珊瑚。
+species-parrotfish = 鹦嘴鱼
+species-parrotfish-fact = 鹦嘴鱼用鸟喙般的牙齿刮下珊瑚上的藻类，连岩石一起磨碎。一条大鹦嘴鱼一年能拉出几百公斤细白沙。
+species-crown_of_thorns = 棘冠海星
+species-crown_of_thorns-fact = 棘冠海星吃珊瑚时，会把胃从嘴里翻出来，就地消化活的珊瑚组织。
+species-sea_cucumber = 海参
+species-sea_cucumber-fact = 有些海参会喷出黏丝甚至自己的内脏来自卫，之后再重新长出来。
+species-giant_triton = 大法螺
+species-giant_triton-fact = 大法螺是少数会吃棘冠海星的动物之一，人们把它的壳当号角吹了几千年。
+species-humphead_wrasse = 苏眉鱼
+species-humphead_wrasse-fact = 苏眉鱼（波纹唇鱼）能长到约两米长，是少数会吃有毒的棘冠海星的鱼类之一。
+species-reef_shark = 黑鳍礁鲨
+species-reef_shark-fact = 黑鳍礁鲨在极浅的潟湖里捕猎，黑色尖端的背鳍常常露出水面。
+
+## Olympus's challenges
+
+goal-first_life-title = 要有黏液
+goal-first_life-text = 让任意一个物种永久定居。
+goal-first_life-done = 生命！严格来说算是。宙斯说细菌不算数。宙斯错了：光合作用和化能合成都是细菌发明的。
+goal-try_powers-title = 小试身手
+goal-try_powers-text = 各使用一次撼动大地、搅动洋流和播撒海水。
+goal-try_powers-done = 海底震动，洋流翻涌，海水闪光。安菲特里忒请您擦擦三叉戟。
+goal-second_vent-title = 裂开地壳
+goal-second_vent-text = 同时开启两处喷口。
+goal-second_vent-done = 两处喷口。真实的喷口区沿中脊成群分布，邻居们应该会觉得很自在。
+goal-grazers-title = 吃东西的东西
+goal-grazers-text = 让任意一个第 2 级物种定居。
+goal-grazers-done = 只有两环的食物链。哈迪斯管它叫“食物对”。
+goal-tubeworms-title = 红色羽冠
+goal-tubeworms-text = 让巨型管虫定居。
+goal-tubeworms-done = 管虫没有嘴也没有肠道，吃饭这事交给体内的细菌。真是贵族派头。
+goal-five-title = 小有规模
+goal-five-text = 同时让五个物种定居。
+goal-five-done = 五个物种。奥林匹斯不笑了，开始眯起眼睛。
+goal-krill-title = 磷虾驾到
+goal-krill-text = 让磷虾定居。
+goal-krill-done = 磷虾来了。某处一头鲸隐约燃起了希望。
+goal-both-title = 两个世界
+goal-both-text = 在热液喷口定居三个物种，在远洋定居三个物种。
+goal-both-done = 阳光和硫化物都在为您效力。赫利俄斯很不爽，自己只占了一半戏份。
+goal-three_vents-title = 火环
+goal-three_vents-text = 同时开启三处喷口。
+goal-three_vents-done = 三处喷口。赫淮斯托斯想知道是谁在用他的锻炉。
+goal-faces-title = 长脸的家伙
+goal-faces-text = 让任意一个第 3 级物种定居。
+goal-faces-done = 捕食者！宙斯不再扔闪电，改为递纸条了。
+goal-otters-title = 拜托了，海獭
+goal-otters-text = 让海獭在海藻海岸定居。
+goal-otters-done = 海獭吃海胆，海胆不再啃海藻，海藻长回来了。生态学家称之为营养级联，海獭称之为午饭。
+goal-lanternfish-title = 夜班
+goal-lanternfish-text = 让灯笼鱼定居。
+goal-lanternfish-done = 灯笼鱼每晚以数十亿计地上浮。声呐操作员曾经把它们误认作海底。
+goal-ten-title = 像样的海
+goal-ten-text = 同时让十个物种定居。
+goal-ten-done = 十个物种。得墨忒耳问您收不收徒弟。
+goal-raise-title = 园林工程
+goal-raise-text = 在某处抬升海床。新的浅滩就是海藻和珊瑚的新家。
+goal-raise-done = 神话里，您从科斯岛掰下一块砸向巨人，它变成了尼西罗斯岛。浅滩可友好多了。像乔治浅滩这样的真实浅滩都是渔业热点。
+goal-triton-title = 同名之物
+goal-triton-text = 让大法螺在珊瑚礁定居。
+goal-triton-done = 大法螺！它们吃棘冠海星，壳还能做成上好的号角。这我最清楚了，主上。
+goal-three_gardens-title = 五座花园
+goal-three_gardens-text = 在热液喷口、冷泉、远洋、海藻林和珊瑚礁各定居三个物种。
+goal-three_gardens-done = 喷口、冷泉、远洋、海藻林和珊瑚礁，全归您了。安菲特里忒开始管它叫“我们的”海洋了。
+goal-fifteen-title = 生机勃勃
+goal-fifteen-text = 同时让十五个物种定居。
+goal-fifteen-done = 十五个物种。奥林匹斯正式停止了嘲笑。
