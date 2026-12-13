@@ -68,12 +68,21 @@ ICONS = {
     "plus": ("M12 5v14M5 12h14", False),
     "edit": ("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", False),
     "folder": ("M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", False),
+    "camera": ("M3 8a1 1 0 0 1 1-1h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8.5 13a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0", False),
     "exit": ("M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10", False),
     # Powers
     "earth-shake": ("M2 14l4-4 3 5 4-8 3 6 2-3 4 4", False),
     "stir": ("M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6", False),
     "seed": ("M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2", False),
     "raise": ("M3 20l6-9 4 5 3-4 5 8zM12 3v5M9.5 5.5L12 3l2.5 2.5", False),
+    # Calm days: a low sun over flat water.
+    "halcyon": ("M12 3v2M5.6 5.6L7 7M18.4 5.6L17 7M7 13a5 5 0 0 1 10 0M3 17h18M7 21h10", False),
+    # Three gusts of wind.
+    "aeolus": ("M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8", False),
+    # Hourglass: a power recharging.
+    "wait": ("M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9", False),
+    # Mud sliding off a shelf edge.
+    "shelf": ("M3 5h7l11 13v2H3zM11 11l1.5 1.5M14 14.5l1.5 1M10.5 15.5l1 1", False),
     # Kinds of organism
     "producer": ("M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7", False),
     "chemo": ("M12 21c-4 0-6-2.5-6-5.5C6 12 9 10 9 6c2 1.5 3 3 3 5 1-1 1.5-2.5 1.5-4 2.5 2 4.5 5 4.5 8.5 0 3-2 5.5-6 5.5z", False),

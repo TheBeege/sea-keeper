@@ -6,6 +6,7 @@
 # `cargo test -p sea-keeper` fails when crates.tsv is missing a crate from Cargo.lock.
 set -eu
 cd "$(dirname "$0")/.."
+cargo fetch --locked
 cargo about generate --offline -m crates/game/Cargo.toml --fail -o assets/credits/crates.tsv tools/credits/crates.hbs
 # The game's own crates are credited on the About side, not as third-party software.
 grep -vP '^(sea-keeper|sim|sim-cli)\t' assets/credits/crates.tsv | sed 's/  */ /g' | sort -f -o assets/credits/crates.tsv

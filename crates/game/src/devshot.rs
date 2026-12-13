@@ -3,6 +3,8 @@
 //! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
+//! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
+//!   to check the power bar. `SEA_KEEPER_AIM=i` aims power i (its index in `Power::ALL`).
 //! - `SEA_KEEPER_CAM=x,y,z,yaw,pitch,distance` points the camera.
 //! - `SEA_KEEPER_SHOT=a.png` saves a screenshot after a few seconds and quits. Several shots:
 //!   `a.png@x,y,z,yaw,pitch,dist;b.png@...` moves the camera before each; `@+x,...` is
@@ -15,9 +17,14 @@
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
 //! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
 //! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
+//! - `SEA_KEEPER_PHOTO=filter,blur,clarity,fov,tilt[,nopanel];...` takes each shot in photo
+//!   mode with that look (one entry per shot, the last repeats; `-` for none), e.g.
+//!   `abyss,strong,5,45,0`.
 //! - `SEA_KEEPER_PRANK=id` settles that prank's creature where the camera looks and brings its
 //!   god down over it, so the creature is scheming. `SEA_KEEPER_PRANK_OK=s` gives the okay
 //!   after s seconds, to catch Poseidon's "psst" and the punchline.
+//! - `SEA_KEEPER_MEDDLE=god:ticks` has that god plot a meddle on the zone the camera looks at,
+//!   landing after `ticks` ticks (default 13). `SEA_KEEPER_GRUDGE=god:share,...` sets grudges.
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -75,6 +82,7 @@ fn prepare(
     mut slice: ResMut<crate::view::DepthSlice>,
     mut settings_screen: ResMut<crate::settings::SettingsScreen>,
     mut captions: ResMut<crate::access::Captions>,
+    mut targeting: ResMut<crate::ui::Targeting>,
 ) {
     // `SETTINGS=access` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
@@ -149,6 +157,19 @@ fn prepare(
         s.run(ticks);
         let _ = s.drain_events();
     }
+    if let Ok(v) = crate::appenv::var("UNLOCK_ALL") {
+        let n = v.parse::<usize>().unwrap_or(usize::MAX);
+        for (i, u) in s.unlocked.iter_mut().enumerate() {
+            *u = i < n;
+        }
+        s.glory = 900.0;
+    }
+    if let Some(i) = crate::appenv::var("AIM")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    {
+        targeting.0 = sim::Power::ALL.get(i).copied();
+    }
     if let Some(m) = crate::appenv::var("SPEED")
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
@@ -196,6 +217,31 @@ fn prepare(
             s.stage_visit(god, col);
         }
         speed.set(0.0);
+    }
+    let focus_col = |s: &sim::Sim| {
+        let (x, z) = (
+            (cam.focus.x / crate::view::COL + s.world.width as f32 / 2.0) as usize,
+            (cam.focus.z / crate::view::COL + s.world.height as f32 / 2.0) as usize,
+        );
+        s.world
+            .col_index(x.min(s.world.width - 1), z.min(s.world.height - 1))
+    };
+    if let Ok(v) = crate::appenv::var("GRUDGE") {
+        for part in v.split(',') {
+            if let Some((id, k)) = part.split_once(':')
+                && let (Some(g), Ok(k)) = (s.god_index(id), k.parse::<f64>())
+            {
+                s.olympus.grudges.resize(s.data.gods.gods.len(), 0.0);
+                s.olympus.grudges[g] = k * s.data.gods.grudge_max;
+            }
+        }
+    }
+    if let Ok(v) = crate::appenv::var("MEDDLE") {
+        let (id, ticks) = v.split_once(':').unwrap_or((v.as_str(), "13"));
+        if let Some(g) = s.god_index(id) {
+            let col = focus_col(s);
+            s.stage_meddle(g, col, ticks.parse().unwrap_or(13));
+        }
     }
     if let Ok(v) = crate::appenv::var("CAM") {
         let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -258,6 +304,7 @@ fn shot_list() -> Vec<(String, Option<ShotView>)> {
         .collect()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn shoot(
     mut commands: Commands,
     time: Res<Time>,
@@ -266,6 +313,9 @@ fn shoot(
     start: Res<StartFocus>,
     sim: Res<SimRes>,
     mut exit: MessageWriter<AppExit>,
+    mut photo: ResMut<crate::photo::PhotoMode>,
+    mut photo_frames: Local<u32>,
+    mut photo_exit_at: Local<Option<f32>>,
 ) {
     let shots = shot_list();
     if shots.is_empty() {
@@ -283,6 +333,13 @@ fn shoot(
             exit.write(AppExit::Success);
         }
         return;
+    }
+    // Leave photo mode a moment after its shot (the capture happens on a later frame).
+    if let Some(at) = *photo_exit_at
+        && timer.0 > at
+    {
+        photo.want_exit = true;
+        *photo_exit_at = None;
     }
     let (path, view) = &shots[index];
     let due = wait + gap * index as f32;
@@ -307,11 +364,32 @@ fn shoot(
         cam.distance = f[5];
         cam.target = None;
     }
-    if timer.0 > due {
+    // `-` takes that shot outside photo mode.
+    let photo_look = crate::appenv::var("PHOTO").ok().and_then(|v| {
+        let looks: Vec<&str> = v.split(';').collect();
+        let look = looks[index.min(looks.len() - 1)];
+        (look != "-").then(|| crate::photo::parse_look(look))
+    });
+    if let Some((look, panel)) = photo_look
+        && timer.0 > due - gap * 0.4
+        && !photo.on
+        && photo_exit_at.is_none()
+    {
+        photo.on = true;
+        photo.look = look;
+        photo.set_panel_hidden(!panel);
+        *photo_frames = 0;
+    }
+    // Give photo mode a few frames to take over the camera and hide the interface.
+    *photo_frames += 1;
+    if timer.0 > due && (photo_look.is_none() || (photo.on && *photo_frames > 6)) {
         commands
             .spawn(Screenshot::primary_window())
             .observe(save_to_disk(path.clone()));
         timer.1 += 1;
+        if photo.on {
+            *photo_exit_at = Some(timer.0 + 0.5);
+        }
     }
 }
 

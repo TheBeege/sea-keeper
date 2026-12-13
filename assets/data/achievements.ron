@@ -3,7 +3,8 @@
 // ach-<id>-title and ach-<id>-text in assets/locales.
 // Kinds: Settled, GoalDone, AllGoals, PowerUsed, AllPowersUnlocked, Tier(t), StartTier(Start, t),
 // StartSpecies(Start, "id"), Species("id"), SpeciesEver(n) (0 = every species), SettledAtOnce(n),
-// Year(n), Endgame("id"), AllEndgames, WhaleFall, SeepWoken, ActiveVents(n), Comeback, Prophecy.
+// Year(n), Endgame("id"), AllEndgames, WhaleFall, SeepWoken, ActiveVents(n), Comeback, Prophecy,
+// PranksEver(n) (0 = every prank), PrankEveryGod, Meddled, Offering.
 // hidden: true shows "???" until earned.
 (
     achievements: [
@@ -53,5 +54,13 @@
         (id: "comeback", title: "Second chance", text: "Have a species that died out come back and settle again.", kind: Comeback),
         (id: "prophecy", title: "Hold him fast", text: "Hear a prophecy from Proteus.", kind: Prophecy),
         (id: "all_challenges", title: "Olympus runs dry", text: "Finish every challenge for your start in one game.", kind: AllGoals),
+
+        // Olympus
+        (id: "first_prank", title: "Psst", text: "Give a creature the okay to prank a god.", kind: PranksEver(1)),
+        (id: "pranks_ten", title: "Repeat offenders", text: "Pull ten different pranks, across all games.", kind: PranksEver(10)),
+        (id: "pranks_all", title: "The whole Book of Pranks", text: "Pull every prank in the Book of Pranks.", kind: PranksEver(0)),
+        (id: "prank_every_god", title: "Nobody is safe", text: "Prank every god that can be pranked, across all games.", kind: PrankEveryGod),
+        (id: "meddled", title: "Payback", text: "Let a god's grudge boil over into a meddle.", kind: Meddled),
+        (id: "offering", title: "Peace offering", text: "Calm an angry god with an offering.", kind: Offering),
     ],
 )

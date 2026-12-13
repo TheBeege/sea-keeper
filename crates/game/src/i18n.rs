@@ -608,10 +608,11 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
-            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g",
+            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g", "pct" => 50,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
-            "version" => "0.2.0", "file" => "f",
+            "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
+            "file" => "f",
             "fps" => 60,
         };
         for lang in Lang::ALL {

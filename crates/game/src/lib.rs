@@ -19,12 +19,14 @@ mod i18n;
 mod light;
 mod mobile;
 mod moments;
+mod photo;
 mod profile;
 mod saves;
 mod settings;
 mod sim_plugin;
 mod triton;
 mod ui;
+mod update;
 mod view;
 
 use bevy::prelude::*;
@@ -40,6 +42,14 @@ pub enum AppState {
 /// Start the game. On Android `#[bevy_main]` also generates the `android_main` entry point.
 #[bevy_main]
 pub fn main() {
+    // A copy of the game that finishes installing an update (see update::install).
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|a| a == update::install::HELPER_ARG)
+    {
+        std::process::exit(update::install::run_helper(&args[1..]));
+    }
     mobile::prepare();
     let settings = settings::Settings::load();
     let window = settings.window();
@@ -67,7 +77,7 @@ pub fn main() {
             camera::CameraPlugin,
             graphics::GraphicsPlugin,
             view::ViewPlugin,
-            ui::UiPlugin,
+            (ui::UiPlugin, photo::PhotoPlugin),
             audio::AudioFxPlugin,
             gods::GodsPlugin,
             settings::SettingsPlugin,
@@ -75,5 +85,6 @@ pub fn main() {
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
         ))
+        .add_plugins(update::UpdatePlugin)
         .run();
 }

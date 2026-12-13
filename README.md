@@ -60,6 +60,20 @@ Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 
 Esc (when not aiming) opens the game menu: resume, save, load one of this world's saves,
 Settings (where every key above can be rebound), or save and quit to the title screen.
 
+## Photo mode
+
+P (or the camera button in the top bar) pauses the sea, hides the interface and gives you a free
+camera: WASD to fly, R/F up and down, Shift to go faster, right-drag to look around, the wheel to
+glide forward. Click the sea to focus there. The panel at the bottom sets a filter (natural,
+vivid, warm, cool, noir, faded, abyss, glow), depth of field, focus, water clarity (fog),
+brightness, field of view, tilt and the cutaway. H (the hide-HUD key) hides the panel; Space, Enter or Take photo
+saves a PNG; Esc or Leave puts the camera back where it was. F12 takes a photo at any time,
+interface and all.
+
+Photos are saved as `sea-keeper-0001.png` and up in `Pictures/Sea Keeper` (your Pictures folder
+on Windows, macOS and Linux; `SEA_KEEPER_PHOTO_DIR` overrides it). Open folder in the panel
+shows them.
+
 ## Settings
 
 Settings (title screen, or the game menu) has volume for master, the ambient sea and sound effects;
@@ -68,6 +82,33 @@ turn/zoom/pan speed and inverted drag; key bindings; and how often to autosave (
 pauses the sim. Changes apply at once and are saved to `settings.ron` in your config folder
 (`~/.config/sea-keeper` on Linux, `~/Library/Application Support/sea-keeper` on macOS,
 `%APPDATA%\sea-keeper` on Windows; `SEA_KEEPER_CONFIG_DIR` overrides it).
+
+## Updates
+
+From 0.3.0 the game looks for a newer release when it starts (Settings > General has "Check
+for updates" to turn that off, and "Check now"). It reads `latest.json` from the newest
+GitHub release, which the Release workflow writes with each file's size and SHA-256. A newer
+version shows a card on the title screen; nothing downloads until you pick Download, and
+nothing installs until you pick Install and restart. Downloads go to your cache folder and are
+thrown away unless the size and checksum match.
+
+How it installs depends on how you installed the game (an `install-kind` file in the assets
+folder, written by the packaging, says which):
+
+- **Windows installer:** runs the new `.msi` (Windows asks for permission), then restarts.
+- **macOS app:** swaps in the app from the new `.dmg`, then restarts. If the app runs from
+  the disk image or from Downloads without being moved, it opens the new disk image for you
+  to drag over instead.
+- **Linux `.deb`/`.rpm`:** asks for your password through `pkexec` and installs with
+  `apt-get`, `dnf`, `zypper` or `rpm`. Without `pkexec` it shows the command to run.
+- **Archives (`.zip`, `.tar.gz`):** swaps the new files into the game's folder, then restarts.
+- **Built from source:** points you at the releases page.
+
+Store builds turn updates off: build with `--no-default-features` (drops the `updater`
+feature and all its network code) or ship an `install-kind` file reading `steam`.
+`SEA_KEEPER_NO_UPDATES=1` also turns checks off. For testing, `SEA_KEEPER_UPDATE_URL` points at
+another `latest.json` (its files sit next to it; plain `http://` only on localhost) and
+`SEA_KEEPER_INSTALL_KIND` overrides the install kind.
 
 ## Worlds and saves
 
@@ -158,6 +199,9 @@ keeping the `assets` folder next to it. Saves go to your user data folder
 (`~/.local/share/sea-keeper/saves` on Linux, `~/Library/Application Support/sea-keeper/saves` on
 macOS, `%APPDATA%\sea-keeper\saves` on Windows).
 
+Each release also has `SHA256SUMS`; check a download with
+`sha256sum -c SHA256SUMS --ignore-missing`.
+
 Before 0.3.0 the game was installed as Poseidon (`poseidon`). Installing Sea Keeper replaces
 it (the MSI upgrades it in place; the `.deb` and `.rpm` replace the `poseidon` package), and on
 first launch the game moves settings and saves from the old `poseidon` folders to the new
@@ -172,7 +216,10 @@ first launch the game moves settings and saves from the old `poseidon` folders t
    `vX.Y.Z` on `main`, and publish.
 
 The Release workflow then checks that the tag matches the version, builds every platform,
-attaches the downloads and adds the changelog section to the release notes.
+attaches the downloads plus `SHA256SUMS` and `latest.json` (the updater's manifest, from
+`tools/release_manifest.py`), and adds the changelog section to the release notes. Players on
+0.3.0 or later are offered the release as soon as it is published, so publish only builds
+you're happy to ship.
 
 Instead of step 3, you can run Actions > Release > Run workflow on `main` with "publish"
 ticked. It creates the tag and the release itself, so a Claude session can start it.
