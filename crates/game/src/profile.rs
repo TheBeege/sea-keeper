@@ -14,6 +14,9 @@ pub struct Profile {
     /// Ids of endgames won in any game, each worth a laurel.
     #[serde(default)]
     pub laurels: Vec<String>,
+    /// Ids of pranks pulled in any game: the Book of Pranks.
+    #[serde(default)]
+    pub pranks: Vec<String>,
 }
 
 /// An endgame just won, waiting to be celebrated on screen.
@@ -57,6 +60,14 @@ impl Profile {
                     return false;
                 }
                 self.laurels.push(id.clone());
+                true
+            }
+            SimEvent::Prank { prank, .. } => {
+                let id = &sim.data.gods.pranks[*prank].id;
+                if self.pranks.contains(id) {
+                    return false;
+                }
+                self.pranks.push(id.clone());
                 true
             }
             _ => false,
