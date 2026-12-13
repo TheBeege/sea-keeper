@@ -4,7 +4,7 @@ language-name = العربية
 
 ## Main menu
 
-menu-title = بوسيدون
+menu-title = SEA KEEPER
 menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
 menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
@@ -50,18 +50,8 @@ branch-reef = الشعاب المرجانية
 
 ## HUD
 
-hud-challenges = تحديات أوليمبوس
-hud-feed = أخبار تريتون
 hud-codex = الموسوعة
-btn-pause = إيقاف
-btn-overlay = الطبقات
-btn-shallower = أضحل
-btn-deeper = أعمق
 speed-mult = ×{ $mult }
-top-paused = متوقف مؤقتًا
-top-status = المجد { $glory }   |   { $season }، السنة { $year }   |   { $speed }   |   الطبقة: { $overlay }   |   المشهد من: { $band }   |   المستوطنة { $settled }/{ $total }
-top-aiming = تصويب { $power }: انقر على عمود (Esc للإلغاء)
-
 ## Seasons
 
 season-spring = الربيع
@@ -83,30 +73,12 @@ view-abyss = اللُّجّة
 
 ## Overlays
 
-overlay-off = لا شيء
-overlay-nitrate = النترات
-overlay-iron = الحديد
-overlay-silica = السيليكا
-overlay-sulfide = الكبريتيد
-overlay-temperature = الحرارة
-overlay-species = النوع المختار
-
 ## Powers
 
 power-earth-shake = زلزلة الأرض
 power-stir-currents = تحريك التيارات
 power-seed-waters = بذر المياه
 power-raise-seabed = رفع القاع
-power-button = { $key } { $name } ({ $cost } مجد)
-power-button-cooldown =
-    { $key } { $name } ({ $cost })
-    { $weeks ->
-        [one] جاهزة بعد أسبوع
-        [two] جاهزة بعد أسبوعين
-        [few] جاهزة بعد { $weeks } أسابيع
-        [many] جاهزة بعد { $weeks } أسبوعًا
-       *[other] جاهزة بعد { $weeks } أسبوع
-    }
 power-help-earth-shake = زلزلة الأرض: ترفع قاع البحر وتفتح منفسًا حراريًا مائيًا، أو تسدّ منفسًا إذا صوّبت نحوه. تغذّي المنافس حياةً كيميائية التخليق عقودًا ثم تخبو. تتجمع المنافس الحقيقية على امتداد حيود منتصف المحيط، فجرّب قرب الحيد. وإن زلزلت تلًّا شاحبًا على المنحدر الغربي أيقظت نزًّا باردًا: ميثانًا بطيئًا لا ينضب.
 power-help-stir-currents = تحريك التيارات: تقوّي صعود المياه العميقة في رقعة 5x5 لمدة فصلين. يصعد الماء العميق البارد الغني نحو الضوء، وتتبعه العوالق. وعلى الساحل الضحل يغذّي عشب البحر.
 power-help-seed-waters = بذر المياه: تنثر الحديد والسيليكا، مثل الرماد البركاني أو غبار الصحراء، على رقعة 3x3. تحتاج الدياتومات إلى الاثنين، والحديد هو المكوّن الناقص في كثير من المحيط الحقيقي.
@@ -114,7 +86,6 @@ power-help-raise-seabed = رفع القاع: ترفع قاع البحر إلى �
 
 ## Why a power failed
 
-cant-do = تريتون: لا أستطيع ذلك يا مولاي. { $reason }.
 err-not-enough-glory = المجد لا يكفي ({ $have } من { $need })
 err-cooldown =
     { $ticks ->
@@ -140,13 +111,6 @@ state-eligible = قد يصل
 state-establishing = يستقر
 state-established = مستوطن
 state-cooldown = رحل، وقد يعود
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name } (المستوى { $tier }، { $branch }): { $state }
-info-biomass = الكتلة الحيوية { $biomass } (يحتاج { $mvp } ليبقى)
-info-scouts = الكشّافة: { $count } من { $needed } فصول جيدة. أفضل رقعة فيها { $percent }% من الغذاء الذي يريدونه.
-info-settling = يستقر: { $count } من { $needed } فصول فوق { $mvp }.
-info-eats = يأكل: { $food }
-info-eaten-by = يأكله: { $eaters }
 info-nobody-yet = لا أحد بعد
 info-lives-in = يعيش في: { $bands }، من { $low } إلى { $high } °م
 info-on-vent = ، على منفس
@@ -158,9 +122,7 @@ info-near-vent =
         [many] ، في حدود { $zones } منطقة من منفس
        *[other] ، في حدود { $zones } منطقة من منفس
     }
-info-fact = حقيقة فعلًا: { $fact }
 list-sep = ،{" "}
-food-producer = { $energy } مع المغذيات
 food-symbiont = الكبريتيد، عبر بكتيريا تعيش داخله
 energy-light = الضوء
 energy-sulfide = الكبريتيد
@@ -168,15 +130,7 @@ energy-methane = الميثان
 
 ## Zone inspector
 
-zone-header = المنطقة ({ $x }، { $y })، العمق { $depth } م
-zone-active-vent = ، منفس نشط
-zone-layer = { $band }: { $temp } °م، N { $n }، Fe { $fe }، Si { $si }، H2S { $h2s }{ $methane }. { $life }
 zone-empty = فارغة
-info-help =
-    مرّر المؤشر فوق منطقة لتفحصها، أو اختر نوعًا من الأسفل.
-
-    علامات الموسوعة: # مستوطن، + يستقر، ? قد يصل، x رحل (قد يعود)، . مقفل.
-
 ## Saves
 
 save-done = تم الحفظ. حتى الآلهة تحب نقاط الحفظ.
@@ -193,7 +147,6 @@ opening-seeps = تريتون: مولاي، البحر خاوٍ وأوليمبو�
 opening-open = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. قليل من ضوء الشمس، وبضع دياتومات. إنها بداية.
 opening-kelp = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. لكن الساحل بارد صخري، وقد ثبت عشب البحر. احذر قنافذ البحر.
 opening-reef = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. في الجنوب الماء دافئ صافٍ، وقد استقر المرجان. احذر موجات الحر، ونجوم البحر الطموحة.
-feed-season = { $season }، السنة { $year }. { $flavor }
 flavor-spring = عادت بيرسيفوني. توقّع ازدهار العوالق.
 flavor-summer = الصيف. هيليوس في كامل قوته، والماء السطحي يسكن.
 flavor-autumn = بيرسيفوني تنزل من جديد. يبدأ الماء يختلط مرة أخرى.
@@ -210,7 +163,6 @@ feed-vent-waning = مولاي، منفس يلهث. أنزلزل منفسًا ج�
 feed-vent-died = برد أحد المنافس. ديدانه الأنبوبية لن تصمد طويلًا.
 feed-storm = أخوك يرمي البرق على عوالقنا مرة أخرى. (عاصفة تقلّب الماء.)
 feed-heatwave = هيليوس يتباهى. موجة حر بحرية هذا الصيف، والأنشوفة تتصبّب عرقًا.
-feed-goal-done = أُنجز التحدي: { $title } (+{ $reward } مجد). { $line }
 feed-stir = تضطرب التيارات. تصعد المغذيات العميقة نحو الضوء.
 feed-seed = يتساقط الحديد والسيليكا كالمطر. الدياتومات ترسل شكرها.
 feed-raise = يرتفع القاع. في مكان ما، سمكة مفلطحة حائرة تجد نفسها فجأة تحت الشمس.
@@ -319,7 +271,7 @@ species-reef_shark-fact = يصطاد قرش الشعاب أسود الطرف ف�
 ## Olympus's challenges
 
 goal-first_life-title = ليكن مخاط
-goal-first_life-text = اجعل أي نوع يستقر نهائيًا.
+goal-first_life-text = اجعل نوعًا ثانيًا يستقر نهائيًا.
 goal-first_life-done = حياة! تقنيًا. يقول زيوس إن البكتيريا لا تُحسب. زيوس مخطئ: هي التي اخترعت التخليق الضوئي والتخليق الكيميائي.
 goal-try_powers-title = إحماء العضلات
 goal-try_powers-text = استخدم زلزلة الأرض وتحريك التيارات وبذر المياه مرة لكل منها.
@@ -430,3 +382,162 @@ action-quicksave = حفظ سريع
 action-quickload = تحميل سريع
 action-mute = كتم الصوت
 key-space = Space
+
+## New interface (Sea Keeper UI)
+
+menu-kicker = بوسيدون
+menu-choose = اختر أين تبدأ الحياة
+menu-suggested = ابدأ هنا
+branch-blurb-vents = دخان أسود حار على حيد وسط المحيط. البكتيريا تأكل الكبريتيد، والديدان الأنبوبية تزرع البكتيريا.
+branch-blurb-open = مياه زرقاء مشمسة وعوالق تنجرف. حرّك المياه العميقة وأطعم الازدهار.
+branch-blurb-kelp = ساحل صخري بارد وغابة تحت الماء. أبقِ قنافذ البحر تحت السيطرة.
+branch-blurb-seeps = غاز طبيعي يتسرب من طين منحدر. بطيء وثابت ورائحته كريهة جدًا.
+branch-blurb-reef = دافئ وصافٍ ومزدحم. المرجان يبني المدينة، وموجات الحر تهدمها.
+branch-energy = مصدر الطاقة: { $energy }
+branch-energy-vents = كبريتيد المنافس
+branch-energy-open = ضوء الشمس
+branch-energy-kelp = ضوء الشمس والتيارات الصاعدة
+branch-energy-seeps = ميثان من الطين
+branch-energy-reef = ضوء الشمس والمياه الدافئة
+difficulty-gentle = بداية سهلة
+difficulty-steady = متوسط
+difficulty-hard = صعب
+top-glory = المجد { $glory }
+top-glory-income = +{ $income } كل فصل
+top-season = { $season }، السنة { $year }
+top-settled = الأنواع المستوطنة: { $count }
+top-settled-sub = { $arriving } تستوطن الآن، { $could } قد تأتي
+btn-layers = الطبقات
+btn-cutaway = مقطع
+btn-cutaway-to = اقطع حتى { $band }
+power-cost = { $cost } مجد
+power-needs = يلزم { $cost } مجد
+power-recharging = يعود بعد فصول: { $seasons }
+aim-title = { $power }
+aim-click = انقر لاستخدامه هنا (-{ $cost } مجد)
+aim-cancel = Esc للإلغاء. اضغط Shift مع الاستمرار لمواصلة التصويب.
+aim-look-earth-shake = ابحث عن: الحيد في المنتصف، أو تلّ باهت على المنحدر الغربي.
+aim-look-stir-currents = ابحث عن: مياه عميقة بجوار مياه ضحلة مشمسة.
+aim-look-seed-waters = ابحث عن: مياه مشمسة ينقصها الحديد أو السيليكا (تظهرها الطبقات).
+aim-look-raise-seabed = ابحث عن: مياه عميقة تريد تحويلها إلى مياه ضحلة.
+cant-do-title = لا يمكن ذلك يا مولاي
+hover-zone = المنطقة { $x }، { $y }
+hover-zone-sub = العمق { $depth } م، عدد الأنواع هنا: { $count }
+hover-click = انقر لعرض هذه المنطقة
+legend-where = تُعرض طبقة { $band }
+legend-low = منخفض
+legend-high = مرتفع
+layer-off = بلا طبقة
+layer-nitrate = النترات (N)
+layer-iron = الحديد (Fe)
+layer-silica = السيليكا (Si)
+layer-sulfide = الكبريتيد (H2S)
+layer-temperature = درجة الحرارة
+layer-species = أين يعيش النوع المختار
+challenge-next = التحدي التالي
+challenge-progress = { $have } من { $need }
+challenge-reward = +{ $reward } مجد
+challenge-more = تحديات أخرى تنتظر: { $count }
+tier-chip = م{ $tier }
+type-producer = منتج ضوئي
+type-chemo = تخليق كيميائي
+type-symbiont = مضيف تكافلي
+type-grazer = راعٍ
+type-scavenger = قمّام
+type-predator = مفترس
+food-detritus = فتات عضوي (الثلج البحري)
+food-sulfide = الكبريتيد
+sp-scouting = استكشاف: { $count } من { $needed } فصول جيدة متتالية
+sp-settling = استيطان: { $count } من { $needed } فصول فوق { $mvp }
+sp-cooldown = رحل الآن. قد يحاول مجددًا بعد فصول: { $seasons }.
+sp-locked = يجب أن يستوطن طعامه أولًا.
+sp-biomass = الكتلة الحيوية { $biomass } (يلزم { $mvp } للبقاء)
+sp-food = الطعام:
+sp-food-plenty = وفير ({ $percent }٪)
+sp-food-some = بعضه ({ $percent }٪)
+sp-food-scarce = شحيح ({ $percent }٪)
+sp-eats = يأكل
+sp-energy = { $energy } مع المغذيات
+sp-eaten-by = يأكله
+sp-history = التعداد في الفصول الأخيرة
+sp-fact = حقيقة فعلًا
+sp-show-map = أرني أين يعيش
+codex-title = الموسوعة
+codex-sub = كل أنواع هذا البحر حسب المستوى. اختر نوعًا لترى ماذا يأكل ومن يأكله.
+codex-close = إغلاق
+codex-count = { $settled }/{ $total }
+codex-eats = طعام النوع المختار
+codex-eaten-by = يأكل النوع المختار
+codex-pick = اختر نوعًا لترى تفاصيله.
+codex-details = التفاصيل في اللوحة الجانبية
+drawer-zone = المنطقة
+drawer-species = النوع
+drawer-pick-zone = انقر منطقة في البحر لترى ماءها وحياتها.
+drawer-pick-species = اختر نوعًا من منطقة أو من السجل أو من الموسوعة.
+zone-title = المنطقة { $x }، { $y }
+zone-depth = العمق { $depth } م
+zone-chip-vent = منفس نشط
+zone-chip-seep = منفذ تسرب
+zone-chip-seep-dormant = منفذ تسرب خامد
+zone-life-count = الأنواع: { $count }
+zone-temp = { $temp }°م
+zone-water = الماء
+zone-life = الحياة
+zone-biomass = كتلة حيوية
+chem-nitrate = النترات
+chem-iron = الحديد
+chem-silica = السيليكا
+chem-sulfide = الكبريتيد
+chem-methane = الميثان
+level-trace = أثر
+level-low = قليل
+level-medium = متوسط
+level-rich = غني
+level-plenty = وفير
+log-title = سجل تريتون
+log-empty = لا شيء هنا بعد.
+log-note = تريتون
+log-filter-all = الكل
+log-filter-life = الحياة
+log-filter-earth = الأرض
+log-filter-seasons = الفصول
+log-filter-olympus = أوليمبوس
+log-filter-trouble = مشكلات
+log-when = { $season }، السنة { $year }
+log-show-me = أرني
+log-about = النوع
+log-season = بداية { $season }
+log-arrived = رُصد { $species }
+log-established = استوطن { $species }
+log-failed = رحل { $species }
+log-collapsed = انهيار { $species }
+log-recolonizing = اختفى { $species }
+log-vent-opened = منفس جديد
+log-seep-woken = استيقظ منفذ تسرب
+log-vent-sealed = أُغلق منفس
+log-vent-waning = منفس يضعف
+log-vent-died = برد منفس
+log-storm = عاصفة
+log-heatwave = موجة حر
+log-goal = أُنجز التحدي: { $title } (+{ $reward })
+log-stir = تحركت التيارات
+log-seed = بُذرت المياه
+log-raise = ارتفع قاع البحر
+guide-step = نصائح تريتون، { $n } من { $total }
+guide-next = التالي
+guide-finish = تم
+guide-skip = تخطَّ النصائح
+guide-welcome-title = أهلًا بك يا بوسيدون
+guide-welcome-vents = يبدأ بحرك عند منفس دافئ على الحيد، حيث تعيش البكتيريا على الكبريتيد. كل ما عدا ذلك يجب أن تجذبه، ولا يمكنك أن تأمر سمكة واحدة. أنت تشكّل الماء، والحياة تقرر.
+guide-welcome-open = يبدأ بحرك في مياه مفتوحة مشمسة فيها قليل من الدياتومات. كل ما عدا ذلك يجب أن تجذبه، ولا يمكنك أن تأمر سمكة واحدة. أنت تشكّل الماء، والحياة تقرر.
+guide-welcome-kelp = يبدأ بحرك على ساحل صخري بارد ثبتت فيه عشب البحر. كل ما عدا ذلك يجب أن تجذبه، ولا يمكنك أن تأمر سمكة واحدة. أنت تشكّل الماء، والحياة تقرر.
+guide-welcome-seeps = يبدأ بحرك على منحدر يتسرب فيه الغاز من الطين وتأكله الميكروبات. كل ما عدا ذلك يجب أن تجذبه، ولا يمكنك أن تأمر سمكة واحدة. أنت تشكّل الماء، والحياة تقرر.
+guide-welcome-reef = يبدأ بحرك في مياه الجنوب الدافئة حيث استقر المرجان. كل ما عدا ذلك يجب أن تجذبه، ولا يمكنك أن تأمر سمكة واحدة. أنت تشكّل الماء، والحياة تقرر.
+guide-power-title = استخدم قوة
+guide-power = اختر قوة من الشريط في الأسفل (أو اضغط رقمها)، ثم انقر البحر. التلميح بجوار المؤشر يخبرك بما ستفعله هناك وبكم ستكلف.
+guide-speed-title = دع الوقت يجري
+guide-speed = تتحرك الحياة بالفصول. سرّع الوقت إلى 3x أو أكثر بالأزرار في أعلى اليمين.
+guide-scout-title = انظر من قد يأتي
+guide-scout = افتح الموسوعة، أو انقر نوعًا في اللوحة الجانبية، لترى أي طعام يحتاجه قبل أن ينتقل إلى هنا.
+guide-done-title = البحر لك
+guide-done = تابع التحدي التالي في أعلى اليسار. سجل تريتون يخبرك بما حدث، وزر أرني يأخذك إلى هناك.

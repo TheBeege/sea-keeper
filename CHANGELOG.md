@@ -6,6 +6,20 @@ files or balance.
 
 ## [Unreleased]
 
+- The game is now called Sea Keeper (you are still Poseidon).
+- New interface throughout: a main menu with a card per starting place; status chips for
+  Glory, the season and settled species; a power bar with costs and recharge times; the next
+  challenge with a progress bar; Triton's log with a colour and icon per kind of event,
+  filters and "Show me" buttons; a side drawer with the picked zone (each depth layer as a
+  section, each chemical and organism as a card) and the picked species; and a codex laid
+  out by tier that lights up what a species eats and what eats it. Tier and type chips and
+  39 new icons.
+- Powers now take effect the moment you click, with a ring on the sea and the Glory spent
+  shown by the counter. A tip by the cursor says what the aimed power will do there, or why
+  it can't.
+- Triton's short tutorial for a first game, which moves on as you do things and can be
+  skipped.
+- The first challenge now needs a second species to settle, instead of completing itself.
 - Much bigger map: 96x96 zones by default (16 times the old area), with a map size picker
   on the new-game menu (Classic 24x24, Medium 48x48, Large 96x96, Huge 128x128) showing
   recommended specs for each. Bigger maps get a meandering coast and ridge, islands and

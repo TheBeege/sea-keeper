@@ -10,7 +10,24 @@ language-name = English
 
 ## Main menu
 
-menu-title = POSEIDON
+menu-kicker = POSEIDON
+menu-title = SEA KEEPER
+menu-choose = Choose where life begins
+menu-suggested = Start here
+branch-blurb-vents = Hot, black smoke on a mid-ocean ridge. Bacteria eat the sulfide, and tubeworms farm the bacteria.
+branch-blurb-open = Sunlit blue water and drifting plankton. Stir up the deep and feed the bloom.
+branch-blurb-kelp = A cool, rocky coast with an underwater forest. Keep the urchins in check.
+branch-blurb-seeps = Natural gas leaks out of the mud on a slope. Slow, steady and very smelly.
+branch-blurb-reef = Warm, clear and crowded. Corals build the city, and heat waves knock it down.
+branch-energy = Runs on: { $energy }
+branch-energy-vents = sulfide from the vents
+branch-energy-open = sunlight
+branch-energy-kelp = sunlight and upwelling
+branch-energy-seeps = methane from the mud
+branch-energy-reef = sunlight and warm water
+difficulty-gentle = Gentle start
+difficulty-steady = Steady
+difficulty-hard = Tricky
 menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents and seed the water. Build the conditions, and life will come.
 menu-controls =
     Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
@@ -55,18 +72,37 @@ branch-reef = coral reef
 
 ## HUD
 
-hud-challenges = Olympus's challenges
-hud-feed = Triton's feed
 hud-codex = Codex
-btn-pause = Pause
-btn-overlay = Overlay
-btn-shallower = Shallower
-btn-deeper = Deeper
 speed-mult = { $mult }x
-top-paused = PAUSED
-top-status = Glory { $glory }   |   { $season }, year { $year }   |   { $speed }   |   Overlay: { $overlay }   |   View from: { $band }   |   Established { $settled }/{ $total }
-top-aiming = Aiming { $power }: click a column (Esc cancels)
-
+top-glory = { $glory } Glory
+top-glory-income = +{ $income } a season
+top-season = { $season }, year { $year }
+top-settled = { $count } species settled
+top-settled-sub = { $arriving } settling in, { $could } could arrive
+btn-layers = Layers
+btn-cutaway = Cutaway
+btn-cutaway-to = Cut to { $band }
+power-cost = { $cost } Glory
+power-needs = Needs { $cost } Glory
+power-recharging =
+    { $seasons ->
+        [one] Back in { $seasons } season
+       *[other] Back in { $seasons } seasons
+    }
+aim-title = { $power }
+aim-click = Click to use it here (-{ $cost } Glory)
+aim-cancel = Esc cancels. Hold Shift to keep aiming.
+aim-look-earth-shake = Look for: the ridge down the middle, or a pale mound on the western slope.
+aim-look-stir-currents = Look for: deep water next to shallow, sunlit water.
+aim-look-seed-waters = Look for: sunlit water short on iron or silica (Layers shows it).
+aim-look-raise-seabed = Look for: deep water you would like to turn into shallows.
+cant-do-title = Can't do that, lord
+hover-zone = Zone { $x }, { $y }
+hover-zone-sub = { $depth } m deep, { $count } species living here
+hover-click = Click to see this zone
+legend-where = Showing the { $band } layer
+legend-low = low
+legend-high = high
 ## Seasons
 
 season-spring = Spring
@@ -88,13 +124,13 @@ view-abyss = abyss
 
 ## Overlays
 
-overlay-off = off
-overlay-nitrate = nitrate
-overlay-iron = iron
-overlay-silica = silica
-overlay-sulfide = sulfide
-overlay-temperature = temperature
-overlay-species = selected species
+layer-off = No layer
+layer-nitrate = Nitrate (N)
+layer-iron = Iron (Fe)
+layer-silica = Silica (Si)
+layer-sulfide = Sulfide (H2S)
+layer-temperature = Temperature
+layer-species = Where the picked species lives
 
 ## Powers
 
@@ -102,13 +138,6 @@ power-earth-shake = Earth-shake
 power-stir-currents = Stir the currents
 power-seed-waters = Seed the waters
 power-raise-seabed = Raise the seabed
-power-button = { $key } { $name } ({ $cost } Glory)
-power-button-cooldown =
-    { $key } { $name } ({ $cost })
-    { $weeks ->
-        [one] ready in { $weeks } week
-       *[other] ready in { $weeks } weeks
-    }
 power-help-earth-shake = Earth-shake: raise the seafloor and crack open a hydrothermal vent, or seal one by aiming at it. Vents feed chemosynthetic life for decades, then fade. Real vents cluster along mid-ocean ridges, so try near the ridge. Shake a pale mound on the western slope instead to wake a cold seep: slow methane that never runs out.
 power-help-stir-currents = Stir the currents: boost upwelling in a 5x5 patch for two seasons. Cold, rich deep water rises to the light, and plankton follow. On the shallow coast it feeds the kelp.
 power-help-seed-waters = Seed the waters: sprinkle iron and silica, like volcanic ash or desert dust, on a 3x3 patch. Diatoms need both, and iron is the missing ingredient in much of the real ocean.
@@ -116,7 +145,6 @@ power-help-raise-seabed = Raise the seabed: lift the seafloor to half its depth 
 
 ## Why a power failed
 
-cant-do = Triton: Can't do that, lord. { $reason }.
 err-not-enough-glory = Not enough Glory ({ $have } of { $need })
 err-cooldown =
     { $ticks ->
@@ -129,6 +157,14 @@ err-already-shallow = The seabed here is already as high as Poseidon will raise 
 
 ## Olympus's challenges
 
+challenge-next = Next challenge
+challenge-progress = { $have } of { $need }
+challenge-reward = +{ $reward } Glory
+challenge-more =
+    { $count ->
+        [one] { $count } more challenge waiting
+       *[other] { $count } more challenges waiting
+    }
 goals-all-done = All challenges done. Olympus is out of ideas, and frankly a bit jealous.
 goal-line = * { $title } (+{ $reward }): { $text }
 
@@ -139,13 +175,6 @@ state-eligible = could arrive
 state-establishing = settling in
 state-established = established
 state-cooldown = left, may return
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name } (tier { $tier }, { $branch }): { $state }
-info-biomass = Biomass { $biomass } (needs { $mvp } to stay)
-info-scouts = Scouts: { $count } of { $needed } good seasons. Best patch has { $percent }% of the food they want.
-info-settling = Settling in: { $count } of { $needed } seasons above { $mvp }.
-info-eats = Eats: { $food }
-info-eaten-by = Eaten by: { $eaters }
 info-nobody-yet = nobody yet
 info-lives-in = Lives in: { $bands }, { $low } to { $high } °C
 info-on-vent = , on a vent
@@ -154,9 +183,47 @@ info-near-vent =
         [one] , within { $zones } zone of a vent
        *[other] , within { $zones } zones of a vent
     }
-info-fact = Actually true: { $fact }
 list-sep = ,{" "}
-food-producer = { $energy } plus nutrients
+tier-chip = T{ $tier }
+type-producer = Sunlight producer
+type-chemo = Chemosynthetic
+type-symbiont = Symbiont host
+type-grazer = Grazer
+type-scavenger = Scavenger
+type-predator = Predator
+food-detritus = detritus (marine snow)
+food-sulfide = sulfide
+sp-scouting = Scouting: { $count } of { $needed } good seasons in a row
+sp-settling = Settling in: { $count } of { $needed } seasons above { $mvp }
+sp-cooldown =
+    { $seasons ->
+        [one] Gone for now. May try again in { $seasons } season.
+       *[other] Gone for now. May try again in { $seasons } seasons.
+    }
+sp-locked = Its food has to settle in first.
+sp-biomass = Biomass { $biomass } (needs { $mvp } to stay)
+sp-food = Food:
+sp-food-plenty = plenty ({ $percent }%)
+sp-food-some = some ({ $percent }%)
+sp-food-scarce = scarce ({ $percent }%)
+sp-eats = Eats
+sp-energy = { $energy } plus nutrients
+sp-eaten-by = Eaten by
+sp-history = Population, recent seasons
+sp-fact = Actually true
+sp-show-map = Show where it lives
+codex-title = Codex
+codex-sub = Every species in this sea, by tier. Pick one to see what it eats and what eats it.
+codex-close = Close
+codex-count = { $settled }/{ $total }
+codex-eats = food of the picked one
+codex-eaten-by = eats the picked one
+codex-pick = Pick a species to see its details.
+codex-details = Details in the side panel
+drawer-zone = Zone
+drawer-species = Species
+drawer-pick-zone = Click a zone in the sea to see its water and life.
+drawer-pick-species = Pick a species from a zone, the log or the codex.
 food-symbiont = sulfide, through bacteria living inside it
 energy-light = Light
 energy-sulfide = Sulfide
@@ -164,15 +231,27 @@ energy-methane = Methane
 
 ## Zone inspector
 
-zone-header = Zone ({ $x }, { $y }), depth { $depth } m
-zone-active-vent = , ACTIVE VENT
-zone-layer = { $band }: { $temp } °C, N { $n }, Fe { $fe }, Si { $si }, H2S { $h2s }{ $methane }. { $life }
 zone-empty = empty
-info-help =
-    Hover a zone to inspect it, or pick a species below.
-
-    Codex marks: # settled, + settling in, ? could arrive, x left (may return), . locked.
-
+zone-title = Zone { $x }, { $y }
+zone-depth = { $depth } m deep
+zone-chip-vent = Active vent
+zone-chip-seep = Seep
+zone-chip-seep-dormant = Dormant seep
+zone-life-count = { $count } species
+zone-temp = { $temp } °C
+zone-water = Water
+zone-life = Life
+zone-biomass = biomass
+chem-nitrate = Nitrate
+chem-iron = Iron
+chem-silica = Silica
+chem-sulfide = Sulfide
+chem-methane = Methane
+level-trace = trace
+level-low = low
+level-medium = medium
+level-rich = rich
+level-plenty = plenty
 ## Saves
 
 save-done = Saved. Even gods like a checkpoint.
@@ -189,7 +268,53 @@ opening-seeps = Triton: Lord, the sea is empty and Olympus is laughing. Down on 
 opening-open = Triton: Lord, the sea is empty and Olympus is laughing. A little sunlight, a few diatoms. It's a start.
 opening-kelp = Triton: Lord, the sea is empty and Olympus is laughing. But the coast is cool and rocky, and the kelp has taken hold. Mind the urchins.
 opening-reef = Triton: Lord, the sea is empty and Olympus is laughing. Down south the water is warm and clear, and the corals have moved in. Watch for heat waves, and for starfish with ambitions.
-feed-season = { $season }, year { $year }. { $flavor }
+log-title = Triton's log
+log-empty = Nothing here yet.
+log-note = Triton
+log-filter-all = All
+log-filter-life = Life
+log-filter-earth = Earth
+log-filter-seasons = Seasons
+log-filter-olympus = Olympus
+log-filter-trouble = Trouble
+log-when = { $season }, Y{ $year }
+log-show-me = Show me
+log-about = Species
+log-season = { $season } begins
+log-arrived = { $species } spotted
+log-established = { $species } settled
+log-failed = { $species } left
+log-collapsed = { $species } crashing
+log-recolonizing = { $species } gone
+log-vent-opened = New vent
+log-seep-woken = Seep awake
+log-vent-sealed = Vent sealed
+log-vent-waning = Vent fading
+log-vent-died = Vent gone cold
+log-storm = Storm
+log-heatwave = Heat wave
+log-goal = Challenge done: { $title } (+{ $reward })
+log-stir = Currents stirred
+log-seed = Waters seeded
+log-raise = Seabed raised
+guide-step = Triton's tips, { $n } of { $total }
+guide-next = Next
+guide-finish = Done
+guide-skip = Skip the tips
+guide-welcome-title = Welcome, Poseidon
+guide-welcome-vents = Your sea starts at a warm vent on the ridge, where bacteria live on sulfide. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+guide-welcome-open = Your sea starts in sunlit open water with a few diatoms. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+guide-welcome-kelp = Your sea starts on a cool rocky coast where kelp has taken hold. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+guide-welcome-seeps = Your sea starts on a slope where gas seeps from the mud and microbes eat it. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+guide-welcome-reef = Your sea starts in warm southern water where corals have moved in. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+guide-power-title = Use a power
+guide-power = Pick a power in the bar below (or press its number key), then click the sea. The tip by your cursor says what it will do there and what it costs.
+guide-speed-title = Let time run
+guide-speed = Life moves in seasons. Speed time up to 3x or more with the buttons at the top right.
+guide-scout-title = See who could come
+guide-scout = Open the Codex, or click a species in the side panel, to see what food it needs before it will move in.
+guide-done-title = The sea is yours
+guide-done = Follow the next challenge at the top left. Triton's log tells you what happened, and Show me takes you there.
 flavor-spring = Persephone is back. Expect a plankton bloom.
 flavor-summer = Summer. Helios is at full strength and the surface water goes still.
 flavor-autumn = Persephone heads back down. The water starts to mix again.
@@ -206,7 +331,6 @@ feed-vent-waning = Lord, a vent is wheezing. Shall we shake loose a fresh one ne
 feed-vent-died = A vent has gone cold. Its tubeworms will not last long.
 feed-storm = Your brother is throwing lightning at our plankton again. (A storm stirs the water.)
 feed-heatwave = Helios is showing off. A marine heat wave this summer; the anchovies are sweating.
-feed-goal-done = Challenge done: { $title } (+{ $reward } Glory). { $line }
 feed-stir = The currents churn. Deep nutrients rise toward the light.
 feed-seed = Iron and silica rain down. The diatoms send their thanks.
 feed-raise = The seabed heaves upward. Somewhere a confused flatfish is suddenly in the sunshine.

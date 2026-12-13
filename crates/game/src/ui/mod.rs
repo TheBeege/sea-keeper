@@ -1,0 +1,457 @@
+//! The game's interface: main menu, HUD, Triton's tutorial and log, the zone and species
+//! drawer, and the codex.
+//!
+//! Layout (see the design mockups): a top bar of status chips and controls; on the left the
+//! next challenge and Triton's log; the power bar along the bottom with Triton's guide above
+//! it; the drawer on the right. Each part lives in its own module and rebuilds its contents
+//! when the state it shows changes.
+
+pub mod theme;
+
+mod codex;
+mod drawer;
+mod guide;
+mod hud;
+mod log;
+mod menu;
+
+use crate::AppState;
+use crate::camera::OrbitCam;
+use crate::i18n::font;
+use crate::settings::{Action, Controls, Settings};
+use crate::sim_plugin::{Feed, LogKind, MapSize, NewGame, SimRes, SimWorker, Speed};
+use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
+use bevy::picking::hover::Hovered;
+use bevy::prelude::*;
+use bevy::ui::Pressed;
+use bevy::ui_widgets::{Activate, Button};
+use sim::{Branch, Command, Power, SLOTS, Start};
+use theme::{BlocksWorld, ButtonLook};
+
+// Older flat button colours, still used by the settings screen's own buttons.
+pub(crate) const BTN: Color = Color::srgba(0.55, 0.78, 1.0, 0.08);
+pub(crate) const BTN_HOVER: Color = Color::srgba(0.31, 0.82, 0.773, 0.2);
+pub(crate) const BTN_PRESS: Color = Color::srgba(0.31, 0.82, 0.773, 0.4);
+pub(crate) const BTN_ACTIVE: Color = Color::srgba(0.949, 0.757, 0.306, 0.3);
+pub(crate) const INK: Color = theme::INK;
+pub(crate) const QUIET: Color = theme::QUIET;
+
+/// The power being aimed, if any.
+#[derive(Resource, Default)]
+pub struct Targeting(pub Option<Power>);
+
+/// Is the cursor over the interface (so the 3D world should ignore it)?
+#[derive(Resource, Default)]
+pub struct UiHover(pub bool);
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum DrawerTab {
+    #[default]
+    Zone,
+    Species,
+}
+
+/// What the interface is showing.
+#[derive(Resource)]
+pub struct UiState {
+    pub drawer_open: bool,
+    pub drawer_tab: DrawerTab,
+    /// Which depth layers are unfolded in the zone view (sunlit .. seafloor).
+    pub open_layers: [bool; SLOTS],
+    pub log_filter: Option<LogKind>,
+    pub codex_open: bool,
+    pub codex_branch: Branch,
+    pub layers_menu: bool,
+    /// The branch this game started in.
+    pub home: Branch,
+}
+
+impl Default for UiState {
+    fn default() -> Self {
+        let mut open_layers = [false; SLOTS];
+        open_layers[0] = true;
+        open_layers[SLOTS - 1] = true;
+        UiState {
+            drawer_open: true,
+            drawer_tab: DrawerTab::Zone,
+            open_layers,
+            log_filter: None,
+            codex_open: false,
+            codex_branch: Branch::Vents,
+            layers_menu: false,
+            home: Branch::Vents,
+        }
+    }
+}
+
+/// Everything a button in the game's interface can do.
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+pub enum UiAction {
+    Start(Start),
+    /// Map size (zones per side) for the next new game.
+    MapSize(usize),
+    Continue,
+    Speed(f32),
+    Pause,
+    Power(Power),
+    LayersMenu,
+    SetOverlay(Overlay),
+    Cutaway,
+    OpenCodex,
+    CloseCodex,
+    CodexBranch(Branch),
+    /// Pick a species: shows it in the drawer and the codex.
+    Species(usize),
+    ShowOnMap(usize),
+    DrawerToggle,
+    DrawerTab(DrawerTab),
+    ToggleLayer(usize),
+    LogFilter(Option<LogKind>),
+    /// Fly to a column (and pick it).
+    ShowMe(usize),
+    GuideNext,
+    GuideSkip,
+}
+
+pub struct UiPlugin;
+
+impl Plugin for UiPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Targeting>()
+            .init_resource::<UiHover>()
+            .init_resource::<UiState>()
+            .init_resource::<theme::Icons>()
+            .add_systems(PreUpdate, ui_hover)
+            .add_systems(Update, (button_colors, clear_species_overlay))
+            .add_systems(
+                Update,
+                (power_keys, world_click).run_if(in_state(AppState::Playing)),
+            )
+            .add_observer(on_activate)
+            .add_plugins((
+                menu::MenuPlugin,
+                hud::HudPlugin,
+                log::LogPlugin,
+                guide::GuidePlugin,
+                drawer::DrawerPlugin,
+                codex::CodexPlugin,
+            ));
+    }
+}
+
+/// Root of everything spawned for a game, removed on leaving it.
+#[derive(Component)]
+pub struct HudRoot;
+
+/// Old-style flat button, kept for the settings screen.
+pub(crate) fn sized_button<A: Component>(
+    action: A,
+    label: impl Into<String>,
+    width: f32,
+    size: f32,
+    min_h: f32,
+) -> impl Bundle {
+    (
+        Button,
+        Hovered::default(),
+        action,
+        Node {
+            width: px(width),
+            min_height: px(min_h),
+            padding: UiRect::axes(px(6), px(3)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(8)),
+            ..default()
+        },
+        BackgroundColor(BTN),
+        children![(
+            Text::new(label),
+            font(size),
+            TextLayout::justify(Justify::Center),
+            TextColor(INK)
+        )],
+    )
+}
+
+pub(crate) fn despawn_all<T: Component>(mut commands: Commands, q: Query<Entity, With<T>>) {
+    for e in &q {
+        commands.entity(e).despawn();
+    }
+}
+
+/// Track whether the cursor is over any node marked `BlocksWorld`.
+fn ui_hover(
+    windows: Query<&Window>,
+    nodes: Query<(&ComputedNode, &UiGlobalTransform, &InheritedVisibility), With<BlocksWorld>>,
+    mut hover: ResMut<UiHover>,
+) {
+    let over = windows
+        .iter()
+        .next()
+        .and_then(|w| w.physical_cursor_position())
+        .is_some_and(|p| {
+            nodes
+                .iter()
+                .any(|(n, t, v)| v.get() && n.size().min_element() > 0.0 && n.contains_point(*t, p))
+        });
+    if hover.0 != over {
+        hover.0 = over;
+    }
+}
+
+/// Is the active choice for this button the one it stands for?
+#[allow(clippy::too_many_arguments)]
+fn is_active(
+    action: &UiAction,
+    speed: &Speed,
+    targeting: &Targeting,
+    ui: &UiState,
+    overlay: Overlay,
+    slice: usize,
+    selection: &Selection,
+    map_size: usize,
+) -> bool {
+    match action {
+        UiAction::MapSize(n) => map_size == *n,
+        UiAction::Speed(m) => speed.multiplier == *m,
+        UiAction::Pause => speed.multiplier == 0.0,
+        UiAction::Power(p) => targeting.0 == Some(*p),
+        UiAction::LayersMenu => ui.layers_menu || overlay != Overlay::None,
+        UiAction::SetOverlay(o) => overlay == *o,
+        UiAction::Cutaway => slice > 0,
+        UiAction::CodexBranch(b) => ui.codex_branch == *b,
+        UiAction::Species(s) => selection.species == Some(*s),
+        UiAction::DrawerTab(t) => ui.drawer_tab == *t,
+        UiAction::LogFilter(f) => ui.log_filter == *f,
+        _ => false,
+    }
+}
+
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn button_colors(
+    speed: Res<Speed>,
+    targeting: Res<Targeting>,
+    ui: Res<UiState>,
+    overlay: Res<Overlay>,
+    slice: Res<DepthSlice>,
+    selection: Res<Selection>,
+    map_size: Res<MapSize>,
+    mut q: Query<
+        (
+            &Hovered,
+            Has<Pressed>,
+            &ButtonLook,
+            Option<&UiAction>,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        With<Button>,
+    >,
+) {
+    for (hovered, pressed, look, action, mut bg, mut border) in &mut q {
+        let active = action.is_some_and(|a| {
+            is_active(
+                a, &speed, &targeting, &ui, *overlay, slice.0, &selection, map_size.0,
+            )
+        });
+        let c = if pressed {
+            look.hover.with_alpha((look.hover.alpha() * 1.8).min(1.0))
+        } else if hovered.get() && !(active && look.active.alpha() > 0.9) {
+            look.hover
+        } else if active {
+            look.active
+        } else {
+            look.normal
+        };
+        if bg.0 != c {
+            bg.0 = c;
+        }
+        let b = BorderColor::all(if active {
+            look.border_active
+        } else {
+            look.border
+        });
+        if *border != b {
+            *border = b;
+        }
+    }
+}
+
+/// Turning off the selected species also turns off its map overlay.
+fn clear_species_overlay(selection: Res<Selection>, mut overlay: ResMut<Overlay>) {
+    if selection.species.is_none() && *overlay == Overlay::Species {
+        *overlay = Overlay::None;
+    }
+}
+
+pub fn home_branch(start: Start) -> Branch {
+    match start {
+        Start::Vents => Branch::Vents,
+        Start::OpenOcean => Branch::OpenOcean,
+        Start::Kelp => Branch::Kelp,
+        Start::Seeps => Branch::Seeps,
+        Start::Reef => Branch::Reef,
+    }
+}
+
+/// Fly the camera to a column.
+pub fn fly_to(cam: &mut OrbitCam, sim: &sim::Sim, col: usize) {
+    let w = &sim.world;
+    let c = col_center(w, col);
+    cam.target = Some(Vec3::new(
+        c.x,
+        depth_to_y(w.columns[col].depth.min(1500.0)) * 0.5,
+        c.z,
+    ));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn on_activate(
+    ev: On<Activate>,
+    actions: Query<&UiAction>,
+    mut commands: Commands,
+    mut speed: ResMut<Speed>,
+    mut targeting: ResMut<Targeting>,
+    mut selection: ResMut<Selection>,
+    mut overlay: ResMut<Overlay>,
+    mut slice: ResMut<DepthSlice>,
+    mut ui: ResMut<UiState>,
+    mut guide: ResMut<guide::Guide>,
+    mut settings: ResMut<Settings>,
+    mut cam: ResMut<OrbitCam>,
+    sim: Option<Res<SimRes>>,
+) {
+    let Ok(action) = actions.get(ev.entity) else {
+        return;
+    };
+    match *action {
+        UiAction::Start(start) => {
+            commands.insert_resource(NewGame(Some(start)));
+            let home = home_branch(start);
+            *ui = UiState {
+                home,
+                codex_branch: home,
+                ..default()
+            };
+            guide.start(!settings.tutorial_done);
+        }
+        UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
+        UiAction::Continue => {
+            commands.insert_resource(NewGame(None));
+            *ui = UiState::default();
+            guide.start(false);
+        }
+        UiAction::Speed(m) => speed.set(m),
+        UiAction::Pause => speed.toggle_pause(),
+        UiAction::Power(p) => {
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
+        }
+        UiAction::LayersMenu => ui.layers_menu = !ui.layers_menu,
+        UiAction::SetOverlay(o) => {
+            *overlay = o;
+            ui.layers_menu = false;
+        }
+        UiAction::Cutaway => slice.0 = (slice.0 + 1) % 4,
+        UiAction::OpenCodex => {
+            ui.codex_open = true;
+            ui.layers_menu = false;
+        }
+        UiAction::CloseCodex => ui.codex_open = false,
+        UiAction::CodexBranch(b) => ui.codex_branch = b,
+        UiAction::Species(s) => {
+            selection.species = Some(s);
+            ui.drawer_open = true;
+            ui.drawer_tab = DrawerTab::Species;
+            if let Some(sim) = &sim {
+                ui.codex_branch = sim.0.data.species[s].branch;
+            }
+        }
+        UiAction::ShowOnMap(s) => {
+            selection.species = Some(s);
+            *overlay = Overlay::Species;
+            ui.codex_open = false;
+        }
+        UiAction::DrawerToggle => ui.drawer_open = !ui.drawer_open,
+        UiAction::DrawerTab(t) => ui.drawer_tab = t,
+        UiAction::ToggleLayer(i) => {
+            if let Some(open) = ui.open_layers.get_mut(i) {
+                *open = !*open;
+            }
+        }
+        UiAction::LogFilter(f) => ui.log_filter = f,
+        UiAction::ShowMe(col) => {
+            if let Some(sim) = &sim {
+                fly_to(&mut cam, &sim.0, col);
+            }
+            selection.col = Some(col);
+            ui.drawer_open = true;
+            ui.drawer_tab = DrawerTab::Zone;
+        }
+        UiAction::GuideNext => guide.next(&mut settings),
+        UiAction::GuideSkip => guide.finish(&mut settings),
+    }
+}
+
+fn power_keys(controls: Controls, mut targeting: ResMut<Targeting>) {
+    // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
+    for p in Power::ALL {
+        if controls.just_pressed(Action::power(p.index())) {
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
+        }
+    }
+}
+
+/// Click the sea: use the aimed power right away, or pick the zone.
+#[allow(clippy::too_many_arguments)]
+fn world_click(
+    controls: Controls,
+    pointer: Res<Pointer>,
+    hover: Res<UiHover>,
+    mut targeting: ResMut<Targeting>,
+    mut selection: ResMut<Selection>,
+    mut sim: ResMut<SimRes>,
+    mut feed: ResMut<Feed>,
+    mut ui: ResMut<UiState>,
+    mut fx: ResMut<hud::PowerFx>,
+    mut worker: ResMut<SimWorker>,
+) {
+    if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 {
+        return;
+    }
+    let Some(col) = pointer.hovered_col else {
+        return;
+    };
+    match targeting.0 {
+        Some(power) => match sim.0.apply_now(Command { power, col }) {
+            Ok(()) => {
+                // The change was made here, not on the sim thread: send this state with the
+                // next batch and drop any batch still running on the old one.
+                worker.reset();
+                fx.fire(power, col, sim.0.power_def(power).cost);
+                if !controls.key_pressed(KeyCode::ShiftLeft)
+                    && !controls.key_pressed(KeyCode::ShiftRight)
+                {
+                    targeting.0 = None;
+                }
+            }
+            Err(e) => feed.warn(
+                crate::i18n::t("cant-do-title"),
+                crate::i18n::command_error(&e),
+            ),
+        },
+        None => {
+            selection.col = Some(col);
+            ui.drawer_open = true;
+            ui.drawer_tab = DrawerTab::Zone;
+        }
+    }
+}

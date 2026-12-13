@@ -1,0 +1,908 @@
+//! The drawer on the right: the picked zone (one section per depth layer, with a card per
+//! chemical and per organism) and the picked species (where it stands, what it eats, who eats
+//! it, and a true fact). It folds away to a thin strip.
+
+use super::hud::{BOTTOM, DRAWER_W, SIDE, TOP};
+use super::theme::*;
+use super::{DrawerTab, HudRoot, UiAction, UiState, fly_to};
+use crate::AppState;
+use crate::camera::OrbitCam;
+use crate::i18n::{self, CurrentLang, t, tf};
+use crate::settings::{Action, Controls};
+use crate::sim_plugin::SimRes;
+use crate::targs;
+use crate::view::Selection;
+use bevy::prelude::*;
+use bevy::ui_widgets::ScrollArea;
+use sim::{Band, Role, SLOTS, SpeciesState, World};
+
+pub struct DrawerPlugin;
+
+impl Plugin for DrawerPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            (spawn_drawer, update_drawer, center_key)
+                .chain()
+                .run_if(in_state(AppState::Playing)),
+        );
+    }
+}
+
+#[derive(Component)]
+struct DrawerRoot;
+#[derive(Component)]
+struct DrawerHead;
+#[derive(Component)]
+struct DrawerBody;
+
+/// The drawer frame; its contents are filled by `update_drawer`.
+fn spawn_drawer(
+    mut commands: Commands,
+    root: Query<(), With<DrawerRoot>>,
+    hud: Query<(), With<HudRoot>>,
+) {
+    if !root.is_empty() || hud.is_empty() {
+        return;
+    }
+    commands
+        .spawn((
+            HudRoot,
+            DrawerRoot,
+            BlocksWorld,
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(TOP),
+                right: px(SIDE),
+                bottom: px(BOTTOM),
+                width: px(DRAWER_W),
+                flex_direction: FlexDirection::Column,
+                ..panel_node(16.0)
+            },
+            BackgroundColor(PANEL),
+            BorderColor::all(LINE),
+        ))
+        .with_children(|d| {
+            d.spawn((
+                DrawerHead,
+                Node {
+                    column_gap: px(4),
+                    align_items: AlignItems::Center,
+                    padding: UiRect::all(px(8)),
+                    flex_shrink: 0.0,
+                    ..default()
+                },
+            ));
+            d.spawn((
+                DrawerBody,
+                ScrollArea,
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    flex_grow: 1.0,
+                    min_height: px(0),
+                    row_gap: px(10),
+                    padding: UiRect {
+                        left: px(14),
+                        right: px(14),
+                        top: px(4),
+                        bottom: px(14),
+                    },
+                    overflow: Overflow::scroll_y(),
+                    ..default()
+                },
+            ));
+        });
+}
+
+type Key = (
+    bool,
+    DrawerTab,
+    [bool; SLOTS],
+    Option<usize>,
+    Option<usize>,
+    u64,
+);
+
+#[allow(clippy::too_many_arguments)]
+fn update_drawer(
+    mut commands: Commands,
+    ui: Res<UiState>,
+    selection: Res<Selection>,
+    sim: Res<SimRes>,
+    lang: Res<CurrentLang>,
+    icons: Res<Icons>,
+    time: Res<Time>,
+    mut root: Query<&mut Node, With<DrawerRoot>>,
+    head: Query<Entity, With<DrawerHead>>,
+    body: Query<Entity, With<DrawerBody>>,
+    added: Query<(), Added<DrawerBody>>,
+    mut last: Local<Option<Key>>,
+    mut last_time: Local<f32>,
+) {
+    let (Ok(mut root_node), Ok(head), Ok(body)) = (root.single_mut(), head.single(), body.single())
+    else {
+        return;
+    };
+    let s = &sim.0;
+    let key: Key = (
+        ui.drawer_open,
+        ui.drawer_tab,
+        ui.open_layers,
+        selection.col,
+        selection.species,
+        s.tick,
+    );
+    let now = time.elapsed_secs();
+    let fresh = !added.is_empty() || lang.is_changed();
+    match *last {
+        Some(k) if k == key && !fresh => return,
+        // Only the clock moved: refresh at most twice a second.
+        Some(k)
+            if k.5 != key.5
+                && (k.0, k.1, k.2, k.3, k.4) == (key.0, key.1, key.2, key.3, key.4)
+                && !fresh
+                && now - *last_time < 0.5 =>
+        {
+            return;
+        }
+        _ => {}
+    }
+    *last = Some(key);
+    *last_time = now;
+
+    let w = px(if ui.drawer_open { DRAWER_W } else { 52.0 });
+    if root_node.width != w {
+        root_node.width = w;
+    }
+    commands.entity(head).despawn_children();
+    commands.entity(body).despawn_children();
+    commands.entity(head).with_children(|h| {
+        if ui.drawer_open {
+            for (tab, icon, key) in [
+                (DrawerTab::Zone, Icon::Layers, "drawer-zone"),
+                (DrawerTab::Species, Icon::Fish, "drawer-species"),
+            ] {
+                h.spawn(button_base(
+                    UiAction::DrawerTab(tab),
+                    ButtonLook {
+                        active: alpha(TEAL, 0.2),
+                        border_active: alpha(TEAL, 0.6),
+                        ..ButtonLook::GHOST
+                    },
+                    row_node(34.0),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(icon, 16.0, INK));
+                    b.spawn(heading(t(key), 13.0, INK));
+                });
+            }
+            h.spawn(Node {
+                flex_grow: 1.0,
+                ..default()
+            });
+        }
+        h.spawn(button_base(
+            UiAction::DrawerToggle,
+            ButtonLook::GHOST,
+            Node {
+                width: px(34),
+                padding: UiRect::ZERO,
+                ..row_node(34.0)
+            },
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(
+                if ui.drawer_open {
+                    Icon::ChevronRight
+                } else {
+                    Icon::ChevronLeft
+                },
+                18.0,
+                INK,
+            ));
+        });
+    });
+    if !ui.drawer_open {
+        return;
+    }
+    commands
+        .entity(body)
+        .with_children(|b| match ui.drawer_tab {
+            DrawerTab::Zone => zone_view(b, s, &ui, selection.col, &icons),
+            DrawerTab::Species => species_view(b, s, selection.species, &icons),
+        });
+}
+
+/// C flies the camera to the picked zone.
+fn center_key(
+    controls: Controls,
+    selection: Res<Selection>,
+    sim: Res<SimRes>,
+    mut cam: ResMut<OrbitCam>,
+) {
+    if controls.just_pressed(Action::CenterZone)
+        && let Some(col) = selection.col
+    {
+        fly_to(&mut cam, &sim.0, col);
+    }
+}
+
+fn row() -> Node {
+    Node {
+        column_gap: px(6),
+        align_items: AlignItems::Center,
+        ..default()
+    }
+}
+
+fn wrap_row() -> Node {
+    Node {
+        column_gap: px(6),
+        row_gap: px(6),
+        flex_wrap: FlexWrap::Wrap,
+        align_items: AlignItems::Center,
+        ..default()
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Zone
+// ---------------------------------------------------------------------------------------
+
+struct Chem {
+    symbol: &'static str,
+    key: &'static str,
+    value: f64,
+    full: f64,
+    color: Color,
+    decimals: usize,
+}
+
+fn level_word(frac: f64) -> String {
+    t(if frac < 0.05 {
+        "level-trace"
+    } else if frac < 0.25 {
+        "level-low"
+    } else if frac < 0.5 {
+        "level-medium"
+    } else if frac < 0.8 {
+        "level-rich"
+    } else {
+        "level-plenty"
+    })
+}
+
+fn zone_view(
+    b: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    ui: &UiState,
+    col: Option<usize>,
+    icons: &Icons,
+) {
+    let Some(col) = col else {
+        b.spawn(text(t("drawer-pick-zone"), 13.0, QUIET));
+        return;
+    };
+    let w = &s.world;
+    let (x, y) = w.col_xy(col);
+    b.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        row_gap: px(4),
+        ..default()
+    })
+    .with_children(|h| {
+        h.spawn(heading(
+            tf("zone-title", &targs! { "x" => x as i64, "y" => y as i64 }),
+            20.0,
+            INK,
+        ));
+        h.spawn(row()).with_children(|r| {
+            r.spawn(text(
+                tf(
+                    "zone-depth",
+                    &targs! { "depth" => w.columns[col].depth.round() as i64 },
+                ),
+                12.0,
+                QUIET,
+            ));
+            if w.vents.iter().any(|v| v.col == col && v.active) {
+                r.spawn(chip(t("zone-chip-vent"), ORANGE, false));
+            }
+            if let Some(i) = w.seeps.iter().position(|&c| c == col) {
+                let live = w.seep_active.get(i).copied().unwrap_or(false);
+                r.spawn(chip(
+                    t(if live {
+                        "zone-chip-seep"
+                    } else {
+                        "zone-chip-seep-dormant"
+                    }),
+                    VIOLET,
+                    !live,
+                ));
+            }
+        });
+    });
+    for slot in 0..SLOTS {
+        let cell = World::cell_index(col, slot);
+        let env = &w.cells[cell];
+        if !env.exists {
+            continue;
+        }
+        let mut pops: Vec<(usize, f64)> = (0..w.n_species)
+            .map(|sp| (sp, w.pop(cell, sp)))
+            .filter(|p| p.1 > 0.05)
+            .collect();
+        pops.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let open = ui.open_layers[slot];
+        b.spawn((
+            Node {
+                flex_direction: FlexDirection::Column,
+                flex_shrink: 0.0,
+                ..panel_node(12.0)
+            },
+            BackgroundColor(CARD),
+            BorderColor::all(LINE),
+        ))
+        .with_children(|sec| {
+            sec.spawn(button_base(
+                UiAction::ToggleLayer(slot),
+                ButtonLook::GHOST,
+                Node {
+                    justify_content: JustifyContent::FlexStart,
+                    border_radius: BorderRadius::all(px(11)),
+                    ..row_node(42.0)
+                },
+            ))
+            .with_children(|hdr| {
+                hdr.spawn(icons.node(
+                    if open {
+                        Icon::ChevronDown
+                    } else {
+                        Icon::ChevronRight
+                    },
+                    14.0,
+                    QUIET,
+                ));
+                hdr.spawn(heading(i18n::band(Band::from_index(slot)), 14.0, INK));
+                hdr.spawn(Node {
+                    flex_grow: 1.0,
+                    ..default()
+                });
+                hdr.spawn(text(
+                    tf("zone-life-count", &targs! { "count" => pops.len() as i64 }),
+                    11.0,
+                    QUIET,
+                ));
+                hdr.spawn(row()).with_children(|r| {
+                    r.spawn(icons.node(Icon::Thermo, 13.0, PINK));
+                    r.spawn(text(
+                        tf(
+                            "zone-temp",
+                            &targs! { "temp" => env.temperature.round() as i64 },
+                        ),
+                        12.0,
+                        BODY,
+                    ));
+                });
+            });
+            if !open {
+                return;
+            }
+            sec.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: px(8),
+                padding: UiRect {
+                    left: px(12),
+                    right: px(12),
+                    top: px(0),
+                    bottom: px(12),
+                },
+                ..default()
+            })
+            .with_children(|inner| {
+                inner.spawn(label(t("zone-water"), QUIET));
+                let mut chems = vec![
+                    Chem {
+                        symbol: "N",
+                        key: "chem-nitrate",
+                        value: env.nitrate,
+                        full: 15.0,
+                        color: BLUE,
+                        decimals: 1,
+                    },
+                    Chem {
+                        symbol: "Fe",
+                        key: "chem-iron",
+                        value: env.iron,
+                        full: 0.6,
+                        color: ORANGE,
+                        decimals: 2,
+                    },
+                    Chem {
+                        symbol: "Si",
+                        key: "chem-silica",
+                        value: env.silica,
+                        full: 12.0,
+                        color: SAND,
+                        decimals: 1,
+                    },
+                ];
+                if env.sulfide > 0.05 {
+                    chems.push(Chem {
+                        symbol: "H2S",
+                        key: "chem-sulfide",
+                        value: env.sulfide,
+                        full: 20.0,
+                        color: SUN,
+                        decimals: 1,
+                    });
+                }
+                if env.methane > 0.05 {
+                    chems.push(Chem {
+                        symbol: "CH4",
+                        key: "chem-methane",
+                        value: env.methane,
+                        full: 5.0,
+                        color: VIOLET,
+                        decimals: 1,
+                    });
+                }
+                inner.spawn(wrap_row()).with_children(|grid| {
+                    for c in chems {
+                        chem_card(grid, &c);
+                    }
+                });
+                inner.spawn(label(t("zone-life"), QUIET));
+                if pops.is_empty() {
+                    inner.spawn(text(t("zone-empty"), 12.0, QUIET));
+                }
+                for (sp, biomass) in pops.into_iter().take(8) {
+                    organism_card(inner, s, sp, biomass, icons);
+                }
+            });
+        });
+    }
+}
+
+fn chem_card(grid: &mut ChildSpawnerCommands, c: &Chem) {
+    let frac = (c.value / c.full).clamp(0.0, 1.0);
+    grid.spawn((
+        Node {
+            width: px(116),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(5),
+            padding: UiRect::all(px(8)),
+            ..panel_node(10.0)
+        },
+        BackgroundColor(CARD_DEEP),
+        BorderColor::all(alpha(c.color, 0.25)),
+    ))
+    .with_children(|card| {
+        card.spawn(row()).with_children(|r| {
+            r.spawn((
+                Node {
+                    min_width: px(26),
+                    height: px(20),
+                    padding: UiRect::horizontal(px(4)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    border_radius: BorderRadius::all(px(5)),
+                    ..default()
+                },
+                BackgroundColor(alpha(c.color, 0.2)),
+                children![heading(c.symbol, 11.0, c.color)],
+            ));
+            r.spawn(text(t(c.key), 11.0, BODY));
+        });
+        card.spawn(Node {
+            width: percent(100),
+            ..default()
+        })
+        .with_children(|b| {
+            b.spawn(bar(frac as f32, c.color, 5.0));
+        });
+        card.spawn(row()).with_children(|r| {
+            r.spawn(heading(level_word(frac), 11.0, INK));
+            r.spawn(text(format!("{:.*}", c.decimals, c.value), 11.0, QUIET));
+        });
+    });
+}
+
+fn organism_card(
+    parent: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    sp: usize,
+    biomass: f64,
+    icons: &Icons,
+) {
+    let def = &s.data.species[sp];
+    let kind = Kind::of(s, sp);
+    parent
+        .spawn(button_base(
+            UiAction::Species(sp),
+            ButtonLook::CARD,
+            Node {
+                column_gap: px(10),
+                padding: UiRect::axes(px(8), px(6)),
+                align_items: AlignItems::Center,
+                border_radius: BorderRadius::all(px(10)),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ))
+        .with_children(|c| {
+            c.spawn(icons.tile(kind.icon(), 32.0, kind.color(), 9.0));
+            c.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                flex_grow: 1.0,
+                flex_shrink: 1.0,
+                row_gap: px(3),
+                ..default()
+            })
+            .with_children(|v| {
+                v.spawn(heading(i18n::species_name(def), 13.0, INK));
+                v.spawn(row()).with_children(|r| {
+                    r.spawn(chip(
+                        tf("tier-chip", &targs! { "tier" => def.tier as i64 }),
+                        tier_color(def.tier),
+                        true,
+                    ));
+                    r.spawn(chip(kind.label(), kind.color(), false));
+                });
+            });
+            c.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexEnd,
+                ..default()
+            })
+            .with_children(|v| {
+                v.spawn(heading(format_biomass(biomass), 13.0, INK));
+                v.spawn(text(t("zone-biomass"), 10.0, QUIET));
+            });
+        });
+}
+
+fn format_biomass(b: f64) -> String {
+    if b >= 100.0 {
+        format!("{b:.0}")
+    } else if b >= 10.0 {
+        format!("{b:.1}")
+    } else {
+        format!("{b:.2}")
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Species
+// ---------------------------------------------------------------------------------------
+
+fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, icons: &Icons) {
+    let Some(sp) = sp else {
+        b.spawn(text(t("drawer-pick-species"), 13.0, QUIET));
+        b.spawn(button_base(
+            UiAction::OpenCodex,
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|x| {
+            x.spawn(icons.node(Icon::Codex, 16.0, TEAL_SOFT));
+            x.spawn(heading(t("hud-codex"), 13.0, TEAL_SOFT));
+        });
+        return;
+    };
+    let def = &s.data.species[sp];
+    let r = &s.rules[sp];
+    let kind = Kind::of(s, sp);
+    let (b_icon, b_color) = branch_look(def.branch);
+
+    // Header.
+    b.spawn(Node {
+        column_gap: px(12),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|h| {
+        h.spawn(icons.tile(kind.icon(), 48.0, kind.color(), 14.0));
+        h.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(5),
+            flex_shrink: 1.0,
+            ..default()
+        })
+        .with_children(|v| {
+            v.spawn(heading(i18n::species_name(def), 20.0, INK));
+            v.spawn(wrap_row()).with_children(|c| {
+                c.spawn(chip(
+                    tf("tier-chip", &targs! { "tier" => def.tier as i64 }),
+                    tier_color(def.tier),
+                    true,
+                ));
+                c.spawn(chip(kind.label(), kind.color(), false));
+                c.spawn(row()).with_children(|x| {
+                    x.spawn(icons.node(b_icon, 13.0, b_color));
+                    x.spawn(text(i18n::branch_tab(def.branch), 11.0, b_color));
+                });
+            });
+        });
+    });
+
+    // Where it stands.
+    let (state_word, state_color) = state_look(r.state);
+    b.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(7),
+            padding: UiRect::all(px(12)),
+            flex_shrink: 0.0,
+            ..panel_node(12.0)
+        },
+        BackgroundColor(alpha(state_color, 0.08)),
+        BorderColor::all(alpha(state_color, 0.4)),
+    ))
+    .with_children(|c| {
+        c.spawn(row()).with_children(|x| {
+            x.spawn((
+                Node {
+                    width: px(8),
+                    height: px(8),
+                    border_radius: BorderRadius::all(px(4)),
+                    ..default()
+                },
+                BackgroundColor(state_color),
+            ));
+            x.spawn(heading(state_word, 14.0, state_color));
+        });
+        match r.state {
+            SpeciesState::Eligible => {
+                let needed = s.attraction_needed(sp);
+                c.spawn(text(
+                    tf(
+                        "sp-scouting",
+                        &targs! { "count" => r.attraction_count as i64, "needed" => needed as i64 },
+                    ),
+                    12.0,
+                    BODY,
+                ));
+                pips(c, r.attraction_count, needed, BLUE);
+                let (supply, _) = s.food_supply_at(sp);
+                let tier = (def.tier as usize).min(4);
+                let want = s.data.world.attraction_multiple
+                    * s.data.world.tier_attraction_multiple[tier]
+                    * s.founder_needs(sp);
+                let ratio = if supply.is_finite() {
+                    supply / want.max(1e-9)
+                } else {
+                    1.0
+                };
+                let (word, color) = if ratio >= 1.0 {
+                    ("sp-food-plenty", GREEN)
+                } else if ratio >= 0.5 {
+                    ("sp-food-some", SUN)
+                } else {
+                    ("sp-food-scarce", RED)
+                };
+                c.spawn(row()).with_children(|x| {
+                    x.spawn(text(t("sp-food"), 12.0, QUIET));
+                    x.spawn(chip(
+                        tf(
+                            word,
+                            &targs! { "percent" => (ratio * 100.0).min(100.0).round() as i64 },
+                        ),
+                        color,
+                        false,
+                    ));
+                });
+            }
+            SpeciesState::Establishing { seasons_ok } => {
+                c.spawn(text(
+                    tf(
+                        "sp-settling",
+                        &targs! {
+                            "count" => seasons_ok as i64,
+                            "needed" => def.establish_seasons as i64,
+                            "mvp" => def.mvp.round() as i64,
+                        },
+                    ),
+                    12.0,
+                    BODY,
+                ));
+                pips(c, seasons_ok, def.establish_seasons, BLUE);
+            }
+            SpeciesState::Cooldown { seasons_left } => {
+                c.spawn(text(
+                    tf("sp-cooldown", &targs! { "seasons" => seasons_left as i64 }),
+                    12.0,
+                    BODY,
+                ));
+            }
+            SpeciesState::Locked => {
+                c.spawn(text(t("sp-locked"), 12.0, BODY));
+            }
+            SpeciesState::Established => {}
+        }
+        c.spawn(text(
+            tf(
+                "sp-biomass",
+                &targs! {
+                    "biomass" => format_biomass(s.world.total(sp)),
+                    "mvp" => def.mvp.round() as i64,
+                },
+            ),
+            12.0,
+            QUIET,
+        ));
+    });
+
+    // What it eats.
+    b.spawn(label(t("sp-eats"), QUIET));
+    b.spawn(wrap_row()).with_children(|c| match def.role {
+        Role::Producer => {
+            let e = def.energy.unwrap_or(sim::Energy::Light);
+            c.spawn(chip(
+                tf("sp-energy", &targs! { "energy" => i18n::energy(e) }),
+                SUN,
+                false,
+            ));
+        }
+        Role::SymbiontHost => {
+            c.spawn(chip(t("food-symbiont"), VIOLET, false));
+        }
+        Role::Consumer => {
+            for d in &def.diet {
+                match s.species_index(&d.food) {
+                    Some(j) => species_chip(c, s, j, GREEN),
+                    None => {
+                        c.spawn(chip(
+                            t(if d.food == "detritus" {
+                                "food-detritus"
+                            } else {
+                                "food-sulfide"
+                            }),
+                            SAND,
+                            false,
+                        ));
+                    }
+                }
+            }
+        }
+    });
+    // Who eats it.
+    let eaters: Vec<usize> = (0..s.data.species.len())
+        .filter(|&j| s.data.species[j].diet.iter().any(|d| d.food == def.id))
+        .collect();
+    b.spawn(label(t("sp-eaten-by"), QUIET));
+    b.spawn(wrap_row()).with_children(|c| {
+        if eaters.is_empty() {
+            c.spawn(text(t("info-nobody-yet"), 12.0, QUIET));
+        }
+        for j in eaters {
+            species_chip(c, s, j, PINK);
+        }
+    });
+
+    // Where it lives.
+    let bands: Vec<String> = def.bands.iter().map(|b| i18n::band(*b)).collect();
+    let vent = match def.needs_vent_within {
+        Some(0) => t("info-on-vent"),
+        Some(r) => tf("info-near-vent", &targs! { "zones" => r as i64 }),
+        None => String::new(),
+    };
+    b.spawn(text(
+        tf(
+            "info-lives-in",
+            &targs! {
+                "bands" => i18n::list(&bands),
+                "low" => def.temp_range.0.round() as i64,
+                "high" => def.temp_range.1.round() as i64,
+            },
+        ) + &vent,
+        12.0,
+        BODY,
+    ));
+
+    // Population over time.
+    let max = r.history.iter().cloned().fold(0.0, f64::max);
+    if max > 0.01 {
+        b.spawn(label(t("sp-history"), QUIET));
+        b.spawn(Node {
+            height: px(54),
+            column_gap: px(3),
+            align_items: AlignItems::FlexEnd,
+            flex_shrink: 0.0,
+            ..default()
+        })
+        .with_children(|g| {
+            for v in r.history.iter().rev().take(24).rev() {
+                g.spawn((
+                    Node {
+                        flex_grow: 1.0,
+                        height: px((v / max * 50.0).max(1.0) as f32),
+                        border_radius: BorderRadius::top(px(2)),
+                        ..default()
+                    },
+                    BackgroundColor(alpha(kind.color(), 0.7)),
+                ));
+            }
+        });
+    }
+
+    // The true bit.
+    b.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(5),
+            padding: UiRect::all(px(12)),
+            flex_shrink: 0.0,
+            ..panel_node(12.0)
+        },
+        BackgroundColor(alpha(GOLD, 0.06)),
+        BorderColor::all(alpha(GOLD, 0.3)),
+    ))
+    .with_children(|c| {
+        c.spawn(label(t("sp-fact"), GOLD));
+        c.spawn(text(i18n::species_fact(def), 12.0, BODY));
+    });
+
+    b.spawn(button_base(
+        UiAction::ShowOnMap(sp),
+        ButtonLook::OUTLINE,
+        row_node(36.0),
+    ))
+    .with_children(|x| {
+        x.spawn(icons.node(Icon::Pin, 16.0, TEAL_SOFT));
+        x.spawn(heading(t("sp-show-map"), 13.0, TEAL_SOFT));
+    });
+}
+
+fn pips(c: &mut ChildSpawnerCommands, have: u32, need: u32, color: Color) {
+    c.spawn(Node {
+        column_gap: px(4),
+        ..default()
+    })
+    .with_children(|p| {
+        for i in 0..need.min(40) {
+            p.spawn((
+                Node {
+                    width: px(14),
+                    height: px(6),
+                    border_radius: BorderRadius::all(px(3)),
+                    ..default()
+                },
+                BackgroundColor(if i < have {
+                    color
+                } else {
+                    alpha(LINE_STRONG, 0.4)
+                }),
+            ));
+        }
+    });
+}
+
+/// A small clickable chip naming a species.
+fn species_chip(c: &mut ChildSpawnerCommands, s: &sim::Sim, j: usize, color: Color) {
+    let settled = s.rules[j].state == SpeciesState::Established;
+    c.spawn(button_base(
+        UiAction::Species(j),
+        ButtonLook {
+            normal: alpha(color, if settled { 0.16 } else { 0.05 }),
+            hover: alpha(color, 0.3),
+            active: alpha(color, 0.3),
+            border: alpha(color, if settled { 0.5 } else { 0.25 }),
+            border_active: color,
+        },
+        Node {
+            height: px(24),
+            padding: UiRect::horizontal(px(9)),
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(999)),
+            ..default()
+        },
+    ))
+    .with_children(|x| {
+        x.spawn(text(
+            i18n::species_name(&s.data.species[j]),
+            11.0,
+            if settled { INK } else { BODY },
+        ));
+    });
+}

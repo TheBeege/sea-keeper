@@ -4,7 +4,7 @@ language-name = 简体中文
 
 ## Main menu
 
-menu-title = 波塞冬
+menu-title = SEA KEEPER
 menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
 menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
@@ -50,18 +50,8 @@ branch-reef = 珊瑚礁
 
 ## HUD
 
-hud-challenges = 奥林匹斯的挑战
-hud-feed = 特里同的消息
 hud-codex = 图鉴
-btn-pause = 暂停
-btn-overlay = 图层
-btn-shallower = 更浅
-btn-deeper = 更深
 speed-mult = { $mult }x
-top-paused = 已暂停
-top-status = 荣耀 { $glory }   |   第 { $year } 年{ $season }   |   { $speed }   |   图层：{ $overlay }   |   视角：{ $band }   |   已定居 { $settled }/{ $total }
-top-aiming = 正在瞄准「{ $power }」：点击一个区域（Esc 取消）
-
 ## Seasons
 
 season-spring = 春季
@@ -83,24 +73,12 @@ view-abyss = 深渊层
 
 ## Overlays
 
-overlay-off = 关闭
-overlay-nitrate = 硝酸盐
-overlay-iron = 铁
-overlay-silica = 硅
-overlay-sulfide = 硫化物
-overlay-temperature = 水温
-overlay-species = 所选物种
-
 ## Powers
 
 power-earth-shake = 撼动大地
 power-stir-currents = 搅动洋流
 power-seed-waters = 播撒海水
 power-raise-seabed = 抬升海床
-power-button = { $key } { $name }（{ $cost } 荣耀）
-power-button-cooldown =
-    { $key } { $name }（{ $cost }）
-    { $weeks } 周后就绪
 power-help-earth-shake = 撼动大地：抬升海底，裂开一处热液喷口；瞄准已有的喷口则会将其封闭。喷口能养活化能合成生物数十年，然后逐渐衰竭。真实的热液喷口沿大洋中脊成群分布，所以试试在中脊附近。若改为撼动西侧斜坡上的浅色土丘，就能唤醒一处冷泉：缓慢渗出、永不枯竭的甲烷。
 power-help-stir-currents = 搅动洋流：在 5x5 区域内增强上升流，持续两个季节。寒冷而富含营养的深层海水升向光亮处，浮游生物随之而来。在浅海岸边，它能滋养海藻。
 power-help-seed-waters = 播撒海水：像火山灰或沙漠尘埃一样，在 3x3 区域撒下铁和硅。硅藻两者都需要，而在现实的大片海洋中，铁正是所缺的那一味。
@@ -108,7 +86,6 @@ power-help-raise-seabed = 抬升海床：把海底抬升到当前深度的一半
 
 ## Why a power failed
 
-cant-do = 特里同：主上，这可办不到。{ $reason }。
 err-not-enough-glory = 荣耀不足（{ $have }/{ $need }）
 err-cooldown = 仍在冷却（还剩 { $ticks } 周）
 err-out-of-bounds = 该区域在地图之外
@@ -127,20 +104,11 @@ state-eligible = 可能到来
 state-establishing = 正在定居
 state-established = 已定居
 state-cooldown = 已离开，可能回来
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name }（第 { $tier } 级，{ $branch }）：{ $state }
-info-biomass = 生物量 { $biomass }（需要 { $mvp } 才能留下）
-info-scouts = 侦察：{ $needed } 个好季节中已有 { $count } 个。最佳区域有它们所需食物的 { $percent }%。
-info-settling = 正在定居：{ $needed } 个季节中已有 { $count } 个高于 { $mvp }。
-info-eats = 食物：{ $food }
-info-eaten-by = 天敌：{ $eaters }
 info-nobody-yet = 暂无
 info-lives-in = 栖息：{ $bands }，{ $low }–{ $high } °C
 info-on-vent = ，位于喷口上
 info-near-vent = ，距喷口 { $zones } 个区域以内
-info-fact = 真实知识：{ $fact }
 list-sep = 、
-food-producer = { $energy }加营养盐
 food-symbiont = 硫化物，通过体内共生的细菌获取
 energy-light = 光
 energy-sulfide = 硫化物
@@ -148,15 +116,7 @@ energy-methane = 甲烷
 
 ## Zone inspector
 
-zone-header = 区域 ({ $x }, { $y })，深度 { $depth } 米
-zone-active-vent = ，活跃喷口
-zone-layer = { $band }：{ $temp } °C，N { $n }，Fe { $fe }，Si { $si }，H2S { $h2s }{ $methane }。{ $life }
 zone-empty = 空
-info-help =
-    将鼠标悬停在区域上查看详情，或在下方选择一个物种。
-
-    图鉴标记：# 已定居，+ 正在定居，? 可能到来，x 已离开（可能回来），. 未解锁。
-
 ## Saves
 
 save-done = 已存档。神也喜欢存档点。
@@ -173,7 +133,6 @@ opening-seeps = 特里同：主上，大海空空荡荡，奥林匹斯山正在�
 opening-open = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。一点阳光，几个硅藻。总算开了个头。
 opening-kelp = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。不过海岸清凉多岩，海藻已经扎下根了。当心海胆。
 opening-reef = 特里同：主上，大海空空荡荡，奥林匹斯山正在嘲笑我们。南边的海水温暖清澈，珊瑚已经住进来了。当心热浪，还有野心勃勃的海星。
-feed-season = 第 { $year } 年{ $season }。{ $flavor }
 flavor-spring = 珀耳塞福涅回来了。浮游生物要大爆发了。
 flavor-summer = 夏天到了。赫利俄斯火力全开，表层海水变得平静。
 flavor-autumn = 珀耳塞福涅又回冥界去了。海水开始重新混合。
@@ -190,7 +149,6 @@ feed-vent-waning = 主上，有个喷口在喘粗气了。要不要在附近再�
 feed-vent-died = 一处喷口冷却了。那里的管虫撑不了多久。
 feed-storm = 您那位兄长又在拿雷电砸我们的浮游生物了。（一场风暴搅动了海水。）
 feed-heatwave = 赫利俄斯在炫耀。今年夏天有海洋热浪，鳀鱼都在冒汗。
-feed-goal-done = 挑战完成：{ $title }（+{ $reward } 荣耀）。{ $line }
 feed-stir = 洋流翻涌。深处的营养物质升向光明。
 feed-seed = 铁和硅如雨洒落。硅藻们向您致谢。
 feed-raise = 海床向上隆起。某处一条困惑的比目鱼突然晒到了太阳。
@@ -299,7 +257,7 @@ species-reef_shark-fact = 黑鳍礁鲨在极浅的潟湖里捕猎，黑色尖端
 ## Olympus's challenges
 
 goal-first_life-title = 要有黏液
-goal-first_life-text = 让任意一个物种永久定居。
+goal-first_life-text = 让第二个物种永久定居。
 goal-first_life-done = 生命！严格来说算是。宙斯说细菌不算数。宙斯错了：光合作用和化能合成都是细菌发明的。
 goal-try_powers-title = 小试身手
 goal-try_powers-text = 各使用一次撼动大地、搅动洋流和播撒海水。
@@ -410,3 +368,162 @@ action-quicksave = 快速存档
 action-quickload = 快速读档
 action-mute = 静音
 key-space = 空格
+
+## New interface (Sea Keeper UI)
+
+menu-kicker = 波塞冬
+menu-choose = 选择生命开始的地方
+menu-suggested = 从这里开始
+branch-blurb-vents = 洋中脊上喷出的炽热黑烟。细菌吃硫化物，管虫养着细菌。
+branch-blurb-open = 洒满阳光的蓝色海水和漂流的浮游生物。翻起深水，喂饱藻华。
+branch-blurb-kelp = 凉爽多岩的海岸，水下是一片森林。看好海胆。
+branch-blurb-seeps = 天然气从斜坡的泥里渗出来。缓慢，稳定，而且非常臭。
+branch-blurb-reef = 温暖、清澈、热闹。珊瑚建起城市，热浪把它推倒。
+branch-energy = 能量来源：{ $energy }
+branch-energy-vents = 热液喷口的硫化物
+branch-energy-open = 阳光
+branch-energy-kelp = 阳光和上升流
+branch-energy-seeps = 泥里的甲烷
+branch-energy-reef = 阳光和温暖的海水
+difficulty-gentle = 轻松开局
+difficulty-steady = 普通
+difficulty-hard = 有挑战
+top-glory = { $glory } 荣耀
+top-glory-income = 每季 +{ $income }
+top-season = 第 { $year } 年，{ $season }
+top-settled = 已定居 { $count } 种
+top-settled-sub = { $arriving } 种定居中，{ $could } 种可能到来
+btn-layers = 图层
+btn-cutaway = 剖面
+btn-cutaway-to = 切到{ $band }
+power-cost = { $cost } 荣耀
+power-needs = 需要 { $cost } 荣耀
+power-recharging = { $seasons } 季后可用
+aim-title = { $power }
+aim-click = 点击在这里使用（-{ $cost } 荣耀）
+aim-cancel = 按 Esc 取消。按住 Shift 可继续瞄准。
+aim-look-earth-shake = 去找：中间那条洋中脊，或西侧斜坡上的浅色土丘。
+aim-look-stir-currents = 去找：紧挨着有阳光的浅水的深水。
+aim-look-seed-waters = 去找：缺铁或缺硅的有光海水（图层里能看到）。
+aim-look-raise-seabed = 去找：你想变成浅滩的深水。
+cant-do-title = 这可做不到，陛下
+hover-zone = 区域 { $x }, { $y }
+hover-zone-sub = 深 { $depth } 米，这里生活着 { $count } 种生物
+hover-click = 点击查看这个区域
+legend-where = 正在显示{ $band }层
+legend-low = 低
+legend-high = 高
+layer-off = 无图层
+layer-nitrate = 硝酸盐 (N)
+layer-iron = 铁 (Fe)
+layer-silica = 硅酸盐 (Si)
+layer-sulfide = 硫化物 (H2S)
+layer-temperature = 水温
+layer-species = 所选物种生活的地方
+challenge-next = 下一个挑战
+challenge-progress = { $have } / { $need }
+challenge-reward = +{ $reward } 荣耀
+challenge-more = 还有 { $count } 个挑战在等着
+tier-chip = T{ $tier }
+type-producer = 光合生产者
+type-chemo = 化能合成
+type-symbiont = 共生宿主
+type-grazer = 植食者
+type-scavenger = 食腐者
+type-predator = 捕食者
+food-detritus = 有机碎屑（海洋雪）
+food-sulfide = 硫化物
+sp-scouting = 侦察中：连续 { $needed } 个好季节里已有 { $count } 个
+sp-settling = 定居中：{ $needed } 季中已有 { $count } 季高于 { $mvp }
+sp-cooldown = 暂时离开了。{ $seasons } 季后可能再来。
+sp-locked = 它的食物得先定居下来。
+sp-biomass = 生物量 { $biomass }（至少要 { $mvp } 才能留下）
+sp-food = 食物：
+sp-food-plenty = 充足（{ $percent }%）
+sp-food-some = 一些（{ $percent }%）
+sp-food-scarce = 稀少（{ $percent }%）
+sp-eats = 吃什么
+sp-energy = { $energy }加营养盐
+sp-eaten-by = 被谁吃
+sp-history = 近几季的种群数量
+sp-fact = 真实知识
+sp-show-map = 显示它生活的地方
+codex-title = 图鉴
+codex-sub = 按营养级列出这片海的所有物种。选一个，看看它吃什么、被什么吃。
+codex-close = 关闭
+codex-count = { $settled }/{ $total }
+codex-eats = 所选物种的食物
+codex-eaten-by = 吃所选物种
+codex-pick = 选一个物种查看详情。
+codex-details = 在侧边栏查看详情
+drawer-zone = 区域
+drawer-species = 物种
+drawer-pick-zone = 点击海里的一个区域，查看它的海水和生物。
+drawer-pick-species = 从区域、日志或图鉴中选一个物种。
+zone-title = 区域 { $x }, { $y }
+zone-depth = 深 { $depth } 米
+zone-chip-vent = 活跃喷口
+zone-chip-seep = 冷泉
+zone-chip-seep-dormant = 休眠冷泉
+zone-life-count = { $count } 种
+zone-temp = { $temp }°C
+zone-water = 海水
+zone-life = 生物
+zone-biomass = 生物量
+chem-nitrate = 硝酸盐
+chem-iron = 铁
+chem-silica = 硅酸盐
+chem-sulfide = 硫化物
+chem-methane = 甲烷
+level-trace = 微量
+level-low = 少
+level-medium = 中等
+level-rich = 丰富
+level-plenty = 非常多
+log-title = 特里同的日志
+log-empty = 这里还什么都没有。
+log-note = 特里同
+log-filter-all = 全部
+log-filter-life = 生命
+log-filter-earth = 大地
+log-filter-seasons = 季节
+log-filter-olympus = 奥林匹斯
+log-filter-trouble = 麻烦
+log-when = 第 { $year } 年{ $season }
+log-show-me = 带我去
+log-about = 物种
+log-season = { $season }开始
+log-arrived = 发现{ $species }
+log-established = { $species }定居了
+log-failed = { $species }离开了
+log-collapsed = { $species }数量暴跌
+log-recolonizing = { $species }消失了
+log-vent-opened = 新喷口
+log-seep-woken = 冷泉苏醒
+log-vent-sealed = 喷口被封住
+log-vent-waning = 喷口在减弱
+log-vent-died = 喷口冷却了
+log-storm = 风暴
+log-heatwave = 热浪
+log-goal = 挑战完成：{ $title }（+{ $reward }）
+log-stir = 搅动了洋流
+log-seed = 播撒了海水
+log-raise = 抬升了海床
+guide-step = 特里同的提示，第 { $n } 条，共 { $total } 条
+guide-next = 下一步
+guide-finish = 完成
+guide-skip = 跳过提示
+guide-welcome-title = 欢迎你，波塞冬
+guide-welcome-vents = 你的海从洋中脊上一个温暖的热液喷口开始，那里的细菌靠硫化物生活。其余的一切都得引过来，而你连一条鱼都指挥不了。你塑造海水，生命自己做决定。
+guide-welcome-open = 你的海从一片洒满阳光、只有几只硅藻的开阔海域开始。其余的一切都得引过来，而你连一条鱼都指挥不了。你塑造海水，生命自己做决定。
+guide-welcome-kelp = 你的海从一段长着海带的凉爽岩石海岸开始。其余的一切都得引过来，而你连一条鱼都指挥不了。你塑造海水，生命自己做决定。
+guide-welcome-seeps = 你的海从一面斜坡开始，泥里渗出气体，微生物以此为食。其余的一切都得引过来，而你连一条鱼都指挥不了。你塑造海水，生命自己做决定。
+guide-welcome-reef = 你的海从南方温暖的海水开始，珊瑚已经住了进来。其余的一切都得引过来，而你连一条鱼都指挥不了。你塑造海水，生命自己做决定。
+guide-power-title = 用一次神力
+guide-power = 在下方栏里选一个神力（或按它的数字键），然后点击大海。光标旁的提示会告诉你它在那里有什么效果、要花多少。
+guide-speed-title = 让时间流动
+guide-speed = 生命以季节为单位变化。用右上角的按钮把时间加快到 3 倍或更快。
+guide-scout-title = 看看谁可能会来
+guide-scout = 打开图鉴，或在侧边栏点击一个物种，看看它搬来之前需要什么食物。
+guide-done-title = 这片海交给你了
+guide-done = 跟着左上角的下一个挑战走。特里同的日志会告诉你发生了什么，点“带我去”就能过去。

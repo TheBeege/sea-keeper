@@ -76,15 +76,16 @@ impl Overlay {
             Species => None,
         }
     }
-    pub fn label(self) -> String {
+    /// Name for the layers menu and the legend.
+    pub fn label_long(self) -> String {
         crate::i18n::t(match self {
-            Overlay::None => "overlay-off",
-            Overlay::Nitrate => "overlay-nitrate",
-            Overlay::Iron => "overlay-iron",
-            Overlay::Silica => "overlay-silica",
-            Overlay::Sulfide => "overlay-sulfide",
-            Overlay::Temperature => "overlay-temperature",
-            Overlay::Species => "overlay-species",
+            Overlay::None => "layer-off",
+            Overlay::Nitrate => "layer-nitrate",
+            Overlay::Iron => "layer-iron",
+            Overlay::Silica => "layer-silica",
+            Overlay::Sulfide => "layer-sulfide",
+            Overlay::Temperature => "layer-temperature",
+            Overlay::Species => "layer-species",
         })
     }
 }
@@ -1081,7 +1082,7 @@ fn pick_column(
     windows: Query<&Window>,
     cams: Query<(&Camera, &GlobalTransform), With<MainCamera>>,
     mut pointer: ResMut<Pointer>,
-    ui_scale: Res<UiScale>,
+    ui_hover: Res<crate::ui::UiHover>,
     settings_screen: Res<crate::settings::SettingsScreen>,
 ) {
     pointer.hovered_col = None;
@@ -1092,7 +1093,7 @@ fn pick_column(
     let Some(cursor) = window.cursor_position() else {
         return;
     };
-    if crate::ui::cursor_over_ui(cursor, window, ui_scale.0) {
+    if ui_hover.0 {
         return;
     }
     let Ok((camera, cam_t)) = cams.single() else {
