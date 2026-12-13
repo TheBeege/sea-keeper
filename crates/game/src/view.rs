@@ -146,7 +146,7 @@ pub struct Critter {
 }
 
 #[derive(Resource)]
-struct Palette {
+pub(crate) struct Palette {
     haze: Vec<Handle<StandardMaterial>>,
     ramp: Vec<Handle<StandardMaterial>>,
     chimney: Handle<Mesh>,
@@ -156,7 +156,7 @@ struct Palette {
     bones: Handle<Mesh>,
     flesh: Handle<Mesh>,
     bone_mat: Handle<SeaMaterial>,
-    looks: Vec<Option<Look>>,
+    pub(crate) looks: Vec<Option<Look>>,
 }
 
 /// Depths the seafloor mesh was last built from.
@@ -203,6 +203,7 @@ impl Plugin for ViewPlugin {
                     sync_life,
                     animate_critters,
                     sync_overlay,
+                    recolor_ramp,
                     view_keys,
                     pick_column,
                     draw_highlights,
@@ -1122,6 +1123,25 @@ fn animate_critters(
                     );
                 tr.rotation = Quat::from_rotation_y(a * 0.5 + c.phase * 3.0);
             }
+        }
+    }
+}
+
+/// Repaint the layer tiles when the colour palette changes in the settings.
+fn recolor_ramp(
+    palette: Option<Res<Palette>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut last: Local<Option<crate::access::Palette>>,
+) {
+    let Some(palette) = palette else { return };
+    let now = crate::access::palette();
+    if *last == Some(now) && !palette.is_changed() {
+        return;
+    }
+    *last = Some(now);
+    for (i, h) in palette.ramp.iter().enumerate() {
+        if let Some(mut m) = materials.get_mut(h) {
+            m.base_color = crate::light::step_color(i).with_alpha(0.82);
         }
     }
 }

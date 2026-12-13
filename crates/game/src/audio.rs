@@ -8,6 +8,7 @@
 //! speed doesn't turn into a slot machine.
 
 use crate::AppState;
+use crate::access::Captions;
 use crate::graphics::InBackground;
 use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::SimRes;
@@ -85,6 +86,39 @@ impl Sfx {
     fn index(self) -> usize {
         Sfx::ALL.iter().position(|&c| c == self).unwrap()
     }
+
+    /// Text id of the caption shown when this cue plays.
+    fn caption(self) -> &'static str {
+        match self {
+            Sfx::Arrived => "caption-arrived",
+            Sfx::Settled => "caption-settled",
+            Sfx::Left => "caption-left",
+            Sfx::Goal => "caption-goal",
+            Sfx::Rumble => "caption-rumble",
+            Sfx::Swirl => "caption-swirl",
+            Sfx::Sparkle => "caption-sparkle",
+        }
+    }
+}
+
+/// Text id of the caption for a distant call, by its file.
+fn call_caption(file: &str) -> &'static str {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    if name.starts_with("humpback") {
+        "caption-call-humpback"
+    } else if name.starts_with("minke") {
+        "caption-call-minke"
+    } else if name.starts_with("graywhale") {
+        "caption-call-gray"
+    } else if name.starts_with("bluewhale") {
+        "caption-call-blue"
+    } else if name.starts_with("toadfish") {
+        "caption-call-toadfish"
+    } else if name.starts_with("grouper") {
+        "caption-call-grouper"
+    } else {
+        "caption-call-other"
+    }
 }
 
 /// Distant animal calls laid over the ambient bed. Each is a real hydrophone recording,
@@ -143,6 +177,9 @@ impl SfxQueue {
                 Power::TritonsConch => Sfx::Arrived,
             },
             SimEvent::PowerUnlocked { .. } => Sfx::Goal,
+            SimEvent::GodVisits { .. } => Sfx::Sparkle,
+            SimEvent::PrankReady { .. } => Sfx::Swirl,
+            SimEvent::Prank { .. } => Sfx::Goal,
             _ => return,
         };
         // At high speed many cues land in one frame; one of each is plenty.
@@ -278,6 +315,7 @@ fn sync_ambient_volume(
 #[allow(clippy::too_many_arguments)]
 fn play_cues(
     mut commands: Commands,
+    mut captions: ResMut<Captions>,
     assets: Res<AssetServer>,
     mut queue: ResMut<SfxQueue>,
     mut clock: ResMut<CueClock>,
@@ -291,11 +329,16 @@ fn play_cues(
     let top = queue.0.iter().map(|c| c.weight()).max().unwrap_or(0);
     for cue in queue.0.drain(..) {
         let last = &mut clock.0[cue.index()];
-        // Skip if muted, still resting, or outshone by a bigger cue this frame.
-        if level <= 0.0 || cue.weight() + 1 < top || now - *last < cue.rest() {
+        // Skip if still resting or outshone by a bigger cue this frame.
+        if cue.weight() + 1 < top || now - *last < cue.rest() {
             continue;
         }
         *last = now;
+        // Captions show even when muted: they say what the sea sounds like.
+        captions.push(cue.caption());
+        if level <= 0.0 {
+            continue;
+        }
         let files = cue.files();
         let file = files[fastrand::usize(..files.len())];
         commands.spawn((
@@ -313,6 +356,7 @@ fn play_cues(
 #[allow(clippy::too_many_arguments)]
 fn play_calls(
     mut commands: Commands,
+    mut captions: ResMut<Captions>,
     assets: Res<AssetServer>,
     mut clock: ResMut<CallClock>,
     time: Res<Time<Real>>,
@@ -334,7 +378,7 @@ fn play_calls(
     let s = &sim.0;
     let big_life =
         (0..s.data.species.len()).any(|i| s.data.species[i].tier >= 3 && established(s, i));
-    if level <= 0.0 || !big_life {
+    if !big_life {
         return;
     }
     let settled = |id: &str| s.species_index(id).is_some_and(|i| established(s, i));
@@ -347,6 +391,10 @@ fn play_calls(
         pick = open[(at + 1) % open.len()];
     }
     clock.last = pick;
+    captions.push(call_caption(CALLS[pick].0));
+    if level <= 0.0 {
+        return;
+    }
     let loudness = 0.45 + fastrand::f32() * 0.55;
     commands.spawn((
         AudioPlayer::new(assets.load(CALLS[pick].0)),
@@ -422,6 +470,21 @@ impl Life {
         })
     }
 
+    /// Text id of the caption for this sound.
+    fn caption(self) -> &'static str {
+        match self {
+            Life::Crackle => "caption-life-crackle",
+            Life::Fish => "caption-life-fish",
+            Life::Vent => "caption-life-vent",
+            Life::School => "caption-life-school",
+            Life::Otter => "caption-life-otter",
+            Life::Seal => "caption-life-seal",
+            Life::Dolphin => "caption-life-dolphin",
+            Life::Sperm => "caption-life-sperm",
+            Life::Orca => "caption-life-orca",
+        }
+    }
+
     fn loop_file(self) -> &'static str {
         match self {
             Life::Crackle => "audio/life/crackle.ogg",
@@ -475,6 +538,8 @@ struct LifeLayer(usize);
 #[derive(Resource, Default)]
 struct LifeMix {
     gain: [f32; 4],
+    /// Which layers have something to play, so a caption marks each one coming in.
+    heard: [bool; 4],
     voice_next: [f32; 5],
 }
 
@@ -505,7 +570,9 @@ fn layer_target(count: u32) -> f32 {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn life_layers(
+    mut captions: ResMut<Captions>,
     sim: Option<Res<SimRes>>,
     time: Res<Time<Real>>,
     settings: Res<Settings>,
@@ -520,6 +587,12 @@ fn life_layers(
     for (i, layer) in Life::LAYERS.iter().enumerate() {
         let target = layer_target(counts[*layer as usize]);
         mix.gain[i] += (target - mix.gain[i]) * k;
+        if (target > 0.0) != mix.heard[i] {
+            mix.heard[i] = target > 0.0;
+            if target > 0.0 {
+                captions.push(layer.caption());
+            }
+        }
     }
     let level = levels(&settings, &force, &bg).life;
     for (layer, mut sink) in &mut layers {
@@ -535,6 +608,7 @@ fn life_layers(
 #[allow(clippy::too_many_arguments)]
 fn life_voices(
     mut commands: Commands,
+    mut captions: ResMut<Captions>,
     assets: Res<AssetServer>,
     sim: Option<Res<SimRes>>,
     time: Res<Time<Real>>,
@@ -556,6 +630,7 @@ fn life_voices(
             continue;
         }
         mix.voice_next[i] = now + 12.0 + fastrand::f32() * 18.0;
+        captions.push(voice.caption());
         if level <= 0.0 {
             continue;
         }
@@ -598,6 +673,27 @@ mod tests {
         files.push("audio/ambient.ogg");
         for f in files {
             assert!(assets.join(f).is_file(), "missing {f}");
+        }
+    }
+
+    /// Every sound has a caption with English text, and no call falls through to the
+    /// generic one.
+    #[test]
+    fn every_sound_has_a_caption() {
+        let mut ids: Vec<&str> = Sfx::ALL.iter().map(|c| c.caption()).collect();
+        for c in CALLS {
+            assert_ne!(call_caption(c.0), "caption-call-other", "{}", c.0);
+            ids.push(call_caption(c.0));
+        }
+        ids.extend(
+            Life::LAYERS
+                .iter()
+                .chain(Life::VOICES.iter())
+                .map(|l| l.caption()),
+        );
+        ids.push("caption-call-other");
+        for id in ids {
+            assert_ne!(crate::i18n::t(id), id, "no English caption for {id}");
         }
     }
 
