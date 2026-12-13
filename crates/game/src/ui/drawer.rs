@@ -665,7 +665,7 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
                 ));
                 pips(c, r.attraction_count, needed, BLUE);
                 let (supply, _) = s.food_supply_at(sp);
-                let tier = (def.tier as usize).min(4);
+                let tier = (def.tier as usize).min(sim::TIERS - 1);
                 let want = s.data.world.attraction_multiple
                     * s.data.world.tier_attraction_multiple[tier]
                     * s.founder_needs(sp);
@@ -711,6 +711,16 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
             SpeciesState::Cooldown { seasons_left } => {
                 c.spawn(text(
                     tf("sp-cooldown", &targs! { "seasons" => seasons_left as i64 }),
+                    12.0,
+                    BODY,
+                ));
+            }
+            SpeciesState::Locked if !s.tier_gate_open(sp) => {
+                c.spawn(text(
+                    tf(
+                        "sp-locked-tier",
+                        &targs! { "tier" => def.tier.saturating_sub(1) as i64 },
+                    ),
                     12.0,
                     BODY,
                 ));

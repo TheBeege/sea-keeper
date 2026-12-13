@@ -443,8 +443,8 @@ impl Sim {
         let mut asks = std::mem::take(&mut self.feed.asks);
         asks.clear();
         let pop = &self.world.pop;
-        // Predators in a cell only eat in that cell or the one above it, which is in the same
-        // column. So blocks of whole columns are independent and run in parallel; each block
+        // Predators in a cell only eat in that cell, the one above it, or (divers) the ones
+        // below it, all in the same column. So blocks of whole columns are independent and run in parallel; each block
         // keeps its asks in cell order and the blocks are joined in order, so the result is
         // the same as a serial pass.
         const BLOCK_COLS: usize = 32;
@@ -480,6 +480,8 @@ impl Sim {
                             }
                             let def = &this.data.species[i];
                             let migr = def.movement == Movement::Migrator;
+                            let diver = def.movement == Movement::Diver;
+                            let col_top = cell - cell % SLOTS;
                             sources.clear();
                             for &(food, pref) in &this.diets[i] {
                                 match food {
@@ -495,6 +497,19 @@ impl Sim {
                                                 reach(a, j) * wc.migrator_reach,
                                                 pref,
                                             ));
+                                        }
+                                        if diver {
+                                            // Every deeper cell of the same column.
+                                            for d in (cell + 1)..(col_top + SLOTS) {
+                                                if this.world.cells[d].exists {
+                                                    sources.push((
+                                                        food,
+                                                        d,
+                                                        reach(d, j) * wc.diver_reach,
+                                                        pref,
+                                                    ));
+                                                }
+                                            }
                                         }
                                     }
                                     Food::Detritus => sources.push((
@@ -640,11 +655,23 @@ impl Sim {
     pub(crate) fn food_score(&self, cell: usize, s: usize, own: f64) -> f64 {
         let n = self.world.n_species;
         let env = &self.world.cells[cell];
+        let diver = self.data.species[s].movement == Movement::Diver;
+        let below = if diver {
+            (cell + 1)..(cell - cell % SLOTS + SLOTS)
+        } else {
+            0..0
+        };
         let food: f64 = self.diets[s]
             .iter()
             .map(|&(f, p)| {
                 p * match f {
-                    Food::Species(j) => self.world.pop[cell * n + j],
+                    Food::Species(j) => {
+                        let mut a = self.world.pop[cell * n + j];
+                        for d in below.clone() {
+                            a += self.world.pop[d * n + j] * self.data.world.diver_reach;
+                        }
+                        a
+                    }
                     Food::Detritus => env.detritus,
                     Food::Sulfide => env.sulfide,
                 }
@@ -653,7 +680,7 @@ impl Sim {
         food / (own + 1.0)
     }
 
-    /// Swimmers move toward food; sessile species release larvae.
+    /// Swimmers and divers move toward food; sessile species release larvae.
     pub(crate) fn movement_step(&mut self) {
         let n = self.world.n_species;
         let ncells = self.world.n_cells();
@@ -662,7 +689,12 @@ impl Sim {
         // Walk cell by cell (the layout of `pop`), not species by species: on a big map a
         // species-major walk strides through memory and is several times slower.
         let swimmers: Vec<usize> = (0..n)
-            .filter(|&s| self.data.species[s].movement == Movement::Swimmer)
+            .filter(|&s| {
+                matches!(
+                    self.data.species[s].movement,
+                    Movement::Swimmer | Movement::Diver
+                )
+            })
             .collect();
         let breeders: Vec<(usize, f64)> = (0..n)
             .filter_map(|s| match self.data.species[s].movement {

@@ -243,5 +243,21 @@
             reward: 60.0,
             done_line: "Fifteen species. Olympus has formally stopped laughing.",
         ),
+        (
+            id: "big_game",
+            title: "Big game",
+            text: "Settle any tier-5 species.",
+            kind: Tier(5),
+            reward: 80.0,
+            done_line: "Something big enough to eat a tuna has moved in. Zeus has asked, very casually, whether it bites.",
+        ),
+        (
+            id: "leviathan",
+            title: "Leviathan",
+            text: "Settle any tier-6 animal: a whale, a dolphin, an orca or a top shark.",
+            kind: Tier(6),
+            reward: 120.0,
+            done_line: "An apex animal, in your sea. Zeus has gone very quiet. Hera says that is what envy sounds like.",
+        ),
     ],
 )
