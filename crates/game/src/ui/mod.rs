@@ -14,6 +14,7 @@ mod drawer;
 mod game_menu;
 mod guide;
 pub mod hide;
+pub mod hscroll;
 mod hud;
 mod log;
 mod menu;
@@ -160,6 +161,7 @@ impl Plugin for UiPlugin {
                 game_menu::GameMenuPlugin,
                 achievements::AchievementsUiPlugin,
                 hide::HidePlugin,
+                hscroll::HScrollPlugin,
                 moment::MomentCardPlugin,
             ));
     }
