@@ -546,7 +546,7 @@ fn power_card(bar: &mut ChildSpawnerCommands, p: Power, icons: &Icons, settings:
         UiAction::Power(p),
         look,
         Node {
-            width: px(196),
+            width: px(212),
             height: px(66),
             padding: UiRect {
                 left: px(10),

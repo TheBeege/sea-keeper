@@ -18,6 +18,8 @@ pub struct OrbitCam {
     pub distance: f32,
     /// Where `focus` is gliding to (set when jumping to a feed entry).
     pub target: Option<Vec3>,
+    /// Where `distance` is gliding to (set when a key moment zooms in).
+    pub target_distance: Option<f32>,
 }
 
 impl Default for OrbitCam {
@@ -28,6 +30,7 @@ impl Default for OrbitCam {
             pitch: 0.65,
             distance: 260.0,
             target: None,
+            target_distance: None,
         }
     }
 }
@@ -139,6 +142,7 @@ fn orbit_controls(
     if controls.active() && !over_ui && scroll.delta.y != 0.0 {
         let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
+        cam.target_distance = None;
     }
     let forward = Vec3::new(-cam.yaw.sin(), 0.0, -cam.yaw.cos());
     let right = Vec3::new(cam.yaw.cos(), 0.0, -cam.yaw.sin());
@@ -185,6 +189,13 @@ fn orbit_controls(
         cam.focus = f.lerp(t, (dt * 4.0).min(1.0));
         if cam.focus.distance(t) < 0.5 {
             cam.target = None;
+        }
+    }
+    if let Some(d) = cam.target_distance {
+        let now = cam.distance;
+        cam.distance = now + (d - now) * (dt * 2.5).min(1.0);
+        if (cam.distance - d).abs() < 0.5 {
+            cam.target_distance = None;
         }
     }
 }

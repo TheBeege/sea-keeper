@@ -1,19 +1,19 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `POSEIDON_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
-//! - `POSEIDON_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
-//! - `POSEIDON_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
-//! - `POSEIDON_CAM=x,y,z,yaw,pitch,distance` points the camera.
-//! - `POSEIDON_SHOT=a.png` saves a screenshot after a few seconds and quits. Several shots:
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
+//! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
+//! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
+//! - `SEA_KEEPER_CAM=x,y,z,yaw,pitch,distance` points the camera.
+//! - `SEA_KEEPER_SHOT=a.png` saves a screenshot after a few seconds and quits. Several shots:
 //!   `a.png@x,y,z,yaw,pitch,dist;b.png@...` moves the camera before each; `@+x,...` is
 //!   relative to where the game first looked, with y
 //!   measured up from the seafloor.
-//! - `POSEIDON_GALLERY=1` lines up every species on a sand patch at (400, -4, 0).
-//! - `POSEIDON_HIDE_UI=1` hides the HUD.
-//! - `POSEIDON_TRIUMPH=n` shows endgame n's win screen.
-//! - `POSEIDON_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
-//! - `POSEIDON_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
-//! - `POSEIDON_SLICE=n` hides the n shallowest bands (0 to 3).
+//! - `SEA_KEEPER_GALLERY=1` lines up every species on a sand patch at (400, -4, 0).
+//! - `SEA_KEEPER_HIDE_UI=1` hides the HUD.
+//! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
+//! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
+//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
+//! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -33,7 +33,7 @@ struct StartFocus(Vec3);
 
 impl Plugin for DevShotPlugin {
     fn build(&self, app: &mut App) {
-        let Ok(start) = std::env::var("POSEIDON_START") else {
+        let Ok(start) = crate::appenv::var("START") else {
             return;
         };
         let start = match start.as_str() {
@@ -66,7 +66,7 @@ fn prepare(
     mut overlay: ResMut<crate::view::Overlay>,
     mut slice: ResMut<crate::view::DepthSlice>,
 ) {
-    if let Ok(name) = std::env::var("POSEIDON_OVERLAY") {
+    if let Ok(name) = crate::appenv::var("OVERLAY") {
         use crate::view::Overlay;
         *overlay = match name.as_str() {
             "nitrate" => Overlay::Nitrate,
@@ -78,13 +78,13 @@ fn prepare(
             _ => Overlay::None,
         };
     }
-    if let Some(n) = std::env::var("POSEIDON_SLICE")
+    if let Some(n) = crate::appenv::var("SLICE")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
     {
         slice.0 = n.min(3);
     }
-    if let Some(n) = std::env::var("POSEIDON_TRIUMPH")
+    if let Some(n) = crate::appenv::var("TRIUMPH")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())
     {
@@ -94,7 +94,7 @@ fn prepare(
     worker.reset();
     start.0 = cam.focus;
     let s = &mut sim.0;
-    if std::env::var_os("POSEIDON_SHOWCASE").is_some() {
+    if crate::appenv::var_os("SHOWCASE").is_some() {
         for a in s.world.seep_active.iter_mut() {
             *a = true;
         }
@@ -111,7 +111,7 @@ fn prepare(
             }
         }
         speed.set(0.0);
-    } else if let Some(n) = std::env::var("POSEIDON_SEASONS")
+    } else if let Some(n) = crate::appenv::var("SEASONS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
     {
@@ -119,14 +119,14 @@ fn prepare(
         s.run(ticks);
         let _ = s.drain_events();
     }
-    if let Some(m) = std::env::var("POSEIDON_SPEED")
+    if let Some(m) = crate::appenv::var("SPEED")
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
     {
         speed.set(m);
     }
     // Look at the zone where a species is most plentiful.
-    if let Ok(id) = std::env::var("POSEIDON_FOCUS_SPECIES")
+    if let Ok(id) = crate::appenv::var("FOCUS_SPECIES")
         && let Some(sp) = s.species_index(&id)
     {
         let w = &s.world;
@@ -145,7 +145,7 @@ fn prepare(
             cam.focus = c + Vec3::Y * crate::view::depth_to_y(w.columns[col].depth) * 0.5;
         }
     }
-    if let Ok(v) = std::env::var("POSEIDON_CAM") {
+    if let Ok(v) = crate::appenv::var("CAM") {
         let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
         if f.len() == 6 {
             cam.focus = Vec3::new(f[0], f[1], f[2]);
@@ -162,7 +162,7 @@ type ShotView = (bool, Vec<f32>);
 
 /// One screenshot: where to save it and, optionally, where to point the camera first.
 fn shot_list() -> Vec<(String, Option<ShotView>)> {
-    let Ok(v) = std::env::var("POSEIDON_SHOT") else {
+    let Ok(v) = crate::appenv::var("SHOT") else {
         return Vec::new();
     };
     // `a.png` or `a.png@x,y,z,yaw,pitch,dist;b.png@...`
@@ -198,7 +198,7 @@ fn shoot(
         return;
     }
     timer.0 += time.delta_secs();
-    let wait: f32 = std::env::var("POSEIDON_SHOT_WAIT")
+    let wait: f32 = crate::appenv::var("SHOT_WAIT")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(4.0);
@@ -241,9 +241,9 @@ fn shoot(
     }
 }
 
-/// `POSEIDON_HIDE_UI=1` hides the HUD for clean shots.
+/// `SEA_KEEPER_HIDE_UI=1` hides the HUD for clean shots.
 fn hide_ui(mut q: Query<&mut Visibility, (With<Node>, Without<ChildOf>)>) {
-    if std::env::var_os("POSEIDON_HIDE_UI").is_none() {
+    if crate::appenv::var_os("HIDE_UI").is_none() {
         return;
     }
     for mut v in &mut q {
@@ -251,8 +251,8 @@ fn hide_ui(mut q: Query<&mut Visibility, (With<Node>, Without<ChildOf>)>) {
     }
 }
 
-/// `POSEIDON_BENCH=n`: after 30 warm-up frames, time n frames of main-world CPU work, count
-/// what is drawn, print one `BENCH` line and quit. `POSEIDON_SPEED=m` sets the game speed.
+/// `SEA_KEEPER_BENCH=n`: after 30 warm-up frames, time n frames of main-world CPU work, count
+/// what is drawn, print one `BENCH` line and quit. `SEA_KEEPER_SPEED=m` sets the game speed.
 pub struct BenchPlugin;
 
 #[derive(Resource, Default)]
@@ -266,7 +266,7 @@ struct Bench {
 
 impl Plugin for BenchPlugin {
     fn build(&self, app: &mut App) {
-        if std::env::var_os("POSEIDON_BENCH").is_none() {
+        if crate::appenv::var_os("BENCH").is_none() {
             return;
         }
         app.init_resource::<Bench>()
@@ -291,7 +291,7 @@ fn bench_end(
 ) {
     let now = std::time::Instant::now();
     let warm = 30;
-    let frames: u32 = std::env::var("POSEIDON_BENCH")
+    let frames: u32 = crate::appenv::var("BENCH")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(120);

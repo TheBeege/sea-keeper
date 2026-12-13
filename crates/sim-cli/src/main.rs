@@ -2,7 +2,7 @@
 //! print a season log, write CSV, and run scenario checks.
 //!
 //! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|seeps|open|kelp|reef]
-//!                [--policy none|reasonable] [--size ZONES] [--csv FILE] [--check] [--quiet]
+//!                [--policy none|reasonable|focus] [--size ZONES] [--csv FILE] [--check] [--quiet]
 
 use sim::*;
 use std::fmt::Write as _;
@@ -83,6 +83,164 @@ fn parse_args() -> Args {
         i += 2;
     }
     a
+}
+
+fn start_branch(start: Start) -> Branch {
+    match start {
+        Start::Vents => Branch::Vents,
+        Start::Seeps => Branch::Seeps,
+        Start::OpenOcean => Branch::OpenOcean,
+        Start::Kelp => Branch::Kelp,
+        Start::Reef => Branch::Reef,
+        Start::WhaleFall => Branch::WhaleFall,
+    }
+}
+
+/// Column where the branch's settled species are most crowded.
+fn branch_center(sim: &Sim, branch: Branch) -> Option<usize> {
+    let members: Vec<usize> = (0..sim.data.species.len())
+        .filter(|&s| {
+            sim.data.species[s].branch == branch && sim.rules[s].state == SpeciesState::Established
+        })
+        .collect();
+    let mut best: Option<(f64, usize)> = None;
+    for col in 0..sim.world.columns.len() {
+        let mut t = 0.0;
+        for slot in 0..SLOTS {
+            let cell = World::cell_index(col, slot);
+            for &s in &members {
+                t += sim.world.pop(cell, s) / sim.data.species[s].space_cap;
+            }
+        }
+        if t > 0.0 && best.is_none_or(|(b, _)| t > b) {
+            best = Some((t, col));
+        }
+    }
+    best.map(|(_, c)| c)
+}
+
+/// The next species the player is chasing in their branch: one whose founders are already
+/// being drawn in (the furthest along), else the lowest tier not yet settled.
+fn next_target(sim: &Sim, branch: Branch) -> Option<usize> {
+    let open: Vec<usize> = (0..sim.data.species.len())
+        .filter(|&s| {
+            sim.data.species[s].branch == branch
+                && sim.data.species[s].tier >= 2
+                && sim.rules[s].state != SpeciesState::Established
+        })
+        .collect();
+    open.iter()
+        .copied()
+        .filter(|&s| {
+            sim.rules[s].state == SpeciesState::Eligible && sim.rules[s].attraction_count > 0
+        })
+        .max_by_key(|&s| (sim.rules[s].attraction_count, sim.data.species[s].tier))
+        .or_else(|| {
+            open.iter()
+                .copied()
+                .min_by_key(|&s| sim.data.species[s].tier)
+        })
+}
+
+/// A player who sticks to their starting branch: tends the patch where its next species
+/// would settle with every power they have, checking in every few ticks.
+pub fn focus_policy(sim: &mut Sim, start: Start) {
+    if sim.tick % 4 != 1 {
+        return;
+    }
+    let branch = start_branch(start);
+    let home = branch_center(sim, branch);
+    let center = next_target(sim, branch)
+        .map(|s| sim.food_supply_at(s))
+        .filter(|&(f, c)| f > 0.0 && f.is_finite() && c > 0)
+        .map(|(_, c)| c)
+        .or(home)
+        .unwrap_or_else(|| sim.world.ridge_column());
+    let try_power = |sim: &mut Sim, power: Power, col: usize, keep: f64| {
+        sim.glory >= keep + sim.power_cost(power) && sim.queue(Command { power, col }).is_ok()
+    };
+    // Founders on their way: sing to the patch first.
+    if try_power(sim, Power::TritonsConch, center, 0.0) {
+        return;
+    }
+    // Follow the guide's "Flex a little" challenge: try Earth-shake once, on the ridge.
+    if !sim.powers_used[Power::EarthShake.index()] {
+        let ridge = sim.world.ridge_column();
+        let (rx, ry) = sim.world.col_xy(ridge);
+        let col = sim.world.col_index(rx, (ry + 3).min(sim.world.height - 1));
+        if try_power(sim, Power::EarthShake, col, 0.0) {
+            return;
+        }
+    }
+    match start {
+        Start::Vents => {
+            let active = sim.world.vents.iter().filter(|v| v.active).count();
+            if active < 3 {
+                let ridge = sim.world.ridge_column();
+                let (rx, ry) = sim.world.col_xy(ridge);
+                for dy in [2i64, -2, 4, -4, 6, -6] {
+                    let y = ry as i64 + dy;
+                    if y < 0 || y >= sim.world.height as i64 {
+                        continue;
+                    }
+                    let col = sim.world.col_index(rx, y as usize);
+                    if try_power(sim, Power::EarthShake, col, 0.0) {
+                        return;
+                    }
+                }
+            }
+            if let Some(h) = home
+                && try_power(sim, Power::SerpentineVent, h, 0.0)
+            {
+                return;
+            }
+        }
+        Start::Seeps => {
+            if let Some(i) = sim.world.seep_active.iter().position(|&a| !a) {
+                let col = sim.world.seeps[i];
+                if try_power(sim, Power::EarthShake, col, 0.0) {
+                    return;
+                }
+            }
+            // Slide shelf mud down toward the seeps, upslope of the patch.
+            for (c, _) in sim.world.within(center, 2) {
+                if sim.world.columns[c].depth < sim.world.columns[center].depth
+                    && try_power(sim, Power::ShrugShelf, c, 0.0)
+                {
+                    return;
+                }
+            }
+        }
+        Start::OpenOcean => {
+            if try_power(sim, Power::AeolusWinds, center, 25.0) {
+                return;
+            }
+        }
+        Start::Kelp | Start::Reef | Start::WhaleFall => {
+            if sim.glory >= 300.0
+                && let Some(col) = shallows_frontier(sim)
+                && try_power(sim, Power::RaiseSeabed, col, 0.0)
+            {
+                return;
+            }
+        }
+    }
+    // Save up for the next song once the conch is in hand.
+    let keep = if sim.is_unlocked(Power::TritonsConch) {
+        sim.power_cost(Power::TritonsConch)
+    } else {
+        0.0
+    };
+    for power in [
+        Power::HalcyonDays,
+        Power::SpringTide,
+        Power::StirCurrents,
+        Power::SeedWaters,
+    ] {
+        if try_power(sim, power, center, keep) {
+            return;
+        }
+    }
 }
 
 /// A simple "reasonable player": keeps a second vent open, stirs and seeds the sunlit zone.
@@ -254,10 +412,13 @@ fn main() {
     csv.push('\n');
 
     let mut first_arrival: Option<u64> = None;
+    // Tier 4+ species and the tick each first established.
+    let mut est_at: Vec<(usize, u64)> = Vec::new();
     let mut unlocks: Vec<(Power, u64)> = Vec::new();
+    let mut goals_done: Vec<(usize, u64)> = Vec::new();
     let mut first_t3: [Option<u64>; 6] = [None; 6];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 5]; 6] = [[None; 5]; 6];
+    let mut first_est: [[Option<u64>; sim::TIERS]; 6] = [[None; sim::TIERS]; 6];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -269,6 +430,8 @@ fn main() {
     while sim.tick < total_ticks {
         if args.policy == "reasonable" {
             reasonable_policy(&mut sim);
+        } else if args.policy == "focus" {
+            focus_policy(&mut sim, args.start);
         } else if let Some(xy) = args.policy.strip_prefix("tend:") {
             // Experiment: tend one patch with every power but earth-shake, Glory permitting.
             let (x, y) = xy.split_once(',').expect("tend:x,y");
@@ -289,7 +452,10 @@ fn main() {
                 SimEvent::Established { species } => {
                     let def = &sim.data.species[*species];
                     let b = def.branch.index();
-                    let t = (def.tier as usize).min(4);
+                    let t = (def.tier as usize).min(sim::TIERS - 1);
+                    if def.tier >= 4 && !est_at.iter().any(|(s, _)| s == species) {
+                        est_at.push((*species, sim.tick));
+                    }
                     if first_est[b][t].is_none() {
                         first_est[b][t] = Some(sim.tick);
                     }
@@ -302,6 +468,7 @@ fn main() {
                     powers_used += 1;
                 }
                 SimEvent::PowerUnlocked { power } => unlocks.push((*power, sim.tick)),
+                SimEvent::GoalCompleted { goal } => goals_done.push((*goal, sim.tick)),
                 _ => {}
             }
             if !args.quiet {
@@ -472,12 +639,41 @@ fn main() {
         .enumerate()
     {
         println!(
-            "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
+            "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {} | T5 {} | T6 {}  (at 1x)",
             fmt(first_est[b][1]),
             fmt(first_est[b][2]),
             fmt(first_est[b][3]),
-            fmt(first_est[b][4])
+            fmt(first_est[b][4]),
+            fmt(first_est[b][5]),
+            fmt(first_est[b][6])
         );
+    }
+    let big: Vec<String> = est_at
+        .iter()
+        .map(|&(s, t)| {
+            let d = &sim.data.species[s];
+            format!("{} T{} {}", d.id, d.tier, fmt(Some(t)))
+        })
+        .collect();
+    println!("tier 4+ established: {}", big.join(", "));
+    if std::env::var("SIM_WHY").is_ok() {
+        let wc = &sim.data.world;
+        for s in 0..sim.data.species.len() {
+            let d = &sim.data.species[s];
+            if d.tier < 4 {
+                continue;
+            }
+            let t = (d.tier as usize).min(sim::TIERS - 1);
+            println!(
+                "  {:>20} T{} {:?} total {:.2} supply {:.2} needs {:.2}",
+                d.id,
+                d.tier,
+                sim.rules[s].state,
+                sim.world.totals()[s],
+                sim.food_supply(s),
+                sim.founder_needs(s) * wc.attraction_multiple * wc.tier_attraction_multiple[t]
+            );
+        }
     }
     let per_season = |y: usize| {
         let a = glory_by_year
@@ -503,6 +699,16 @@ fn main() {
         .map(|(p, t)| format!("{p:?} {:.0}min", *t as f64 * spt / 60.0))
         .collect();
     println!("powers unlocked: {}", unlocked.join(", "));
+    let goals: Vec<String> = goals_done
+        .iter()
+        .map(|(g, t)| format!("{} {:.0}min", sim.data.goals[*g].id, *t as f64 * spt / 60.0))
+        .collect();
+    println!(
+        "challenges done {}/{}: {}",
+        goals.len(),
+        sim.data.goals.len(),
+        goals.join(", ")
+    );
 
     if args.check {
         let mut failures = Vec::new();

@@ -7,7 +7,7 @@ use bevy::shader::ShaderRef;
 
 pub type SeaMaterial = ExtendedMaterial<StandardMaterial, SeaExt>;
 
-pub const SHADER: &str = "embedded://poseidon/art/sea.wesl";
+pub const SHADER: &str = "embedded://sea_keeper/art/sea.wesl";
 
 /// How a mesh moves. Uses the body coordinate the mesh builder writes into uv.y.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -15,6 +15,14 @@ pub enum Motion {
     Still,
     /// Side-to-side wave from head (uv.y = 0) to tail (uv.y = 1). `stiff` is how much the head moves.
     Swim {
+        amp: f32,
+        speed: f32,
+        k: f32,
+        stiff: f32,
+    },
+    /// Up-and-down wave from head to tail, for whales and dolphins, whose flukes beat
+    /// vertically. Same knobs as `Swim`.
+    Fluke {
         amp: f32,
         speed: f32,
         k: f32,
@@ -72,6 +80,15 @@ impl SeaExt {
                 stiff,
             } => (
                 Vec4::new(1.0, amp, speed, k),
+                Vec4::new(stiff, 0.0, 0.0, 0.0),
+            ),
+            Motion::Fluke {
+                amp,
+                speed,
+                k,
+                stiff,
+            } => (
+                Vec4::new(6.0, amp, speed, k),
                 Vec4::new(stiff, 0.0, 0.0, 0.0),
             ),
             Motion::Sway { amp, speed, k } => (Vec4::new(2.0, amp, speed, k), Vec4::ZERO),

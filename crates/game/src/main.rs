@@ -1,4 +1,4 @@
-//! Poseidon: shape the sea, and life will come.
+//! Sea Keeper: shape the sea, and life will come.
 //!
 //! The Bevy app. The ecosystem itself lives in the `sim` crate; this binary drives it
 //! on a timer, sends it player commands, and draws it.
@@ -6,12 +6,14 @@
 // No console window behind the game on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod appenv;
 mod art;
 mod audio;
 mod camera;
 mod devshot;
 mod i18n;
 mod light;
+mod moments;
 mod profile;
 mod settings;
 mod sim_plugin;
@@ -50,6 +52,7 @@ fn main() {
         .add_plugins((
             i18n::I18nPlugin,
             sim_plugin::SimPlugin,
+            moments::MomentsPlugin,
             profile::ProfilePlugin,
             camera::CameraPlugin,
             view::ViewPlugin,

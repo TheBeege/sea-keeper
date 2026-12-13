@@ -1,26 +1,27 @@
 <!--
-  Windows installer for Poseidon, built with WiX Toolset v5 by the release workflow:
+  Windows installer for Sea Keeper, built with WiX Toolset v5 by the release workflow:
 
-    wix build packaging/windows/poseidon.wxs -arch x64 -ext WixToolset.UI.wixext
-      -d Version=0.2.0 -d StageDir=<folder with poseidon.exe and assets> -o poseidon.msi
+    wix build packaging/windows/sea-keeper.wxs -arch x64 -ext WixToolset.UI.wixext
+      -d Version=0.2.0 -d StageDir=<folder with sea-keeper.exe and assets> -o sea-keeper.msi
 
-  Installs per machine to Program Files\Poseidon with a Start menu shortcut. A newer MSI
-  replaces an older one in place. Saves live in %APPDATA%\poseidon and are not touched.
-  Keep UpgradeCode the same forever, or upgrades will install side by side.
+  Installs per machine to Program Files\Sea Keeper with a Start menu shortcut. A newer MSI
+  replaces an older one in place. Saves live in %APPDATA%\sea-keeper (the game moves an old %APPDATA%\poseidon there itself).
+  Keep UpgradeCode the same forever, or upgrades will install side by side. It dates from
+  when the game was called Poseidon, so a Sea Keeper MSI replaces a Poseidon install.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Poseidon"
-           Manufacturer="The Poseidon contributors"
+  <Package Name="Sea Keeper"
+           Manufacturer="The Sea Keeper contributors"
            Version="$(var.Version)"
            UpgradeCode="ebbbd955-4093-4ec3-ba14-85453ca27943"
            Scope="perMachine">
-    <SummaryInformation Description="Poseidon: shape the sea, and life will come." />
+    <SummaryInformation Description="Sea Keeper: shape the sea, and life will come." />
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <Icon Id="PoseidonIcon" SourceFile="$(sys.SOURCEFILEDIR)..\icons\poseidon.ico" />
-    <Property Id="ARPPRODUCTICON" Value="PoseidonIcon" />
+    <Icon Id="SeaKeeperIcon" SourceFile="$(sys.SOURCEFILEDIR)..\icons\sea-keeper.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SeaKeeperIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/TheBeege/sea-keeper" />
 
     <WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
@@ -28,10 +29,10 @@
     <ui:WixUI Id="WixUI_InstallDir" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Poseidon" />
+      <Directory Id="INSTALLFOLDER" Name="Sea Keeper" />
     </StandardDirectory>
 
-    <Feature Id="Main" Title="Poseidon">
+    <Feature Id="Main" Title="Sea Keeper">
       <ComponentGroupRef Id="GameFiles" />
     </Feature>
   </Package>
@@ -39,18 +40,18 @@
   <Fragment>
     <ComponentGroup Id="GameFiles" Directory="INSTALLFOLDER">
       <Component>
-        <File Source="$(var.StageDir)\poseidon.exe" KeyPath="yes">
-          <Shortcut Name="Poseidon"
+        <File Source="$(var.StageDir)\sea-keeper.exe" KeyPath="yes">
+          <Shortcut Name="Sea Keeper"
                     Description="Shape the sea, and life will come"
                     Directory="ProgramMenuFolder"
                     WorkingDirectory="INSTALLFOLDER"
-                    Icon="PoseidonIcon"
+                    Icon="SeaKeeperIcon"
                     Advertise="yes" />
         </File>
       </Component>
       <!-- Everything else in the staging folder (assets\, LICENSE, README, CHANGELOG). -->
       <Files Include="$(var.StageDir)\**">
-        <Exclude Files="$(var.StageDir)\poseidon.exe" />
+        <Exclude Files="$(var.StageDir)\sea-keeper.exe" />
       </Files>
     </ComponentGroup>
   </Fragment>

@@ -1,6 +1,7 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::moments::{ActiveMoment, MomentSettings, Moments};
 use crate::profile::{Celebration, Profile};
 use crate::settings::{Action, Controls, Settings};
 use crate::triton;
@@ -33,6 +34,8 @@ struct Job {
     ticks: u32,
     /// Write the autosave at each new season (the player's setting).
     autosave: bool,
+    /// Stop the batch on a tick with a key moment, so the game pauses right on it.
+    moments: Option<(Moments, MomentSettings)>,
 }
 
 struct Done {
@@ -58,13 +61,25 @@ impl SimWorker {
                     };
                     sim.pending.extend(job.commands);
                     let mut events = Vec::new();
+                    let mut moments = job.moments;
                     for _ in 0..job.ticks {
                         sim.step();
                         if job.autosave && sim.tick.is_multiple_of(sim.ticks_per_season()) {
                             let _ = std::fs::create_dir_all(save_dir());
                             let _ = std::fs::write(autosave_path(), sim.save());
                         }
-                        events.extend(sim.drain_events());
+                        let fresh = sim.drain_events();
+                        // Check every event, so later ones are noted as seen too.
+                        let mut stop = false;
+                        if let Some((m, prefs)) = moments.as_mut() {
+                            for ev in &fresh {
+                                stop |= m.check(sim, ev, prefs).is_some();
+                            }
+                        }
+                        events.extend(fresh);
+                        if stop {
+                            break;
+                        }
                     }
                     let out = Done {
                         epoch: job.epoch,
@@ -191,7 +206,7 @@ impl Feed {
 }
 
 /// Map size (zones per side) for the next new game. Starts at the data's size (96), or
-/// `POSEIDON_MAP_SIZE` if set.
+/// `SEA_KEEPER_MAP_SIZE` if set.
 #[derive(Resource, Clone, Copy, PartialEq, Eq)]
 pub struct MapSize(pub usize);
 
@@ -218,7 +233,7 @@ pub struct SimPlugin;
 impl Plugin for SimPlugin {
     fn build(&self, app: &mut App) {
         let data = load_data();
-        let size = std::env::var("POSEIDON_MAP_SIZE")
+        let size = crate::appenv::var("MAP_SIZE")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(data.world.width)
@@ -248,22 +263,22 @@ pub fn data_dir() -> PathBuf {
     assets_dir().join("data")
 }
 
-/// Find the `assets` folder. In order: `POSEIDON_ASSETS_DIR`, then the places the installers
+/// Find the `assets` folder. In order: `SEA_KEEPER_ASSETS_DIR`, then the places the installers
 /// put it relative to the executable (next to it for the Windows MSI and the archives,
-/// `../Resources/assets` inside the macOS app, `../share/poseidon/assets` for the Linux
+/// `../Resources/assets` inside the macOS app, `../share/sea-keeper/assets` for the Linux
 /// packages), then the working directory and the source tree (for `cargo run`).
 pub fn assets_dir() -> PathBuf {
     let mut candidates = Vec::new();
-    if let Some(dir) = std::env::var_os("POSEIDON_ASSETS_DIR") {
+    if let Some(dir) = crate::appenv::var_os("ASSETS_DIR") {
         candidates.push(PathBuf::from(dir));
     }
     if let Ok(exe) = std::env::current_exe() {
-        // Follow a symlink such as /usr/local/bin/poseidon to the real install.
+        // Follow a symlink such as /usr/local/bin/sea-keeper to the real install.
         let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("assets"));
             candidates.push(dir.join("../Resources/assets"));
-            candidates.push(dir.join("../share/poseidon/assets"));
+            candidates.push(dir.join("../share/sea-keeper/assets"));
         }
     }
     candidates.push(PathBuf::from("assets"));
@@ -392,7 +407,25 @@ fn run_ticks(
     settings: Res<Settings>,
     mut profile: ResMut<Profile>,
     mut party: ResMut<Celebration>,
+    mut moments: ResMut<Moments>,
+    mut active: ResMut<ActiveMoment>,
+    mut cam: ResMut<crate::camera::OrbitCam>,
 ) {
+    let was_active = active.0.is_some();
+    let prefs = &settings.moments;
+    let mut on_event = |sim: &SimRes, ev: &sim::SimEvent, feed: &mut Feed| {
+        let moment = moments.check(&sim.0, ev, prefs);
+        handle_event(
+            sim,
+            ev,
+            moment,
+            feed,
+            &mut sfx,
+            &mut profile,
+            &mut party,
+            &mut active,
+        );
+    };
     // Collect a finished batch first, even while paused.
     if worker.busy {
         let got = worker.done.get_mut().ok().and_then(|rx| rx.try_recv().ok());
@@ -404,14 +437,23 @@ fn run_ticks(
                 sim.0 = *done.sim;
                 sim.0.pending = pending;
                 for ev in done.events {
-                    handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+                    on_event(&sim, &ev, &mut feed);
                 }
             }
         }
     }
     // Powers apply on the click, even while paused: pass on what they did.
     for ev in sim.0.drain_events() {
-        handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+        on_event(&sim, &ev, &mut feed);
+    }
+    // A key moment: stop right there and look.
+    if !was_active && let Some((m, _)) = active.0 {
+        speed.multiplier = 0.0;
+        speed.acc = 0.0;
+        if prefs.zoom {
+            crate::moments::frame(&mut cam, &sim, &m);
+        }
+        return;
     }
     if speed.multiplier <= 0.0 {
         return;
@@ -429,29 +471,43 @@ fn run_ticks(
         speed.acc = 0.0;
     }
     let reset = std::mem::take(&mut worker.needs_reset).then(|| Box::new(sim.0.snapshot()));
+    if reset.is_some() {
+        moments.sync(&sim.0);
+    }
     let job = Job {
         epoch: worker.epoch,
         reset,
         commands: std::mem::take(&mut sim.0.pending),
         ticks,
         autosave: settings.autosave,
+        moments: prefs.enabled.then(|| (moments.clone(), prefs.clone())),
     };
     if worker.jobs.send(job).is_ok() {
         worker.busy = true;
     }
 }
 
-/// Pass one of the sim's events to the log, the sound effects and the profile.
+/// Pass one of the sim's events to the log, the sound effects and the profile. A key moment
+/// (the first one in a batch) goes on the moment card instead of a toast.
+#[allow(clippy::too_many_arguments)]
 fn handle_event(
     sim: &SimRes,
     ev: &sim::SimEvent,
+    moment: Option<crate::moments::Moment>,
     feed: &mut Feed,
     sfx: &mut crate::audio::SfxQueue,
     profile: &mut Profile,
     party: &mut Celebration,
+    active: &mut ActiveMoment,
 ) {
     sfx.push_event(ev);
-    if let Some(line) = triton::describe(&sim.0, ev) {
+    if let Some(mut line) = triton::describe(&sim.0, ev) {
+        if let Some(m) = moment
+            && active.0.is_none()
+        {
+            line.toast = false;
+            active.0 = Some((m, line.clone()));
+        }
         feed.add(line);
     }
     if profile.note(&sim.0, ev) {
@@ -473,14 +529,14 @@ fn handle_event(
     }
 }
 
-/// Where saves go: `POSEIDON_SAVE_DIR` if set, else the user's data folder
-/// (for example `~/.local/share/poseidon/saves`), else `saves/` in the working directory.
+/// Where saves go: `SEA_KEEPER_SAVE_DIR` if set, else the user's data folder
+/// (for example `~/.local/share/sea-keeper/saves`), else `saves/` in the working directory.
 pub fn save_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("POSEIDON_SAVE_DIR") {
+    if let Some(dir) = crate::appenv::var_os("SAVE_DIR") {
         return PathBuf::from(dir);
     }
     dirs::data_dir()
-        .map(|d| d.join("poseidon").join("saves"))
+        .map(|d| crate::appenv::app_dir(&d).join("saves"))
         .unwrap_or_else(|| PathBuf::from("saves"))
 }
 

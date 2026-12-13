@@ -31,6 +31,7 @@ const MODE_SWAY: i32 = 2;
 const MODE_PULSE: i32 = 3;
 const MODE_ARMS: i32 = 4;
 const MODE_SNOW: i32 = 5;
+const MODE_FLUKE: i32 = 6;
 
 fn displace(p: vec3<f32>, body: f32, origin: vec3<f32>) -> vec3<f32> {
     let mode = i32(sea.motion.x + 0.5);
@@ -46,6 +47,10 @@ fn displace(p: vec3<f32>, body: f32, origin: vec3<f32>) -> vec3<f32> {
         let w = mix(sea.extra.x, 1.0, clamp(body, 0.0, 1.3) * clamp(body, 0.0, 1.3));
         let local_ph = dot(p.xz, vec2<f32>(0.9, 0.0)) * 0.7; // fish side by side in a school differ
         q.x += amp * w * sin(k * body - speed * t + ph + local_ph);
+    } else if mode == MODE_FLUKE {
+        // Whales and dolphins: the same wave, but up and down. The flukes lead the beat.
+        let w = mix(sea.extra.x, 1.0, clamp(body, 0.0, 1.3) * clamp(body, 0.0, 1.3));
+        q.y += amp * w * sin(k * body - speed * t + ph);
     } else if mode == MODE_SWAY {
         let b = body * body;
         q.x += amp * b * sin(speed * t + ph + k * body);

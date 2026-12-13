@@ -1,4 +1,4 @@
-# Poseidon: English (base language).
+# Sea Keeper: English (base language).
 #
 # Species names and facts, and Olympus's challenges, live in assets/data/*.ron in English.
 # Other languages translate them here with these ids:
@@ -205,6 +205,7 @@ sp-cooldown =
        *[other] Gone for now. May try again in { $seasons } seasons.
     }
 sp-locked = Its food has to settle in first.
+sp-locked-tier = Big animals only come to a sea where a tier { $tier } species has already settled.
 sp-biomass = Biomass { $biomass } (needs { $mvp } to stay)
 sp-food = Food:
 sp-food-plenty = plenty ({ $percent }%)
@@ -437,8 +438,8 @@ unlock-line-halcyon = Aeolus is impressed you used three powers without breaking
 unlock-line-spring-tide = Selene has noticed how much you stir. She will line up the moon for you.
 unlock-line-serpentine = You've learned the slow way to make a vent: add seawater to mantle rock and wait.
 unlock-line-shrug = Something down deep wants mud. You can oblige.
-unlock-line-aeolus = Ten species settled. Aeolus will lend you the prevailing wind, a year at a time.
-unlock-line-conch = Triton found a new conch. Giant triton shells make the best ones, and the snails eat crown-of-thorns starfish too.
+unlock-line-aeolus = A predator with a face! Aeolus wants to see what it does with a stronger wind behind it. He will lend you the prevailing wind, a year at a time.
+unlock-line-conch = Triton dug out his old conch. Now that animals live here, he can call more of them in with the sound of a busy reef.
 unlock-line-proteus = Proteus has decided your sea is worth watching. Hold on tight and he'll tell you the future.
 feed-prophecy = Proteus, after being a lion, a snake and a leopard: "{ $lines }"
 prophecy-no-storms = No storms next season.
@@ -497,3 +498,29 @@ triumph-laurels = { $count } of { $total } endgames won in this sea. Each is a l
 triumph-continue = Keep ruling
 menu-laurels = Laurels: { $count } (+{ $glory } starting Glory)
 log-laurels = Your laurels: { $count }, worth +{ $glory } starting Glory.
+
+## Key moments: the game pauses and the camera flies to big firsts.
+settings-tab-moments = Key moments
+settings-moments-intro = When something big happens for the first time, the game pauses and the camera flies there, so you never miss it.
+settings-moments-enabled = Pause on key moments
+settings-moments-zoom = Fly the camera there
+settings-moments-new-tier = First arrival in a new tier
+settings-moments-tier-settled = First species of a tier settles
+settings-moments-first-whale = Your first whale
+settings-moments-apex = An animal an endgame needs arrives
+settings-moments-whale-fall = Your first whale fall
+settings-moments-challenge = A challenge is done
+settings-moments-power = A new power is ready
+settings-moments-every-species = Every new species (busy)
+moment-badge = Key moment · paused
+moment-tier = Tier { $tier }
+moment-new-tier = A new tier arrives
+moment-tier-settled = Tier { $tier } takes hold
+moment-first-whale = Your first whale!
+moment-apex = A champion for Olympus
+moment-whale-fall = Your first whale fall
+moment-challenge = Olympus takes notice
+moment-power = A new power stirs
+moment-species = A new species
+moment-carry-on = Carry on
+moment-settings = Key moment settings

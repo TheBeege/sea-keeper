@@ -1,4 +1,4 @@
-# Poseidon: Español (Spanish)
+# Sea Keeper: Español (Spanish)
 
 language-name = Español
 
@@ -265,6 +265,38 @@ species-humphead_wrasse = Pez Napoleón
 species-humphead_wrasse-fact = El pez Napoleón puede llegar a medir unos dos metros y es uno de los pocos peces que se comen las tóxicas estrellas corona de espinas.
 species-reef_shark = Tiburón de puntas negras
 species-reef_shark-fact = El tiburón de puntas negras caza en lagunas tan poco profundas que sus aletas dorsales de punta negra suelen asomar fuera del agua.
+species-giant_squid = Calamar gigante
+species-giant_squid-fact = El calamar gigante tiene ojos del tamaño de un plato, los más grandes de cualquier animal. Como todos los calamares, su esófago pasa por el centro de su cerebro con forma de rosquilla, así que debe cortar cada comida en bocados pequeños o arriesgarse al peor dolor de cabeza posible.
+species-elephant_seal = Elefante marino del norte
+species-elephant_seal-fact = Los elefantes marinos bucean a más de 1500 metros y echan la siesta durante el descenso, girando como una hoja que cae mientras duermen profundamente. En el mar se apañan con unas dos horas de sueño al día.
+species-swordfish = Pez espada
+species-swordfish-fact = El pez espada tiene un órgano calefactor junto a los ojos que mantiene sus ojos y su cerebro hasta 15 °C más calientes que el agua, así que ve con nitidez en el frío de las profundidades. Los adultos no tienen dientes ni escamas, solo la espada.
+species-mahi_mahi = Dorado
+species-mahi_mahi-fact = El dorado es uno de los peces que más rápido crecen en el mar y puede reproducirse con cuatro o cinco meses. Le encanta merodear bajo cualquier cosa que flote, de troncos a basura a la deriva, así que los pescadores construyen balsas solo para que se quede por ahí.
+species-sea_lion = León marino de California
+species-sea_lion-fact = Una leona marina de California llamada Ronan aprendió a mover la cabeza al ritmo de la música, incluso con canciones que nunca había oído. Hasta entonces, los científicos creían que solo los imitadores vocales, como los loros y las personas, podían seguir el ritmo.
+species-sperm_whale = Cachalote
+species-sperm_whale-fact = Los cachalotes emiten los sonidos más fuertes de cualquier animal, chasquidos de unos 230 decibelios, y tienen el cerebro más grande de la Tierra. Duermen la siesta colgados en vertical en el agua, como un bosque de troncos enormes dormitando.
+species-cuvier_beaked_whale = Zifio de Cuvier
+species-cuvier_beaked_whale-fact = Los zifios de Cuvier tienen los récords de buceo de los mamíferos: 2992 metros de profundidad, y uno aguantó bajo el agua 3 horas y 42 minutos. Solo los machos adultos tienen dientes, apenas dos, y los usan para pelear, no para comer.
+species-blue_whale = Ballena azul
+species-blue_whale-fact = La ballena azul es el animal más grande que ha existido, y funciona a base de kril del tamaño de un clip. Una grande puede tragarse unas 16 toneladas en un buen día.
+species-humpback_whale = Ballena jorobada
+species-humpback_whale-fact = Las jorobadas soplan espirales de burbujas que atrapan a los peces como una red y luego suben por el centro con la boca abierta. Los machos cantan canciones largas, y un nuevo éxito pegadizo puede pasar de ballena en ballena por todo un océano.
+species-common_dolphin = Delfín común
+species-common_dolphin-fact = Los delfines duermen con medio cerebro cada vez y un ojo abierto. Los delfines comunes viajan en superbancos de más de mil, lo que suma muchísimos delfines medio dormidos.
+species-mako_shark = Marrajo dientuso
+species-mako_shark-fact = Los marrajos dientusos son los tiburones más rápidos que se conocen y pueden saltar varios metros fuera del agua. Algunos han aterrizado dentro de barcos de pesca, que no es como los pescadores pensaban atrapar uno.
+species-blue_shark = Tintorera
+species-blue_shark-fact = Las tintoreras recorren cuencas oceánicas enteras y a menudo cruzan el Atlántico. Las hembras tienen la piel unas dos veces más gruesa que los machos, porque el cortejo de los tiburones incluye muchos mordiscos.
+species-great_white = Gran tiburón blanco
+species-great_white-fact = Los grandes blancos son en parte de sangre caliente y pueden mantener el estómago unos 14 °C por encima del mar, lo que les ayuda a digerir una foca más deprisa. Básicamente, una olla de cocción lenta incorporada.
+species-tiger_shark = Tiburón tigre
+species-tiger_shark-fact = El tiburón tigre se come casi cualquier cosa. En sus estómagos han aparecido matrículas y neumáticos, y los jóvenes picotean pájaros cantores agotados que caen al mar durante la migración.
+species-bottlenose_dolphin = Delfín mular
+species-bottlenose_dolphin-fact = Los delfines mulares tienen silbidos característicos que funcionan como nombres, y reconocen los de viejos compañeros tras 20 años separados. La mayoría de nosotros no lo consigue en una reunión de antiguos alumnos.
+species-orca = Orca
+species-orca-fact = Las orcas cazan focas, tiburones, delfines e incluso ballenas azules. Frente a Sudáfrica, dos orcas llamadas Port y Starboard matan grandes tiburones blancos y solo se comen el hígado, y los grandes blancos prácticamente se han ido de la zona.
 
 ## Olympus's challenges
 
@@ -319,6 +351,45 @@ goal-three_gardens-done = Fumarolas, filtraciones, mar abierto, kelp y arrecife,
 goal-fifteen-title = Rebosante
 goal-fifteen-text = Ten quince especies asentadas a la vez.
 goal-fifteen-done = Quince especies. El Olimpo ha dejado de reírse oficialmente.
+goal-copepods-title = Pequeños pero poderosos
+goal-copepods-text = Asienta copépodos.
+goal-copepods-done = Los copépodos quizá sean los animales más numerosos de la Tierra. Muchos suben cientos de metros cada noche para comer y vuelven a bajar al amanecer.
+goal-abalone-title = Caracol de lujo
+goal-abalone-text = Asienta abulón rojo.
+goal-abalone-done = El abulón rojo es el más grande del mundo, con conchas de hasta unos 30 cm. Técnicamente, sigue siendo un caracol marino.
+goal-parrotfish-title = Fabricantes de arena
+goal-parrotfish-text = Asienta peces loro.
+goal-parrotfish-done = Los peces loro raspan algas de la roca de coral y expulsan la roca molida como arena. Uno grande produce cientos de kilos al año. Disfruta la playa.
+goal-seep_tubeworms-title = Penachos fríos
+goal-seep_tubeworms-text = Asienta gusanos tubícolas de filtración.
+goal-seep_tubeworms-done = Los gusanos tubícolas de las filtraciones crecen muy despacio. Se cree que algunos viven más de 250 años, de los animales más longevos que se conocen.
+goal-open_six-title = Desierto azul en flor
+goal-open_six-text = Ten seis especies de mar abierto asentadas.
+goal-open_six-done = Casi todo el mar abierto es un desierto azul pobre en nutrientes. Seis especies aquí ya son multitud.
+goal-kelp_four-title = Bosque submarino
+goal-kelp_four-text = Ten cuatro especies del bosque de kelp asentadas.
+goal-kelp_four-done = El kelp gigante puede crecer cerca de medio metro al día, uno de los seres que más rápido crecen en la Tierra.
+goal-reef_four-title = Arrecife con vistas
+goal-reef_four-text = Ten cuatro especies del arrecife de coral asentadas.
+goal-reef_four-done = Los arrecifes de coral cubren mucho menos del uno por ciento del fondo marino, pero albergan cerca de una cuarta parte de las especies marinas conocidas.
+goal-seep_garden-title = Barro con pulso
+goal-seep_garden-text = Ten cuatro especies de las filtraciones frías asentadas.
+goal-seep_garden-done = Cuatro especies que viven del gas que se escapa del barro. Los microbios de las filtraciones se comen buena parte de ese metano antes de que llegue al aire.
+goal-bait_ball-title = Bola de cebo
+goal-bait_ball-text = Asienta anchovetas.
+goal-bait_ball-done = Las anchovetas se apiñan en bolas apretadas cuando las cazan, así cada pez tiene menos probabilidad de ser el que se comen. La unión hace la fuerza, casi siempre.
+goal-hagfish-title = Hora de la baba
+goal-hagfish-text = Asienta mixinos.
+goal-hagfish-done = Un mixino puede llenar un cubo de baba en segundos. Los tiburones que lo muerden suelen retirarse con arcadas.
+goal-osedax-title = Buen provecho óseo
+goal-osedax-text = Asienta gusanos come huesos en la caída de ballena.
+goal-osedax-done = Los gusanos Osedax no tienen boca ni intestino. Disuelven el hueso de ballena con ácido y dejan que las bacterias de sus raíces hagan la digestión. Solo las hembras crecen tanto; los machos son diminutos y viven dentro de ellas.
+goal-big_game-title = Caza mayor
+goal-big_game-text = Asienta cualquier especie de nivel 5.
+goal-big_game-done = Se ha mudado algo lo bastante grande para comerse un atún. Zeus ha preguntado, muy casualmente, si muerde.
+goal-leviathan-title = Leviatán
+goal-leviathan-text = Asienta cualquier animal de nivel 6: una ballena, un delfín, una orca o un gran tiburón.
+goal-leviathan-done = Un superdepredador en tu mar. Zeus se ha quedado muy callado. Hera dice que así suena la envidia.
 
 ## Settings screen
 
@@ -469,6 +540,7 @@ sp-cooldown =
        *[other] Se fue por ahora. Puede volver a intentarlo en { $seasons } estaciones.
     }
 sp-locked = Primero tiene que asentarse su alimento.
+sp-locked-tier = Los animales grandes solo llegan a un mar donde ya se haya asentado una especie de nivel { $tier }.
 sp-biomass = Biomasa { $biomass } (necesita { $mvp } para quedarse)
 sp-food = Comida:
 sp-food-plenty = de sobra ({ $percent } %)
@@ -600,8 +672,8 @@ unlock-line-halcyon = A Eolo le impresiona que usaras tres poderes sin romper na
 unlock-line-spring-tide = Selene ha notado cuánto revuelves. Alineará la luna para ti.
 unlock-line-serpentine = Aprendiste la forma lenta de hacer una fumarola: echa agua de mar sobre roca del manto y espera.
 unlock-line-shrug = Algo allá abajo quiere lodo. Puedes complacerlo.
-unlock-line-aeolus = Diez especies asentadas. Eolo te prestará el viento dominante, de año en año.
-unlock-line-conch = Tritón encontró una caracola nueva. Las conchas de tritón gigante son las mejores, y además esos caracoles comen estrellas corona de espinas.
+unlock-line-aeolus = ¡Un depredador con cara! Eolo quiere ver qué pasa con más viento a favor. Te prestará el viento dominante, un año cada vez.
+unlock-line-conch = Tritón desenterró su vieja caracola. Ahora que aquí viven animales, puede atraer a más con el sonido de un arrecife animado.
 unlock-line-proteus = Proteo decidió que tu mar merece vigilarse. Sujétalo fuerte y te dirá el futuro.
 feed-prophecy = Proteo, tras ser león, serpiente y leopardo: "{ $lines }"
 prophecy-no-storms = No habrá tormentas la próxima estación.
@@ -685,3 +757,29 @@ endgame-coastal_ruler-done = El Olimpo te cede la costa. Cada delfín mular tien
 endgame-orca_capstone-title = Lobos del mar
 endgame-orca_capstone-text = Asienta orcas mientras cada ruta (profunda, mar abierto y costa) tiene otro superdepredador asentado.
 endgame-orca_capstone-done = El Olimpo se rinde. Frente a Sudáfrica, dos orcas llamadas Port y Starboard cazan tiburones blancos por el hígado, y los tiburones han huido de la zona. Zeus también ha huido de la zona.
+
+## Momentos clave: el juego se pausa y la cámara vuela hacia las grandes primicias.
+settings-tab-moments = Momentos clave
+settings-moments-intro = Cuando algo grande pasa por primera vez, el juego se pausa y la cámara vuela hasta allí para que no te lo pierdas.
+settings-moments-enabled = Pausar en momentos clave
+settings-moments-zoom = Llevar la cámara allí
+settings-moments-new-tier = Primera llegada a un nivel nuevo
+settings-moments-tier-settled = La primera especie de un nivel se asienta
+settings-moments-first-whale = Tu primera ballena
+settings-moments-apex = Llega un animal que pide un final
+settings-moments-whale-fall = Tu primera caída de ballena
+settings-moments-challenge = Un desafío cumplido
+settings-moments-power = Un poder nuevo está listo
+settings-moments-every-species = Cada especie nueva (frecuente)
+moment-badge = Momento clave · en pausa
+moment-tier = Nivel { $tier }
+moment-new-tier = Llega un nivel nuevo
+moment-tier-settled = El nivel { $tier } echa raíces
+moment-first-whale = ¡Tu primera ballena!
+moment-apex = Un campeón para el Olimpo
+moment-whale-fall = Tu primera caída de ballena
+moment-challenge = El Olimpo se fija
+moment-power = Despierta un poder nuevo
+moment-species = Una especie nueva
+moment-carry-on = Continuar
+moment-settings = Ajustes de momentos clave
