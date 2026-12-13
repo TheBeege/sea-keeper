@@ -1,6 +1,7 @@
 // Olympus's challenges, shown three at a time in order. Rewards are Glory.
 // Kinds: Established(n), Tier(t), Species("id"), ActiveVents(n), BothBranches(n), AllBranches(n),
-// AllPowers, UsePower(Power).
+// AllPowers, UsePower(Power), Branch(Branch, n).
+// starts: [Vents, Seeps, OpenOcean, Kelp, Reef] limits a goal to those starts; leave it out for all.
 (
     goals: [
         (
@@ -26,6 +27,43 @@
             kind: ActiveVents(2),
             reward: 15.0,
             done_line: "Two vents. Real vent fields come in clusters along ridges, so the neighbours should feel right at home.",
+            starts: [Vents],
+        ),
+        (
+            id: "copepods",
+            title: "Tiny but mighty",
+            text: "Settle copepods.",
+            kind: Species("copepods"),
+            reward: 15.0,
+            done_line: "Copepods may be the most numerous animals on Earth. Many swim hundreds of metres up every night to feed and sink back down by dawn.",
+            starts: [OpenOcean],
+        ),
+        (
+            id: "abalone",
+            title: "Snail of luxury",
+            text: "Settle red abalone.",
+            kind: Species("red_abalone"),
+            reward: 15.0,
+            done_line: "Red abalone is the biggest abalone in the world, with shells up to about 30 cm across. It is still, technically, a sea snail.",
+            starts: [Kelp],
+        ),
+        (
+            id: "parrotfish",
+            title: "Sand makers",
+            text: "Settle parrotfish.",
+            kind: Species("parrotfish"),
+            reward: 20.0,
+            done_line: "Parrotfish scrape algae off coral rock and poop out the ground-up rock as sand. A big one makes hundreds of kilograms a year. Enjoy the beach.",
+            starts: [Reef],
+        ),
+        (
+            id: "seep_tubeworms",
+            title: "Cold plumes",
+            text: "Settle seep tubeworms.",
+            kind: Species("seep_tubeworm"),
+            reward: 15.0,
+            done_line: "Seep tubeworms grow very slowly. Some are thought to live over 250 years, among the longest-lived animals known.",
+            starts: [Seeps],
         ),
         (
             id: "grazers",
@@ -42,6 +80,7 @@
             kind: Species("giant_tubeworm"),
             reward: 15.0,
             done_line: "Tubeworms have no mouth and no gut. They let bacteria inside them do the eating. Very regal.",
+            starts: [Vents],
         ),
         (
             id: "five",
@@ -66,6 +105,43 @@
             kind: BothBranches(3),
             reward: 30.0,
             done_line: "Sunlight and sulfide, both working for you. Helios is annoyed he is only half the story.",
+            starts: [Vents],
+        ),
+        (
+            id: "open_six",
+            title: "Blue desert, blooming",
+            text: "Have six open-ocean species settled.",
+            kind: Branch(OpenOcean, 6),
+            reward: 30.0,
+            done_line: "Most of the open ocean is a nutrient-poor blue desert. Six species out here counts as a crowd.",
+            starts: [OpenOcean],
+        ),
+        (
+            id: "kelp_four",
+            title: "Underwater forest",
+            text: "Have four kelp forest species settled.",
+            kind: Branch(Kelp, 4),
+            reward: 30.0,
+            done_line: "Giant kelp can grow about half a metre in a day, one of the fastest-growing things on Earth.",
+            starts: [Kelp],
+        ),
+        (
+            id: "reef_four",
+            title: "Reef with a view",
+            text: "Have four coral reef species settled.",
+            kind: Branch(Reef, 4),
+            reward: 30.0,
+            done_line: "Coral reefs cover well under one percent of the seafloor but are home to about a quarter of all known ocean species.",
+            starts: [Reef],
+        ),
+        (
+            id: "seep_garden",
+            title: "Mud with a pulse",
+            text: "Have four cold seep species settled.",
+            kind: Branch(Seeps, 4),
+            reward: 30.0,
+            done_line: "Four species living off gas leaking from the mud. Microbes at seeps eat much of that methane before it can ever reach the air.",
+            starts: [Seeps],
         ),
         (
             id: "three_vents",
@@ -74,6 +150,7 @@
             kind: ActiveVents(3),
             reward: 25.0,
             done_line: "Three vents. Hephaestus wants to know who's been using his forge.",
+            starts: [Vents],
         ),
         (
             id: "faces",
@@ -82,6 +159,24 @@
             kind: Tier(3),
             reward: 40.0,
             done_line: "A predator! Zeus has stopped sending lightning and started sending notes.",
+        ),
+        (
+            id: "bait_ball",
+            title: "Bait ball",
+            text: "Settle anchovies.",
+            kind: Species("anchovy"),
+            reward: 25.0,
+            done_line: "Anchovies bunch into tight bait balls when hunted, so each fish is less likely to be the one that gets eaten. Safety in numbers, mostly.",
+            starts: [OpenOcean],
+        ),
+        (
+            id: "hagfish",
+            title: "Slime time",
+            text: "Settle hagfish.",
+            kind: Species("hagfish"),
+            reward: 25.0,
+            done_line: "A hagfish can fill a bucket with slime in seconds. Sharks that bite one tend to back off, gagging.",
+            starts: [Seeps],
         ),
         (
             id: "otters",

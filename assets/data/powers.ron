@@ -29,10 +29,11 @@
     shrug_shelf: (unlock: Any([Species("hagfish"), Species("grenadier"), Species("sea_cucumber"), Tier(3)]), cost: 30.0, cooldown_ticks: 26, radius: 0, magnitude: 0.8, duration_ticks: 0),
     shrug_bury_share: 0.5,
     // magnitude = upwelling bonus on the chosen half of the map (the other half loses half
-    // as much), for a year.
-    aeolus_winds: (unlock: Goal("ten"), cost: 80.0, cooldown_ticks: 52, radius: 0, magnitude: 0.6, duration_ticks: 52),
+    // as much), for a year. Opens with the first tier-3 predator, a mid-game tool.
+    aeolus_winds: (unlock: Tier(3), cost: 80.0, cooldown_ticks: 52, radius: 0, magnitude: 0.6, duration_ticks: 52),
     // Reef song in a 5x5 patch for two seasons: founders count surplus seasons twice as fast.
-    tritons_conch: (unlock: Any([Species("giant_triton"), Tier(4)]), cost: 25.0, cooldown_ticks: 26, radius: 2, magnitude: 0.0, duration_ticks: 26),
+    // Unlocks with the first animals, so the player has a way to hurry the long wait for tier 3.
+    tritons_conch: (unlock: Tier(2), cost: 25.0, cooldown_ticks: 26, radius: 2, magnitude: 0.0, duration_ticks: 26),
     // Foretells next season's storms and heat, dying vents and arrivals.
     proteus: (unlock: Any([Species("harbor_seal"), Tier(4)]), cost: 15.0, cooldown_ticks: 13, radius: 0, magnitude: 0.0, duration_ticks: 0),
 )

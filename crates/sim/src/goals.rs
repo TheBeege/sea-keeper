@@ -1,7 +1,7 @@
 //! Olympus's challenges: optional goals that guide a new Poseidon and pay out Glory.
 
 use crate::defs::Branch;
-use crate::engine::{Power, Sim, SimEvent, SpeciesState};
+use crate::engine::{Power, Sim, SimEvent, SpeciesState, Start};
 use serde::{Deserialize, Serialize};
 
 /// What a goal asks for.
@@ -23,6 +23,8 @@ pub enum GoalKind {
     AllPowers,
     /// This power used at least once.
     UsePower(Power),
+    /// At least this many species established in one branch.
+    Branch(Branch, usize),
 }
 
 /// One goal from `goals.ron`.
@@ -35,6 +37,9 @@ pub struct GoalDef {
     pub reward: f64,
     /// What Triton says when it is done.
     pub done_line: String,
+    /// Starts this goal applies to. Empty means every start.
+    #[serde(default)]
+    pub starts: Vec<Start>,
 }
 
 /// File layout of `goals.ron`.
@@ -69,6 +74,12 @@ impl Sim {
             }),
             GoalKind::AllPowers => Power::BASIC.iter().all(|p| self.powers_used[p.index()]),
             GoalKind::UsePower(p) => self.powers_used[p.index()],
+            GoalKind::Branch(b, k) => {
+                (0..n)
+                    .filter(|&s| est(s) && self.data.species[s].branch == *b)
+                    .count()
+                    >= *k
+            }
         }
     }
 
@@ -107,6 +118,7 @@ impl Sim {
                 let have: usize = Branch::ALL.iter().map(|b| count_in(*b).min(*k)).sum();
                 (have, k * Branch::ALL.len())
             }
+            GoalKind::Branch(b, k) => (count_in(*b).min(*k), *k),
             GoalKind::AllPowers => (
                 Power::BASIC
                     .iter()
@@ -117,20 +129,34 @@ impl Sim {
         }
     }
 
-    /// Indices of the goals currently shown (the first few unfinished ones).
+    /// Does this goal apply to the start this game began on?
+    pub fn goal_applies(&self, g: usize) -> bool {
+        self.data
+            .goals
+            .get(g)
+            .is_some_and(|d| d.starts.is_empty() || d.starts.contains(&self.start))
+    }
+
+    /// Indices of the goals currently shown (the first few unfinished ones for this start).
     pub fn active_goals(&self) -> Vec<usize> {
         (0..self.data.goals.len())
+            .filter(|&g| self.goal_applies(g))
             .filter(|&g| !self.goals_done.get(g).copied().unwrap_or(false))
             .take(ACTIVE_GOALS)
             .collect()
     }
 
-    /// Complete any active goal whose condition holds. Called at season end and after powers.
+    /// Complete any goal for this start whose condition holds. Called at season end and after powers.
     pub(crate) fn check_goals(&mut self) {
         if self.goals_done.len() != self.data.goals.len() {
             self.goals_done.resize(self.data.goals.len(), false);
         }
-        for g in self.active_goals() {
+        // Every goal for this start counts as soon as it is met, even before it is shown, so
+        // one hard goal can't hold up the rest. They are still shown in order.
+        for g in 0..self.data.goals.len() {
+            if !self.goal_applies(g) || self.goals_done[g] {
+                continue;
+            }
             let def = &self.data.goals[g];
             if self.goal_met(&def.kind) {
                 self.goals_done[g] = true;
