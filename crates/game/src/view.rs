@@ -506,6 +506,8 @@ fn spawn_gallery(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let origin = Vec3::new(400.0, -4.0, 0.0);
+    // `SEA_KEEPER_GALLERY=big` shows only tier 5 and 6, spread out to fit whales.
+    let big = crate::appenv::var("GALLERY").is_ok_and(|v| v == "big");
     let ground = art::material::sea(
         &mut sea,
         art::material::base(1.0, 0.95),
@@ -513,13 +515,20 @@ fn spawn_gallery(
     );
     commands.spawn((
         Scenery,
-        Mesh3d(meshes.add(scenery::sand_patch(Vec2::new(60.0, 40.0)))),
+        Mesh3d(meshes.add(scenery::sand_patch(if big {
+            Vec2::new(240.0, 30.0)
+        } else {
+            Vec2::new(60.0, 40.0)
+        }))),
         MeshMaterial3d(ground),
-        Transform::from_translation(origin),
+        Transform::from_translation(origin + if big { Vec3::X * 105.0 } else { Vec3::ZERO }),
     ));
     let mut k = 0;
     for (sp, look) in palette.looks.iter().enumerate() {
         let Some(look) = look else { continue };
+        if big && sim.0.data.species[sp].tier < 5 {
+            continue;
+        }
         let tris: usize = look
             .variants
             .iter()
@@ -537,7 +546,12 @@ fn spawn_gallery(
             Habit::Swim { speed, .. } if speed < 0.2 => 0.0,
             _ => 0.9,
         };
-        let pos = origin + Vec3::new((gx - 4.0) * 4.5, lift, (gz - 2.0) * 5.0);
+        // Big animals stand in one long row, 14 apart from x = 400, for close-up shots.
+        let pos = if big {
+            Vec3::new(400.0 + k as f32 * 14.0, origin.y + 1.8, 0.0)
+        } else {
+            origin + Vec3::new((gx - 4.0) * 4.5, lift, (gz - 2.0) * 5.0)
+        };
         commands.spawn((
             Scenery,
             Mesh3d(look.variants[0].clone()),
@@ -944,7 +958,7 @@ fn sync_cell(
             };
             let b = world.pop(cell, sp);
             let mut want = if b > 0.05 {
-                (1.0 + (1.0 + b * 4.0).log2()).min(8.0) as usize
+                ((1.0 + (1.0 + b * 4.0).log2()).min(8.0) as usize).min(look.crowd)
             } else {
                 0
             };

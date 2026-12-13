@@ -30,6 +30,19 @@ files or balance.
   upwells for a year), Triton's conch (reef song that draws founders twice as fast) and Ask
   Proteus (foretells next season). Raise the seabed now unlocks at tier 3.
 - A moon phase clock in the top bar; Zeus's weather is rolled a season ahead.
+- The animals the whole game builds toward: 16 tier 5 and 6 species. Giant squid, northern
+  elephant seals, swordfish, mahi-mahi and California sea lions; then sperm whales, Cuvier's
+  beaked whales, blue and humpback whales, common and bottlenose dolphins, shortfin makos,
+  blue sharks, great whites, tiger sharks and orcas. Each has its own model and swimming
+  style (whales and dolphins beat their flukes up and down), a true and silly codex fact, and
+  translations in all seven languages.
+- Big animals wait their turn: a tier 5 or 6 species only comes once a species of the tier
+  below has settled somewhere. Whales, seals and deep squid dive to feed in deeper water.
+- From tier 4 up, the codex shows each animal in every branch tab of its route.
+- New sounds from NOAA hydrophones: dolphin whistles, sperm whale clicks, orca calls and
+  (sped up 8x, as real ones are mostly too low to hear) blue whale calls. Sea lions and
+  elephant seals bark. Whale songs now wait until whales actually live in your sea.
+- Two new challenges: Big game (any tier 5) and Leviathan (any tier 6).
 - Saves from earlier versions can't be loaded (save version 6).
 
 ## [0.2.0] - 2026-12-13

@@ -412,11 +412,13 @@ fn main() {
     csv.push('\n');
 
     let mut first_arrival: Option<u64> = None;
+    // Tier 4+ species and the tick each first established.
+    let mut est_at: Vec<(usize, u64)> = Vec::new();
     let mut unlocks: Vec<(Power, u64)> = Vec::new();
     let mut goals_done: Vec<(usize, u64)> = Vec::new();
     let mut first_t3: [Option<u64>; 6] = [None; 6];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; 5]; 6] = [[None; 5]; 6];
+    let mut first_est: [[Option<u64>; sim::TIERS]; 6] = [[None; sim::TIERS]; 6];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -450,7 +452,10 @@ fn main() {
                 SimEvent::Established { species } => {
                     let def = &sim.data.species[*species];
                     let b = def.branch.index();
-                    let t = (def.tier as usize).min(4);
+                    let t = (def.tier as usize).min(sim::TIERS - 1);
+                    if def.tier >= 4 && !est_at.iter().any(|(s, _)| s == species) {
+                        est_at.push((*species, sim.tick));
+                    }
                     if first_est[b][t].is_none() {
                         first_est[b][t] = Some(sim.tick);
                     }
@@ -634,12 +639,41 @@ fn main() {
         .enumerate()
     {
         println!(
-            "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {}  (at 1x)",
+            "{name:>6}: first established T1 {} | T2 {} | T3 {} | T4 {} | T5 {} | T6 {}  (at 1x)",
             fmt(first_est[b][1]),
             fmt(first_est[b][2]),
             fmt(first_est[b][3]),
-            fmt(first_est[b][4])
+            fmt(first_est[b][4]),
+            fmt(first_est[b][5]),
+            fmt(first_est[b][6])
         );
+    }
+    let big: Vec<String> = est_at
+        .iter()
+        .map(|&(s, t)| {
+            let d = &sim.data.species[s];
+            format!("{} T{} {}", d.id, d.tier, fmt(Some(t)))
+        })
+        .collect();
+    println!("tier 4+ established: {}", big.join(", "));
+    if std::env::var("SIM_WHY").is_ok() {
+        let wc = &sim.data.world;
+        for s in 0..sim.data.species.len() {
+            let d = &sim.data.species[s];
+            if d.tier < 4 {
+                continue;
+            }
+            let t = (d.tier as usize).min(sim::TIERS - 1);
+            println!(
+                "  {:>20} T{} {:?} total {:.2} supply {:.2} needs {:.2}",
+                d.id,
+                d.tier,
+                sim.rules[s].state,
+                sim.world.totals()[s],
+                sim.food_supply(s),
+                sim.founder_needs(s) * wc.attraction_multiple * wc.tier_attraction_multiple[t]
+            );
+        }
     }
     let per_season = |y: usize| {
         let a = glory_by_year
