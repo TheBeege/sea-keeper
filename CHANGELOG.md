@@ -48,6 +48,15 @@ files or balance.
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
   high-contrast interface.
+- Crash logs: if the game ever crashes, it saves a plain-text report (what went wrong, the
+  game's version, your system and graphics card) in a `crashes` folder next to your saves, and
+  tells you where it is on the next launch so you can attach it to a bug report. Settings has
+  a new Privacy page with a button that opens the folder.
+- Optional crash reports and anonymous play statistics. The first time you start the game it
+  asks whether to send crash reports and a few anonymous facts about how games go (which start
+  you pick, when each tier arrives, which powers you use, where you stop). Both start off and
+  nothing is sent unless you turn them on; you can change your mind on the Privacy page.
+  No names, files, world names or anything you type are ever sent.
 - Updates: the game now checks for a new version when it starts and shows a card on the
   title screen when there is one. Download it from there, and when it's ready choose Install
   and restart: the Windows installer, macOS app, Linux packages and archives each update in
