@@ -1,3 +1,5 @@
 /target
 *.csv
 saves/
+tools/.audio-cache/
+__pycache__/

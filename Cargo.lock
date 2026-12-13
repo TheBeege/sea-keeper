@@ -4701,6 +4701,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "dirs",
+ "fastrand",
  "fluent-bundle",
  "fluent-syntax",
  "ron 0.10.1",
