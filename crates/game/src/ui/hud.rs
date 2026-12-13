@@ -149,7 +149,13 @@ fn draw_power_fx(time: Res<Time>, mut fx: ResMut<PowerFx>, sim: Res<SimRes>, mut
         let age = (now - t0) / 1.8;
         let c = col_center(w, col);
         let y = depth_to_y(w.columns[col].depth) + 1.0;
-        let radius = 4.0 + age * (10.0 + 14.0 * sim.0.power_def(power).radius as f32);
+        // Reduced motion: the ring shows where the power landed but doesn't spread.
+        let spread = if crate::access::reduce_motion() {
+            0.6
+        } else {
+            age
+        };
+        let radius = 4.0 + spread * (10.0 + 14.0 * sim.0.power_def(power).radius as f32);
         let color = power_color(power).with_alpha((1.0 - age).powf(1.5));
         for k in 0..3 {
             gizmos.circle(
@@ -1185,6 +1191,17 @@ pub struct Toasts {
 }
 
 pub fn kind_color(k: LogKind) -> Color {
+    if crate::access::colour_safe() {
+        use crate::access::okabe;
+        return match k {
+            LogKind::Life => okabe::GREEN,
+            LogKind::Earth => okabe::ORANGE,
+            LogKind::Seasons => okabe::SKY,
+            LogKind::Olympus => okabe::YELLOW,
+            LogKind::Trouble => okabe::PURPLE,
+            LogKind::Note => okabe::GREY,
+        };
+    }
     match k {
         LogKind::Life => GREEN,
         LogKind::Earth => ORANGE,
