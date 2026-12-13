@@ -89,7 +89,9 @@ raise the seabed), 17 of Olympus's challenges
 (optional goals that pay Glory), sound that grows with the reef (Greek instruments and real
 hydrophone recordings), and a seasonal autosave with Continue on the
 menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
-for vents in between.
+for vents in between. It is 96x96 zones by default; the new-game menu offers 24x24 (the
+classic map the balance checks run on), 48x48, 96x96 and 128x128. Run
+`cargo run --release -p sim --example bench_map -- DATA_DIR` to time a tick on any size.
 
 Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
 tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes (the reef is the

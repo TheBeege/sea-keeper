@@ -6,6 +6,9 @@ use crate::engine::{Food, Sim, SimEvent, SpeciesState};
 use crate::world::{SEAFLOOR, SLOTS, World};
 use rand::Rng;
 
+/// Zones along each side of a storm's block.
+const STORM_BLOCK: usize = 12;
+
 impl Sim {
     /// Food a candidate species could count on per season in the best patch of the map
     /// (a square of `attraction_radius` around one column), and that patch's center column.
@@ -47,13 +50,17 @@ impl Sim {
         }
         let r = self.data.world.attraction_radius;
         let mut best = (0.0, 0);
+        let (w, h) = (self.world.width as i64, self.world.height as i64);
+        let r = r as i64;
         for c in 0..cols {
-            let sum: f64 = self
-                .world
-                .within(c, r)
-                .iter()
-                .map(|&(k, _)| density[k])
-                .sum();
+            // Same order as `World::within`, without allocating for every column.
+            let (x, y) = ((c % self.world.width) as i64, (c / self.world.width) as i64);
+            let mut sum = 0.0;
+            for ny in (y - r).max(0)..=(y + r).min(h - 1) {
+                for nx in (x - r).max(0)..=(x + r).min(w - 1) {
+                    sum += density[(ny * w + nx) as usize];
+                }
+            }
             if sum > best.0 {
                 best = (sum, c);
             }
@@ -195,6 +202,7 @@ impl Sim {
         Some(cands[0].0 / SLOTS)
     }
 
+    #[allow(clippy::needless_range_loop)]
     pub(crate) fn season_end(&mut self) {
         let n = self.data.species.len();
         let wc = self.data.world.clone();
@@ -221,9 +229,11 @@ impl Sim {
             h[1] = surplus;
         }
 
-        // Species states.
+        // Species states. Totals up front in one pass: a species' own changes below don't
+        // touch any other species' total.
+        let totals = self.world.totals();
         for s in 0..n {
-            let total = self.world.total(s);
+            let total = totals[s];
             let def = self.data.species[s].clone();
             let state = self.rules[s].state;
             match state {
@@ -311,6 +321,7 @@ impl Sim {
         }
 
         // Glory.
+        let totals = self.world.totals();
         let mut earned = wc.glory_tithe;
         let mut count = 0.0;
         for s in 0..n {
@@ -319,7 +330,7 @@ impl Sim {
                 continue;
             }
             let def = &self.data.species[s];
-            let health = (self.world.total(s) / (wc.glory_health_mvp_multiple * def.mvp)).min(1.0);
+            let health = (totals[s] / (wc.glory_health_mvp_multiple * def.mvp)).min(1.0);
             let g = def.glory * 2f64.powi(def.tier as i32 - 1) * health;
             self.rules[s].last_glory = g;
             earned += g;
@@ -336,18 +347,28 @@ impl Sim {
             self.heatwave = true;
             self.events.push(SimEvent::HeatWave);
         }
+        // Storms strike 12 x 12-zone blocks (the quarters of the classic map), each with
+        // its own chance, so a bigger map sees more storms but each stays the same size.
         let (w, h) = (self.world.width, self.world.height);
-        for quarter in 0..4 {
+        let (bw, bh) = (w.div_ceil(STORM_BLOCK), h.div_ceil(STORM_BLOCK));
+        let mut first_storm = None;
+        for block in 0..bw * bh {
             if self.rng.random_bool(ev.storm_chance) {
-                let (qx, qy) = (quarter % 2, quarter / 2);
-                for y in (qy * h / 2)..((qy + 1) * h / 2) {
-                    for x in (qx * w / 2)..((qx + 1) * w / 2) {
+                let (bx, by) = (block % bw, block / bw);
+                let (x0, y0) = (bx * w / bw, by * h / bh);
+                let (x1, y1) = ((bx + 1) * w / bw, (by + 1) * h / bh);
+                for y in y0..y1 {
+                    for x in x0..x1 {
                         let col = self.world.col_index(x, y);
                         self.world.columns[col].storm_ticks = ev.storm_ticks;
                     }
                 }
-                self.events.push(SimEvent::Storm { quarter });
+                first_storm.get_or_insert(self.world.col_index((x0 + x1) / 2, (y0 + y1) / 2));
             }
+        }
+        // One word from Triton per season, however many storms.
+        if let Some(col) = first_storm {
+            self.events.push(SimEvent::Storm { col });
         }
 
         self.events.push(SimEvent::SeasonStarted {

@@ -54,6 +54,7 @@ fn main() {
             audio::AudioFxPlugin,
             settings::SettingsPlugin,
             devshot::DevShotPlugin,
+            devshot::BenchPlugin,
         ))
         .run();
 }

@@ -493,7 +493,7 @@ mod tests {
             "zones" => 1, "fact" => "f", "energy" => "e", "x" => 1, "y" => 2, "depth" => 300,
             "temp" => 4, "n" => "1.0", "fe" => "0.10", "si" => "1.0", "h2s" => "0.0",
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
-            "species" => "s", "line" => "l",
+            "species" => "s", "line" => "l", "cores" => 4, "ram" => 8, "gpu" => "g",
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };

@@ -4,7 +4,7 @@ use crate::AppState;
 use crate::camera::OrbitCam;
 use crate::i18n::{self, CurrentLang, Lang, font, t, tf};
 use crate::settings::{Action, Controls, ControlsHint, Settings, SettingsAction};
-use crate::sim_plugin::{Feed, NewGame, SimRes, Speed};
+use crate::sim_plugin::{Feed, MAP_SIZES, MapSize, NewGame, SimRes, Speed};
 use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
@@ -51,6 +51,7 @@ pub struct Targeting(pub Option<Power>);
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 enum UiAction {
     Start(Start),
+    MapSize(usize),
     Continue,
     Lang(Lang),
     CodexTab(Branch),
@@ -65,6 +66,8 @@ enum UiAction {
 
 #[derive(Component)]
 struct MenuRoot;
+#[derive(Component)]
+struct MapSpecsText;
 #[derive(Component)]
 struct HudRoot;
 #[derive(Component)]
@@ -102,6 +105,7 @@ impl Plugin for UiPlugin {
                     .run_if(resource_changed::<CurrentLang>),
             )
             .add_systems(Update, button_colors)
+            .add_systems(Update, update_map_specs.run_if(in_state(AppState::Menu)))
             .add_systems(
                 Update,
                 (
@@ -206,6 +210,27 @@ fn spawn_menu(mut commands: Commands, old: Query<Entity, With<MenuRoot>>, settin
                         start_button(Start::Reef),
                     ]
                 ),
+                (Text::new(t("map-size")), font(15.0), TextColor(QUIET)),
+                (
+                    Node {
+                        column_gap: px(10),
+                        margin: UiRect::top(px(-8)),
+                        ..default()
+                    },
+                    children![
+                        map_size_button(0),
+                        map_size_button(1),
+                        map_size_button(2),
+                        map_size_button(3),
+                    ]
+                ),
+                (
+                    MapSpecsText,
+                    Text::new(""),
+                    font(13.0),
+                    i18n::layout(),
+                    TextColor(QUIET),
+                ),
                 crate::settings::settings_button(SettingsAction::Open, t("settings-open"), 160.0),
                 (
                     ControlsHint,
@@ -254,6 +279,35 @@ fn spawn_menu(mut commands: Commands, old: Query<Entity, With<MenuRoot>>, settin
                 ));
             }
         });
+}
+
+fn map_size_button(i: usize) -> impl Bundle {
+    let (n, key, ..) = MAP_SIZES[i];
+    button(UiAction::MapSize(n), format!("{} {n}x{n}", t(key)), 112.0)
+}
+
+/// Recommended specs for the chosen map size, under the size buttons.
+fn update_map_specs(size: Res<MapSize>, mut q: Query<&mut Text, With<MapSpecsText>>) {
+    let (cores, ram, gpu) = MAP_SIZES
+        .iter()
+        .find(|m| m.0 >= size.0)
+        .or(MAP_SIZES.last())
+        .map(|m| (m.2, m.3, m.4))
+        .unwrap_or((4, 8, true));
+    for mut text in &mut q {
+        let line = tf(
+            "map-specs",
+            &targs! {
+                "cores" => cores as i64,
+                "ram" => ram as i64,
+                "gpu" => t(if gpu { "map-gpu-dedicated" } else { "map-gpu-integrated" }),
+            },
+        );
+        let full = format!("{line}\n{}", t("map-specs-note"));
+        if text.0 != full {
+            text.0 = full;
+        }
+    }
 }
 
 fn start_button(start: Start) -> impl Bundle {
@@ -507,6 +561,7 @@ fn button_colors(
     targeting: Res<Targeting>,
     selection: Res<Selection>,
     filter: Res<CodexFilter>,
+    map_size: Res<MapSize>,
     mut q: Query<(&Hovered, Has<Pressed>, &UiAction, &mut BackgroundColor), With<Button>>,
 ) {
     for (hovered, pressed, action, mut bg) in &mut q {
@@ -514,6 +569,7 @@ fn button_colors(
             UiAction::Power(p) => targeting.0 == Some(*p),
             UiAction::Codex(s) => selection.species == Some(*s),
             UiAction::CodexTab(b) => filter.0 == *b,
+            UiAction::MapSize(n) => map_size.0 == *n,
             _ => false,
         };
         bg.0 = if pressed {
@@ -555,6 +611,7 @@ fn on_activate(
                 Start::Reef => Branch::Reef,
             }));
         }
+        UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
         UiAction::Continue => commands.insert_resource(NewGame(None)),
         UiAction::Lang(l) => {
             if lang.0 != l {
