@@ -409,7 +409,9 @@ fn build_scene(
         }),
     );
     let mut rng = art::meshgen::Rng(4242);
-    for _ in 0..14 {
+    // As many shafts and as much snow per zone as on the classic map, within limits.
+    let area = (world.width * world.height) as f32 / 576.0;
+    for _ in 0..(14.0 * area).min(80.0) as usize {
         let len = rng.r(12.0, 26.0);
         let mesh = meshes.add(scenery::light_shaft(len, rng.r(2.0, 4.5)));
         let x = rng.r(-size.x * 0.45, size.x * 0.45);
@@ -442,7 +444,11 @@ fn build_scene(
     );
     commands.spawn((
         Scenery,
-        Mesh3d(meshes.add(scenery::marine_snow(size * 0.5, 70.0, 2500))),
+        Mesh3d(meshes.add(scenery::marine_snow(
+            size * 0.5,
+            70.0,
+            (2500.0 * area).min(20_000.0) as usize,
+        ))),
         MeshMaterial3d(snow_mat),
         Transform::IDENTITY,
     ));
