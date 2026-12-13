@@ -19,6 +19,7 @@ mod hud;
 mod log;
 mod menu;
 mod moment;
+pub mod stats;
 mod triumph;
 
 use crate::AppState;
@@ -169,6 +170,7 @@ impl Plugin for UiPlugin {
                 hide::HidePlugin,
                 hscroll::HScrollPlugin,
                 moment::MomentCardPlugin,
+                stats::StatsPlugin,
             ));
     }
 }

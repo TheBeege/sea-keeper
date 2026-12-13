@@ -128,6 +128,13 @@ attach it to a bug report. Sending crash reports and anonymous play statistics i
 off until you say yes; see [docs/crash-reports-and-analytics.md](docs/crash-reports-and-analytics.md)
 for exactly what is sent and how a build is set up to send it.
 
+## Stats and history
+
+The chart button in the top bar (also in the in-game menu and the codex) opens the world's
+history: biomass over time for each tier and each tier's species, Glory in hand and earned
+per season, and a timeline of the world's big moments. The history is kept by the sim
+(`crates/sim/src/history.rs`), sampled once a season, and saved with the world.
+
 ## Layout
 
 - `crates/sim`: headless, deterministic simulation (no Bevy). Population dynamics, nutrients,
