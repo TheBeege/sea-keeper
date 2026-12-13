@@ -1,4 +1,4 @@
-# Poseidon: हिन्दी (Hindi)
+# Sea Keeper: हिन्दी (Hindi)
 
 language-name = हिन्दी
 

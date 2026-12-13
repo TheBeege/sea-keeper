@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Poseidon
+Name=Sea Keeper
 GenericName=Ocean ecosystem game
 Comment=Shape the sea, and life will come
-Exec=poseidon
-Icon=poseidon
+Exec=sea-keeper
+Icon=sea-keeper
 Terminal=false
 Categories=Game;Simulation;
-Keywords=ocean;sea;ecosystem;simulation;
+Keywords=Poseidon;ocean;sea;ecosystem;simulation;

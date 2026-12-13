@@ -191,7 +191,7 @@ impl Feed {
 }
 
 /// Map size (zones per side) for the next new game. Starts at the data's size (96), or
-/// `POSEIDON_MAP_SIZE` if set.
+/// `SEA_KEEPER_MAP_SIZE` if set.
 #[derive(Resource, Clone, Copy, PartialEq, Eq)]
 pub struct MapSize(pub usize);
 
@@ -218,7 +218,7 @@ pub struct SimPlugin;
 impl Plugin for SimPlugin {
     fn build(&self, app: &mut App) {
         let data = load_data();
-        let size = std::env::var("POSEIDON_MAP_SIZE")
+        let size = crate::appenv::var("MAP_SIZE")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(data.world.width)
@@ -248,22 +248,22 @@ pub fn data_dir() -> PathBuf {
     assets_dir().join("data")
 }
 
-/// Find the `assets` folder. In order: `POSEIDON_ASSETS_DIR`, then the places the installers
+/// Find the `assets` folder. In order: `SEA_KEEPER_ASSETS_DIR`, then the places the installers
 /// put it relative to the executable (next to it for the Windows MSI and the archives,
-/// `../Resources/assets` inside the macOS app, `../share/poseidon/assets` for the Linux
+/// `../Resources/assets` inside the macOS app, `../share/sea-keeper/assets` for the Linux
 /// packages), then the working directory and the source tree (for `cargo run`).
 pub fn assets_dir() -> PathBuf {
     let mut candidates = Vec::new();
-    if let Some(dir) = std::env::var_os("POSEIDON_ASSETS_DIR") {
+    if let Some(dir) = crate::appenv::var_os("ASSETS_DIR") {
         candidates.push(PathBuf::from(dir));
     }
     if let Ok(exe) = std::env::current_exe() {
-        // Follow a symlink such as /usr/local/bin/poseidon to the real install.
+        // Follow a symlink such as /usr/local/bin/sea-keeper to the real install.
         let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("assets"));
             candidates.push(dir.join("../Resources/assets"));
-            candidates.push(dir.join("../share/poseidon/assets"));
+            candidates.push(dir.join("../share/sea-keeper/assets"));
         }
     }
     candidates.push(PathBuf::from("assets"));
@@ -473,14 +473,14 @@ fn handle_event(
     }
 }
 
-/// Where saves go: `POSEIDON_SAVE_DIR` if set, else the user's data folder
-/// (for example `~/.local/share/poseidon/saves`), else `saves/` in the working directory.
+/// Where saves go: `SEA_KEEPER_SAVE_DIR` if set, else the user's data folder
+/// (for example `~/.local/share/sea-keeper/saves`), else `saves/` in the working directory.
 pub fn save_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("POSEIDON_SAVE_DIR") {
+    if let Some(dir) = crate::appenv::var_os("SAVE_DIR") {
         return PathBuf::from(dir);
     }
     dirs::data_dir()
-        .map(|d| d.join("poseidon").join("saves"))
+        .map(|d| crate::appenv::app_dir(&d).join("saves"))
         .unwrap_or_else(|| PathBuf::from("saves"))
 }
 

@@ -576,15 +576,15 @@ impl Settings {
     }
 }
 
-/// `POSEIDON_CONFIG_DIR/settings.ron` if set, else the user's config folder
-/// (`~/.config/poseidon` on Linux, `~/Library/Application Support/poseidon` on macOS,
-/// `%APPDATA%\poseidon` on Windows), else `settings.ron` in the working directory.
+/// `SEA_KEEPER_CONFIG_DIR/settings.ron` if set, else the user's config folder
+/// (`~/.config/sea-keeper` on Linux, `~/Library/Application Support/sea-keeper` on macOS,
+/// `%APPDATA%\sea-keeper` on Windows; a `poseidon` folder from before 0.3.0 is moved there), else `settings.ron` in the working directory.
 pub fn settings_path() -> PathBuf {
-    if let Some(dir) = std::env::var_os("POSEIDON_CONFIG_DIR") {
+    if let Some(dir) = crate::appenv::var_os("CONFIG_DIR") {
         return PathBuf::from(dir).join("settings.ron");
     }
     dirs::config_dir()
-        .map(|d| d.join("poseidon").join("settings.ron"))
+        .map(|d| crate::appenv::app_dir(&d).join("settings.ron"))
         .unwrap_or_else(|| PathBuf::from("settings.ron"))
 }
 

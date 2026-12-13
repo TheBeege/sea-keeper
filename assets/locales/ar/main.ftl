@@ -1,4 +1,4 @@
-# Poseidon: العربية (Arabic)
+# Sea Keeper: العربية (Arabic)
 
 language-name = العربية
 

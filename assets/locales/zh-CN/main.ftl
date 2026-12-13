@@ -1,4 +1,4 @@
-# Poseidon: 简体中文 (Simplified Chinese)
+# Sea Keeper: 简体中文 (Simplified Chinese)
 
 language-name = 简体中文
 

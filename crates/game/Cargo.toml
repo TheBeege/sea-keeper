@@ -1,5 +1,5 @@
 [package]
-name = "poseidon"
+name = "sea-keeper"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -18,11 +18,11 @@ sys-locale = "0.3"
 fastrand = "2"
 
 # Linux packages, built by the release workflow with cargo-deb and cargo-generate-rpm.
-# The game finds its assets at ../share/poseidon/assets relative to /usr/bin/poseidon.
+# The game finds its assets at ../share/sea-keeper/assets relative to /usr/bin/sea-keeper.
 [package.metadata.deb]
-name = "poseidon"
+name = "sea-keeper"
 maintainer = "TheBeege <https://github.com/TheBeege>"
-copyright = "2026, The Poseidon contributors"
+copyright = "2026, The Sea Keeper contributors"
 license-file = ["../../LICENSE", "0"]
 extended-description = "You are Poseidon. You can't command a single fish, but you can shake the seafloor, stir the currents and seed the water. Build the conditions, and life will come."
 section = "games"
@@ -31,25 +31,28 @@ priority = "optional"
 # time, so they are listed by hand.
 depends = "$auto, libvulkan1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libxcursor1, libxi6, libxrandr2"
 recommends = "mesa-vulkan-drivers"
+# Before 0.3.0 the package was called poseidon; installing sea-keeper removes it.
+conflicts = "poseidon"
+replaces = "poseidon"
 assets = [
-    ["target/release/poseidon", "usr/bin/", "755"],
-    ["../../assets/**/*", "usr/share/poseidon/assets/", "644"],
-    ["../../packaging/linux/poseidon.desktop", "usr/share/applications/", "644"],
-    ["../../packaging/icons/poseidon.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
-    ["../../README.md", "usr/share/doc/poseidon/", "644"],
-    ["../../CHANGELOG.md", "usr/share/doc/poseidon/", "644"],
+    ["target/release/sea-keeper", "usr/bin/", "755"],
+    ["../../assets/**/*", "usr/share/sea-keeper/assets/", "644"],
+    ["../../packaging/linux/sea-keeper.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/icons/sea-keeper.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+    ["../../README.md", "usr/share/doc/sea-keeper/", "644"],
+    ["../../CHANGELOG.md", "usr/share/doc/sea-keeper/", "644"],
 ]
 
 [package.metadata.generate-rpm]
-name = "poseidon"
+name = "sea-keeper"
 summary = "An ocean ecosystem game: shape the sea, and life will come."
 assets = [
-    { source = "target/release/poseidon", dest = "/usr/bin/poseidon", mode = "755" },
-    { source = "../../assets/**/*", dest = "/usr/share/poseidon/assets/", mode = "644" },
-    { source = "../../packaging/linux/poseidon.desktop", dest = "/usr/share/applications/poseidon.desktop", mode = "644" },
-    { source = "../../packaging/icons/poseidon.png", dest = "/usr/share/icons/hicolor/512x512/apps/poseidon.png", mode = "644" },
-    { source = "../../LICENSE", dest = "/usr/share/licenses/poseidon/LICENSE", mode = "644", doc = true },
-    { source = "../../README.md", dest = "/usr/share/doc/poseidon/README.md", mode = "644", doc = true },
+    { source = "target/release/sea-keeper", dest = "/usr/bin/sea-keeper", mode = "755" },
+    { source = "../../assets/**/*", dest = "/usr/share/sea-keeper/assets/", mode = "644" },
+    { source = "../../packaging/linux/sea-keeper.desktop", dest = "/usr/share/applications/sea-keeper.desktop", mode = "644" },
+    { source = "../../packaging/icons/sea-keeper.png", dest = "/usr/share/icons/hicolor/512x512/apps/sea-keeper.png", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/sea-keeper/LICENSE", mode = "644", doc = true },
+    { source = "../../README.md", dest = "/usr/share/doc/sea-keeper/README.md", mode = "644", doc = true },
 ]
 
 # Loaded at run time, so auto-detection can't see them. Soname names work on Fedora and openSUSE.
@@ -62,6 +65,10 @@ assets = [
 "libXcursor.so.1()(64bit)" = "*"
 "libXi.so.6()(64bit)" = "*"
 "libXrandr.so.2()(64bit)" = "*"
+
+# Before 0.3.0 the package was called poseidon; upgrading replaces it.
+[package.metadata.generate-rpm.obsoletes]
+poseidon = "*"
 
 [dev-dependencies]
 fluent-syntax = "0.12"

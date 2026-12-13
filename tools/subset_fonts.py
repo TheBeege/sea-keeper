@@ -11,7 +11,7 @@ Rerun after changing any translation:
     pip install fonttools
     python3 tools/subset_fonts.py
 
-`cargo test -p poseidon` fails (fonts_cover_all_text) if a character has no glyph.
+`cargo test -p sea-keeper` fails (fonts_cover_all_text) if a character has no glyph.
 The fonts are under the SIL Open Font License; see assets/fonts/OFL.txt.
 """
 
@@ -65,7 +65,7 @@ def fetch(src, cache):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--cache", default="/tmp/poseidon-font-cache",
+    ap.add_argument("--cache", default="/tmp/sea-keeper-font-cache",
                     help="where to keep the downloaded full fonts")
     args = ap.parse_args()
     cache = pathlib.Path(args.cache)

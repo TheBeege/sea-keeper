@@ -1,4 +1,4 @@
-# Poseidon: 한국어 (Korean)
+# Sea Keeper: 한국어 (Korean)
 
 language-name = 한국어
 

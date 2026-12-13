@@ -21,5 +21,5 @@ After changing any translation, rebuild them:
 ```sh
 pip install fonttools
 python3 tools/subset_fonts.py
-cargo test -p poseidon   # fonts_cover_all_text fails if a character has no glyph
+cargo test -p sea-keeper   # fonts_cover_all_text fails if a character has no glyph
 ```

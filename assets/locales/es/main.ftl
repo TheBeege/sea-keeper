@@ -1,4 +1,4 @@
-# Poseidon: Español (Spanish)
+# Sea Keeper: Español (Spanish)
 
 language-name = Español
 
