@@ -88,14 +88,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - name: Build
-        run: cargo build --release --locked -p poseidon --target ${{ matrix.target }}
+        run: cargo build --release --locked -p sea-keeper --target ${{ matrix.target }}
       - name: Archive
         shell: bash
         run: |
-          name="poseidon-$VERSION-${{ matrix.target }}"
+          name="sea-keeper-$VERSION-${{ matrix.target }}"
           mkdir -p "dist/$name"
-          exe=poseidon
-          if [ "${{ runner.os }}" = "Windows" ]; then exe=poseidon.exe; fi
+          exe=sea-keeper
+          if [ "${{ runner.os }}" = "Windows" ]; then exe=sea-keeper.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" "dist/$name/"
           cp -R assets LICENSE README.md CHANGELOG.md "dist/$name/"
           echo "STAGE=dist/$name" >> "$GITHUB_ENV"
@@ -111,12 +111,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
-          cargo deb -p poseidon --no-build --target ${{ matrix.target }} -o out/
+          cargo deb -p sea-keeper --no-build --target ${{ matrix.target }} -o out/
           cargo generate-rpm -p crates/game --target ${{ matrix.target }} -o out/
           dpkg-deb --info out/*.deb
-          dpkg-deb --contents out/*.deb | grep -E 'usr/bin/poseidon|species.mvp.ron'
+          dpkg-deb --contents out/*.deb | grep -E 'usr/bin/sea-keeper|species.mvp.ron'
           rpm -qip out/*.rpm
-          rpm -qlp out/*.rpm | grep -E '/usr/bin/poseidon|species.mvp.ron'
+          rpm -qlp out/*.rpm | grep -E '/usr/bin/sea-keeper|species.mvp.ron'
 
       # Windows: MSI with WiX v5 (MS-RL; v6 and later add a maintenance-fee EULA).
       - name: Windows installer
@@ -125,9 +125,9 @@ jobs:
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix extension add -g WixToolset.UI.wixext/5.0.2
-          wix build packaging/windows/poseidon.wxs -arch x64 -ext WixToolset.UI.wixext \
+          wix build packaging/windows/sea-keeper.wxs -arch x64 -ext WixToolset.UI.wixext \
             -d Version="$VERSION" -d StageDir="$(cygpath -w "$PWD/$STAGE")" \
-            -o "out/Poseidon-$VERSION-windows-x64.msi"
+            -o "out/sea-keeper-$VERSION-windows-x64.msi"
           rm -f out/*.wixpdb
 
       # macOS: keep the bare binary so the dmg job can make one universal app.
@@ -136,7 +136,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: macbin-${{ matrix.target }}
-          path: target/${{ matrix.target }}/release/poseidon
+          path: target/${{ matrix.target }}/release/sea-keeper
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
@@ -159,12 +159,12 @@ jobs:
           path: bin
       - run: |
           packaging/macos/make-dmg.sh "$VERSION" \
-            bin/macbin-aarch64-apple-darwin/poseidon bin/macbin-x86_64-apple-darwin/poseidon \
-            "Poseidon-$VERSION-macos-universal.dmg"
+            bin/macbin-aarch64-apple-darwin/sea-keeper bin/macbin-x86_64-apple-darwin/sea-keeper \
+            "sea-keeper-$VERSION-macos-universal.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: pkg-dmg
-          path: Poseidon-*.dmg
+          path: sea-keeper-*.dmg
           if-no-files-found: error
 
   publish:
@@ -189,9 +189,9 @@ jobs:
           cat >> notes.md <<'NOTES'
 
           ### Downloads
-          - **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `poseidon.exe`). The installer isn't signed yet, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**.
-          - **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Poseidon to Applications. The app isn't notarized yet, so the first launch is blocked: open **System Settings > Privacy & Security** and choose **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Poseidon.app`). The `.tar.gz` archives are the same game without the app wrapper.
-          - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Poseidon to your app menu: `sudo apt install ./poseidon_*.deb` or `sudo dnf install ./poseidon-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
+          - **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `sea-keeper.exe`). The installer isn't signed yet, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**.
+          - **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Sea Keeper to Applications. The app isn't notarized yet, so the first launch is blocked: open **System Settings > Privacy & Security** and choose **Open Anyway** (or run `xattr -dr com.apple.quarantine "/Applications/Sea Keeper.app"`). The `.tar.gz` archives are the same game without the app wrapper.
+          - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Sea Keeper to your app menu: `sudo apt install ./sea-keeper_*.deb` or `sudo dnf install ./sea-keeper-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
 
           The archives keep the `assets` folder next to the executable; leave it there.
           NOTES

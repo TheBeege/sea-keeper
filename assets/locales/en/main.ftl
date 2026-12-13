@@ -1,4 +1,4 @@
-# Poseidon: English (base language).
+# Sea Keeper: English (base language).
 #
 # Species names and facts, and Olympus's challenges, live in assets/data/*.ron in English.
 # Other languages translate them here with these ids:

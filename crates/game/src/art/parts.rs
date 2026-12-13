@@ -1015,3 +1015,156 @@ pub fn worm(mb: &mut Mb, len: f32, r: f32, c: Vec3, seed: u32) {
         |u| u,
     );
 }
+
+/// Sea bunny (Jorunna parva): a soft oval dorid with two striped rhinophore "ears", a fuzz of
+/// caryophyllidia over its back and a gill tuft for a tail. About `len` long, standing on y = 0.
+/// Body coordinate runs head (0) to tail (1) so the Swim motion gives a slow slug wiggle.
+pub fn sea_bunny(mb: &mut Mb, len: f32, body: Vec3, speck: Vec3, seed: u32) {
+    let mut rng = Rng(seed);
+    let half = len * 0.5;
+    // Width and height of the body along its length (u = 0 head, 1 tail).
+    let w = |u: f32| len * 0.28 * (PI * (0.06 + 0.88 * u)).sin().powf(0.55);
+    let h = |u: f32| len * 0.21 * (PI * (0.06 + 0.88 * u)).sin().powf(0.7) * (1.0 - 0.15 * u);
+    let at = |u: f32| Vec3::new(0.0, h(u) * 0.85, half - u * len);
+    // A point on the body surface and its outward normal; `a` = 0 is straight up.
+    let surf = |u: f32, a: f32| {
+        let p = at(u) + Vec3::X * w(u) * a.sin() + Vec3::Y * h(u) * a.cos();
+        let n = Vec3::new(a.sin() / w(u).max(1e-3), a.cos() / h(u).max(1e-3), 0.0).normalize();
+        (p, n)
+    };
+    let n = 12;
+    let rings: Vec<_> = (0..=n)
+        .map(|i| {
+            let u = i as f32 / n as f32;
+            (at(u), Vec3::X * w(u).max(0.004), Vec3::Y * h(u).max(0.004))
+        })
+        .collect();
+    let mut prng = Rng(seed ^ 0x5eed);
+    mb.rings(
+        &rings,
+        12,
+        true,
+        |_, a| {
+            // Dark mottling sits on the back, the sole underneath stays pale.
+            let c = if a.cos() > -0.2 && prng.f() < 0.22 {
+                speck
+            } else {
+                jitter(body, &mut prng, 0.05)
+            };
+            Paint::new(c)
+        },
+        |u| u,
+    );
+    // The fur: little knobs bristling with rods (caryophyllidia), some tipped black.
+    for _ in 0..85 {
+        let u = rng.r(0.04, 0.93);
+        let a = rng.r(-1.45, 1.45);
+        let (p, nrm) = surf(u, a);
+        let tip = p
+            + (nrm + Vec3::new(rng.r(-0.3, 0.3), 0.0, rng.r(-0.3, 0.3))).normalize()
+                * len
+                * rng.r(0.03, 0.055);
+        let c = if rng.f() < 0.2 {
+            speck
+        } else {
+            jitter(body * 1.04, &mut rng, 0.06)
+        };
+        mb.spike(p - nrm * 0.004, tip, len * 0.032, 3, Paint::new(c), u);
+    }
+    // Ears: rhinophores, pale at the base and banded black and white where the lamellae sit.
+    for side in [-1.0f32, 1.0] {
+        let (base, _) = surf(0.14, side * 0.45);
+        let lean = Vec3::new(side * 0.28, 1.0, 0.22).normalize();
+        let tall = len * 0.42;
+        let path: Vec<Vec3> = (0..=6)
+            .map(|i| {
+                let t = i as f32 / 6.0;
+                base + lean * tall * t + Vec3::Z * -0.08 * tall * t * t
+            })
+            .collect();
+        mb.tube(
+            &path,
+            |u| len * (0.055 + 0.04 * (u * PI * 0.9).sin()) * (1.0 - u * u * 0.85),
+            6,
+            true,
+            |u, _| {
+                let c = if u < 0.3 {
+                    body
+                } else if ((u * 9.0) as i32) % 2 == 0 {
+                    speck
+                } else {
+                    rgb(0.96, 0.96, 0.94)
+                };
+                Paint::new(c)
+            },
+            |_| 0.12,
+        );
+    }
+    // Tail: the gill tuft, which in a dorid rings the anus.
+    let (gill, _) = surf(0.86, 0.0);
+    plume(
+        mb,
+        gill - Vec3::Y * 0.004,
+        Vec3::new(0.0, 1.0, -0.7).normalize(),
+        len * 0.26,
+        8,
+        jitter(body, &mut rng, 0.04),
+        speck,
+        0.9,
+    );
+}
+
+/// Tube sponge clump: a few hollow chimneys with dark openings on top, standing on y = 0.
+pub fn tube_sponge(mb: &mut Mb, n: usize, c: Vec3, seed: u32) {
+    let mut rng = Rng(seed);
+    for i in 0..n {
+        let a = rng.r(0.0, TAU);
+        let d = if i == 0 { 0.0 } else { rng.r(0.12, 0.3) };
+        let foot = Vec3::new(a.cos() * d, 0.0, a.sin() * d);
+        let tall = rng.r(0.35, 0.8) * if i == 0 { 1.2 } else { 1.0 };
+        let r = rng.r(0.07, 0.12);
+        let tint = jitter(c, &mut rng, 0.12);
+        mb.with(
+            Transform::from_translation(foot).with_rotation(Quat::from_euler(
+                EulerRot::XYZ,
+                rng.r(-0.18, 0.18),
+                0.0,
+                rng.r(-0.18, 0.18),
+            )),
+            |mb| {
+                let profile: Vec<(f32, f32)> = (0..=6)
+                    .map(|k| {
+                        let t = k as f32 / 6.0;
+                        (t * tall, r * (0.85 + 0.3 * t + 0.08 * (t * 13.0).sin()))
+                    })
+                    .collect();
+                let mut prng = Rng(seed.wrapping_add(i as u32 * 31));
+                mb.lathe(
+                    &profile,
+                    9,
+                    false,
+                    |u, _| {
+                        // Pores show as darker pits scattered over the wall.
+                        let pit = prng.f() < 0.18;
+                        Paint::new(if pit {
+                            tint * 0.55
+                        } else {
+                            tint * (0.8 + 0.25 * u)
+                        })
+                    },
+                    |u| u,
+                );
+                // The osculum, the big exhaust hole, as a dark disc just inside the rim.
+                let top = tall * 0.97;
+                let rim = r * 1.1;
+                let disc: Vec<Vec3> = (0..10)
+                    .map(|k| {
+                        let a = k as f32 / 10.0 * TAU;
+                        Vec3::new(a.cos() * rim, top, a.sin() * rim)
+                    })
+                    .collect();
+                mb.fan(&disc, |_| Paint::new(tint * 0.25), |_| 1.0);
+            },
+        );
+    }
+}

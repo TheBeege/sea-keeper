@@ -51,4 +51,4 @@ jobs:
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
-      - run: cargo clippy -p poseidon -- -D warnings
+      - run: cargo clippy -p sea-keeper -- -D warnings
