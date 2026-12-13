@@ -7,7 +7,7 @@ use bevy::shader::ShaderRef;
 
 pub type SeaMaterial = ExtendedMaterial<StandardMaterial, SeaExt>;
 
-pub const SHADER: &str = "embedded://poseidon/art/sea.wesl";
+pub const SHADER: &str = "embedded://sea_keeper/art/sea.wesl";
 
 /// How a mesh moves. Uses the body coordinate the mesh builder writes into uv.y.
 #[derive(Clone, Copy, Debug, PartialEq)]

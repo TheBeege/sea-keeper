@@ -1,4 +1,4 @@
-//! Poseidon ocean simulation: a headless, deterministic ecosystem model.
+//! Sea Keeper ocean simulation: a headless, deterministic ecosystem model.
 //!
 //! See the technical design doc for the math and rules. This crate must never depend on Bevy.
 

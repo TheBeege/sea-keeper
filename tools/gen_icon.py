@@ -1,7 +1,7 @@
-"""Draw the Poseidon app icon (a golden trident over deep water) for the installers.
+"""Draw the Sea Keeper app icon (a golden trident over deep water) for the installers.
 
-Writes packaging/icons/poseidon.png (512 px, Linux), poseidon.ico (Windows) and
-poseidon.icns (macOS). Needs Pillow: `python3 tools/gen_icon.py`.
+Writes packaging/icons/sea-keeper.png (512 px, Linux), sea-keeper.ico (Windows) and
+sea-keeper.icns (macOS). Needs Pillow: `python3 tools/gen_icon.py`.
 """
 
 from pathlib import Path
@@ -85,9 +85,9 @@ def draw():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     icon = draw()
-    icon.resize((512, 512), Image.LANCZOS).save(OUT / "poseidon.png", optimize=True)
-    icon.save(OUT / "poseidon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    icon.save(OUT / "poseidon.icns")
+    icon.resize((512, 512), Image.LANCZOS).save(OUT / "sea-keeper.png", optimize=True)
+    icon.save(OUT / "sea-keeper.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    icon.save(OUT / "sea-keeper.icns")
     print("wrote", *(p.name for p in sorted(OUT.iterdir())))
 
 

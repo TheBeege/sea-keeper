@@ -4715,23 +4715,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "poseidon"
-version = "0.2.0"
-dependencies = [
- "bevy",
- "dirs",
- "fastrand",
- "fluent-bundle",
- "fluent-syntax",
- "ron 0.10.1",
- "serde",
- "sim",
- "skrifa",
- "sys-locale",
- "unic-langid",
-]
-
-[[package]]
 name = "postcard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5200,6 +5183,23 @@ dependencies = [
  "memmap2",
  "smithay-client-toolkit",
  "tiny-skia",
+]
+
+[[package]]
+name = "sea-keeper"
+version = "0.2.0"
+dependencies = [
+ "bevy",
+ "dirs",
+ "fastrand",
+ "fluent-bundle",
+ "fluent-syntax",
+ "ron 0.10.1",
+ "serde",
+ "sim",
+ "skrifa",
+ "sys-locale",
+ "unic-langid",
 ]
 
 [[package]]

@@ -531,7 +531,7 @@ fn organism_card(
             },
         ))
         .with_children(|c| {
-            c.spawn(icons.tile(kind.icon(), 32.0, kind.color(), 9.0));
+            c.spawn(icons.tile(species_icon(s, sp), 32.0, kind.color(), 9.0));
             c.spawn(Node {
                 flex_direction: FlexDirection::Column,
                 flex_grow: 1.0,
@@ -602,7 +602,7 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
         ..default()
     })
     .with_children(|h| {
-        h.spawn(icons.tile(kind.icon(), 48.0, kind.color(), 14.0));
+        h.spawn(icons.tile(species_icon(s, sp), 48.0, kind.color(), 14.0));
         h.spawn(Node {
             flex_direction: FlexDirection::Column,
             row_gap: px(5),

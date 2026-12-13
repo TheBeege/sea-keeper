@@ -144,7 +144,7 @@ impl SfxQueue {
     }
 }
 
-/// `POSEIDON_MUTE` silences the game for this run without touching saved settings.
+/// `SEA_KEEPER_MUTE` silences the game for this run without touching saved settings.
 #[derive(Resource)]
 struct ForceMute(bool);
 
@@ -190,7 +190,7 @@ impl Plugin for AudioFxPlugin {
             .init_resource::<CueClock>()
             .init_resource::<CallClock>()
             .init_resource::<LifeMix>()
-            .insert_resource(ForceMute(std::env::var_os("POSEIDON_MUTE").is_some()))
+            .insert_resource(ForceMute(crate::appenv::var_os("MUTE").is_some()))
             .add_systems(OnEnter(AppState::Playing), start_ambient)
             .add_systems(Update, sync_ambient_volume)
             .add_systems(

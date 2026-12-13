@@ -128,6 +128,12 @@ const CRAWL: Habit = Habit::Swim {
     speed: 0.12,
 };
 
+/// Sea slugs creep: a small, slow loop (the name is a joke; they never hop).
+const BUNNY_HOP: Habit = Habit::Swim {
+    range: 0.6,
+    speed: 0.05,
+};
+
 /// The look for a species id, or None for species drawn as haze.
 pub fn recipe(id: &str) -> Option<Recipe> {
     let r = match id {
@@ -1074,6 +1080,32 @@ pub fn recipe(id: &str) -> Option<Recipe> {
             swim(0.04, 0.8, 4.0, 0.3),
             CRAWL,
         ),
+        "reef_sponge" => Recipe::new(
+            build(|mb| tube_sponge(mb, 4, rgb(0.55, 0.32, 0.68), 431)),
+            Motion::Still,
+            Habit::Bottom,
+        )
+        .more(build(|mb| tube_sponge(mb, 3, rgb(0.85, 0.45, 0.6), 433)))
+        .more(build(|mb| tube_sponge(mb, 5, rgb(0.35, 0.45, 0.75), 435)))
+        .tall(0.9),
+        // White, yellow, orange and (rarely seen) green morphs, all with black specks.
+        "sea_bunny" => {
+            let speck = rgb(0.07, 0.07, 0.09);
+            Recipe::new(
+                build(|mb| sea_bunny(mb, 0.42, rgb(0.97, 0.96, 0.93), speck, 441)),
+                swim(0.025, 1.4, 3.0, 0.7),
+                BUNNY_HOP,
+            )
+            .more(build(|mb| {
+                sea_bunny(mb, 0.42, rgb(0.98, 0.86, 0.4), speck, 443)
+            }))
+            .more(build(|mb| {
+                sea_bunny(mb, 0.42, rgb(0.97, 0.72, 0.38), speck, 445)
+            }))
+            .more(build(|mb| {
+                sea_bunny(mb, 0.42, rgb(0.72, 0.85, 0.55), speck, 447)
+            }))
+        }
         "giant_triton" => {
             Recipe::new(build(|mb| triton_shell(mb, 411)), Motion::Still, CRAWL).shiny(0.35)
         }

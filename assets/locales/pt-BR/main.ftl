@@ -1,4 +1,4 @@
-# Poseidon: Português do Brasil (Brazilian Portuguese)
+# Sea Keeper: Português do Brasil (Brazilian Portuguese)
 
 language-name = Português
 
@@ -255,6 +255,10 @@ species-crown_of_thorns = Estrela-coroa-de-espinhos
 species-crown_of_thorns-fact = A estrela-coroa-de-espinhos come coral pondo o estômago para fora pela boca e digerindo o tecido vivo ali mesmo.
 species-sea_cucumber = Pepino-do-mar
 species-sea_cucumber-fact = Alguns pepinos-do-mar se defendem esguichando fios grudentos, ou até as próprias tripas, e depois os fazem crescer de novo.
+species-reef_sponge = Esponja-de-recife
+species-reef_sponge-fact = Esponjas são animais sem músculos, nervos ou órgãos. Elas bombeiam água do mar por poros minúsculos, filtram bactérias e farelos, e muitas enchem o corpo de substâncias de gosto horrível, então quase nada as come.
+species-sea_bunny = Coelhinho-do-mar
+species-sea_bunny-fact = Jorunna parva é uma lesma-do-mar com menos de 2,5 cm. Suas orelhas de coelho são rinóforos que cheiram a água, seu pelo é um monte de bolinhas cheias de varetas chamadas cariofilídios, e seu rabinho fofo é um anel de brânquias em volta do bumbum. Ela pega emprestadas as toxinas das esponjas que come, então este coelhinho não é petisco.
 species-giant_triton = Tritão-gigante
 species-giant_triton-fact = O tritão-gigante é um dos poucos animais que comem a estrela-coroa-de-espinhos, e há milhares de anos as pessoas sopram sua concha como trombeta.
 species-humphead_wrasse = Bodião-napoleão

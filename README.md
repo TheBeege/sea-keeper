@@ -11,10 +11,10 @@ Scientifically accurate, mildly ridiculous. Rust + Bevy 0.20 (wgpu: Vulkan, Meta
 
 Each [release](https://github.com/TheBeege/sea-keeper/releases) has:
 
-- **Windows:** `Poseidon-<version>-windows-x64.msi`, or a `.zip` to run without installing.
-- **macOS:** `Poseidon-<version>-macos-universal.dmg` (Apple silicon and Intel), or `.tar.gz`
+- **Windows:** `sea-keeper-<version>-windows-x64.msi`, or a `.zip` to run without installing.
+- **macOS:** `sea-keeper-<version>-macos-universal.dmg` (Apple silicon and Intel), or `.tar.gz`
   archives per chip.
-- **Linux:** `poseidon_<version>-1_amd64.deb` (Debian, Ubuntu), `poseidon-<version>-1.x86_64.rpm`
+- **Linux:** `sea-keeper_<version>-1_amd64.deb` (Debian, Ubuntu), `sea-keeper-<version>-1.x86_64.rpm`
   (Fedora, openSUSE), or a `.tar.gz` for any distro with glibc 2.35+. Needs Vulkan drivers.
 
 The installers aren't code-signed yet, so Windows SmartScreen asks you to confirm ("More info",
@@ -22,14 +22,14 @@ then "Run anyway"), and macOS blocks the first launch until you choose "Open Any
 System Settings > Privacy & Security.
 
 The game looks for its `assets` folder next to the executable, in `../Resources/assets` (macOS
-app), in `../share/poseidon/assets` (Linux packages), or in the working directory.
-`POSEIDON_ASSETS_DIR` overrides all of these. Saves go to the user data folder
-(`POSEIDON_SAVE_DIR` overrides).
+app), in `../share/sea-keeper/assets` (Linux packages), or in the working directory.
+`SEA_KEEPER_ASSETS_DIR` overrides all of these. Saves go to the user data folder
+(`SEA_KEEPER_SAVE_DIR` overrides).
 
 ## Run
 
 ```sh
-cargo run --release -p poseidon        # the game
+cargo run --release -p sea-keeper        # the game
 cargo test --release -p sim            # sim tests
 cargo run --release -p sim-cli -- --years 30 --start vents --check   # headless balance check
 ```
@@ -41,14 +41,14 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
 (Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu or on the
 General page of Settings; the choice is saved in `settings.ron`. On first run the game follows the
-system language, and `POSEIDON_LANG=ko` overrides both.
+system language, and `SEA_KEEPER_LANG=ko` overrides both.
 
 Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<code>/main.ftl`, with
 English as the base and fallback. Species names and facts and Olympus's challenges stay in English
 in `assets/data/*.ron` and are translated in Fluent as `species-<id>`, `species-<id>-fact` and
 `goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic right to left with
 joined letters and Hindi with proper conjuncts; the bundled Noto font subsets in `assets/fonts`
-cover every script. `cargo test -p poseidon` checks that every language has every message and that
+cover every script. `cargo test -p sea-keeper` checks that every language has every message and that
 the fonts have a glyph for every character; after editing translations, rerun
 `python3 tools/subset_fonts.py` (see `assets/fonts/README.md`).
 
@@ -65,8 +65,8 @@ Settings (menu, top bar, or Esc) has volume for master, the ambient sea and soun
 window mode (windowed, borderless, fullscreen), window size, vsync and interface size; camera
 turn/zoom/pan speed and inverted drag; key bindings; and the seasonal autosave. Opening it
 pauses the sim. Changes apply at once and are saved to `settings.ron` in your config folder
-(`~/.config/poseidon` on Linux, `~/Library/Application Support/poseidon` on macOS,
-`%APPDATA%\poseidon` on Windows; `POSEIDON_CONFIG_DIR` overrides it).
+(`~/.config/sea-keeper` on Linux, `~/Library/Application Support/sea-keeper` on macOS,
+`%APPDATA%\sea-keeper` on Windows; `SEA_KEEPER_CONFIG_DIR` overrides it).
 
 ## Layout
 
@@ -132,20 +132,25 @@ zone's sim depth as a plateau.
 For art work, the game can render screenshots on its own:
 
 ```sh
-POSEIDON_START=vents POSEIDON_GALLERY=1 POSEIDON_HIDE_UI=1 \
-  POSEIDON_SHOT="gallery.png@400,-3,0,0,0.5,40" cargo run --release -p poseidon
+SEA_KEEPER_START=vents SEA_KEEPER_GALLERY=1 SEA_KEEPER_HIDE_UI=1 \
+  SEA_KEEPER_SHOT="gallery.png@400,-3,0,0,0.5,40" cargo run --release -p sea-keeper
 ```
 
-See `crates/game/src/devshot.rs` for the other switches (`POSEIDON_SEASONS`,
-`POSEIDON_SHOWCASE`, `POSEIDON_FOCUS_SPECIES`, several shots in one run).
+See `crates/game/src/devshot.rs` for the other switches (`SEA_KEEPER_SEASONS`,
+`SEA_KEEPER_SHOWCASE`, `SEA_KEEPER_FOCUS_SPECIES`, several shots in one run).
 
 ## Download
 
 Builds for Windows, macOS (Apple silicon and Intel) and Linux are on the
-[Releases page](https://github.com/TheBeege/sea-keeper/releases). Unpack and run `poseidon`,
+[Releases page](https://github.com/TheBeege/sea-keeper/releases). Unpack and run `sea-keeper`,
 keeping the `assets` folder next to it. Saves go to your user data folder
-(`~/.local/share/poseidon/saves` on Linux, `~/Library/Application Support/poseidon/saves` on
-macOS, `%APPDATA%\poseidon\saves` on Windows).
+(`~/.local/share/sea-keeper/saves` on Linux, `~/Library/Application Support/sea-keeper/saves` on
+macOS, `%APPDATA%\sea-keeper\saves` on Windows).
+
+Before 0.3.0 the game was installed as Poseidon (`poseidon`). Installing Sea Keeper replaces
+it (the MSI upgrades it in place; the `.deb` and `.rpm` replace the `poseidon` package), and on
+first launch the game moves settings and saves from the old `poseidon` folders to the new
+`sea-keeper` ones. The old `POSEIDON_*` environment variables still work.
 
 ## Releasing
 
@@ -157,6 +162,9 @@ macOS, `%APPDATA%\poseidon\saves` on Windows).
 
 The Release workflow then checks that the tag matches the version, builds every platform,
 attaches the downloads and adds the changelog section to the release notes.
+
+Instead of step 3, you can run Actions > Release > Run workflow on `main` with "publish"
+ticked. It creates the tag and the release itself, so a Claude session can start it.
 
 ## Contributing
 
