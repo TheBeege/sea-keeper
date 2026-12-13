@@ -286,6 +286,7 @@ fn branch_key(b: Branch) -> &'static str {
 }
 
 /// A branch's name inside a sentence ("tier 2, cold seeps").
+#[allow(dead_code)]
 pub fn branch(b: Branch) -> String {
     t(&format!("branch-{}", branch_key(b)))
 }
@@ -419,6 +420,7 @@ pub fn font(size: f32) -> TextFont {
 }
 
 /// Text layout that starts at the reading edge: left for most languages, right for Arabic.
+#[allow(dead_code)]
 pub fn layout() -> TextLayout {
     TextLayout::justify(Justify::Start)
 }
@@ -516,7 +518,8 @@ mod tests {
             "zones" => 1, "fact" => "f", "energy" => "e", "x" => 1, "y" => 2, "depth" => 300,
             "temp" => 4, "n" => "1.0", "fe" => "0.10", "si" => "1.0", "h2s" => "0.0",
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
-            "species" => "s", "line" => "l", "cores" => 4, "ram" => 8, "gpu" => "g",
+            "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
+            "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
             "lines" => "l",
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",

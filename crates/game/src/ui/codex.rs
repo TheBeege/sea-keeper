@@ -1,0 +1,487 @@
+//! The codex: every species of a branch laid out by tier, coloured by how it is doing, with
+//! what the picked species eats and what eats it lit up.
+
+use super::theme::*;
+use super::{HudRoot, UiAction, UiState};
+use crate::AppState;
+use crate::i18n::{self, CurrentLang, t, tf};
+use crate::sim_plugin::SimRes;
+use crate::targs;
+use crate::view::Selection;
+use bevy::prelude::*;
+use bevy::ui_widgets::ScrollArea;
+use sim::{Branch, SpeciesState};
+use std::hash::{Hash, Hasher};
+
+pub struct CodexPlugin;
+
+impl Plugin for CodexPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Update, update_codex.run_if(in_state(AppState::Playing)));
+    }
+}
+
+#[derive(Component)]
+struct CodexRoot;
+
+const BRANCH_ORDER: [Branch; 5] = [
+    Branch::Vents,
+    Branch::OpenOcean,
+    Branch::Kelp,
+    Branch::Seeps,
+    Branch::Reef,
+];
+
+fn state_code(st: SpeciesState) -> u8 {
+    match st {
+        SpeciesState::Locked => 0,
+        SpeciesState::Eligible => 1,
+        SpeciesState::Establishing { .. } => 2,
+        SpeciesState::Established => 3,
+        SpeciesState::Cooldown { .. } => 4,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn update_codex(
+    mut commands: Commands,
+    ui: Res<UiState>,
+    selection: Res<Selection>,
+    sim: Res<SimRes>,
+    lang: Res<CurrentLang>,
+    icons: Res<Icons>,
+    root: Query<Entity, With<CodexRoot>>,
+    hud: Query<(), With<HudRoot>>,
+    mut last: Local<Option<(Branch, Option<usize>, u64)>>,
+) {
+    if !ui.codex_open {
+        for e in &root {
+            commands.entity(e).despawn();
+        }
+        *last = None;
+        return;
+    }
+    if hud.is_empty() {
+        return;
+    }
+    let s = &sim.0;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for r in &s.rules {
+        state_code(r.state).hash(&mut h);
+    }
+    let key = (ui.codex_branch, selection.species, h.finish());
+    if *last == Some(key) && !lang.is_changed() && !root.is_empty() {
+        return;
+    }
+    *last = Some(key);
+    for e in &root {
+        commands.entity(e).despawn();
+    }
+    let picked = selection.species;
+    commands
+        .spawn((
+            HudRoot,
+            CodexRoot,
+            BlocksWorld,
+            GlobalZIndex(50),
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                top: px(0),
+                bottom: px(0),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                padding: UiRect::all(px(28)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.0, 0.02, 0.05, 0.7)),
+        ))
+        .with_children(|bg| {
+            bg.spawn((
+                Node {
+                    width: percent(100),
+                    max_width: px(1320),
+                    height: percent(100),
+                    max_height: px(860),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(14),
+                    padding: UiRect::all(px(20)),
+                    ..panel_node(18.0)
+                },
+                BackgroundColor(Color::srgb(0.035, 0.082, 0.145)),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|p| {
+                header(p, &icons);
+                tabs(p, s, &ui, &icons);
+                legend(p);
+                p.spawn(Node {
+                    flex_grow: 1.0,
+                    min_height: px(0),
+                    column_gap: px(16),
+                    ..default()
+                })
+                .with_children(|body| {
+                    body.spawn((
+                        ScrollArea,
+                        Node {
+                            flex_grow: 1.0,
+                            flex_direction: FlexDirection::Column,
+                            row_gap: px(12),
+                            overflow: Overflow::scroll_y(),
+                            ..default()
+                        },
+                    ))
+                    .with_children(|tiers| tier_rows(tiers, s, ui.codex_branch, picked, &icons));
+                    body.spawn((
+                        ScrollArea,
+                        Node {
+                            width: px(340),
+                            flex_shrink: 0.0,
+                            flex_direction: FlexDirection::Column,
+                            row_gap: px(10),
+                            padding: UiRect::all(px(14)),
+                            overflow: Overflow::scroll_y(),
+                            ..panel_node(14.0)
+                        },
+                        BackgroundColor(CARD),
+                        BorderColor::all(LINE),
+                    ))
+                    .with_children(|d| detail(d, s, picked, &icons));
+                });
+            });
+        });
+}
+
+fn header(p: &mut ChildSpawnerCommands, icons: &Icons) {
+    p.spawn(Node {
+        column_gap: px(10),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|h| {
+        h.spawn(icons.node(Icon::Codex, 24.0, TEAL));
+        h.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            ..default()
+        })
+        .with_children(|v| {
+            v.spawn(heading(t("codex-title"), 22.0, INK));
+            v.spawn(text(t("codex-sub"), 12.0, QUIET));
+        });
+        h.spawn(Node {
+            flex_grow: 1.0,
+            ..default()
+        });
+        h.spawn(button_base(
+            UiAction::CloseCodex,
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::Close, 14.0, INK));
+            b.spawn(text(t("codex-close"), 13.0, INK));
+        });
+    });
+}
+
+fn tabs(p: &mut ChildSpawnerCommands, s: &sim::Sim, ui: &UiState, icons: &Icons) {
+    p.spawn(Node {
+        column_gap: px(8),
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(8),
+        ..default()
+    })
+    .with_children(|row| {
+        for b in BRANCH_ORDER {
+            let (icon, color) = branch_look(b);
+            let in_branch: Vec<usize> = (0..s.data.species.len())
+                .filter(|&i| s.data.species[i].branch == b)
+                .collect();
+            let settled = in_branch
+                .iter()
+                .filter(|&&i| s.rules[i].state == SpeciesState::Established)
+                .count();
+            let look = ButtonLook {
+                normal: Color::NONE,
+                hover: alpha(color, 0.14),
+                active: alpha(color, 0.2),
+                border: LINE,
+                border_active: color,
+            };
+            row.spawn(button_base(UiAction::CodexBranch(b), look, row_node(40.0)))
+                .with_children(|x| {
+                    x.spawn(icons.node(icon, 18.0, color));
+                    x.spawn(heading(i18n::branch_tab(b), 13.0, INK));
+                    x.spawn(text(
+                        tf(
+                            "codex-count",
+                            &targs! { "settled" => settled as i64, "total" => in_branch.len() as i64 },
+                        ),
+                        12.0,
+                        if b == ui.codex_branch { color } else { QUIET },
+                    ));
+                });
+        }
+    });
+}
+
+fn legend(p: &mut ChildSpawnerCommands) {
+    p.spawn(Node {
+        column_gap: px(14),
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(6),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|l| {
+        for (key, c) in [
+            ("state-established", GREEN),
+            ("state-establishing", BLUE),
+            ("state-eligible", BODY),
+            ("state-cooldown", RED),
+            ("state-locked", QUIET),
+            ("codex-eats", GREEN),
+            ("codex-eaten-by", PINK),
+        ] {
+            l.spawn(Node {
+                column_gap: px(5),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|x| {
+                x.spawn((
+                    Node {
+                        width: px(10),
+                        height: px(10),
+                        border: UiRect::all(px(2)),
+                        border_radius: BorderRadius::all(px(3)),
+                        ..default()
+                    },
+                    BorderColor::all(c),
+                ));
+                x.spawn(text(t(key), 11.0, BODY));
+            });
+        }
+    });
+}
+
+fn tier_rows(
+    p: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    branch: Branch,
+    picked: Option<usize>,
+    icons: &Icons,
+) {
+    let in_branch: Vec<usize> = (0..s.data.species.len())
+        .filter(|&i| s.data.species[i].branch == branch)
+        .collect();
+    let mut tiers: Vec<u8> = in_branch.iter().map(|&i| s.data.species[i].tier).collect();
+    tiers.sort_unstable();
+    tiers.dedup();
+    let picked_def = picked.map(|j| &s.data.species[j]);
+    for tier in tiers {
+        p.spawn(Node {
+            column_gap: px(12),
+            flex_shrink: 0.0,
+            ..default()
+        })
+        .with_children(|row| {
+            row.spawn(Node {
+                width: px(64),
+                flex_shrink: 0.0,
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexStart,
+                row_gap: px(4),
+                padding: UiRect::top(px(8)),
+                ..default()
+            })
+            .with_children(|l| {
+                l.spawn(chip(
+                    tf("tier-chip", &targs! { "tier" => tier as i64 }),
+                    tier_color(tier),
+                    true,
+                ));
+            });
+            row.spawn(Node {
+                flex_grow: 1.0,
+                flex_wrap: FlexWrap::Wrap,
+                column_gap: px(8),
+                row_gap: px(8),
+                ..default()
+            })
+            .with_children(|cards| {
+                for &i in in_branch
+                    .iter()
+                    .filter(|&&i| s.data.species[i].tier == tier)
+                {
+                    let def = &s.data.species[i];
+                    let eaten_by_picked =
+                        picked_def.is_some_and(|p| p.diet.iter().any(|d| d.food == def.id));
+                    let eats_picked =
+                        picked_def.is_some_and(|p| def.diet.iter().any(|d| d.food == p.id));
+                    species_card(
+                        cards,
+                        s,
+                        i,
+                        picked == Some(i),
+                        eaten_by_picked,
+                        eats_picked,
+                        icons,
+                    );
+                }
+            });
+        });
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn species_card(
+    cards: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    i: usize,
+    is_picked: bool,
+    food_of_picked: bool,
+    eats_picked: bool,
+    icons: &Icons,
+) {
+    let def = &s.data.species[i];
+    let st = s.rules[i].state;
+    let kind = Kind::of(s, i);
+    let (word, state_color) = state_look(st);
+    let locked = st == SpeciesState::Locked;
+    let border = if is_picked {
+        GOLD
+    } else if food_of_picked {
+        GREEN
+    } else if eats_picked {
+        PINK
+    } else {
+        match st {
+            SpeciesState::Established => alpha(GREEN, 0.7),
+            SpeciesState::Establishing { .. } => alpha(BLUE, 0.7),
+            SpeciesState::Cooldown { .. } => alpha(RED, 0.6),
+            _ => LINE,
+        }
+    };
+    let normal = if food_of_picked {
+        alpha(GREEN, 0.12)
+    } else if eats_picked {
+        alpha(PINK, 0.12)
+    } else {
+        CARD
+    };
+    let ink = if locked { QUIET } else { INK };
+    cards
+        .spawn(button_base(
+            UiAction::Species(i),
+            ButtonLook {
+                normal,
+                hover: alpha(TEAL, 0.14),
+                active: alpha(GOLD, 0.14),
+                border,
+                border_active: GOLD,
+            },
+            Node {
+                width: px(178),
+                flex_direction: FlexDirection::Column,
+                row_gap: px(6),
+                padding: UiRect::all(px(10)),
+                border_radius: BorderRadius::all(px(12)),
+                ..default()
+            },
+        ))
+        .with_children(|c| {
+            c.spawn(Node {
+                column_gap: px(8),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|h| {
+                h.spawn(icons.tile(
+                    kind.icon(),
+                    30.0,
+                    if locked { QUIET } else { kind.color() },
+                    8.0,
+                ));
+                h.spawn(Node {
+                    flex_shrink: 1.0,
+                    ..default()
+                })
+                .with_children(|n| {
+                    n.spawn(heading(i18n::species_name(def), 12.0, ink));
+                });
+            });
+            c.spawn(Node {
+                column_gap: px(5),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|r| {
+                r.spawn(chip(
+                    kind.label(),
+                    if locked { QUIET } else { kind.color() },
+                    false,
+                ));
+            });
+            c.spawn(text(word, 11.0, state_color));
+        });
+}
+
+fn detail(d: &mut ChildSpawnerCommands, s: &sim::Sim, picked: Option<usize>, icons: &Icons) {
+    let Some(i) = picked else {
+        d.spawn(icons.node(Icon::Codex, 28.0, QUIET));
+        d.spawn(text(t("codex-pick"), 13.0, QUIET));
+        return;
+    };
+    let def = &s.data.species[i];
+    let kind = Kind::of(s, i);
+    let (word, state_color) = state_look(s.rules[i].state);
+    d.spawn(icons.tile(kind.icon(), 52.0, kind.color(), 14.0));
+    d.spawn(heading(i18n::species_name(def), 19.0, INK));
+    d.spawn(Node {
+        column_gap: px(6),
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(6),
+        ..default()
+    })
+    .with_children(|c| {
+        c.spawn(chip(
+            tf("tier-chip", &targs! { "tier" => def.tier as i64 }),
+            tier_color(def.tier),
+            true,
+        ));
+        c.spawn(chip(kind.label(), kind.color(), false));
+        c.spawn(chip(word, state_color, true));
+    });
+    d.spawn(label(t("sp-fact"), GOLD));
+    d.spawn(text(i18n::species_fact(def), 12.0, BODY));
+    d.spawn(Node {
+        column_gap: px(8),
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(8),
+        margin: UiRect::top(px(4)),
+        ..default()
+    })
+    .with_children(|b| {
+        b.spawn(button_base(
+            UiAction::ShowOnMap(i),
+            ButtonLook::PRIMARY,
+            row_node(36.0),
+        ))
+        .with_children(|x| {
+            x.spawn(icons.node(Icon::Pin, 15.0, ON_ACCENT));
+            x.spawn(heading(t("sp-show-map"), 13.0, ON_ACCENT));
+        });
+        b.spawn(button_base(
+            UiAction::CloseCodex,
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|x| {
+            x.spawn(icons.node(Icon::ChevronRight, 15.0, INK));
+            x.spawn(text(t("codex-details"), 13.0, INK));
+        });
+    });
+}

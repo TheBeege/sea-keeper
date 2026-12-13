@@ -87,8 +87,15 @@ fn spawn_camera(mut commands: Commands) {
 
 pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
     let s = &sim.0;
-    let col = s.world.vents.first().map(|v| v.col).unwrap_or_else(|| {
-        // No vent: look where the starting life was placed.
+    let col = start_col(s);
+    let c = col_center(&s.world, col);
+    cam.focus = Vec3::new(c.x, depth_to_y(s.world.columns[col].depth) * 0.5, c.z);
+    cam.distance = 180.0;
+}
+
+/// Where life starts: the first vent, or else the zone with the most life.
+pub fn start_col(s: &sim::Sim) -> usize {
+    s.world.vents.first().map(|v| v.col).unwrap_or_else(|| {
         let n = s.world.n_species;
         (0..s.world.columns.len())
             .max_by(|&a, &b| {
@@ -100,10 +107,7 @@ pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
                 life(a).total_cmp(&life(b))
             })
             .unwrap_or(0)
-    });
-    let c = col_center(&s.world, col);
-    cam.focus = Vec3::new(c.x, depth_to_y(s.world.columns[col].depth) * 0.5, c.z);
-    cam.distance = 180.0;
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -113,8 +117,7 @@ fn orbit_controls(
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
-    windows: Query<&Window>,
-    ui_scale: Res<UiScale>,
+    ui_hover: Res<crate::ui::UiHover>,
     sim: Option<Res<SimRes>>,
 ) {
     // Map size, for the zoom and pan limits (the classic size before a game starts).
@@ -122,14 +125,7 @@ fn orbit_controls(
         .as_ref()
         .map(|s| (s.0.world.width, s.0.world.height))
         .unwrap_or((24, 24));
-    let over_ui = windows
-        .iter()
-        .next()
-        .and_then(|w| {
-            w.cursor_position()
-                .map(|p| crate::ui::cursor_over_ui(p, w, ui_scale.0))
-        })
-        .unwrap_or(false);
+    let over_ui = ui_hover.0;
     let dt = time.delta_secs();
     let s = controls.settings();
     let (turn, zoom, pan_mult) = (s.camera_rotate, s.camera_zoom, s.camera_pan);

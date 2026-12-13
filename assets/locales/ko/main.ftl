@@ -4,7 +4,7 @@ language-name = 한국어
 
 ## Main menu
 
-menu-title = 포세이돈
+menu-title = SEA KEEPER
 menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 물고기 한 마리에게도 명령할 수는 없지만, 해저를 흔들고, 해류를 휘젓고, 바다에 씨를 뿌릴 수는 있습니다. 조건을 만들어 주면 생명은 찾아옵니다.
 menu-controls =
     오른쪽 드래그 회전  |  휠 확대/축소  |  { $pan } 이동  |  { $updown } 위/아래  |  { $turn } 방향 전환
@@ -50,18 +50,8 @@ branch-reef = 산호초
 
 ## HUD
 
-hud-challenges = 올림포스의 도전 과제
-hud-feed = 트리톤의 소식
 hud-codex = 도감
-btn-pause = 일시정지
-btn-overlay = 오버레이
-btn-shallower = 얕게
-btn-deeper = 깊게
 speed-mult = { $mult }x
-top-paused = 일시정지
-top-status = 영광 { $glory }   |   { $year }년 { $season }   |   { $speed }   |   오버레이: { $overlay }   |   보는 층: { $band }   |   정착 { $settled }/{ $total }
-top-aiming = { $power } 조준 중: 구역을 클릭하세요 (Esc로 취소)
-
 ## Seasons
 
 season-spring = 봄
@@ -83,24 +73,12 @@ view-abyss = 심해층
 
 ## Overlays
 
-overlay-off = 끔
-overlay-nitrate = 질산염
-overlay-iron = 철
-overlay-silica = 규산
-overlay-sulfide = 황화물
-overlay-temperature = 수온
-overlay-species = 선택한 종
-
 ## Powers
 
 power-earth-shake = 대지 흔들기
 power-stir-currents = 해류 휘젓기
 power-seed-waters = 바다에 씨 뿌리기
 power-raise-seabed = 해저 융기
-power-button = { $key } { $name } (영광 { $cost })
-power-button-cooldown =
-    { $key } { $name } ({ $cost })
-    { $weeks }주 후 준비
 power-help-earth-shake = 대지 흔들기: 해저를 들어 올려 열수구를 새로 엽니다. 기존 열수구를 겨냥하면 막아 버립니다. 열수구는 수십 년 동안 화학합성 생물을 먹여 살리다가 서서히 식습니다. 실제 열수구는 중앙 해령을 따라 모여 있으니 해령 근처를 노려 보세요. 서쪽 사면의 희끄무레한 둔덕을 흔들면 냉용수가 깨어납니다. 느리지만 마르지 않는 메탄 샘입니다.
 power-help-stir-currents = 해류 휘젓기: 5x5 구역의 용승을 두 계절 동안 강화합니다. 차갑고 영양이 풍부한 심층수가 빛이 드는 곳까지 올라오고, 플랑크톤이 뒤따릅니다. 얕은 해안에서는 켈프를 키웁니다.
 power-help-seed-waters = 바다에 씨 뿌리기: 화산재나 사막 먼지처럼 철과 규산을 3x3 구역에 뿌립니다. 규조류는 둘 다 필요하며, 실제 바다의 상당 부분에서 부족한 것이 바로 철입니다.
@@ -108,7 +86,6 @@ power-help-raise-seabed = 해저 융기: 해저를 지금 수심의 절반까지
 
 ## Why a power failed
 
-cant-do = 트리톤: 주군, 그건 안 됩니다. { $reason }.
 err-not-enough-glory = 영광이 부족합니다 ({ $need } 중 { $have })
 err-cooldown = 아직 충전 중입니다 ({ $ticks }주 남음)
 err-out-of-bounds = 그 구역은 지도 밖입니다
@@ -127,20 +104,11 @@ state-eligible = 올 수 있음
 state-establishing = 정착 중
 state-established = 정착함
 state-cooldown = 떠남, 돌아올 수도 있음
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name } ({ $tier }단계, { $branch }): { $state }
-info-biomass = 생물량 { $biomass } (남으려면 { $mvp } 필요)
-info-scouts = 정찰대: 좋은 계절 { $needed }번 중 { $count }번. 가장 좋은 구역에 원하는 먹이의 { $percent }%가 있습니다.
-info-settling = 정착 중: { $mvp } 이상으로 { $needed }계절 중 { $count }계절.
-info-eats = 먹이: { $food }
-info-eaten-by = 천적: { $eaters }
 info-nobody-yet = 아직 없음
 info-lives-in = 서식: { $bands }, { $low }~{ $high } °C
 info-on-vent = , 열수구 위
 info-near-vent = , 열수구에서 { $zones }구역 이내
-info-fact = 진짜 사실: { $fact }
 list-sep = ,{" "}
-food-producer = { $energy }와 영양염
 food-symbiont = 몸속에 사는 세균을 통해 얻는 황화물
 energy-light = 빛
 energy-sulfide = 황화물
@@ -148,15 +116,7 @@ energy-methane = 메탄
 
 ## Zone inspector
 
-zone-header = 구역 ({ $x }, { $y }), 수심 { $depth } m
-zone-active-vent = , 활동 중인 열수구
-zone-layer = { $band }: { $temp } °C, N { $n }, Fe { $fe }, Si { $si }, H2S { $h2s }{ $methane }. { $life }
 zone-empty = 비어 있음
-info-help =
-    구역 위에 마우스를 올려 살펴보거나, 아래에서 종을 고르세요.
-
-    도감 표시: # 정착함, + 정착 중, ? 올 수 있음, x 떠남(돌아올 수도 있음), . 잠김.
-
 ## Saves
 
 save-done = 저장했습니다. 신도 체크포인트는 좋아합니다.
@@ -173,7 +133,6 @@ opening-seeps = 트리톤: 주군, 바다는 텅 비었고 올림포스는 웃�
 opening-open = 트리톤: 주군, 바다는 텅 비었고 올림포스는 웃고 있습니다. 햇빛 조금, 규조류 몇 마리. 시작은 했습니다.
 opening-kelp = 트리톤: 주군, 바다는 텅 비었고 올림포스는 웃고 있습니다. 하지만 해안은 서늘하고 바위투성이라 켈프가 뿌리를 내렸습니다. 성게를 조심하세요.
 opening-reef = 트리톤: 주군, 바다는 텅 비었고 올림포스는 웃고 있습니다. 남쪽 바다는 따뜻하고 맑아서 산호가 자리를 잡았습니다. 폭염과, 야망 있는 불가사리를 조심하세요.
-feed-season = { $year }년 { $season }. { $flavor }
 flavor-spring = 페르세포네가 돌아왔습니다. 플랑크톤 대번식이 올 겁니다.
 flavor-summer = 여름입니다. 헬리오스가 한창이라 표층수가 잔잔해집니다.
 flavor-autumn = 페르세포네가 다시 저승으로 내려갑니다. 바닷물이 다시 섞이기 시작합니다.
@@ -190,7 +149,6 @@ feed-vent-waning = 주군, 열수구 하나가 숨을 헐떡입니다. 근처에
 feed-vent-died = 열수구 하나가 식어 버렸습니다. 그곳 관벌레들은 오래 버티지 못할 겁니다.
 feed-storm = 형님께서 또 우리 플랑크톤에 번개를 던지십니다. (폭풍이 바닷물을 휘젓습니다.)
 feed-heatwave = 헬리오스가 뽐내고 있습니다. 올여름 해양 폭염이라 멸치들이 땀을 흘립니다.
-feed-goal-done = 도전 과제 완료: { $title } (영광 +{ $reward }). { $line }
 feed-stir = 해류가 요동칩니다. 깊은 곳의 영양분이 빛을 향해 떠오릅니다.
 feed-seed = 철과 규산이 비처럼 내립니다. 규조류가 감사 인사를 전합니다.
 feed-raise = 해저가 불쑥 솟아오릅니다. 어딘가에서 어리둥절한 넙치가 갑자기 햇볕을 쬐고 있습니다.
@@ -299,7 +257,7 @@ species-reef_shark-fact = 흑기흉상어는 아주 얕은 석호에서 사냥�
 ## Olympus's challenges
 
 goal-first_life-title = 점액이 있으라
-goal-first_life-text = 아무 종이나 하나를 완전히 정착시키세요.
+goal-first_life-text = 두 번째 종을 완전히 정착시키세요.
 goal-first_life-done = 생명이다! 엄밀히 말하면요. 제우스는 세균은 안 친다고 합니다. 제우스가 틀렸습니다. 광합성도 화학합성도 세균이 발명했으니까요.
 goal-try_powers-title = 몸 좀 풀어 볼까
 goal-try_powers-text = 대지 흔들기, 해류 휘젓기, 바다에 씨 뿌리기를 한 번씩 쓰세요.
@@ -411,6 +369,164 @@ action-quickload = 빠른 불러오기
 action-mute = 음소거
 key-space = Space
 
+## New interface (Sea Keeper UI)
+
+menu-kicker = 포세이돈
+menu-choose = 생명이 시작될 곳을 고르세요
+menu-suggested = 여기서 시작
+branch-blurb-vents = 중앙 해령에서 뿜어 나오는 뜨겁고 검은 연기. 박테리아는 황화물을 먹고, 관벌레는 그 박테리아를 기릅니다.
+branch-blurb-open = 햇빛 드는 푸른 바다와 떠다니는 플랑크톤. 깊은 물을 끌어올려 대번식을 먹여 살리세요.
+branch-blurb-kelp = 시원하고 바위가 많은 해안의 바닷속 숲. 성게를 잘 다스리세요.
+branch-blurb-seeps = 비탈의 진흙에서 천연가스가 새어 나옵니다. 느리고, 꾸준하고, 냄새가 아주 고약하죠.
+branch-blurb-reef = 따뜻하고 맑고 북적이는 곳. 산호가 도시를 짓고, 폭염이 그 도시를 무너뜨립니다.
+branch-energy = 에너지원: { $energy }
+branch-energy-vents = 열수구의 황화물
+branch-energy-open = 햇빛
+branch-energy-kelp = 햇빛과 용승류
+branch-energy-seeps = 진흙에서 나오는 메탄
+branch-energy-reef = 햇빛과 따뜻한 물
+difficulty-gentle = 쉬운 시작
+difficulty-steady = 보통
+difficulty-hard = 까다로움
+top-glory = 영광 { $glory }
+top-glory-income = 계절마다 +{ $income }
+top-season = { $year }년째 { $season }
+top-settled = { $count }종 정착
+top-settled-sub = { $arriving }종 정착 중, { $could }종 올 수 있음
+btn-layers = 레이어
+btn-cutaway = 단면 보기
+btn-cutaway-to = { $band }까지 자르기
+power-cost = 영광 { $cost }
+power-needs = 영광 { $cost } 필요
+power-recharging = { $seasons }계절 후 사용 가능
+aim-title = { $power }
+aim-click = 클릭해서 여기에 사용 (영광 -{ $cost })
+aim-cancel = Esc로 취소. Shift를 누르고 있으면 계속 조준합니다.
+aim-look-earth-shake = 찾을 곳: 한가운데를 가로지르는 해령, 또는 서쪽 비탈의 희끄무레한 둔덕.
+aim-look-stir-currents = 찾을 곳: 햇빛 드는 얕은 물 옆의 깊은 물.
+aim-look-seed-waters = 찾을 곳: 철이나 규소가 부족한 햇빛 드는 물 (레이어로 볼 수 있어요).
+aim-look-raise-seabed = 찾을 곳: 얕은 바다로 바꾸고 싶은 깊은 물.
+cant-do-title = 그건 안 됩니다, 주군
+hover-zone = 구역 { $x }, { $y }
+hover-zone-sub = 깊이 { $depth }m, { $count }종이 사는 곳
+hover-click = 클릭해서 이 구역 보기
+legend-where = { $band } 층을 보는 중
+legend-low = 낮음
+legend-high = 높음
+layer-off = 레이어 없음
+layer-nitrate = 질산염 (N)
+layer-iron = 철 (Fe)
+layer-silica = 규산염 (Si)
+layer-sulfide = 황화물 (H2S)
+layer-temperature = 수온
+layer-species = 선택한 종이 사는 곳
+challenge-next = 다음 도전
+challenge-progress = { $need } 중 { $have }
+challenge-reward = 영광 +{ $reward }
+challenge-more = 도전 { $count }개가 더 기다리고 있어요
+tier-chip = T{ $tier }
+type-producer = 햇빛 생산자
+type-chemo = 화학합성
+type-symbiont = 공생 숙주
+type-grazer = 초식
+type-scavenger = 청소부
+type-predator = 포식자
+food-detritus = 유기물 찌꺼기 (바다눈)
+food-sulfide = 황화물
+sp-scouting = 정찰 중: 좋은 계절 { $needed }번 연속 중 { $count }번
+sp-settling = 정착 중: { $mvp } 이상으로 { $needed }계절 중 { $count }계절
+sp-cooldown = 지금은 떠났어요. { $seasons }계절 뒤에 다시 올 수도 있어요.
+sp-locked = 먹이가 먼저 정착해야 합니다.
+sp-biomass = 생물량 { $biomass } (남으려면 { $mvp } 필요)
+sp-food = 먹이:
+sp-food-plenty = 넉넉함 ({ $percent }%)
+sp-food-some = 조금 ({ $percent }%)
+sp-food-scarce = 부족 ({ $percent }%)
+sp-eats = 먹이
+sp-energy = { $energy }와 영양분
+sp-eaten-by = 천적
+sp-history = 최근 계절별 개체 수
+sp-fact = 실제 사실
+sp-show-map = 사는 곳 보기
+codex-title = 도감
+codex-sub = 이 바다의 모든 종을 단계별로 보여 줍니다. 하나를 고르면 무엇을 먹고 무엇에게 먹히는지 보입니다.
+codex-close = 닫기
+codex-count = { $settled }/{ $total }
+codex-eats = 선택한 종의 먹이
+codex-eaten-by = 선택한 종을 먹음
+codex-pick = 종을 골라 자세히 보세요.
+codex-details = 옆 패널에서 자세히
+drawer-zone = 구역
+drawer-species = 종
+drawer-pick-zone = 바다의 구역을 클릭하면 물과 생물을 볼 수 있어요.
+drawer-pick-species = 구역, 기록, 도감에서 종을 고르세요.
+zone-title = 구역 { $x }, { $y }
+zone-depth = 깊이 { $depth }m
+zone-chip-vent = 활동 중인 열수구
+zone-chip-seep = 용출구
+zone-chip-seep-dormant = 잠든 용출구
+zone-life-count = { $count }종
+zone-temp = { $temp }°C
+zone-water = 물
+zone-life = 생물
+zone-biomass = 생물량
+chem-nitrate = 질산염
+chem-iron = 철
+chem-silica = 규산염
+chem-sulfide = 황화물
+chem-methane = 메탄
+level-trace = 미량
+level-low = 적음
+level-medium = 보통
+level-rich = 풍부
+level-plenty = 아주 많음
+log-title = 트리톤의 기록
+log-empty = 아직 아무것도 없어요.
+log-note = 트리톤
+log-filter-all = 전체
+log-filter-life = 생명
+log-filter-earth = 대지
+log-filter-seasons = 계절
+log-filter-olympus = 올림포스
+log-filter-trouble = 문제
+log-when = { $year }년 { $season }
+log-show-me = 보여 줘
+log-about = 종 정보
+log-season = { $season } 시작
+log-arrived = { $species } 발견
+log-established = { $species } 정착
+log-failed = { $species } 떠남
+log-collapsed = { $species } 급감
+log-recolonizing = { $species } 전멸
+log-vent-opened = 새 열수구
+log-seep-woken = 용출구가 깨어남
+log-vent-sealed = 열수구 봉인
+log-vent-waning = 열수구 약해짐
+log-vent-died = 열수구가 식음
+log-storm = 폭풍
+log-heatwave = 폭염
+log-goal = 도전 완료: { $title } (+{ $reward })
+log-stir = 해류를 휘저음
+log-seed = 바다에 씨를 뿌림
+log-raise = 해저를 들어 올림
+guide-step = 트리톤의 조언, { $total } 중 { $n }
+guide-next = 다음
+guide-finish = 완료
+guide-skip = 조언 건너뛰기
+guide-welcome-title = 어서 오세요, 포세이돈
+guide-welcome-vents = 당신의 바다는 해령의 따뜻한 열수구에서 시작합니다. 그곳의 박테리아는 황화물을 먹고 삽니다. 나머지는 모두 꾀어 와야 하고, 물고기 한 마리에게도 명령할 수 없습니다. 당신은 물을 다듬고, 생명은 스스로 정합니다.
+guide-welcome-open = 당신의 바다는 규조류 몇 마리가 사는 햇빛 드는 넓은 바다에서 시작합니다. 나머지는 모두 꾀어 와야 하고, 물고기 한 마리에게도 명령할 수 없습니다. 당신은 물을 다듬고, 생명은 스스로 정합니다.
+guide-welcome-kelp = 당신의 바다는 켈프가 뿌리내린 시원한 바위 해안에서 시작합니다. 나머지는 모두 꾀어 와야 하고, 물고기 한 마리에게도 명령할 수 없습니다. 당신은 물을 다듬고, 생명은 스스로 정합니다.
+guide-welcome-seeps = 당신의 바다는 진흙에서 가스가 새어 나오고 미생물이 그것을 먹는 비탈에서 시작합니다. 나머지는 모두 꾀어 와야 하고, 물고기 한 마리에게도 명령할 수 없습니다. 당신은 물을 다듬고, 생명은 스스로 정합니다.
+guide-welcome-reef = 당신의 바다는 산호가 자리 잡은 따뜻한 남쪽 바다에서 시작합니다. 나머지는 모두 꾀어 와야 하고, 물고기 한 마리에게도 명령할 수 없습니다. 당신은 물을 다듬고, 생명은 스스로 정합니다.
+guide-power-title = 권능을 써 보세요
+guide-power = 아래 막대에서 권능을 고르고(또는 숫자 키), 바다를 클릭하세요. 커서 옆 안내가 그곳에서 무슨 일이 일어나고 얼마가 드는지 알려 줍니다.
+guide-speed-title = 시간을 흘려보내세요
+guide-speed = 생명은 계절 단위로 움직입니다. 오른쪽 위 버튼으로 시간을 3배 이상 빠르게 하세요.
+guide-scout-title = 누가 올 수 있는지 보세요
+guide-scout = 도감을 열거나 옆 패널에서 종을 클릭하면, 그 종이 오기 전에 어떤 먹이가 필요한지 볼 수 있습니다.
+guide-done-title = 이제 바다는 당신의 것
+guide-done = 왼쪽 위의 다음 도전을 따라가세요. 트리톤의 기록이 무슨 일이 있었는지 알려 주고, 보여 줘 버튼을 누르면 그곳으로 갑니다.
 ## 새 권능: 이름, 설명, 오류, 소식
 
 power-halcyon-days = 할키온의 날들
@@ -441,7 +557,6 @@ feed-spring-tide = 해와 달이 함께 당깁니다. 밀물이 대륙붕을 덮
 feed-shrug = 대륙붕 가장자리가 무너집니다. 진흙의 강이 비탈을 굉음과 함께 내려가고, 아래의 청소동물들이 상을 차립니다.
 feed-aeolus = 아이올로스가 바람 자루를 엽니다. 한쪽 해안은 1년 내내 용승하고, 다른 쪽은 삐칩니다.
 feed-conch = 트리톤이 소라고둥을 붑니다. 딱총새우와 투덜대는 물고기 소리 같은데, 유생에게는 그게 집이라는 뜻입니다.
-feed-power-unlocked = 새 권능: { $name }. { $line }
 unlock-line-raise = 이제 해저 자체를 들어 올릴 수 있습니다.
 unlock-line-halcyon = 아이올로스는 주군께서 아무것도 망가뜨리지 않고 권능 세 가지를 쓰신 데 감탄했습니다. 잔잔한 겨울 바다를 빌려 드린답니다.
 unlock-line-spring-tide = 셀레네가 주군께서 얼마나 바다를 휘젓는지 눈여겨보았습니다. 달을 일렬로 세워 드리겠답니다.
@@ -463,3 +578,17 @@ action-power-8 = 대륙붕 흔들기
 action-power-9 = 아이올로스의 바람
 action-power-10 = 트리톤의 소라고둥
 action-power-11 = 프로테우스에게 묻기
+aim-look-halcyon-days = 찾을 곳: 겨울 폭풍에 망가질 다시마나 새 이주자.
+aim-look-spring-tide = 찾을 곳: 그믐이나 보름에 얕은 대륙붕 물.
+aim-look-serpentine-vent = 찾을 곳: 열수구가 없는 깊은 해저 어디든. 약하니 필요한 생물 근처에 지으세요.
+aim-look-shrug-shelf = 찾을 곳: 얕은 대륙붕이 깊은 바다로 떨어지는 가장자리.
+aim-look-aeolus-winds = 찾을 곳: 1년 내내 풍요롭게 만들고 싶은 지도 절반.
+aim-look-tritons-conch = 찾을 곳: 창시 개체군이 찾아오길 바라는 구역.
+aim-look-proteus = 찾을 곳: 아무 데나. 그는 온 바다를 봅니다.
+log-halcyon = 할키온의 날들
+log-spring-tide = 사리
+log-shrug = 대륙붕이 무너졌습니다
+log-aeolus = 아이올로스의 바람이 붑니다
+log-conch = 트리톤의 소라고둥
+log-power-unlocked = 새 권능: { $name }
+log-prophecy = 프로테우스의 예언

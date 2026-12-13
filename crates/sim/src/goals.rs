@@ -72,6 +72,51 @@ impl Sim {
         }
     }
 
+    /// How far along a goal is, as (have, need), for a progress bar.
+    pub fn goal_progress(&self, g: usize) -> (usize, usize) {
+        let est = |s: usize| self.rules[s].state == SpeciesState::Established;
+        let n = self.data.species.len();
+        let count_in = |b: Branch| {
+            (0..n)
+                .filter(|&s| est(s) && self.data.species[s].branch == b)
+                .count()
+        };
+        let Some(def) = self.data.goals.get(g) else {
+            return (0, 1);
+        };
+        if self.goals_done.get(g).copied().unwrap_or(false) {
+            return (1, 1);
+        }
+        match &def.kind {
+            GoalKind::Established(k) => (self.established_count().min(*k), *k),
+            GoalKind::Tier(_) | GoalKind::Species(_) | GoalKind::UsePower(_) => {
+                (usize::from(self.goal_met(&def.kind)), 1)
+            }
+            GoalKind::ActiveVents(k) => (
+                self.world.vents.iter().filter(|v| v.active).count().min(*k),
+                *k,
+            ),
+            GoalKind::BothBranches(k) => {
+                let have: usize = [Branch::Vents, Branch::OpenOcean]
+                    .iter()
+                    .map(|b| count_in(*b).min(*k))
+                    .sum();
+                (have, k * 2)
+            }
+            GoalKind::AllBranches(k) => {
+                let have: usize = Branch::ALL.iter().map(|b| count_in(*b).min(*k)).sum();
+                (have, k * Branch::ALL.len())
+            }
+            GoalKind::AllPowers => (
+                Power::BASIC
+                    .iter()
+                    .filter(|p| self.powers_used[p.index()])
+                    .count(),
+                Power::BASIC.len(),
+            ),
+        }
+    }
+
     /// Indices of the goals currently shown (the first few unfinished ones).
     pub fn active_goals(&self) -> Vec<usize> {
         (0..self.data.goals.len())

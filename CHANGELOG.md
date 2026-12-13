@@ -6,6 +6,20 @@ files or balance.
 
 ## [Unreleased]
 
+- The game is now called Sea Keeper (you are still Poseidon).
+- New interface throughout: a main menu with a card per starting place; status chips for
+  Glory, the season and settled species; a power bar with costs and recharge times; the next
+  challenge with a progress bar; Triton's log with a colour and icon per kind of event,
+  filters and "Show me" buttons; a side drawer with the picked zone (each depth layer as a
+  section, each chemical and organism as a card) and the picked species; and a codex laid
+  out by tier that lights up what a species eats and what eats it. Tier and type chips and
+  39 new icons.
+- Powers now take effect the moment you click, with a ring on the sea and the Glory spent
+  shown by the counter. A tip by the cursor says what the aimed power will do there, or why
+  it can't.
+- Triton's short tutorial for a first game, which moves on as you do things and can be
+  skipped.
+- The first challenge now needs a second species to settle, instead of completing itself.
 - Seven new powers that unlock as the sea fills up: Halcyon days (winter storm shield),
   Spring tide (new or full moon only), Serpentine vent (weak but never dies), Shrug the shelf
   (an undersea mudslide that feeds the deep), Aeolus's winds (pick which half of the map
@@ -21,7 +35,12 @@ files or balance.
   where results stay identical), so big maps don't stutter. Creatures are modeled only near
   the camera, the seafloor is built in chunks, and the camera can pull back to see the
   whole map.
-
+- New sound. Cues are played on modeled ancient Greek instruments (lyre, krotala, kymbala,
+  tympanon, Triton's conch) in Pythagorean tuning. The sea starts quiet and fills with life
+  as species settle: snapping-shrimp crackle, fish choruses, busy vents, turning schools,
+  otters cracking shells and seals calling. Distant whales pass once tier 3 animals settle.
+  Animal sounds are real NOAA hydrophone recordings (public domain; see
+  `assets/audio/CREDITS.md`).
 - Procedural art pass: every species has its own low-poly model built in code, animated on
   the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;
   glowing lanternfish, krill and vent mouths.

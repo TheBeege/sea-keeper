@@ -452,6 +452,8 @@ pub struct Settings {
     /// `None` means follow the system language.
     pub language: Option<String>,
     pub bindings: Bindings,
+    /// Finished or skipped Triton's tutorial; new games then start without it.
+    pub tutorial_done: bool,
 }
 
 impl Default for Settings {
@@ -472,6 +474,7 @@ impl Default for Settings {
             autosave: true,
             language: None,
             bindings: Bindings::default(),
+            tutorial_done: false,
         }
     }
 }
@@ -540,7 +543,7 @@ impl Settings {
     /// The window to open with.
     pub fn window(&self) -> Window {
         Window {
-            title: "Poseidon".into(),
+            title: "Sea Keeper".into(),
             resolution: self.resolution.into(),
             mode: self.display_mode.window_mode(),
             present_mode: self.present_mode(),
@@ -792,6 +795,7 @@ fn escape_key(
     keys: Res<ButtonInput<KeyCode>>,
     mut screen: ResMut<SettingsScreen>,
     mut targeting: ResMut<Targeting>,
+    mut ui: ResMut<crate::ui::UiState>,
 ) {
     if !keys.just_pressed(KeyCode::Escape) {
         return;
@@ -800,6 +804,10 @@ fn escape_key(
         screen.capturing = None;
     } else if screen.open {
         screen.open = false;
+    } else if ui.codex_open {
+        ui.codex_open = false;
+    } else if ui.layers_menu {
+        ui.layers_menu = false;
     } else if targeting.0.is_some() {
         targeting.0 = None;
     } else {
@@ -971,6 +979,7 @@ fn on_settings_activate(
     }
 }
 
+#[allow(clippy::type_complexity)]
 fn settings_button_colors(
     screen: Res<SettingsScreen>,
     lang: Res<CurrentLang>,
@@ -981,7 +990,7 @@ fn settings_button_colors(
             &SettingsAction,
             &mut BackgroundColor,
         ),
-        With<Button>,
+        (With<Button>, Without<crate::ui::theme::ButtonLook>),
     >,
 ) {
     for (hovered, pressed, action, mut bg) in &mut q {

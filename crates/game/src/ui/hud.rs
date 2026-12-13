@@ -1,0 +1,1255 @@
+//! The heads-up display: status chips and controls along the top, the power bar, the aiming
+//! tooltip, the map-layer menu and legend, toasts, and the effects of a power on the sea.
+
+use super::theme::*;
+use super::{BlocksWorld, HudRoot, Targeting, UiAction, UiHover, UiState, despawn_all, fly_to};
+use crate::AppState;
+use crate::i18n::{self, CurrentLang, t, tf};
+use crate::settings::{Action, Settings, SettingsAction, SettingsScreen};
+use crate::sim_plugin::{Feed, FeedLine, LogKind, SimRes, Speed};
+use crate::targs;
+use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
+use bevy::prelude::*;
+use sim::{Power, Season, SpeciesState};
+
+/// Layout, logical pixels.
+pub const TOP: f32 = 76.0;
+pub const SIDE: f32 = 16.0;
+pub const LEFT_W: f32 = 340.0;
+pub const DRAWER_W: f32 = 420.0;
+/// Space kept clear at the bottom for the power bar.
+pub const BOTTOM: f32 = 104.0;
+
+pub struct HudPlugin;
+
+impl Plugin for HudPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<PowerFx>()
+            .init_resource::<Toasts>()
+            .add_systems(OnEnter(AppState::Playing), (spawn_hud, glide_home))
+            .add_systems(
+                Update,
+                spawn_hud
+                    .run_if(in_state(AppState::Playing))
+                    .run_if(resource_changed::<CurrentLang>),
+            )
+            .add_systems(OnExit(AppState::Playing), despawn_all::<HudRoot>)
+            .add_systems(
+                Update,
+                (
+                    update_status,
+                    update_powers,
+                    aim_tooltip,
+                    layers_menu,
+                    legend,
+                    toasts,
+                    draw_power_fx,
+                )
+                    .run_if(in_state(AppState::Playing)),
+            );
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Power effects
+// ---------------------------------------------------------------------------------------
+
+/// Recent power uses: a ring on the sea and a "-40" by the Glory counter.
+#[derive(Resource, Default)]
+pub struct PowerFx {
+    rings: Vec<(Power, usize, f32)>,
+    spent: Option<(f64, f32)>,
+    clock: f32,
+    /// Powers used this game (the tutorial watches it; reset when a game starts).
+    pub uses: u32,
+}
+
+impl PowerFx {
+    pub fn fire(&mut self, power: Power, col: usize, cost: f64) {
+        self.rings.push((power, col, self.clock));
+        self.spent = Some((cost, self.clock));
+        self.uses += 1;
+    }
+}
+
+pub fn power_color(p: Power) -> Color {
+    match p {
+        Power::EarthShake => ORANGE,
+        Power::StirCurrents => BLUE,
+        Power::SeedWaters => GREEN,
+        Power::RaiseSeabed => VIOLET,
+        Power::HalcyonDays => TEAL,
+        Power::SpringTide => BLUE,
+        Power::SerpentineVent => ORANGE,
+        Power::ShrugShelf => SAND,
+        Power::AeolusWinds => TEAL,
+        Power::TritonsConch => PINK,
+        Power::Proteus => GOLD,
+    }
+}
+
+pub fn power_icon(p: Power) -> Icon {
+    match p {
+        Power::EarthShake => Icon::EarthShake,
+        Power::StirCurrents => Icon::Stir,
+        Power::SeedWaters => Icon::Seed,
+        Power::RaiseSeabed => Icon::Raise,
+        Power::HalcyonDays => Icon::Winter,
+        Power::SpringTide => Icon::Spring,
+        Power::SerpentineVent => Icon::Vents,
+        Power::ShrugShelf => Icon::Scavenger,
+        Power::AeolusWinds => Icon::Stir,
+        Power::TritonsConch => Icon::Conch,
+        Power::Proteus => Icon::Trident,
+    }
+}
+
+pub fn power_name(p: Power) -> String {
+    i18n::power_name(p)
+}
+
+fn power_help(p: Power) -> String {
+    t(match p {
+        Power::EarthShake => "power-help-earth-shake",
+        Power::StirCurrents => "power-help-stir-currents",
+        Power::SeedWaters => "power-help-seed-waters",
+        Power::RaiseSeabed => "power-help-raise-seabed",
+        Power::HalcyonDays => "power-help-halcyon-days",
+        Power::SpringTide => "power-help-spring-tide",
+        Power::SerpentineVent => "power-help-serpentine-vent",
+        Power::ShrugShelf => "power-help-shrug-shelf",
+        Power::AeolusWinds => "power-help-aeolus-winds",
+        Power::TritonsConch => "power-help-tritons-conch",
+        Power::Proteus => "power-help-proteus",
+    })
+}
+
+fn power_look_for(p: Power) -> String {
+    t(match p {
+        Power::EarthShake => "aim-look-earth-shake",
+        Power::StirCurrents => "aim-look-stir-currents",
+        Power::SeedWaters => "aim-look-seed-waters",
+        Power::RaiseSeabed => "aim-look-raise-seabed",
+        Power::HalcyonDays => "aim-look-halcyon-days",
+        Power::SpringTide => "aim-look-spring-tide",
+        Power::SerpentineVent => "aim-look-serpentine-vent",
+        Power::ShrugShelf => "aim-look-shrug-shelf",
+        Power::AeolusWinds => "aim-look-aeolus-winds",
+        Power::TritonsConch => "aim-look-tritons-conch",
+        Power::Proteus => "aim-look-proteus",
+    })
+}
+
+fn draw_power_fx(time: Res<Time>, mut fx: ResMut<PowerFx>, sim: Res<SimRes>, mut gizmos: Gizmos) {
+    fx.clock += time.delta_secs();
+    let now = fx.clock;
+    fx.rings.retain(|r| now - r.2 < 1.8);
+    let w = &sim.0.world;
+    for &(power, col, t0) in &fx.rings {
+        let age = (now - t0) / 1.8;
+        let c = col_center(w, col);
+        let y = depth_to_y(w.columns[col].depth) + 1.0;
+        let radius = 4.0 + age * (10.0 + 14.0 * sim.0.power_def(power).radius as f32);
+        let color = power_color(power).with_alpha((1.0 - age).powf(1.5));
+        for k in 0..3 {
+            gizmos.circle(
+                Isometry3d::new(
+                    Vec3::new(c.x, y + k as f32 * 0.6, c.z),
+                    Quat::from_rotation_x(std::f32::consts::FRAC_PI_2),
+                ),
+                radius * (1.0 - k as f32 * 0.18),
+                color,
+            );
+        }
+    }
+}
+
+/// Fly to the starting place when a game begins, and show its zone in the drawer.
+fn glide_home(
+    sim: Res<SimRes>,
+    mut fx: ResMut<PowerFx>,
+    mut cam: ResMut<crate::camera::OrbitCam>,
+    mut selection: ResMut<Selection>,
+) {
+    fx.uses = 0;
+    let col = crate::camera::start_col(&sim.0);
+    fly_to(&mut cam, &sim.0, col);
+    selection.col = Some(col);
+    selection.species = None;
+}
+
+// ---------------------------------------------------------------------------------------
+// Building the HUD
+// ---------------------------------------------------------------------------------------
+
+#[derive(Component)]
+struct GloryText;
+#[derive(Component)]
+struct GloryIncome;
+#[derive(Component)]
+struct GlorySpent;
+#[derive(Component)]
+struct SeasonText;
+#[derive(Component)]
+struct SeasonIcon;
+#[derive(Component)]
+struct SeasonFill;
+#[derive(Component)]
+struct SettledText;
+#[derive(Component)]
+struct SettledSub;
+#[derive(Component)]
+struct PauseIcon;
+#[derive(Component)]
+struct CutawayText;
+#[derive(Component)]
+struct PowerCost(Power);
+#[derive(Component)]
+struct PowerTile(Power);
+#[derive(Component)]
+struct AimTip;
+#[derive(Component)]
+struct LayersMenu;
+#[derive(Component)]
+struct Legend;
+#[derive(Component)]
+struct ToastSlot;
+
+fn status_chip(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    r.spawn((
+        Node {
+            height: px(52),
+            padding: UiRect::horizontal(px(14)),
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(14)),
+            flex_shrink: 0.0,
+            ..default()
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(LINE),
+    ))
+    .with_children(build);
+}
+
+fn group(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+    r.spawn((
+        Node {
+            height: px(52),
+            padding: UiRect::horizontal(px(6)),
+            column_gap: px(4),
+            align_items: AlignItems::Center,
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(14)),
+            flex_shrink: 0.0,
+            ..default()
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(LINE),
+    ))
+    .with_children(build);
+}
+
+fn tool_button(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    action: impl Component,
+    icon: Icon,
+    label_text: Option<String>,
+) {
+    let mut node = row_node(40.0);
+    if label_text.is_none() {
+        node.width = px(40);
+        node.padding = UiRect::ZERO;
+    }
+    r.spawn(super::theme::button_base(action, ButtonLook::GHOST, node))
+        .with_children(|b| {
+            b.spawn(icons.node(icon, 18.0, INK));
+            if let Some(l) = label_text {
+                b.spawn(text(l, 14.0, INK));
+            }
+        });
+}
+
+fn spawn_hud(
+    mut commands: Commands,
+    old: Query<Entity, With<HudRoot>>,
+    icons: Res<Icons>,
+    settings: Res<Settings>,
+) {
+    for e in &old {
+        commands.entity(e).despawn();
+    }
+    // Top bar.
+    commands
+        .spawn((
+            HudRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(12),
+                left: px(SIDE),
+                right: px(SIDE),
+                height: px(52),
+                column_gap: px(10),
+                align_items: AlignItems::Center,
+                ..default()
+            },
+        ))
+        .with_children(|r| {
+            status_chip(r, |c| {
+                c.spawn((BlocksWorld, icons.node(Icon::Glory, 22.0, GOLD)));
+                c.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    ..default()
+                })
+                .with_children(|v| {
+                    v.spawn((GloryText, heading("", 19.0, GOLD_SOFT)));
+                    v.spawn((GloryIncome, text("", 11.0, QUIET)));
+                });
+                c.spawn((
+                    GlorySpent,
+                    Node {
+                        padding: UiRect::axes(px(8), px(2)),
+                        border_radius: BorderRadius::all(px(999)),
+                        display: Display::None,
+                        ..default()
+                    },
+                    BackgroundColor(alpha(RED, 0.18)),
+                    children![heading("", 13.0, Color::srgb(1.0, 0.7, 0.74))],
+                ));
+            });
+            status_chip(r, |c| {
+                c.spawn((SeasonIcon, icons.node(Icon::Spring, 22.0, SUN)));
+                c.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(5),
+                    ..default()
+                })
+                .with_children(|v| {
+                    v.spawn((SeasonText, heading("", 14.0, INK)));
+                    v.spawn((
+                        Node {
+                            width: px(150),
+                            height: px(4),
+                            border_radius: BorderRadius::all(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(alpha(LINE_STRONG, 0.35)),
+                    ))
+                    .with_children(|b| {
+                        b.spawn((
+                            SeasonFill,
+                            Node {
+                                width: percent(0),
+                                height: percent(100),
+                                border_radius: BorderRadius::all(px(2)),
+                                ..default()
+                            },
+                            BackgroundColor(SUN),
+                        ));
+                    });
+                });
+            });
+            status_chip(r, |c| {
+                c.spawn(icons.node(Icon::Fish, 22.0, GREEN));
+                c.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    ..default()
+                })
+                .with_children(|v| {
+                    v.spawn((SettledText, heading("", 14.0, INK)));
+                    v.spawn((SettledSub, text("", 11.0, QUIET)));
+                });
+            });
+            r.spawn(Node {
+                flex_grow: 1.0,
+                ..default()
+            });
+            group(r, |g| {
+                g.spawn(button_base(
+                    UiAction::Pause,
+                    ButtonLook::GHOST,
+                    Node {
+                        width: px(40),
+                        ..row_node(40.0)
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((PauseIcon, icons.node(Icon::Pause, 16.0, INK)));
+                });
+                for m in [1.0, 3.0, 10.0, 30.0] {
+                    g.spawn(button_base(
+                        UiAction::Speed(m),
+                        ButtonLook::SEGMENT,
+                        Node {
+                            min_width: px(44),
+                            padding: UiRect::horizontal(px(8)),
+                            ..row_node(40.0)
+                        },
+                    ))
+                    .with_children(|b| {
+                        b.spawn(heading(
+                            tf("speed-mult", &targs! { "mult" => m as f64 }),
+                            14.0,
+                            INK,
+                        ));
+                    });
+                }
+            });
+            group(r, |g| {
+                tool_button(
+                    g,
+                    &icons,
+                    UiAction::LayersMenu,
+                    Icon::Layers,
+                    Some(t("btn-layers")),
+                );
+                g.spawn(button_base(
+                    UiAction::Cutaway,
+                    ButtonLook::GHOST,
+                    row_node(40.0),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Cutaway, 18.0, INK));
+                    b.spawn((CutawayText, text(t("btn-cutaway"), 14.0, INK)));
+                });
+                tool_button(
+                    g,
+                    &icons,
+                    UiAction::OpenCodex,
+                    Icon::Codex,
+                    Some(t("hud-codex")),
+                );
+                tool_button(g, &icons, SettingsAction::Open, Icon::Gear, None);
+            });
+        });
+    // The chips and groups block the world; the gaps between them don't.
+    // (BlocksWorld goes on each chip via the query below.)
+    // Power bar, centred at the bottom.
+    commands
+        .spawn((
+            HudRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: px(SIDE),
+                width: percent(100),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+        ))
+        .with_children(|row| {
+            row.spawn((
+                BlocksWorld,
+                Node {
+                    // Up to six cards a row; locked powers stay hidden (see `update_powers`).
+                    max_width: px(6.0 * 196.0 + 5.0 * 10.0 + 22.0),
+                    flex_wrap: FlexWrap::Wrap,
+                    justify_content: JustifyContent::Center,
+                    column_gap: px(10),
+                    row_gap: px(10),
+                    padding: UiRect::all(px(10)),
+                    border: UiRect::all(px(1)),
+                    border_radius: BorderRadius::all(px(16)),
+                    ..default()
+                },
+                BackgroundColor(PANEL),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|bar| {
+                for p in Power::ALL {
+                    power_card(bar, p, &icons, &settings);
+                }
+            });
+        });
+    // Aim / hover tooltip, layers menu, legend and toast slots (filled by their systems).
+    commands.spawn((
+        HudRoot,
+        AimTip,
+        GlobalZIndex(40),
+        Node {
+            position_type: PositionType::Absolute,
+            width: px(310),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(6),
+            padding: UiRect::all(px(14)),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(14)),
+            display: Display::None,
+            ..default()
+        },
+        BackgroundColor(PANEL_SOLID),
+        BorderColor::all(alpha(GOLD, 0.5)),
+    ));
+    commands.spawn((
+        HudRoot,
+        LayersMenu,
+        BlocksWorld,
+        GlobalZIndex(30),
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(TOP - 4.0),
+            right: px(SIDE + 150.0),
+            width: px(230),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(2),
+            padding: UiRect::all(px(8)),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(14)),
+            display: Display::None,
+            ..default()
+        },
+        BackgroundColor(PANEL_SOLID),
+        BorderColor::all(LINE),
+    ));
+    commands.spawn((
+        HudRoot,
+        Legend,
+        BlocksWorld,
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(TOP),
+            right: px(SIDE + DRAWER_W + 12.0),
+            width: px(250),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(6),
+            padding: UiRect::all(px(12)),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(12)),
+            display: Display::None,
+            ..default()
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(LINE),
+    ));
+    commands.spawn((
+        HudRoot,
+        ToastSlot,
+        GlobalZIndex(35),
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(TOP + 8.0),
+            width: percent(100),
+            justify_content: JustifyContent::Center,
+            ..default()
+        },
+    ));
+}
+
+fn power_card(bar: &mut ChildSpawnerCommands, p: Power, icons: &Icons, settings: &Settings) {
+    let look = ButtonLook {
+        active: alpha(GOLD, 0.14),
+        border_active: GOLD,
+        ..ButtonLook::CARD
+    };
+    bar.spawn(button_base(
+        UiAction::Power(p),
+        look,
+        Node {
+            width: px(196),
+            height: px(66),
+            padding: UiRect {
+                left: px(10),
+                right: px(22),
+                top: px(0),
+                bottom: px(0),
+            },
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(12)),
+            ..default()
+        },
+    ))
+    .with_children(|b| {
+        b.spawn((
+            PowerTile(p),
+            Node {
+                width: px(44),
+                height: px(44),
+                flex_shrink: 0.0,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                border: UiRect::all(px(3)),
+                border_radius: BorderRadius::all(px(22)),
+                ..default()
+            },
+            BackgroundColor(alpha(power_color(p), 0.18)),
+            BorderColor::all(Color::NONE),
+            children![icons.node(power_icon(p), 22.0, power_color(p))],
+        ));
+        b.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(3),
+            flex_shrink: 1.0,
+            ..default()
+        })
+        .with_children(|v| {
+            v.spawn(heading(power_name(p), 13.0, INK));
+            v.spawn((PowerCost(p), text("", 12.0, GOLD_SOFT)));
+        });
+        b.spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(5),
+                right: px(7),
+                padding: UiRect::axes(px(4), px(0)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(4)),
+                ..default()
+            },
+            BorderColor::all(LINE_STRONG),
+            children![text(
+                settings.bindings.label(Action::power(p.index())),
+                10.0,
+                QUIET
+            )],
+        ));
+    });
+}
+
+// ---------------------------------------------------------------------------------------
+// Keeping it current
+// ---------------------------------------------------------------------------------------
+
+fn set_text(t: &mut Text, s: String) {
+    if t.0 != s {
+        t.0 = s;
+    }
+}
+
+/// Glory a season from settled species, as last paid.
+pub fn glory_income(s: &sim::Sim) -> f64 {
+    let wc = &s.data.world;
+    let mut count = 0.0;
+    let mut g = wc.glory_tithe;
+    for r in &s.rules {
+        if r.state == SpeciesState::Established {
+            g += r.last_glory;
+            count += 1.0;
+        }
+    }
+    g + wc.glory_per_species * count
+}
+
+pub fn season_icon(s: Season) -> Icon {
+    match s {
+        Season::Spring => Icon::Spring,
+        Season::Summer => Icon::Summer,
+        Season::Autumn => Icon::Autumn,
+        Season::Winter => Icon::Winter,
+    }
+}
+
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn update_status(
+    sim: Res<SimRes>,
+    speed: Res<Speed>,
+    slice: Res<DepthSlice>,
+    fx: Res<PowerFx>,
+    icons: Res<Icons>,
+    mut texts: ParamSet<(
+        Query<&mut Text, With<GloryText>>,
+        Query<&mut Text, With<GloryIncome>>,
+        Query<&mut Text, With<SeasonText>>,
+        Query<&mut Text, With<SettledText>>,
+        Query<&mut Text, With<SettledSub>>,
+        Query<&mut Text, With<CutawayText>>,
+    )>,
+    mut spent: Query<(&mut Node, &Children), (With<GlorySpent>, Without<SeasonFill>)>,
+    mut spent_text: Query<
+        &mut Text,
+        (
+            Without<GloryText>,
+            Without<GloryIncome>,
+            Without<SeasonText>,
+            Without<SettledText>,
+            Without<SettledSub>,
+            Without<CutawayText>,
+        ),
+    >,
+    mut fill: Query<&mut Node, (With<SeasonFill>, Without<GlorySpent>)>,
+    mut images: Query<(&mut ImageNode, Has<SeasonIcon>, Has<PauseIcon>)>,
+) {
+    let s = &sim.0;
+    for mut t in texts.p0().iter_mut() {
+        set_text(
+            &mut t,
+            tf("top-glory", &targs! { "glory" => s.glory.floor() as i64 }),
+        );
+    }
+    for mut t in texts.p1().iter_mut() {
+        set_text(
+            &mut t,
+            tf(
+                "top-glory-income",
+                &targs! { "income" => glory_income(s).round() as i64 },
+            ),
+        );
+    }
+    let moon = t(match s.moon_phase() {
+        sim::MoonPhase::New => "moon-new",
+        sim::MoonPhase::Waxing => "moon-waxing",
+        sim::MoonPhase::Full => "moon-full",
+        sim::MoonPhase::Waning => "moon-waning",
+    });
+    for mut t in texts.p2().iter_mut() {
+        set_text(
+            &mut t,
+            tf(
+                "top-season",
+                &targs! { "season" => i18n::season(s.season()), "year" => s.year() as i64 },
+            ) + " · "
+                + &moon,
+        );
+    }
+    let count = |f: fn(&SpeciesState) -> bool| s.rules.iter().filter(|r| f(&r.state)).count();
+    let settled = count(|st| *st == SpeciesState::Established);
+    let arriving = count(|st| matches!(st, SpeciesState::Establishing { .. }));
+    let could = count(|st| *st == SpeciesState::Eligible);
+    for mut t in texts.p3().iter_mut() {
+        set_text(
+            &mut t,
+            tf("top-settled", &targs! { "count" => settled as i64 }),
+        );
+    }
+    for mut t in texts.p4().iter_mut() {
+        set_text(
+            &mut t,
+            tf(
+                "top-settled-sub",
+                &targs! { "arriving" => arriving as i64, "could" => could as i64 },
+            ),
+        );
+    }
+    let cut_label = if slice.0 == 0 {
+        t("btn-cutaway")
+    } else {
+        tf(
+            "btn-cutaway-to",
+            &targs! { "band" => t(["view-surface", "view-twilight", "view-midnight", "view-abyss"][slice.0.min(3)]) },
+        )
+    };
+    for mut txt in texts.p5().iter_mut() {
+        set_text(&mut txt, cut_label.clone());
+    }
+    let tps = s.ticks_per_season().max(1);
+    let frac = (s.tick % tps) as f32 / tps as f32;
+    for mut n in &mut fill {
+        n.width = percent(frac * 100.0);
+    }
+    // "-40" by the Glory counter for a moment after spending.
+    let show = fx.spent.filter(|(_, t0)| fx.clock - t0 < 2.5);
+    for (mut n, children) in &mut spent {
+        let d = if show.is_some() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if n.display != d {
+            n.display = d;
+        }
+        if let Some((cost, _)) = show
+            && let Some(&c) = children.first()
+            && let Ok(mut t) = spent_text.get_mut(c)
+        {
+            set_text(&mut t, format!("-{}", cost.round() as i64));
+        }
+    }
+    let season = icons.get(season_icon(s.season()));
+    let pause = icons.get(if speed.multiplier == 0.0 {
+        Icon::Play
+    } else {
+        Icon::Pause
+    });
+    for (mut img, is_season, is_pause) in &mut images {
+        if is_season && img.image != season {
+            img.image = season.clone();
+        }
+        if is_pause && img.image != pause {
+            img.image = pause.clone();
+        }
+    }
+}
+
+fn update_powers(
+    sim: Res<SimRes>,
+    mut costs: Query<(&PowerCost, &mut Text, &mut TextColor)>,
+    mut tiles: Query<(&PowerTile, &mut BackgroundColor, &mut BorderColor)>,
+    mut cards: Query<(&UiAction, &mut Node)>,
+) {
+    let s = &sim.0;
+    for (action, mut node) in &mut cards {
+        let UiAction::Power(p) = action else { continue };
+        let display = if s.is_unlocked(*p) {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+    }
+    let tps = s.ticks_per_season().max(1);
+    for (pc, mut t, mut color) in &mut costs {
+        let p = pc.0;
+        let cost = s.power_cost(p);
+        let cd = s.cooldowns[p.index()];
+        let (txt, c) = if cd > 0 {
+            let seasons = (cd as u64).div_ceil(tps);
+            (
+                tf("power-recharging", &targs! { "seasons" => seasons as i64 }),
+                QUIET,
+            )
+        } else if s.glory < cost {
+            (
+                tf("power-needs", &targs! { "cost" => cost.round() as i64 }),
+                RED,
+            )
+        } else {
+            (
+                tf("power-cost", &targs! { "cost" => cost.round() as i64 }),
+                GOLD_SOFT,
+            )
+        };
+        set_text(&mut t, txt);
+        if color.0 != c {
+            color.0 = c;
+        }
+    }
+    for (pt, mut bg, mut border) in &mut tiles {
+        let p = pt.0;
+        let ready = s.cooldowns[p.index()] == 0 && s.glory >= s.power_cost(p);
+        let a = if ready { 0.18 } else { 0.07 };
+        let want = alpha(power_color(p), a);
+        if bg.0 != want {
+            bg.0 = want;
+        }
+        let b = BorderColor::all(if s.cooldowns[p.index()] > 0 {
+            alpha(power_color(p), 0.35)
+        } else {
+            Color::NONE
+        });
+        if *border != b {
+            *border = b;
+        }
+    }
+}
+
+/// Follows the cursor: what the aimed power will do here, or what this zone is.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn aim_tooltip(
+    mut commands: Commands,
+    windows: Query<&Window>,
+    targeting: Res<Targeting>,
+    pointer: Res<Pointer>,
+    hover: Res<UiHover>,
+    sim: Res<SimRes>,
+    screen: Res<SettingsScreen>,
+    ui: Res<UiState>,
+    ui_scale: Res<UiScale>,
+    icons: Res<Icons>,
+    mut tip: Query<(Entity, &mut Node, &mut BorderColor), With<AimTip>>,
+    mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64)>>,
+) {
+    let Ok((entity, mut node, mut border)) = tip.single_mut() else {
+        return;
+    };
+    let cursor = windows.iter().next().and_then(|w| w.cursor_position());
+    let (Some(cursor), Some(col)) = (cursor, pointer.hovered_col) else {
+        node.display = Display::None;
+        *last = None;
+        return;
+    };
+    if hover.0 || screen.open || ui.codex_open {
+        node.display = Display::None;
+        *last = None;
+        return;
+    }
+    let scale = ui_scale.0.max(0.1);
+    let win = windows
+        .iter()
+        .next()
+        .map(|w| Vec2::new(w.width(), w.height()))
+        .unwrap_or(Vec2::ZERO)
+        / scale;
+    let p = cursor / scale;
+    let x = if p.x + 340.0 > win.x {
+        p.x - 330.0
+    } else {
+        p.x + 22.0
+    };
+    node.left = px(x);
+    // Below the cursor in the top half of the screen, above it in the bottom half.
+    if p.y < win.y * 0.5 {
+        node.top = px((p.y + 22.0).max(TOP));
+        node.bottom = Val::Auto;
+    } else {
+        node.top = Val::Auto;
+        node.bottom = px(win.y - p.y + 16.0);
+    }
+    node.display = Display::Flex;
+    let s = &sim.0;
+    let check = targeting
+        .0
+        .map(|power| s.check_command(&sim::Command { power, col }));
+    let ok = check.as_ref().is_none_or(|r| r.is_ok());
+    let key = (
+        targeting.0,
+        Some(col),
+        ok,
+        s.tick / s.ticks_per_season().max(1),
+    );
+    if last.as_ref() == Some(&key) {
+        return;
+    }
+    *last = Some(key);
+    commands.entity(entity).despawn_children();
+    let (cx, cy) = s.world.col_xy(col);
+    let depth = s.world.columns[col].depth;
+    match targeting.0 {
+        Some(power) => {
+            *border = BorderColor::all(alpha(if ok { GOLD } else { RED }, 0.6));
+            let reason = match check {
+                Some(Err(e)) => Some(i18n::command_error(&e)),
+                _ => None,
+            };
+            commands.entity(entity).with_children(|c| {
+                c.spawn(Node {
+                    column_gap: px(8),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|h| {
+                    h.spawn(icons.node(power_icon(power), 18.0, power_color(power)));
+                    h.spawn(heading(
+                        tf("aim-title", &targs! { "power" => power_name(power) }),
+                        15.0,
+                        INK,
+                    ));
+                });
+                c.spawn(text(power_help(power), 13.0, BODY));
+                c.spawn(text(power_look_for(power), 12.0, TEAL_SOFT));
+                match reason {
+                    None => {
+                        c.spawn(Node {
+                            column_gap: px(6),
+                            align_items: AlignItems::Center,
+                            ..default()
+                        })
+                        .with_children(|r| {
+                            r.spawn(icons.node(Icon::Check, 14.0, GREEN));
+                            r.spawn(heading(
+                                tf(
+                                    "aim-click",
+                                    &targs! { "cost" => s.power_cost(power).round() as i64 },
+                                ),
+                                13.0,
+                                GREEN,
+                            ));
+                        });
+                    }
+                    Some(r) => {
+                        c.spawn(Node {
+                            column_gap: px(6),
+                            align_items: AlignItems::Center,
+                            ..default()
+                        })
+                        .with_children(|row| {
+                            row.spawn(icons.node(Icon::Warn, 14.0, RED));
+                            row.spawn(heading(r, 13.0, RED));
+                        });
+                    }
+                }
+                c.spawn(text(t("aim-cancel"), 11.0, QUIET));
+            });
+        }
+        None => {
+            *border = BorderColor::all(LINE);
+            let w = &s.world;
+            let life = (0..sim::SLOTS)
+                .flat_map(|sl| {
+                    let cell = sim::World::cell_index(col, sl);
+                    (0..w.n_species).filter(move |&sp| w.pop(cell, sp) > 0.05)
+                })
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            let vent = w.vents.iter().any(|v| v.col == col && v.active);
+            commands.entity(entity).with_children(|c| {
+                c.spawn(heading(
+                    tf("hover-zone", &targs! { "x" => cx as i64, "y" => cy as i64 }),
+                    14.0,
+                    INK,
+                ));
+                c.spawn(text(
+                    tf(
+                        "hover-zone-sub",
+                        &targs! { "depth" => depth.round() as i64, "count" => life as i64 },
+                    ),
+                    12.0,
+                    BODY,
+                ));
+                if vent {
+                    c.spawn(chip(t("zone-chip-vent"), ORANGE, false));
+                }
+                c.spawn(text(t("hover-click"), 11.0, QUIET));
+            });
+        }
+    }
+    // Hover tips are smaller.
+    node.width = px(if targeting.0.is_some() { 310.0 } else { 220.0 });
+}
+
+pub fn overlay_color(o: Overlay) -> Color {
+    match o {
+        Overlay::None => QUIET,
+        Overlay::Nitrate => BLUE,
+        Overlay::Iron => ORANGE,
+        Overlay::Silica => SAND,
+        Overlay::Sulfide => SUN,
+        Overlay::Temperature => PINK,
+        Overlay::Species => GREEN,
+    }
+}
+
+pub const OVERLAYS: [Overlay; 7] = [
+    Overlay::None,
+    Overlay::Nitrate,
+    Overlay::Iron,
+    Overlay::Silica,
+    Overlay::Sulfide,
+    Overlay::Temperature,
+    Overlay::Species,
+];
+
+fn layers_menu(
+    mut commands: Commands,
+    ui: Res<UiState>,
+    selection: Res<Selection>,
+    lang: Res<CurrentLang>,
+    mut menu: Query<(Entity, &mut Node), With<LayersMenu>>,
+) {
+    let Ok((entity, mut node)) = menu.single_mut() else {
+        return;
+    };
+    let d = if ui.layers_menu {
+        Display::Flex
+    } else {
+        Display::None
+    };
+    if node.display != d {
+        node.display = d;
+    }
+    if !(ui.is_changed() || selection.is_changed() || lang.is_changed()) || !ui.layers_menu {
+        return;
+    }
+    commands.entity(entity).despawn_children();
+    commands.entity(entity).with_children(|m| {
+        for o in OVERLAYS {
+            if o == Overlay::Species && selection.species.is_none() {
+                continue;
+            }
+            m.spawn(button_base(
+                UiAction::SetOverlay(o),
+                ButtonLook::GHOST,
+                Node {
+                    justify_content: JustifyContent::FlexStart,
+                    ..row_node(34.0)
+                },
+            ))
+            .with_children(|b| {
+                b.spawn((
+                    Node {
+                        width: px(12),
+                        height: px(12),
+                        border_radius: BorderRadius::all(px(3)),
+                        ..default()
+                    },
+                    BackgroundColor(overlay_color(o)),
+                ));
+                b.spawn(text(o.label_long(), 14.0, INK));
+            });
+        }
+    });
+}
+
+/// What the map's colours mean while a layer is shown.
+#[allow(clippy::too_many_arguments)]
+fn legend(
+    mut commands: Commands,
+    overlay: Res<Overlay>,
+    slice: Res<DepthSlice>,
+    selection: Res<Selection>,
+    sim: Res<SimRes>,
+    ui: Res<UiState>,
+    lang: Res<CurrentLang>,
+    mut q: Query<(Entity, &mut Node), With<Legend>>,
+) {
+    let Ok((entity, mut node)) = q.single_mut() else {
+        return;
+    };
+    let d = if *overlay == Overlay::None {
+        Display::None
+    } else {
+        Display::Flex
+    };
+    if node.display != d {
+        node.display = d;
+    }
+    node.right = px(SIDE
+        + if ui.drawer_open {
+            DRAWER_W + 12.0
+        } else {
+            60.0
+        });
+    if !(overlay.is_changed() || slice.is_changed() || selection.is_changed() || lang.is_changed())
+    {
+        return;
+    }
+    commands.entity(entity).despawn_children();
+    let what = match (*overlay, selection.species) {
+        (Overlay::Species, Some(s)) => i18n::species_name(&sim.0.data.species[s]),
+        (o, _) => o.label_long(),
+    };
+    let band = t([
+        "view-surface",
+        "view-twilight",
+        "view-midnight",
+        "view-abyss",
+    ][slice.0.min(3)]);
+    commands.entity(entity).with_children(|c| {
+        c.spawn(heading(what, 14.0, INK));
+        c.spawn(text(
+            tf("legend-where", &targs! { "band" => band }),
+            11.0,
+            QUIET,
+        ));
+        c.spawn(Node {
+            height: px(10),
+            border_radius: BorderRadius::all(px(5)),
+            overflow: Overflow::clip(),
+            ..default()
+        })
+        .with_children(|g| {
+            for i in 0..8 {
+                let t = i as f32 / 7.0;
+                g.spawn((
+                    Node {
+                        flex_grow: 1.0,
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgb(0.1 + 0.9 * t, 0.2 + 0.6 * t, 0.8 - 0.7 * t)),
+                ));
+            }
+        });
+        c.spawn(Node {
+            justify_content: JustifyContent::SpaceBetween,
+            ..default()
+        })
+        .with_children(|r| {
+            r.spawn(text(t("legend-low"), 11.0, BODY));
+            r.spawn(text(t("legend-high"), 11.0, BODY));
+        });
+    });
+}
+
+/// Toasts for big moments: one at a time, newest waiting its turn.
+#[derive(Resource, Default)]
+pub struct Toasts {
+    seen: u64,
+    queue: Vec<FeedLine>,
+    showing: Option<f32>,
+}
+
+pub fn kind_color(k: LogKind) -> Color {
+    match k {
+        LogKind::Life => GREEN,
+        LogKind::Earth => ORANGE,
+        LogKind::Seasons => BLUE,
+        LogKind::Olympus => GOLD,
+        LogKind::Trouble => RED,
+        LogKind::Note => TEAL,
+    }
+}
+
+pub fn kind_icon(k: LogKind) -> Icon {
+    match k {
+        LogKind::Life => Icon::Fish,
+        LogKind::Earth => Icon::EarthShake,
+        LogKind::Seasons => Icon::Summer,
+        LogKind::Olympus => Icon::Glory,
+        LogKind::Trouble => Icon::Warn,
+        LogKind::Note => Icon::Conch,
+    }
+}
+
+fn toasts(
+    mut commands: Commands,
+    time: Res<Time>,
+    feed: Res<Feed>,
+    mut toasts: ResMut<Toasts>,
+    icons: Res<Icons>,
+    slot: Query<Entity, With<ToastSlot>>,
+) {
+    let Ok(slot) = slot.single() else { return };
+    if feed.pushed < toasts.seen {
+        // A new game cleared the log.
+        toasts.seen = 0;
+    }
+    if feed.pushed > toasts.seen {
+        let new = (feed.pushed - toasts.seen) as usize;
+        let start = feed.lines.len().saturating_sub(new);
+        let fresh: Vec<FeedLine> = feed.lines[start..]
+            .iter()
+            .filter(|l| l.toast)
+            .cloned()
+            .collect();
+        toasts.queue.extend(fresh);
+        // Keep only the latest few if a lot happened at once.
+        let n = toasts.queue.len();
+        if n > 3 {
+            toasts.queue.drain(..n - 3);
+        }
+        toasts.seen = feed.pushed;
+    }
+    let now = time.elapsed_secs();
+    if let Some(t0) = toasts.showing {
+        if now - t0 < 4.0 {
+            return;
+        }
+        toasts.showing = None;
+        commands.entity(slot).despawn_children();
+    }
+    if toasts.queue.is_empty() {
+        return;
+    }
+    let line = toasts.queue.remove(0);
+    toasts.showing = Some(now);
+    let color = kind_color(line.kind);
+    commands.entity(slot).with_children(|s| {
+        s.spawn((
+            Node {
+                max_width: px(640),
+                column_gap: px(12),
+                align_items: AlignItems::Center,
+                padding: UiRect::axes(px(18), px(10)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(999)),
+                ..default()
+            },
+            BackgroundColor(PANEL_SOLID),
+            BorderColor::all(alpha(color, 0.6)),
+        ))
+        .with_children(|t| {
+            t.spawn(icons.node(kind_icon(line.kind), 20.0, color));
+            t.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                flex_shrink: 1.0,
+                ..default()
+            })
+            .with_children(|v| {
+                v.spawn(heading(line.title.clone(), 15.0, INK));
+                v.spawn(text(line.text.clone(), 13.0, BODY));
+            });
+        });
+    });
+}

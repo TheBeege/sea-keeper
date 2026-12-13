@@ -1,4 +1,4 @@
-# Poseidon
+# Sea Keeper
 
 An ocean ecosystem sim. You are Poseidon. You can't command a single fish, but you can shake the
 seafloor, stir the currents and seed the water. Build the conditions, and life will come.
@@ -86,7 +86,8 @@ pauses the sim. Changes apply at once and are saved to `settings.ron` in your co
 Five starting branches (hydrothermal vents, cold seeps, open ocean, kelp forest, coral reef),
 tiers T0-T4, 49 species, 4 powers (earth-shake, stir currents, seed the waters, and the costly
 raise the seabed), 17 of Olympus's challenges
-(optional goals that pay Glory), synthesized sound, and a seasonal autosave with Continue on the
+(optional goals that pay Glory), sound that grows with the reef (Greek instruments and real
+hydrophone recordings), and a seasonal autosave with Continue on the
 menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
 for vents in between. It is 96x96 zones by default; the new-game menu offers 24x24 (the
 classic map the balance checks run on), 48x48, 96x96 and 128x128. Run

@@ -4,7 +4,7 @@ language-name = हिन्दी
 
 ## Main menu
 
-menu-title = पोसाइडन
+menu-title = SEA KEEPER
 menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। आप एक भी मछली को हुक्म नहीं दे सकते, लेकिन आप समुद्र तल को हिला सकते हैं, धाराओं को मथ सकते हैं और पानी में बीज बो सकते हैं। हालात बनाइए, जीवन अपने आप आएगा।
 menu-controls =
     दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  { $pan }: खिसकाएँ  |  { $updown }: ऊपर/नीचे  |  { $turn }: मुड़ें
@@ -50,18 +50,8 @@ branch-reef = प्रवाल भित्ति
 
 ## HUD
 
-hud-challenges = ओलंपस की चुनौतियाँ
-hud-feed = ट्राइटन की ख़बरें
 hud-codex = कोडेक्स
-btn-pause = रोकें
-btn-overlay = परत
-btn-shallower = उथला
-btn-deeper = गहरा
 speed-mult = { $mult }x
-top-paused = रुका हुआ
-top-status = महिमा { $glory }   |   { $season }, वर्ष { $year }   |   { $speed }   |   परत: { $overlay }   |   दृश्य: { $band }   |   बसी हुई { $settled }/{ $total }
-top-aiming = { $power } का निशाना: किसी स्तंभ पर क्लिक करें (Esc से रद्द)
-
 ## Seasons
 
 season-spring = वसंत
@@ -83,24 +73,12 @@ view-abyss = अतल
 
 ## Overlays
 
-overlay-off = बंद
-overlay-nitrate = नाइट्रेट
-overlay-iron = लोहा
-overlay-silica = सिलिका
-overlay-sulfide = सल्फ़ाइड
-overlay-temperature = तापमान
-overlay-species = चुनी गई प्रजाति
-
 ## Powers
 
 power-earth-shake = भूकंप
 power-stir-currents = धाराएँ मथें
 power-seed-waters = पानी में बीज
 power-raise-seabed = समुद्र तल उठाएँ
-power-button = { $key } { $name } ({ $cost } महिमा)
-power-button-cooldown =
-    { $key } { $name } ({ $cost })
-    { $weeks } सप्ताह में तैयार
 power-help-earth-shake = भूकंप: समुद्र तल को उठाकर एक हाइड्रोथर्मल झरोखा खोलें, या किसी झरोखे पर निशाना लगाकर उसे बंद करें। झरोखे दशकों तक रसायन-संश्लेषी जीवन को भोजन देते हैं, फिर ठंडे पड़ जाते हैं। असली झरोखे मध्य-महासागरीय कटकों के साथ गुच्छों में होते हैं, इसलिए कटक के पास आज़माएँ। इसके बजाय पश्चिमी ढलान पर किसी फीके टीले को हिलाएँ तो एक ठंडा रिसाव जाग उठेगा: धीमी मीथेन जो कभी ख़त्म नहीं होती।
 power-help-stir-currents = धाराएँ मथें: 5x5 क्षेत्र में दो ऋतुओं तक उत्प्रवाह बढ़ाएँ। ठंडा, पोषक गहरा पानी रोशनी की ओर उठता है, और प्लवक पीछे-पीछे आते हैं। उथले तट पर यह केल्प को पोषण देता है।
 power-help-seed-waters = पानी में बीज: ज्वालामुखी राख या रेगिस्तानी धूल की तरह 3x3 क्षेत्र में लोहा और सिलिका छिड़कें। डायटम को दोनों चाहिए, और असली समुद्र के बड़े हिस्से में लोहा ही वह चीज़ है जो कम पड़ती है।
@@ -108,7 +86,6 @@ power-help-raise-seabed = समुद्र तल उठाएँ: समु�
 
 ## Why a power failed
 
-cant-do = ट्राइटन: यह नहीं हो सकता, स्वामी। { $reason }।
 err-not-enough-glory = महिमा कम है ({ $need } में से { $have })
 err-cooldown = अभी रिचार्ज हो रहा है ({ $ticks } सप्ताह बाक़ी)
 err-out-of-bounds = वह स्तंभ नक़्शे से बाहर है
@@ -127,20 +104,11 @@ state-eligible = आ सकती है
 state-establishing = बस रही है
 state-established = बस चुकी है
 state-cooldown = चली गई, लौट सकती है
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name } (स्तर { $tier }, { $branch }): { $state }
-info-biomass = जैवभार { $biomass } (टिके रहने के लिए { $mvp } चाहिए)
-info-scouts = खोजी दल: { $needed } में से { $count } अच्छी ऋतुएँ। सबसे अच्छे क्षेत्र में उनकी चाहत का { $percent }% भोजन है।
-info-settling = बस रही है: { $needed } में से { $count } ऋतुएँ { $mvp } से ऊपर।
-info-eats = खाती है: { $food }
-info-eaten-by = इसे खाते हैं: { $eaters }
 info-nobody-yet = अभी कोई नहीं
 info-lives-in = रहती है: { $bands }, { $low } से { $high } °C
 info-on-vent = , झरोखे पर
 info-near-vent = , झरोखे से { $zones } क्षेत्र के भीतर
-info-fact = सचमुच सच: { $fact }
 list-sep = ,{" "}
-food-producer = { $energy } और पोषक तत्व
 food-symbiont = सल्फ़ाइड, अपने अंदर रहने वाले बैक्टीरिया के ज़रिए
 energy-light = प्रकाश
 energy-sulfide = सल्फ़ाइड
@@ -148,15 +116,7 @@ energy-methane = मीथेन
 
 ## Zone inspector
 
-zone-header = क्षेत्र ({ $x }, { $y }), गहराई { $depth } मी
-zone-active-vent = , सक्रिय झरोखा
-zone-layer = { $band }: { $temp } °C, N { $n }, Fe { $fe }, Si { $si }, H2S { $h2s }{ $methane }। { $life }
 zone-empty = ख़ाली
-info-help =
-    किसी क्षेत्र पर माउस ले जाकर उसे जाँचें, या नीचे से कोई प्रजाति चुनें।
-
-    कोडेक्स चिह्न: # बस चुकी, + बस रही, ? आ सकती है, x चली गई (लौट सकती है), . बंद।
-
 ## Saves
 
 save-done = सेव हो गया। देवताओं को भी चेकपॉइंट पसंद हैं।
@@ -173,7 +133,6 @@ opening-seeps = ट्राइटन: स्वामी, समुद्र �
 opening-open = ट्राइटन: स्वामी, समुद्र ख़ाली है और ओलंपस हँस रहा है। थोड़ी धूप, कुछ डायटम। शुरुआत तो हुई।
 opening-kelp = ट्राइटन: स्वामी, समुद्र ख़ाली है और ओलंपस हँस रहा है। पर तट ठंडा और पथरीला है, और केल्प ने जड़ें जमा ली हैं। समुद्री साहियों से सावधान।
 opening-reef = ट्राइटन: स्वामी, समुद्र ख़ाली है और ओलंपस हँस रहा है। दक्षिण में पानी गर्म और साफ़ है, और प्रवाल आकर बस गए हैं। लू की लहरों से सावधान रहें, और महत्वाकांक्षी तारामछलियों से भी।
-feed-season = { $season }, वर्ष { $year }। { $flavor }
 flavor-spring = पर्सेफ़ोनी लौट आई हैं। प्लवक का खिलना तय है।
 flavor-summer = ग्रीष्म। हीलियोस पूरे ज़ोर पर हैं और सतह का पानी थम जाता है।
 flavor-autumn = पर्सेफ़ोनी फिर नीचे जा रही हैं। पानी फिर से मिलने लगता है।
@@ -190,7 +149,6 @@ feed-vent-waning = स्वामी, एक झरोखा हाँफ र�
 feed-vent-died = एक झरोखा ठंडा पड़ गया। वहाँ के ट्यूबवर्म ज़्यादा दिन नहीं टिकेंगे।
 feed-storm = आपके भाई फिर से हमारे प्लवक पर बिजली गिरा रहे हैं। (एक तूफ़ान पानी को मथ रहा है।)
 feed-heatwave = हीलियोस दिखावा कर रहे हैं। इस गर्मी समुद्री लू चल रही है; एंचोवी पसीने-पसीने हैं।
-feed-goal-done = चुनौती पूरी: { $title } (+{ $reward } महिमा)। { $line }
 feed-stir = धाराएँ उमड़ती हैं। गहरे पोषक तत्व रोशनी की ओर उठते हैं।
 feed-seed = लोहा और सिलिका बरसते हैं। डायटम धन्यवाद भेजते हैं।
 feed-raise = समुद्र तल ऊपर उठता है। कहीं एक उलझी हुई चपटी मछली अचानक धूप सेंक रही है।
@@ -299,7 +257,7 @@ species-reef_shark-fact = ब्लैकटिप रीफ़ शार्क 
 ## Olympus's challenges
 
 goal-first_life-title = कीचड़ हो जाए
-goal-first_life-text = किसी भी प्रजाति को हमेशा के लिए बसा दें।
+goal-first_life-text = किसी दूसरी प्रजाति को हमेशा के लिए बसा दें।
 goal-first_life-done = जीवन! तकनीकी रूप से। ज़्यूस कहते हैं बैक्टीरिया नहीं गिने जाते। ज़्यूस ग़लत हैं: प्रकाश-संश्लेषण और रसायन-संश्लेषण उन्हीं की ईजाद है।
 goal-try_powers-title = थोड़ी कसरत
 goal-try_powers-text = भूकंप, धाराएँ मथें और पानी में बीज, तीनों एक-एक बार इस्तेमाल करें।
@@ -411,6 +369,164 @@ action-quickload = क्विकलोड
 action-mute = म्यूट
 key-space = Space
 
+## New interface (Sea Keeper UI)
+
+menu-kicker = पोसाइडन
+menu-choose = चुनिए कि जीवन कहाँ से शुरू हो
+menu-suggested = यहीं से शुरू करें
+branch-blurb-vents = मध्य-महासागरीय कटक पर गरम, काला धुआँ। बैक्टीरिया सल्फ़ाइड खाते हैं और ट्यूबवर्म उन बैक्टीरिया की खेती करते हैं।
+branch-blurb-open = धूप भरा नीला पानी और बहता प्लवक। गहरा पानी ऊपर लाइए और प्लवक की बहार को खिलाइए।
+branch-blurb-kelp = ठंडा, पथरीला तट और पानी के नीचे एक जंगल। समुद्री अर्चिन पर नज़र रखिए।
+branch-blurb-seeps = ढलान की कीचड़ से प्राकृतिक गैस रिसती है। धीमी, लगातार और बहुत बदबूदार।
+branch-blurb-reef = गरम, साफ़ और भीड़ भरा। मूँगे शहर बनाते हैं और गर्मी की लहरें उसे गिरा देती हैं।
+branch-energy = ऊर्जा: { $energy }
+branch-energy-vents = झरोखों का सल्फ़ाइड
+branch-energy-open = धूप
+branch-energy-kelp = धूप और उत्प्रवाह
+branch-energy-seeps = कीचड़ से मीथेन
+branch-energy-reef = धूप और गरम पानी
+difficulty-gentle = आसान शुरुआत
+difficulty-steady = सामान्य
+difficulty-hard = कठिन
+top-glory = { $glory } महिमा
+top-glory-income = हर ऋतु +{ $income }
+top-season = { $season }, वर्ष { $year }
+top-settled = { $count } प्रजातियाँ बस चुकीं
+top-settled-sub = { $arriving } बस रही हैं, { $could } आ सकती हैं
+btn-layers = परतें
+btn-cutaway = कटाव दृश्य
+btn-cutaway-to = { $band } तक काटें
+power-cost = { $cost } महिमा
+power-needs = { $cost } महिमा चाहिए
+power-recharging = { $seasons } ऋतु में फिर तैयार
+aim-title = { $power }
+aim-click = यहाँ इस्तेमाल करने के लिए क्लिक करें (-{ $cost } महिमा)
+aim-cancel = Esc से रद्द करें। निशाना बनाए रखने के लिए Shift दबाए रखें।
+aim-look-earth-shake = कहाँ देखें: बीच से गुज़रता कटक, या पश्चिमी ढलान पर हल्के रंग का टीला।
+aim-look-stir-currents = कहाँ देखें: धूप वाले उथले पानी के पास का गहरा पानी।
+aim-look-seed-waters = कहाँ देखें: धूप वाला पानी जिसमें लोहा या सिलिका कम हो (परतें में दिखता है)।
+aim-look-raise-seabed = कहाँ देखें: ऐसा गहरा पानी जिसे आप उथला बनाना चाहें।
+cant-do-title = यह नहीं हो सकता, स्वामी
+hover-zone = क्षेत्र { $x }, { $y }
+hover-zone-sub = { $depth } मी गहरा, यहाँ { $count } प्रजातियाँ रहती हैं
+hover-click = यह क्षेत्र देखने के लिए क्लिक करें
+legend-where = { $band } परत दिखाई जा रही है
+legend-low = कम
+legend-high = ज़्यादा
+layer-off = कोई परत नहीं
+layer-nitrate = नाइट्रेट (N)
+layer-iron = लोहा (Fe)
+layer-silica = सिलिका (Si)
+layer-sulfide = सल्फ़ाइड (H2S)
+layer-temperature = तापमान
+layer-species = चुनी गई प्रजाति कहाँ रहती है
+challenge-next = अगली चुनौती
+challenge-progress = { $need } में से { $have }
+challenge-reward = +{ $reward } महिमा
+challenge-more = { $count } और चुनौतियाँ इंतज़ार में
+tier-chip = T{ $tier }
+type-producer = धूप उत्पादक
+type-chemo = रसायन-संश्लेषी
+type-symbiont = सहजीवी मेज़बान
+type-grazer = चरने वाला
+type-scavenger = अपमार्जक
+type-predator = शिकारी
+food-detritus = अपरद (समुद्री बर्फ़)
+food-sulfide = सल्फ़ाइड
+sp-scouting = टोह: लगातार { $needed } अच्छी ऋतुओं में से { $count }
+sp-settling = बस रही है: { $needed } में से { $count } ऋतुएँ { $mvp } से ऊपर
+sp-cooldown = अभी के लिए चली गई। { $seasons } ऋतु बाद फिर कोशिश कर सकती है।
+sp-locked = पहले इसके भोजन को बसना होगा।
+sp-biomass = जैवभार { $biomass } (टिकने के लिए { $mvp } चाहिए)
+sp-food = भोजन:
+sp-food-plenty = भरपूर ({ $percent }%)
+sp-food-some = थोड़ा ({ $percent }%)
+sp-food-scarce = कम ({ $percent }%)
+sp-eats = खाती है
+sp-energy = { $energy } और पोषक तत्व
+sp-eaten-by = इसे कौन खाता है
+sp-history = आबादी, हाल की ऋतुएँ
+sp-fact = सच में
+sp-show-map = दिखाएँ कहाँ रहती है
+codex-title = कोडेक्स
+codex-sub = इस समुद्र की हर प्रजाति, स्तर के अनुसार। एक चुनिए और देखिए कि वह क्या खाती है और उसे कौन खाता है।
+codex-close = बंद करें
+codex-count = { $settled }/{ $total }
+codex-eats = चुनी गई का भोजन
+codex-eaten-by = चुनी गई को खाती है
+codex-pick = विवरण देखने के लिए एक प्रजाति चुनें।
+codex-details = विवरण साइड पैनल में
+drawer-zone = क्षेत्र
+drawer-species = प्रजाति
+drawer-pick-zone = समुद्र में किसी क्षेत्र पर क्लिक करें और उसका पानी और जीवन देखें।
+drawer-pick-species = किसी क्षेत्र, लॉग या कोडेक्स से प्रजाति चुनें।
+zone-title = क्षेत्र { $x }, { $y }
+zone-depth = { $depth } मी गहरा
+zone-chip-vent = सक्रिय झरोखा
+zone-chip-seep = रिसाव
+zone-chip-seep-dormant = सोया हुआ रिसाव
+zone-life-count = { $count } प्रजातियाँ
+zone-temp = { $temp } °C
+zone-water = पानी
+zone-life = जीवन
+zone-biomass = जैवभार
+chem-nitrate = नाइट्रेट
+chem-iron = लोहा
+chem-silica = सिलिका
+chem-sulfide = सल्फ़ाइड
+chem-methane = मीथेन
+level-trace = नाममात्र
+level-low = कम
+level-medium = मध्यम
+level-rich = समृद्ध
+level-plenty = भरपूर
+log-title = ट्राइटन का लॉग
+log-empty = अभी यहाँ कुछ नहीं है।
+log-note = ट्राइटन
+log-filter-all = सब
+log-filter-life = जीवन
+log-filter-earth = धरती
+log-filter-seasons = ऋतुएँ
+log-filter-olympus = ओलंपस
+log-filter-trouble = मुसीबत
+log-when = { $season }, वर्ष { $year }
+log-show-me = दिखाओ
+log-about = प्रजाति
+log-season = { $season } शुरू
+log-arrived = { $species } दिखे
+log-established = { $species } बस गए
+log-failed = { $species } चले गए
+log-collapsed = { $species } घट रहे हैं
+log-recolonizing = { $species } ख़त्म
+log-vent-opened = नया झरोखा
+log-seep-woken = रिसाव जागा
+log-vent-sealed = झरोखा बंद
+log-vent-waning = झरोखा कमज़ोर
+log-vent-died = झरोखा ठंडा पड़ा
+log-storm = तूफ़ान
+log-heatwave = गर्मी की लहर
+log-goal = चुनौती पूरी: { $title } (+{ $reward })
+log-stir = धाराएँ हिलाईं
+log-seed = पानी में बीज डाले
+log-raise = समुद्रतल उठाया
+guide-step = ट्राइटन की सलाह, { $total } में से { $n }
+guide-next = आगे
+guide-finish = हो गया
+guide-skip = सलाह छोड़ें
+guide-welcome-title = स्वागत है, पोसाइडन
+guide-welcome-vents = आपका समुद्र कटक पर एक गरम झरोखे से शुरू होता है, जहाँ बैक्टीरिया सल्फ़ाइड पर जीते हैं। बाक़ी सब को लुभाकर लाना होगा, और आप एक मछली को भी हुक्म नहीं दे सकते। आप पानी को ढालते हैं; जीवन ख़ुद तय करता है।
+guide-welcome-open = आपका समुद्र धूप भरे खुले पानी से शुरू होता है, जहाँ कुछ डायटम हैं। बाक़ी सब को लुभाकर लाना होगा, और आप एक मछली को भी हुक्म नहीं दे सकते। आप पानी को ढालते हैं; जीवन ख़ुद तय करता है।
+guide-welcome-kelp = आपका समुद्र एक ठंडे पथरीले तट से शुरू होता है जहाँ केल्प जम चुकी है। बाक़ी सब को लुभाकर लाना होगा, और आप एक मछली को भी हुक्म नहीं दे सकते। आप पानी को ढालते हैं; जीवन ख़ुद तय करता है।
+guide-welcome-seeps = आपका समुद्र एक ढलान से शुरू होता है जहाँ कीचड़ से गैस रिसती है और सूक्ष्मजीव उसे खाते हैं। बाक़ी सब को लुभाकर लाना होगा, और आप एक मछली को भी हुक्म नहीं दे सकते। आप पानी को ढालते हैं; जीवन ख़ुद तय करता है।
+guide-welcome-reef = आपका समुद्र दक्षिण के गरम पानी से शुरू होता है जहाँ मूँगे बस चुके हैं। बाक़ी सब को लुभाकर लाना होगा, और आप एक मछली को भी हुक्म नहीं दे सकते। आप पानी को ढालते हैं; जीवन ख़ुद तय करता है।
+guide-power-title = कोई शक्ति चलाइए
+guide-power = नीचे की पट्टी से कोई शक्ति चुनिए (या उसकी नंबर कुंजी दबाइए), फिर समुद्र पर क्लिक कीजिए। कर्सर के पास का संकेत बताता है कि वहाँ क्या होगा और कितना लगेगा।
+guide-speed-title = समय को चलने दीजिए
+guide-speed = जीवन ऋतुओं में आगे बढ़ता है। ऊपर दाईं ओर के बटनों से समय को 3x या उससे तेज़ कीजिए।
+guide-scout-title = देखिए कौन आ सकता है
+guide-scout = कोडेक्स खोलिए, या साइड पैनल में किसी प्रजाति पर क्लिक कीजिए, और देखिए कि आने से पहले उसे कौन-सा भोजन चाहिए।
+guide-done-title = समुद्र अब आपका है
+guide-done = ऊपर बाईं ओर अगली चुनौती का पीछा कीजिए। ट्राइटन का लॉग बताता है कि क्या हुआ, और दिखाओ आपको वहाँ ले जाता है।
 ## नई शक्तियाँ: नाम, सहायता, त्रुटियाँ, समाचार
 
 power-halcyon-days = हैल्सियन दिन
@@ -441,7 +557,6 @@ feed-spring-tide = सूर्य और चंद्रमा साथ खी
 feed-shrug = शेल्फ़ का किनारा ढह जाता है। कीचड़ की एक नदी गरजती हुई ढलान से उतरती है, और नीचे के अपमार्जक थाली सजाते हैं।
 feed-aeolus = एओलस अपनी हवाओं की थैली खोलते हैं। एक तट पर पूरे वर्ष गहरा पानी ऊपर आएगा; दूसरा मुँह फुलाएगा।
 feed-conch = ट्राइटन शंख फूँकते हैं। यह पिस्तौल झींगों की चटक और बड़बड़ाती मछलियों जैसा लगता है, जिसका लार्वा के लिए मतलब है घर।
-feed-power-unlocked = नई शक्ति: { $name }। { $line }
 unlock-line-raise = अब समुद्र तल ख़ुद आपके उठाने के लिए है।
 unlock-line-halcyon = एओलस प्रभावित हैं कि आपने कुछ तोड़े बिना तीन शक्तियाँ चलाईं। वे आपको शांत शीतकालीन समुद्र उधार देते हैं।
 unlock-line-spring-tide = सेलीनी ने देखा है कि आप कितना मथते हैं। वे आपके लिए चंद्रमा को सीध में लाएँगी।
@@ -463,3 +578,17 @@ action-power-8 = शेल्फ़ झटकें
 action-power-9 = एओलस की हवाएँ
 action-power-10 = ट्राइटन का शंख
 action-power-11 = प्रोटियस से पूछें
+aim-look-halcyon-days = खोजें: केल्प या नए आगंतुक जिन्हें शीत का तूफ़ान बिगाड़ देगा।
+aim-look-spring-tide = खोजें: अमावस्या या पूर्णिमा पर उथला शेल्फ़ पानी।
+aim-look-serpentine-vent = खोजें: बिना झरोखे का कोई भी गहरा तल। यह कमज़ोर है, इसलिए इसे ज़रूरतमंद जीवों के पास बनाएँ।
+aim-look-shrug-shelf = खोजें: वह किनारा जहाँ उथली शेल्फ़ गहरे पानी में गिरती है।
+aim-look-aeolus-winds = खोजें: नक्शे का वह आधा हिस्सा जिसे आप पूरे वर्ष समृद्ध चाहते हैं।
+aim-look-tritons-conch = खोजें: वह क्षेत्र जहाँ आप संस्थापकों को आते देखना चाहते हैं।
+aim-look-proteus = खोजें: कहीं भी। वे पूरा समुद्र देखते हैं।
+log-halcyon = हैल्सियन दिन
+log-spring-tide = बृहत् ज्वार
+log-shrug = शेल्फ़ खिसकी
+log-aeolus = एओलस की हवाएँ चलीं
+log-conch = ट्राइटन का शंख
+log-power-unlocked = नई शक्ति: { $name }
+log-prophecy = प्रोटियस बोलते हैं

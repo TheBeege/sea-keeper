@@ -4,7 +4,7 @@ language-name = Español
 
 ## Main menu
 
-menu-title = POSEIDÓN
+menu-title = SEA KEEPER
 menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
 menu-controls =
     Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
@@ -50,18 +50,8 @@ branch-reef = arrecife de coral
 
 ## HUD
 
-hud-challenges = Desafíos del Olimpo
-hud-feed = Noticias de Tritón
 hud-codex = Códice
-btn-pause = Pausa
-btn-overlay = Capas
-btn-shallower = Subir
-btn-deeper = Bajar
 speed-mult = { $mult }x
-top-paused = EN PAUSA
-top-status = Gloria { $glory }   |   { $season }, año { $year }   |   { $speed }   |   Capa: { $overlay }   |   Vista: { $band }   |   Asentadas { $settled }/{ $total }
-top-aiming = Apuntando { $power }: haz clic en una columna (Esc cancela)
-
 ## Seasons
 
 season-spring = Primavera
@@ -83,27 +73,12 @@ view-abyss = abismo
 
 ## Overlays
 
-overlay-off = ninguna
-overlay-nitrate = nitrato
-overlay-iron = hierro
-overlay-silica = sílice
-overlay-sulfide = sulfuro
-overlay-temperature = temperatura
-overlay-species = especie elegida
-
 ## Powers
 
 power-earth-shake = Terremoto
 power-stir-currents = Agitar corrientes
 power-seed-waters = Sembrar las aguas
 power-raise-seabed = Alzar el lecho
-power-button = { $key } { $name } ({ $cost } Gloria)
-power-button-cooldown =
-    { $key } { $name } ({ $cost })
-    { $weeks ->
-        [one] lista en { $weeks } semana
-       *[other] lista en { $weeks } semanas
-    }
 power-help-earth-shake = Terremoto: alza el fondo marino y abre una fumarola hidrotermal, o sella una apuntándole. Las fumarolas alimentan vida quimiosintética durante décadas y luego se apagan. Las fumarolas reales se agrupan a lo largo de las dorsales oceánicas, así que prueba cerca de la dorsal. Si sacudes un montículo pálido de la ladera oeste, despertarás una filtración fría: metano lento que nunca se agota.
 power-help-stir-currents = Agitar corrientes: refuerza el afloramiento en un área de 5x5 durante dos estaciones. El agua profunda, fría y rica sube hacia la luz, y el plancton la sigue. En la costa poco profunda alimenta el kelp.
 power-help-seed-waters = Sembrar las aguas: esparce hierro y sílice, como ceniza volcánica o polvo del desierto, en un área de 3x3. Las diatomeas necesitan ambos, y en buena parte del océano real el hierro es el ingrediente que falta.
@@ -111,7 +86,6 @@ power-help-raise-seabed = Alzar el lecho: eleva el fondo marino hasta la mitad d
 
 ## Why a power failed
 
-cant-do = Tritón: No puedo hacer eso, Señor. { $reason }.
 err-not-enough-glory = No hay Gloria suficiente ({ $have } de { $need })
 err-cooldown =
     { $ticks ->
@@ -134,13 +108,6 @@ state-eligible = podría llegar
 state-establishing = asentándose
 state-established = asentada
 state-cooldown = se fue, puede volver
-codex-entry = { $mark } T{ $tier } { $name }
-info-species-header = { $name } (nivel { $tier }, { $branch }): { $state }
-info-biomass = Biomasa { $biomass } (necesita { $mvp } para quedarse)
-info-scouts = Exploradores: { $count } de { $needed } buenas estaciones. La mejor zona tiene el { $percent } % del alimento que quieren.
-info-settling = Asentándose: { $count } de { $needed } estaciones por encima de { $mvp }.
-info-eats = Come: { $food }
-info-eaten-by = Se la comen: { $eaters }
 info-nobody-yet = nadie todavía
 info-lives-in = Vive en: { $bands }, de { $low } a { $high } °C
 info-on-vent = , sobre una fumarola
@@ -149,9 +116,7 @@ info-near-vent =
         [one] , a { $zones } zona de una fumarola como máximo
        *[other] , a { $zones } zonas de una fumarola como máximo
     }
-info-fact = Aunque no lo creas: { $fact }
 list-sep = ,{" "}
-food-producer = { $energy } y nutrientes
 food-symbiont = sulfuro, gracias a bacterias que viven en su interior
 energy-light = Luz
 energy-sulfide = Sulfuro
@@ -159,15 +124,7 @@ energy-methane = Metano
 
 ## Zone inspector
 
-zone-header = Zona ({ $x }, { $y }), profundidad { $depth } m
-zone-active-vent = , FUMAROLA ACTIVA
-zone-layer = { $band }: { $temp } °C, N { $n }, Fe { $fe }, Si { $si }, H2S { $h2s }{ $methane }. { $life }
 zone-empty = vacía
-info-help =
-    Pasa el ratón sobre una zona para inspeccionarla o elige una especie abajo.
-
-    Marcas del códice: # asentada, + asentándose, ? podría llegar, x se fue (puede volver), . bloqueada.
-
 ## Saves
 
 save-done = Guardado. Hasta a los dioses les gustan los puntos de control.
@@ -184,7 +141,6 @@ opening-seeps = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Allá 
 opening-open = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Un poco de sol, unas cuantas diatomeas. Algo es algo.
 opening-kelp = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Pero la costa es fresca y rocosa, y el kelp ha echado raíces. Cuidado con los erizos.
 opening-reef = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Allá en el sur el agua es cálida y clara, y los corales se han instalado. Atento a las olas de calor y a las estrellas de mar con ambiciones.
-feed-season = { $season }, año { $year }. { $flavor }
 flavor-spring = Perséfone ha vuelto. Se viene una floración de plancton.
 flavor-summer = Verano. Helios está en plena forma y el agua de la superficie se queda quieta.
 flavor-autumn = Perséfone vuelve a bajar. El agua empieza a mezclarse otra vez.
@@ -201,7 +157,6 @@ feed-vent-waning = Señor, una fumarola está jadeando. ¿Sacudimos una nueva po
 feed-vent-died = Una fumarola se ha enfriado. Sus gusanos tubícolas no durarán mucho.
 feed-storm = Tu hermano está otra vez tirándole rayos a nuestro plancton. (Una tormenta revuelve el agua.)
 feed-heatwave = Helios está presumiendo. Una ola de calor marina este verano; las anchovetas están sudando.
-feed-goal-done = Desafío cumplido: { $title } (+{ $reward } Gloria). { $line }
 feed-stir = Las corrientes se agitan. Los nutrientes profundos suben hacia la luz.
 feed-seed = Llueven hierro y sílice. Las diatomeas te mandan sus gracias.
 feed-raise = El lecho marino se levanta. En algún lugar, un lenguado confundido de repente está tomando el sol.
@@ -310,7 +265,7 @@ species-reef_shark-fact = El tiburón de puntas negras caza en lagunas tan poco 
 ## Olympus's challenges
 
 goal-first_life-title = Hágase el moco
-goal-first_life-text = Consigue que cualquier especie se asiente para siempre.
+goal-first_life-text = Consigue que una segunda especie se asiente para siempre.
 goal-first_life-done = ¡Vida! Técnicamente. Zeus dice que las bacterias no cuentan. Zeus se equivoca: ellas inventaron la fotosíntesis y la quimiosíntesis.
 goal-try_powers-title = Calentando músculos
 goal-try_powers-text = Usa una vez cada uno: Terremoto, Agitar corrientes y Sembrar las aguas.
@@ -422,6 +377,184 @@ action-quickload = Carga rápida
 action-mute = Silencio
 key-space = Espacio
 
+## New interface (Sea Keeper UI)
+
+menu-kicker = POSEIDÓN
+menu-choose = Elige dónde empieza la vida
+menu-suggested = Empieza aquí
+branch-blurb-vents = Humo negro y ardiente en una dorsal oceánica. Las bacterias comen sulfuro y los gusanos tubícolas cultivan las bacterias.
+branch-blurb-open = Agua azul y soleada con plancton a la deriva. Remueve las profundidades y alimenta la floración.
+branch-blurb-kelp = Una costa fresca y rocosa con un bosque bajo el agua. Mantén a raya a los erizos.
+branch-blurb-seeps = Gas natural que se escapa del lodo de un talud. Lento, constante y muy apestoso.
+branch-blurb-reef = Cálido, claro y abarrotado. Los corales construyen la ciudad y las olas de calor la derriban.
+branch-energy = Funciona con: { $energy }
+branch-energy-vents = sulfuro de las fumarolas
+branch-energy-open = luz del sol
+branch-energy-kelp = luz del sol y afloramiento
+branch-energy-seeps = metano del lodo
+branch-energy-reef = luz del sol y agua cálida
+difficulty-gentle = Inicio suave
+difficulty-steady = Normal
+difficulty-hard = Difícil
+top-glory = { $glory } de Gloria
+top-glory-income = +{ $income } por estación
+top-season = { $season }, año { $year }
+top-settled =
+    { $count ->
+        [one] { $count } especie asentada
+       *[other] { $count } especies asentadas
+    }
+top-settled-sub = { $arriving } asentándose, { $could } podrían llegar
+btn-layers = Capas
+btn-cutaway = Corte
+btn-cutaway-to = Cortar hasta { $band }
+power-cost = { $cost } de Gloria
+power-needs = Necesitas { $cost } de Gloria
+power-recharging =
+    { $seasons ->
+        [one] Vuelve en { $seasons } estación
+       *[other] Vuelve en { $seasons } estaciones
+    }
+aim-title = { $power }
+aim-click = Haz clic para usarlo aquí (-{ $cost } de Gloria)
+aim-cancel = Esc cancela. Mantén Shift para seguir apuntando.
+aim-look-earth-shake = Busca: la dorsal que cruza por el medio, o un montículo pálido en el talud oeste.
+aim-look-stir-currents = Busca: agua profunda junto a agua somera y soleada.
+aim-look-seed-waters = Busca: agua soleada con poco hierro o sílice (Capas lo muestra).
+aim-look-raise-seabed = Busca: agua profunda que quieras convertir en bajíos.
+cant-do-title = Eso no se puede, mi señor
+hover-zone = Zona { $x }, { $y }
+hover-zone-sub = { $depth } m de profundidad, { $count } especies viven aquí
+hover-click = Haz clic para ver esta zona
+legend-where = Mostrando la capa { $band }
+legend-low = bajo
+legend-high = alto
+layer-off = Sin capa
+layer-nitrate = Nitrato (N)
+layer-iron = Hierro (Fe)
+layer-silica = Sílice (Si)
+layer-sulfide = Sulfuro (H2S)
+layer-temperature = Temperatura
+layer-species = Dónde vive la especie elegida
+challenge-next = Próximo desafío
+challenge-progress = { $have } de { $need }
+challenge-reward = +{ $reward } de Gloria
+challenge-more =
+    { $count ->
+        [one] { $count } desafío más esperando
+       *[other] { $count } desafíos más esperando
+    }
+tier-chip = N{ $tier }
+type-producer = Productor solar
+type-chemo = Quimiosintético
+type-symbiont = Huésped simbionte
+type-grazer = Herbívoro
+type-scavenger = Carroñero
+type-predator = Depredador
+food-detritus = detritos (nieve marina)
+food-sulfide = sulfuro
+sp-scouting = Explorando: { $count } de { $needed } buenas estaciones seguidas
+sp-settling = Asentándose: { $count } de { $needed } estaciones por encima de { $mvp }
+sp-cooldown =
+    { $seasons ->
+        [one] Se fue por ahora. Puede volver a intentarlo en { $seasons } estación.
+       *[other] Se fue por ahora. Puede volver a intentarlo en { $seasons } estaciones.
+    }
+sp-locked = Primero tiene que asentarse su alimento.
+sp-biomass = Biomasa { $biomass } (necesita { $mvp } para quedarse)
+sp-food = Comida:
+sp-food-plenty = de sobra ({ $percent } %)
+sp-food-some = algo ({ $percent } %)
+sp-food-scarce = escasa ({ $percent } %)
+sp-eats = Come
+sp-energy = { $energy } y nutrientes
+sp-eaten-by = Se lo comen
+sp-history = Población, últimas estaciones
+sp-fact = Dato real
+sp-show-map = Mostrar dónde vive
+codex-title = Códice
+codex-sub = Todas las especies de este mar, por nivel. Elige una para ver qué come y quién se la come.
+codex-close = Cerrar
+codex-count = { $settled }/{ $total }
+codex-eats = alimento de la elegida
+codex-eaten-by = come a la elegida
+codex-pick = Elige una especie para ver sus detalles.
+codex-details = Detalles en el panel lateral
+drawer-zone = Zona
+drawer-species = Especie
+drawer-pick-zone = Haz clic en una zona del mar para ver su agua y su vida.
+drawer-pick-species = Elige una especie en una zona, el registro o el códice.
+zone-title = Zona { $x }, { $y }
+zone-depth = { $depth } m de profundidad
+zone-chip-vent = Fumarola activa
+zone-chip-seep = Rezumadero
+zone-chip-seep-dormant = Rezumadero dormido
+zone-life-count =
+    { $count ->
+        [one] { $count } especie
+       *[other] { $count } especies
+    }
+zone-temp = { $temp } °C
+zone-water = Agua
+zone-life = Vida
+zone-biomass = biomasa
+chem-nitrate = Nitrato
+chem-iron = Hierro
+chem-silica = Sílice
+chem-sulfide = Sulfuro
+chem-methane = Metano
+level-trace = trazas
+level-low = poco
+level-medium = medio
+level-rich = rico
+level-plenty = abundante
+log-title = Registro de Tritón
+log-empty = Aún no hay nada.
+log-note = Tritón
+log-filter-all = Todo
+log-filter-life = Vida
+log-filter-earth = Tierra
+log-filter-seasons = Estaciones
+log-filter-olympus = Olimpo
+log-filter-trouble = Problemas
+log-when = { $season }, año { $year }
+log-show-me = Muéstramelo
+log-about = Especie
+log-season = Nueva estación: { $season }
+log-arrived = { $species } a la vista
+log-established = { $species } asentados
+log-failed = { $species } se fueron
+log-collapsed = { $species } en caída
+log-recolonizing = { $species } desaparecidos
+log-vent-opened = Nueva fumarola
+log-seep-woken = Rezumadero despierto
+log-vent-sealed = Fumarola sellada
+log-vent-waning = Fumarola apagándose
+log-vent-died = Fumarola fría
+log-storm = Tormenta
+log-heatwave = Ola de calor
+log-goal = Desafío cumplido: { $title } (+{ $reward })
+log-stir = Corrientes removidas
+log-seed = Aguas sembradas
+log-raise = Lecho marino elevado
+guide-step = Consejos de Tritón, { $n } de { $total }
+guide-next = Siguiente
+guide-finish = Listo
+guide-skip = Saltar consejos
+guide-welcome-title = Bienvenido, Poseidón
+guide-welcome-vents = Tu mar empieza en una fumarola cálida de la dorsal, donde las bacterias viven del sulfuro. Todo lo demás hay que atraerlo, y no puedes darle órdenes ni a un solo pez. Tú das forma al agua; la vida decide.
+guide-welcome-open = Tu mar empieza en aguas abiertas y soleadas con unas pocas diatomeas. Todo lo demás hay que atraerlo, y no puedes darle órdenes ni a un solo pez. Tú das forma al agua; la vida decide.
+guide-welcome-kelp = Tu mar empieza en una costa rocosa y fresca donde el kelp ha echado raíces. Todo lo demás hay que atraerlo, y no puedes darle órdenes ni a un solo pez. Tú das forma al agua; la vida decide.
+guide-welcome-seeps = Tu mar empieza en un talud donde el gas se escapa del lodo y los microbios se lo comen. Todo lo demás hay que atraerlo, y no puedes darle órdenes ni a un solo pez. Tú das forma al agua; la vida decide.
+guide-welcome-reef = Tu mar empieza en aguas cálidas del sur donde se han instalado los corales. Todo lo demás hay que atraerlo, y no puedes darle órdenes ni a un solo pez. Tú das forma al agua; la vida decide.
+guide-power-title = Usa un poder
+guide-power = Elige un poder en la barra de abajo (o pulsa su número) y haz clic en el mar. El aviso junto al cursor te dice qué hará allí y cuánto cuesta.
+guide-speed-title = Deja correr el tiempo
+guide-speed = La vida avanza por estaciones. Acelera el tiempo a 3x o más con los botones de arriba a la derecha.
+guide-scout-title = Mira quién podría venir
+guide-scout = Abre el códice, o haz clic en una especie del panel lateral, para ver qué comida necesita antes de mudarse.
+guide-done-title = El mar es tuyo
+guide-done = Sigue el próximo desafío, arriba a la izquierda. El registro de Tritón te cuenta lo que pasó, y Muéstramelo te lleva allí.
 ## Poderes nuevos: nombres, ayuda, errores, avisos
 
 power-halcyon-days = Días alciónicos
@@ -452,7 +585,6 @@ feed-spring-tide = El sol y la luna tiran juntos. La marea inunda la plataforma 
 feed-shrug = El borde de la plataforma cede. Un río de lodo baja atronando por la ladera y los carroñeros de abajo ponen la mesa.
 feed-aeolus = Eolo abre su odre de vientos. Una costa aflorará todo el año; la otra se enfurruñará.
 feed-conch = Tritón sopla la caracola. Suena a camarones pistola y peces gruñones, que para una larva significa hogar.
-feed-power-unlocked = Poder nuevo: { $name }. { $line }
 unlock-line-raise = Ahora el propio lecho marino es tuyo para alzarlo.
 unlock-line-halcyon = A Eolo le impresiona que usaras tres poderes sin romper nada. Te presta mares de invierno en calma.
 unlock-line-spring-tide = Selene ha notado cuánto revuelves. Alineará la luna para ti.
@@ -482,3 +614,17 @@ action-power-8 = Sacudir la plataforma
 action-power-9 = Vientos de Eolo
 action-power-10 = Caracola de Tritón
 action-power-11 = Consultar a Proteo
+aim-look-halcyon-days = Busca: algas o recién llegados que una tormenta de invierno destrozaría.
+aim-look-spring-tide = Busca: agua somera de plataforma, con luna nueva o llena.
+aim-look-serpentine-vent = Busca: cualquier fondo profundo sin fumarola. Es débil, así que ponla cerca de algo que la necesite.
+aim-look-shrug-shelf = Busca: el borde donde la plataforma cae a aguas profundas.
+aim-look-aeolus-winds = Busca: la mitad del mapa que quieres rica todo el año.
+aim-look-tritons-conch = Busca: la zona donde quieres que lleguen fundadores.
+aim-look-proteus = Busca: donde sea. Él ve todo el mar.
+log-halcyon = Días alciónicos
+log-spring-tide = Marea viva
+log-shrug = La plataforma se deslizó
+log-aeolus = Soplan los vientos de Eolo
+log-conch = Caracola de Tritón
+log-power-unlocked = Poder nuevo: { $name }
+log-prophecy = Proteo habla

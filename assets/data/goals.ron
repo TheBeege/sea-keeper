@@ -6,8 +6,8 @@
         (
             id: "first_life",
             title: "Let there be slime",
-            text: "Get any species to settle in for good.",
-            kind: Established(1),
+            text: "Get a second species to settle in for good.",
+            kind: Established(2),
             reward: 10.0,
             done_line: "Life! Technically. Zeus says bacteria don't count. Zeus is wrong: they invented photosynthesis and chemosynthesis.",
         ),
