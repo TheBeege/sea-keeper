@@ -70,7 +70,7 @@ def write(path, x):
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((stereo * 32767).astype("<i2").tobytes())
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", "4", path], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-fflags", "+bitexact", "-c:a", "libvorbis", "-q:a", "4", path], check=True)
     os.remove(tmp)
 
 
@@ -396,13 +396,13 @@ def loud(y, target, ceiling=0.89):
 
 
 # Loudness targets (LUFS). Frequent cues sit lowest; the ambience sits far under everything.
-TARGET = {"arrived": -24, "settled": -21, "left": -24, "goal": -17, "rumble": -18, "swirl": -21,
-          "sparkle": -21, "ambient": -33, "call": -26, "layer": -31, "voice": -28}
+TARGET = {"arrived": -24, "settled": -21, "left": -24, "goal": -17, "rumble": -14, "swirl": -21,
+          "sparkle": -21, "ambient": -33, "call": -26, "layer": -31, "crackle": -38, "voice": -28}
 
 
 # ---------------------------------------------------------------- the cues
 
-ARRIVED = [("B3", "E4"), ("E4", "A4"), ("A4", "D5"), ("D4", "G4")]  # up a perfect fourth
+ARRIVED = [("G4", "C5"), ("E4", "A4"), ("A4", "D5"), ("B4", "E5")]  # up a fourth, same register
 
 
 def arrived(v):
@@ -414,7 +414,7 @@ def arrived(v):
     return room(seq(ev, 0.9), 0.5, 0.1)
 
 
-SETTLED = [("A3", "E4", "A4"), ("E4", "B4", "E5"), ("D4", "A4", "D5"), ("G3", "D4", "G4")]  # fifth + octave
+SETTLED = [("A3", "E4", "A4"), ("G3", "D4", "G4"), ("D4", "A4", "D5"), ("C4", "G4", "C5")]  # fifth + octave
 
 
 def settled(v):
@@ -428,18 +428,24 @@ def settled(v):
     return room(seq(ev, 1.1), 0.6, 0.12)
 
 
-LEFT = [("F4", "E4"), ("C5", "B4"), ("F3", "E3"), ("C4", "B3")]  # the falling semitone
+LEFT = [("G4", "F4", "E4"), ("D5", "C5", "B4"), ("A4", "G4", "F4", "E4"), ("C5", "B4", "A4")]
 
 
 def left(v):
-    """A species gives up: the Dorian cadence, a semitone falling onto the home note,
-    on damped strings, with a bubble that sinks instead of rising."""
-    a, b = LEFT[v]
-    y = seq([(0.0, lyre(a, 0.5, 0.985, 0.3, seed=v), 0.5),
-             (0.13, lyre(b, 0.7, 0.988, 0.25, seed=v + 5), 0.5),
-             (0.14, tuned_bubble(hz(a), 0.22, rise=-0.3, amp=0.12), 0.5)], 0.9)
+    """A species gives up: a slow falling phrase on damped strings that lands on the
+    mode's semitone cadence and lets the last note ring out, while a few bubbles sink."""
+    notes = LEFT[v]
+    ev = []
+    at = 0.0
+    for i, nn in enumerate(notes):
+        last = i == len(notes) - 1
+        ev.append((at, lyre(nn, 1.4 if last else 0.6, 0.994 if last else 0.986, 0.3, seed=v * 5 + i), 0.45 + 0.05 * i))
+        at += 0.17 + 0.05 * i  # slowing down, like a sigh
+    for j in range(3):
+        ev.append((0.2 + 0.25 * j, tuned_bubble(hz(notes[0]) * (1 - 0.1 * j), 0.25, rise=-0.3, amp=0.1), 0.4 + 0.1 * j))
+    y = seq(ev, at + 1.3)
     y = np.stack([band(y[:, 0], None, 2200), band(y[:, 1], None, 2200)], axis=1)
-    return room(y, 0.5, 0.1)
+    return room(y, 0.8, 0.14)
 
 
 def goal():
@@ -462,67 +468,128 @@ def goal():
 
 
 def rumble(v):
-    """The seabed shakes: a frame-drum strike, a growl with harmonics so small speakers
-    hear it, tumbling grit, then escaping bubbles."""
-    sec = 1.6
+    """The seabed shakes, properly: a cracking rupture, a deep boom that drops in pitch,
+    a rolling tympanon, a long growl that small speakers can hear, rocks tumbling down
+    the slope, and a great gush of escaping gas bubbles."""
+    sec = 3.2
     n = int(SR * sec)
     tt = t(sec)
-    drum = tympanon(62 + 8 * v, 1.2, seed=200 + v)
     r = np.random.default_rng(200 + v)
-    growl = saturate(norm(band(brown(n, 210 + v), 30, 180), 1) * np.exp(-tt / 0.45) * env(n, 0.02, 0.3), 3.0)
-    grit = np.zeros(n)
-    for _ in range(60):
-        at = r.exponential(0.25)
-        if at < sec - 0.05:
-            k = int(SR * 0.012)
-            place(grit, band(r.standard_normal(k), 400, 3000) * np.exp(-np.arange(k) / 90) * r.uniform(0.1, 0.5) * np.exp(-at * 2), at)
-    mono = np.zeros(n)
-    place(mono, norm(drum, 1) * 0.9, 0.0)
-    place(mono, norm(drum, 1) * 0.45, 0.16)  # the drummer's second stroke
-    mono += growl * 0.4 + norm(grit, 1) * 0.18
+    # The rupture: a sharp, splintering crack.
+    crack = np.zeros(n)
+    for _ in range(25):
+        at = r.uniform(0, 0.08)
+        k = int(SR * 0.02)
+        place(crack, band(r.standard_normal(k), 900, 7000) * np.exp(-np.arange(k) / 60) * r.uniform(0.3, 1), at)
+    # The boom: a sub thump falling from 70 to 28 Hz.
+    f = 28 + 42 * np.exp(-tt / 0.25)
+    boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.9) * env(n, 0.005, 0.5)
+    # A drummer rolling on the tympanon, fading.
+    drum = np.zeros(n)
+    at, gain = 0.0, 1.0
+    while at < 1.8:
+        place(drum, tympanon(58 + 6 * v + r.uniform(-3, 3), 0.9, seed=int(r.integers(1e6))) * gain, at)
+        at += r.uniform(0.09, 0.14)
+        gain *= 0.86
+    growl = saturate(norm(band(brown(n, 210 + v), 25, 200), 1) * np.exp(-tt / 1.1) * env(n, 0.05, 0.8), 3.5)
+    rocks = np.zeros(n)
+    for _ in range(140):
+        at = 0.15 + r.exponential(0.6)
+        if at < sec - 0.1:
+            k = int(SR * 0.03)
+            knock = band(r.standard_normal(k), 250, 2500) * np.exp(-np.arange(k) / 200)
+            knock += 0.5 * np.sin(2 * np.pi * r.uniform(150, 500) * np.arange(k) / SR) * np.exp(-np.arange(k) / 300)
+            place(rocks, knock * r.uniform(0.1, 0.6) * np.exp(-at * 0.8), at)
+    mono = (norm(boom, 1) * 0.75 + norm(drum, 1) * 0.7 + growl * 0.55 + norm(rocks, 1) * 0.3
+            + norm(crack, 1) * 0.35)
     y = stereo(mono)
-    y += bubbles(sec, 25, 2.0, 6.0, start=0.25, spread=0.8, rise=0.06, seed=220 + v) * 0.3
-    return room(y, 0.8, 0.12, bright=2500)
+    # Decorrelate the rocks between the ears so the slide feels wide.
+    y[:, 1] = mono - norm(rocks, 1) * 0.3 + np.roll(norm(rocks, 1), 911) * 0.3
+    y += bubbles(sec, 90, 2.0, 9.0, start=0.4, spread=2.0, rise=0.05, seed=220 + v) * 0.35
+    y = room(y, 1.4, 0.18, bright=2500)
+    return saturate(y / np.max(np.abs(y)), 2.2)  # glue it and push it louder
 
 
 def swirl(v):
-    """Stir the currents: a whoosh that sweeps across the stereo field while a hand
-    sweeps across the lyre's strings."""
-    sec = 1.3
+    """Stir the currents: the water is stirred round three times, faster each turn. Each
+    turn is a swish that circles the stereo field while a hand sweeps the lyre up and back,
+    and a whirlpool gurgle spins up underneath."""
+    sec = 2.2
     n = int(SR * sec)
     tt = t(sec)
-    noise = brown(n, 300 + v) + 0.04 * np.random.default_rng(301 + v).standard_normal(n)
-    X, length = stft(noise)
-    freqs = np.fft.rfftfreq(2048, 1 / SR)
-    frames = X.shape[0]
-    centre = 300 * 2 ** (2.3 * np.sin(np.pi * np.linspace(0, 1, frames) ** 0.8))
-    G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 0.6) ** 2)
-    whoosh = norm(istft(X * G, length), 1) * env(n, 0.25, 0.45)
     d = 1 if v % 2 == 0 else -1
-    pan = 0.5 + 0.42 * d * np.sin(np.pi * (tt / sec) - np.pi / 2)
-    y = np.stack([whoosh * np.sqrt(1 - pan), whoosh * np.sqrt(pan)], axis=1) * 0.8
-    run = [["E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5"], ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"],
-           ["B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5"]][v]
-    if d < 0:
-        run = run[::-1]
-    y += seq([(0.25 + 0.055 * i, lyre(nn, 0.8, 0.993, 0.5, seed=310 + i) * 0.35, 0.5 + 0.35 * d * (i / 7 - 0.5))
-              for i, nn in enumerate(run)], sec)
-    return room(y, 0.6, 0.1)
+    turns = [(0.0, 0.75), (0.62, 0.6), (1.1, 0.5)]  # start, length of each stir
+    y = np.zeros((n, 2))
+    for k, (st, ln) in enumerate(turns):
+        m = int(SR * ln)
+        noise = brown(m, 300 + 10 * v + k)
+        X, length = stft(noise)
+        freqs = np.fft.rfftfreq(2048, 1 / SR)
+        frames = X.shape[0]
+        centre = 350 * 2 ** (1.8 * np.sin(np.pi * np.linspace(0, 1, frames)))
+        G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 0.55) ** 2)
+        swish = norm(istft(X * G, length), 1) * np.sin(np.pi * np.linspace(0, 1, m)) ** 1.5 * (0.7 + 0.15 * k)
+        ang = d * 2 * np.pi * np.linspace(0, 1, m)  # once round the listener
+        pan = 0.5 + 0.45 * np.sin(ang)
+        place(y[:, 0], swish * np.sqrt(1 - pan), st)
+        place(y[:, 1], swish * np.sqrt(pan), st)
+        # The lyre follows the spoon: up the mode and back down.
+        scale = ["E4", "G4", "A4", "B4", "D5", "E5"]
+        run = scale + scale[-2::-1]
+        step = ln / len(run)
+        for i, nn in enumerate(run):
+            p = 0.5 + 0.4 * np.sin(d * 2 * np.pi * i / len(run))
+            sig = lyre(nn, 0.6, 0.99, 0.5, seed=330 + 20 * k + i) * 0.22
+            place(y[:, 0], sig * np.sqrt(1 - p), st + i * step)
+            place(y[:, 1], sig * np.sqrt(p), st + i * step)
+    # Whirlpool: a gurgle whose pitch spins up as the vortex tightens.
+    f = 90 * 2 ** (1.5 * np.clip(tt / 1.6, 0, 1))
+    whirl = band(np.random.default_rng(340 + v).standard_normal(n), 60, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f / 10) / SR))
+    whirl = norm(whirl, 1) * env(n, 0.4, 0.6) * 0.25
+    y += stereo(whirl)
+    y += bubbles(sec, 20, 1.5, 4.0, start=1.2, spread=0.7, seed=350 + v) * 0.2
+    return room(y, 0.7, 0.12)
+
+
+def syrinx(note, dur=0.5, breath=0.25, seed=0):
+    """Pan's pipes: a stopped pipe, so mostly odd harmonics, with a lot of breath and a
+    soft chiff as the note speaks."""
+    f = hz(note)
+    tt = t(dur)
+    r = np.random.default_rng(seed)
+    vib = 1 + 0.003 * np.sin(2 * np.pi * 5.5 * tt)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    tone = np.sin(ph) + 0.12 * np.sin(3 * ph) + 0.04 * np.sin(5 * ph)
+    air = band(r.standard_normal(len(tt)), f * 0.8, f * 3.5) * breath
+    chiff = band(r.standard_normal(len(tt)), 2000, 8000) * np.exp(-tt / 0.02) * 0.3
+    return (tone + air + chiff) * env(len(tt), 0.03, min(0.2, dur / 2))
 
 
 def sparkle(v):
-    """Seed the waters: finger cymbals and an upward glitter of tuned bubbles."""
-    sec = 1.4
+    """Seed the waters: Pan's pipes breathe a quick rising call, then life rains down
+    through the water as soft lyre harmonics falling in the mode, each landing in a
+    little bubble, and settles on a warm open fifth."""
+    sec = 2.0
     r = np.random.default_rng(400 + v)
-    scale = ["E5", "G5", "A5", "B5", "D6", "E6", "G6", "A6"]
-    ev = [(0.0, kymbala(2500 + 150 * v, 1.3, seed=410 + v) * 0.5, 0.4)]
-    for i in range(12):
-        k = min(len(scale) - 1, int(i * len(scale) / 12 + r.integers(0, 2)))
-        ev.append((0.05 + i * 0.045 + r.uniform(0, 0.015), tuned_bubble(scale[k], 0.14, amp=r.uniform(0.35, 0.6)), r.uniform(0.2, 0.8)))
+    call = [["E5", "G5", "A5", "B5"], ["D5", "E5", "G5", "A5"], ["A4", "B4", "D5", "E5"]][v]
+    ev = []
+    for i, nn in enumerate(call):
+        ev.append((i * 0.07, syrinx(nn, 0.25 if i < 3 else 0.6, seed=410 + i) * 0.55, 0.4 + 0.07 * i))
+    fall = ["E6", "D6", "B5", "A5", "G5", "E5", "D5", "B4", "A4"]
+    at = 0.35
+    for i, nn in enumerate(fall):
+        # Lyre harmonics: a light touch at the string's midpoint leaves a glassy octave.
+        ping = lyre(hz(nn) / 2, 0.7, 0.993, 0.9, pluck_pos=0.5, seed=420 + i)
+        ping = band(ping, hz(nn) * 0.7, None) * 0.4
+        p = r.uniform(0.2, 0.8)
+        ev.append((at, ping, p))
+        ev.append((at + 0.03, tuned_bubble(nn, 0.12, amp=0.12), p))
+        at += r.uniform(0.07, 0.1)
+    ev.append((at + 0.05, lyre("E3", 1.2, 0.995, 0.4, seed=430) * 0.4, 0.45))
+    ev.append((at + 0.08, lyre("B3", 1.2, 0.995, 0.4, seed=431) * 0.35, 0.55))
     y = seq(ev, sec)
-    y += bubbles(sec, 30, 0.7, 1.4, start=0.0, spread=0.7, rise=0.15, seed=420 + v) * 0.1
-    y *= env(len(y), 0.0, 0.35)[:, None]
-    return room(y, 0.7, 0.15)
+    y += bubbles(sec, 25, 0.7, 1.4, start=0.3, spread=1.0, rise=0.15, seed=440 + v) * 0.06
+    return room(y, 0.9, 0.16)
 
 
 # ---------------------------------------------------------------- the ambience
@@ -577,10 +644,23 @@ def texture(sources, sec, seed, lo, hi, chunk=(0.4, 1.4), denoise_amt=1.5):
     return seamless(np.stack(ears, axis=1), xf)
 
 
-def layer_crackle():
-    """Snapping shrimp, crabs and urchins: the crackle of a living seafloor. Snapping
-    shrimp pop bubbles with a claw so fast the collapse briefly reaches thousands of degrees."""
-    return texture(["shrimp", "shrimp_gr", "shrimp_hi", "shrimp_ci"], 24, 501, 1500, 12000, denoise_amt=1.0)
+def layer_crackle(sec=40.0):
+    """Snapping shrimp, crabs and urchins: the crackle of a living floor. Snapping shrimp
+    pop bubbles with a claw so fast the collapse briefly reaches thousands of degrees.
+    It comes and goes in patches, as if the camera drifts past busy rocks, so it never
+    becomes a constant hiss."""
+    base = texture(["shrimp", "shrimp_gr", "shrimp_hi", "shrimp_ci"], sec, 501, 1500, 12000, denoise_amt=1.6)
+    n = len(base)
+    r = np.random.default_rng(510)
+    gate = np.full(n, 0.12)  # a faint trace between patches
+    at = r.uniform(0.5, 2.0)
+    while at < sec - 2.0:
+        ln = r.uniform(1.2, 3.5)
+        m = int(SR * ln)
+        i = int(SR * at)
+        gate[i:i + m] += np.sin(np.pi * np.linspace(0, 1, m)) ** 2 * r.uniform(0.5, 0.9)
+        at += ln + r.uniform(2.5, 7.0)
+    return base * gate[:, None]
 
 
 def layer_fish():
@@ -687,7 +767,7 @@ def build(out):
         jobs.append((f"calls/{name}", lambda s=src, a=a, b=b: call(s, a, b), "call"))
     for name, fn in [("crackle", layer_crackle), ("fish", layer_fish), ("vent", layer_vent),
                      ("school", layer_school)]:
-        jobs.append((f"life/{name}", fn, "layer"))
+        jobs.append((f"life/{name}", fn, "crackle" if name == "crackle" else "layer"))
     for name, fn, count in [("otter", voice_otter, 3), ("seal", voice_seal, 3)]:
         for v in range(count):
             jobs.append((f"life/{name}_{v + 1}", lambda fn=fn, v=v: fn(v), "voice"))
@@ -698,7 +778,7 @@ def build(out):
         if only and not any(name.startswith(o) for o in only):
             continue
         y = loud(fn(), TARGET[kind])
-        if kind not in ("ambient", "layer"):
+        if kind not in ("ambient", "layer", "crackle"):
             y *= env(len(y), 0.0, 0.06)[:, None]  # never end on a cut
         write(os.path.join(out, name + ".ogg"), y)
         print(f"wrote {name:22s} {len(y) / SR:5.2f} s")
