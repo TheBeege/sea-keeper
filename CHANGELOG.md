@@ -13,8 +13,6 @@ and whale falls. The gods visit and play pranks back, there are achievements, ph
 controller support, world stats and an eighth language. From this version on, **the game
 updates itself**: 0.3.0 is the last one you need to download by hand.
 
-**Saves from 0.2.0 can't be loaded in 0.3.0.** Settings and keys carry over.
-
 The software is now called Sea Keeper everywhere (you are still Poseidon in the game): the
 Windows installer, `Sea Keeper.app`, the Linux menu entry, and the `sea-keeper` command.
 Installing replaces an older Poseidon install, and your settings move to a new `sea-keeper`
