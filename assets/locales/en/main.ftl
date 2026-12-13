@@ -103,6 +103,9 @@ hover-click = Click to see this zone
 legend-where = Showing the { $band } layer
 legend-low = low
 legend-high = high
+legend-dark = dark
+legend-full-sun = full sun
+legend-light-note = Log scale. Algae need about 1% of surface sunlight.
 ## Seasons
 
 season-spring = Spring
@@ -130,6 +133,7 @@ layer-iron = Iron (Fe)
 layer-silica = Silica (Si)
 layer-sulfide = Sulfide (H2S)
 layer-temperature = Temperature
+layer-light = Sunlight
 layer-species = Where the picked species lives
 
 ## Powers
@@ -240,6 +244,8 @@ zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species
 zone-temp = { $temp } °C
+zone-light = { $percent }% light
+zone-light-dark = no light
 zone-water = Water
 zone-life = Life
 zone-biomass = biomass

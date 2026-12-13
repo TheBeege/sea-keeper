@@ -504,12 +504,16 @@ hover-click = Clique para ver esta zona
 legend-where = Mostrando a camada { $band }
 legend-low = baixo
 legend-high = alto
+legend-dark = escuro
+legend-full-sun = sol pleno
+legend-light-note = Escala logarítmica. As algas precisam de cerca de 1% da luz da superfície.
 layer-off = Sem camada
 layer-nitrate = Nitrato (N)
 layer-iron = Ferro (Fe)
 layer-silica = Sílica (Si)
 layer-sulfide = Sulfeto (H2S)
 layer-temperature = Temperatura
+layer-light = Luz solar
 layer-species = Onde vive a espécie escolhida
 challenge-next = Próximo desafio
 challenge-progress = { $have } de { $need }
@@ -571,6 +575,8 @@ zone-life-count =
        *[other] { $count } espécies
     }
 zone-temp = { $temp } °C
+zone-light = { $percent }% de luz
+zone-light-dark = sem luz
 zone-water = Água
 zone-life = Vida
 zone-biomass = biomassa
