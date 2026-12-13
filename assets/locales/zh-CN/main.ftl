@@ -253,6 +253,38 @@ species-humphead_wrasse = 苏眉鱼
 species-humphead_wrasse-fact = 苏眉鱼（波纹唇鱼）能长到约两米长，是少数会吃有毒的棘冠海星的鱼类之一。
 species-reef_shark = 黑鳍礁鲨
 species-reef_shark-fact = 黑鳍礁鲨在极浅的潟湖里捕猎，黑色尖端的背鳍常常露出水面。
+species-giant_squid = 大王乌贼
+species-giant_squid-fact = 大王乌贼的眼睛有餐盘那么大，是所有动物中最大的。和所有乌贼一样，它的食道从甜甜圈形状的大脑正中穿过，所以每顿饭都得切成小口，不然就会头疼得要命。
+species-elephant_seal = 北象海豹
+species-elephant_seal-fact = 象海豹能潜到 1500 米以下，还会在下潜途中打盹：睡得正香时像落叶一样打着旋往下沉。在海上，它们每天只睡两个小时左右。
+species-swordfish = 剑鱼
+species-swordfish-fact = 剑鱼眼睛旁边有一个加热器官，能让眼睛和大脑比海水暖和多达 15 °C，所以在冰冷的深海也看得清清楚楚。成年剑鱼没有牙齿也没有鳞片，只剩那把剑。
+species-mahi_mahi = 鲯鳅
+species-mahi_mahi-fact = 鲯鳅是海里长得最快的鱼之一，四五个月大就能繁殖。它们爱在任何漂浮物下面闲逛，从浮木到漂流垃圾都行，所以渔民专门造木筏给它们当据点。
+species-sea_lion = 加州海狮
+species-sea_lion-fact = 一只名叫罗南的加州海狮学会了跟着音乐节拍点头，连从没听过的歌也能踩准拍子。在那之前，科学家以为只有鹦鹉和人类这种会模仿声音的动物才能跟上节拍。
+species-sperm_whale = 抹香鲸
+species-sperm_whale-fact = 抹香鲸能发出所有动物中最响的声音，约 230 分贝的咔嗒声，还拥有地球上最大的大脑。它们打盹时竖直悬在水中，像一片打着瞌睡的巨大原木林。
+species-cuvier_beaked_whale = 柯氏喙鲸
+species-cuvier_beaked_whale-fact = 柯氏喙鲸保持着哺乳动物的潜水纪录：深达 2992 米，还有一头在水下待了 3 小时 42 分钟。只有成年雄性长牙，一共就两颗，而且是用来打架的，不是用来吃饭的。
+species-blue_whale = 蓝鲸
+species-blue_whale-fact = 蓝鲸是有史以来最大的动物，却靠回形针大小的磷虾为生。一头大蓝鲸在收获好的日子里能吞下大约 16 吨磷虾。
+species-humpback_whale = 座头鲸
+species-humpback_whale-fact = 座头鲸会吐出螺旋状的气泡把鱼困成一张网，然后张着嘴从中间冲上来。雄鲸会唱很长的歌，一首洗脑新歌能从一头鲸传到另一头，传遍整片大洋。
+species-common_dolphin = 真海豚
+species-common_dolphin-fact = 海豚睡觉时一次只让半边大脑休息，还睁着一只眼。真海豚成群结队，一群能超过一千头，也就是一大堆半睡半醒的海豚。
+species-mako_shark = 尖吻鲭鲨
+species-mako_shark-fact = 尖吻鲭鲨是已知最快的鲨鱼，能跃出水面好几米高。有几条直接跳进了渔船里，这可不是渔民原本打算的捕法。
+species-blue_shark = 大青鲨
+species-blue_shark-fact = 大青鲨在整片大洋里漫游，横渡大西洋是常事。雌鲨的皮肤大约是雄鲨的两倍厚，因为鲨鱼求爱时少不了一通乱咬。
+species-great_white = 大白鲨
+species-great_white-fact = 大白鲨是部分温血的，能让胃比海水暖和约 14 °C，好更快消化一只海豹。说白了，就是自带一口慢炖锅。
+species-tiger_shark = 虎鲨
+species-tiger_shark-fact = 虎鲨几乎什么都吃。人们在它们胃里找到过车牌和轮胎，年轻的虎鲨还会吃迁徙途中累得掉进海里的鸣禽。
+species-bottlenose_dolphin = 宽吻海豚
+species-bottlenose_dolphin-fact = 宽吻海豚有像名字一样的“签名哨声”，分开 20 年后还能认出老朋友的哨声。我们大多数人在同学会上可做不到。
+species-orca = 虎鲸
+species-orca-fact = 虎鲸会猎杀海豹、鲨鱼、海豚，甚至蓝鲸。在南非外海，两头名叫波特和斯塔伯德的虎鲸专杀大白鲨，而且只吃肝，大白鲨们基本都搬走了。
 
 ## Olympus's challenges
 
@@ -307,6 +339,12 @@ goal-three_gardens-done = 喷口、冷泉、远洋、海藻林和珊瑚礁，全
 goal-fifteen-title = 生机勃勃
 goal-fifteen-text = 同时让十五个物种定居。
 goal-fifteen-done = 十五个物种。奥林匹斯正式停止了嘲笑。
+goal-big_game-title = 大猎物
+goal-big_game-text = 让任意一种 5 级物种定居。
+goal-big_game-done = 一个大到能吃金枪鱼的家伙搬进来了。宙斯装作很随意地问：它咬人吗？
+goal-leviathan-title = 利维坦
+goal-leviathan-text = 让任意一种 6 级动物定居：鲸、海豚、虎鲸或顶级鲨鱼。
+goal-leviathan-done = 一只顶级掠食者，在你的海里。宙斯安静得出奇。赫拉说，这就是嫉妒的声音。
 
 ## Settings screen
 
@@ -437,6 +475,7 @@ sp-scouting = 侦察中：连续 { $needed } 个好季节里已有 { $count } �
 sp-settling = 定居中：{ $needed } 季中已有 { $count } 季高于 { $mvp }
 sp-cooldown = 暂时离开了。{ $seasons } 季后可能再来。
 sp-locked = 它的食物得先定居下来。
+sp-locked-tier = 大型动物只会来到已经有 { $tier } 级物种定居的海洋。
 sp-biomass = 生物量 { $biomass }（至少要 { $mvp } 才能留下）
 sp-food = 食物：
 sp-food-plenty = 充足（{ $percent }%）

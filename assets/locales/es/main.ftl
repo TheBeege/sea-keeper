@@ -261,6 +261,38 @@ species-humphead_wrasse = Pez Napoleón
 species-humphead_wrasse-fact = El pez Napoleón puede llegar a medir unos dos metros y es uno de los pocos peces que se comen las tóxicas estrellas corona de espinas.
 species-reef_shark = Tiburón de puntas negras
 species-reef_shark-fact = El tiburón de puntas negras caza en lagunas tan poco profundas que sus aletas dorsales de punta negra suelen asomar fuera del agua.
+species-giant_squid = Calamar gigante
+species-giant_squid-fact = El calamar gigante tiene ojos del tamaño de un plato, los más grandes de cualquier animal. Como todos los calamares, su esófago pasa por el centro de su cerebro con forma de rosquilla, así que debe cortar cada comida en bocados pequeños o arriesgarse al peor dolor de cabeza posible.
+species-elephant_seal = Elefante marino del norte
+species-elephant_seal-fact = Los elefantes marinos bucean a más de 1500 metros y echan la siesta durante el descenso, girando como una hoja que cae mientras duermen profundamente. En el mar se apañan con unas dos horas de sueño al día.
+species-swordfish = Pez espada
+species-swordfish-fact = El pez espada tiene un órgano calefactor junto a los ojos que mantiene sus ojos y su cerebro hasta 15 °C más calientes que el agua, así que ve con nitidez en el frío de las profundidades. Los adultos no tienen dientes ni escamas, solo la espada.
+species-mahi_mahi = Dorado
+species-mahi_mahi-fact = El dorado es uno de los peces que más rápido crecen en el mar y puede reproducirse con cuatro o cinco meses. Le encanta merodear bajo cualquier cosa que flote, de troncos a basura a la deriva, así que los pescadores construyen balsas solo para que se quede por ahí.
+species-sea_lion = León marino de California
+species-sea_lion-fact = Una leona marina de California llamada Ronan aprendió a mover la cabeza al ritmo de la música, incluso con canciones que nunca había oído. Hasta entonces, los científicos creían que solo los imitadores vocales, como los loros y las personas, podían seguir el ritmo.
+species-sperm_whale = Cachalote
+species-sperm_whale-fact = Los cachalotes emiten los sonidos más fuertes de cualquier animal, chasquidos de unos 230 decibelios, y tienen el cerebro más grande de la Tierra. Duermen la siesta colgados en vertical en el agua, como un bosque de troncos enormes dormitando.
+species-cuvier_beaked_whale = Zifio de Cuvier
+species-cuvier_beaked_whale-fact = Los zifios de Cuvier tienen los récords de buceo de los mamíferos: 2992 metros de profundidad, y uno aguantó bajo el agua 3 horas y 42 minutos. Solo los machos adultos tienen dientes, apenas dos, y los usan para pelear, no para comer.
+species-blue_whale = Ballena azul
+species-blue_whale-fact = La ballena azul es el animal más grande que ha existido, y funciona a base de kril del tamaño de un clip. Una grande puede tragarse unas 16 toneladas en un buen día.
+species-humpback_whale = Ballena jorobada
+species-humpback_whale-fact = Las jorobadas soplan espirales de burbujas que atrapan a los peces como una red y luego suben por el centro con la boca abierta. Los machos cantan canciones largas, y un nuevo éxito pegadizo puede pasar de ballena en ballena por todo un océano.
+species-common_dolphin = Delfín común
+species-common_dolphin-fact = Los delfines duermen con medio cerebro cada vez y un ojo abierto. Los delfines comunes viajan en superbancos de más de mil, lo que suma muchísimos delfines medio dormidos.
+species-mako_shark = Marrajo dientuso
+species-mako_shark-fact = Los marrajos dientusos son los tiburones más rápidos que se conocen y pueden saltar varios metros fuera del agua. Algunos han aterrizado dentro de barcos de pesca, que no es como los pescadores pensaban atrapar uno.
+species-blue_shark = Tintorera
+species-blue_shark-fact = Las tintoreras recorren cuencas oceánicas enteras y a menudo cruzan el Atlántico. Las hembras tienen la piel unas dos veces más gruesa que los machos, porque el cortejo de los tiburones incluye muchos mordiscos.
+species-great_white = Gran tiburón blanco
+species-great_white-fact = Los grandes blancos son en parte de sangre caliente y pueden mantener el estómago unos 14 °C por encima del mar, lo que les ayuda a digerir una foca más deprisa. Básicamente, una olla de cocción lenta incorporada.
+species-tiger_shark = Tiburón tigre
+species-tiger_shark-fact = El tiburón tigre se come casi cualquier cosa. En sus estómagos han aparecido matrículas y neumáticos, y los jóvenes picotean pájaros cantores agotados que caen al mar durante la migración.
+species-bottlenose_dolphin = Delfín mular
+species-bottlenose_dolphin-fact = Los delfines mulares tienen silbidos característicos que funcionan como nombres, y reconocen los de viejos compañeros tras 20 años separados. La mayoría de nosotros no lo consigue en una reunión de antiguos alumnos.
+species-orca = Orca
+species-orca-fact = Las orcas cazan focas, tiburones, delfines e incluso ballenas azules. Frente a Sudáfrica, dos orcas llamadas Port y Starboard matan grandes tiburones blancos y solo se comen el hígado, y los grandes blancos prácticamente se han ido de la zona.
 
 ## Olympus's challenges
 
@@ -315,6 +347,12 @@ goal-three_gardens-done = Fumarolas, filtraciones, mar abierto, kelp y arrecife,
 goal-fifteen-title = Rebosante
 goal-fifteen-text = Ten quince especies asentadas a la vez.
 goal-fifteen-done = Quince especies. El Olimpo ha dejado de reírse oficialmente.
+goal-big_game-title = Caza mayor
+goal-big_game-text = Asienta cualquier especie de nivel 5.
+goal-big_game-done = Se ha mudado algo lo bastante grande para comerse un atún. Zeus ha preguntado, muy casualmente, si muerde.
+goal-leviathan-title = Leviatán
+goal-leviathan-text = Asienta cualquier animal de nivel 6: una ballena, un delfín, una orca o un gran tiburón.
+goal-leviathan-done = Un superdepredador en tu mar. Zeus se ha quedado muy callado. Hera dice que así suena la envidia.
 
 ## Settings screen
 
@@ -461,6 +499,7 @@ sp-cooldown =
        *[other] Se fue por ahora. Puede volver a intentarlo en { $seasons } estaciones.
     }
 sp-locked = Primero tiene que asentarse su alimento.
+sp-locked-tier = Los animales grandes solo llegan a un mar donde ya se haya asentado una especie de nivel { $tier }.
 sp-biomass = Biomasa { $biomass } (necesita { $mvp } para quedarse)
 sp-food = Comida:
 sp-food-plenty = de sobra ({ $percent } %)

@@ -261,6 +261,38 @@ species-humphead_wrasse = Bodião-napoleão
 species-humphead_wrasse-fact = O bodião-napoleão pode chegar a uns dois metros de comprimento e é um dos poucos peixes que comem a tóxica estrela-coroa-de-espinhos.
 species-reef_shark = Tubarão-de-pontas-negras
 species-reef_shark-fact = O tubarão-de-pontas-negras caça em lagoas tão rasas que suas nadadeiras dorsais de ponta preta muitas vezes ficam para fora da água.
+species-giant_squid = Lula-gigante
+species-giant_squid-fact = A lula-gigante tem olhos do tamanho de um prato, os maiores de qualquer animal. Como toda lula, seu esôfago passa pelo meio do cérebro em forma de rosquinha, então ela precisa cortar cada refeição em pedacinhos ou arriscar a pior dor de cabeça possível.
+species-elephant_seal = Elefante-marinho-do-norte
+species-elephant_seal-fact = Elefantes-marinhos mergulham além de 1.500 metros e tiram cochilos na descida, girando como uma folha caindo enquanto dormem pesado. No mar, eles se viram com cerca de duas horas de sono por dia.
+species-swordfish = Peixe-espada
+species-swordfish-fact = O peixe-espada tem um órgão aquecedor ao lado dos olhos que mantém olhos e cérebro até 15 °C mais quentes que a água, então ele enxerga nítido no frio das profundezas. Os adultos não têm dentes nem escamas, só a espada.
+species-mahi_mahi = Dourado
+species-mahi_mahi-fact = O dourado está entre os peixes que crescem mais rápido no mar e pode se reproduzir com quatro ou cinco meses. Ele adora ficar à toa embaixo de qualquer coisa que boie, de troncos a lixo à deriva, então os pescadores constroem jangadas só para ele ficar por perto.
+species-sea_lion = Leão-marinho-da-califórnia
+species-sea_lion-fact = Uma leoa-marinha-da-califórnia chamada Ronan aprendeu a balançar a cabeça no ritmo da música, até em canções que nunca tinha ouvido. Até então, os cientistas achavam que só imitadores vocais, como papagaios e pessoas, conseguiam acompanhar o ritmo.
+species-sperm_whale = Cachalote
+species-sperm_whale-fact = Os cachalotes produzem os sons mais altos de qualquer animal, estalos de cerca de 230 decibéis, e têm o maior cérebro da Terra. Eles cochilam pendurados na vertical na água, como uma floresta de toras enormes tirando uma soneca.
+species-cuvier_beaked_whale = Baleia-bicuda-de-cuvier
+species-cuvier_beaked_whale-fact = As baleias-bicudas-de-cuvier têm os recordes de mergulho dos mamíferos: 2.992 metros de profundidade, e uma ficou submersa por 3 horas e 42 minutos. Só os machos adultos têm dentes, apenas dois, e usam para brigar, não para comer.
+species-blue_whale = Baleia-azul
+species-blue_whale-fact = A baleia-azul é o maior animal que já existiu, e funciona à base de krill do tamanho de um clipe de papel. Uma grande consegue engolir umas 16 toneladas num dia bom.
+species-humpback_whale = Baleia-jubarte
+species-humpback_whale-fact = As jubartes sopram espirais de bolhas que prendem os peixes como uma rede e depois sobem pelo meio de boca aberta. Os machos cantam músicas longas, e um hit novo e grudento pode passar de baleia em baleia por um oceano inteiro.
+species-common_dolphin = Golfinho-comum
+species-common_dolphin-fact = Golfinhos dormem com metade do cérebro de cada vez, mantendo um olho aberto. Os golfinhos-comuns viajam em supergrupos de mais de mil, o que dá um monte de golfinhos meio dormindo.
+species-mako_shark = Tubarão-mako
+species-mako_shark-fact = Os makos são os tubarões mais rápidos que se conhecem e conseguem saltar vários metros para fora da água. Alguns já caíram dentro de barcos de pesca, que não era bem como os pescadores planejavam pegar um.
+species-blue_shark = Tubarão-azul
+species-blue_shark-fact = Os tubarões-azuis percorrem bacias oceânicas inteiras e muitas vezes cruzam o Atlântico. As fêmeas têm a pele cerca de duas vezes mais grossa que a dos machos, porque o namoro dos tubarões envolve muita mordida.
+species-great_white = Tubarão-branco
+species-great_white-fact = O tubarão-branco é em parte de sangue quente e consegue manter o estômago uns 14 °C mais quente que o mar, o que ajuda a digerir uma foca mais rápido. Basicamente, uma panela de cozimento lento embutida.
+species-tiger_shark = Tubarão-tigre
+species-tiger_shark-fact = O tubarão-tigre come quase qualquer coisa. Já apareceram placas de carro e pneus no estômago deles, e os jovens beliscam passarinhos exaustos que caem no mar durante a migração.
+species-bottlenose_dolphin = Golfinho-nariz-de-garrafa
+species-bottlenose_dolphin-fact = Os golfinhos-nariz-de-garrafa têm assobios de assinatura que funcionam como nomes, e reconhecem os de velhos companheiros depois de 20 anos separados. A maioria de nós não consegue isso numa reunião de ex-alunos.
+species-orca = Orca
+species-orca-fact = As orcas caçam focas, tubarões, golfinhos e até baleias-azuis. Na África do Sul, duas orcas chamadas Port e Starboard matam tubarões-brancos e comem só o fígado, e os tubarões-brancos praticamente se mudaram da região.
 
 ## Olympus's challenges
 
@@ -315,6 +347,12 @@ goal-three_gardens-done = Fontes, exsudações, mar aberto, kelp e recife, tudo 
 goal-fifteen-title = Fervilhando
 goal-fifteen-text = Tenha quinze espécies estabelecidas ao mesmo tempo.
 goal-fifteen-done = Quinze espécies. O Olimpo parou oficialmente de rir.
+goal-big_game-title = Caça grossa
+goal-big_game-text = Estabeleça qualquer espécie de nível 5.
+goal-big_game-done = Chegou algo grande o bastante para comer um atum. Zeus perguntou, bem casualmente, se morde.
+goal-leviathan-title = Leviatã
+goal-leviathan-text = Estabeleça qualquer animal de nível 6: uma baleia, um golfinho, uma orca ou um grande tubarão.
+goal-leviathan-done = Um superpredador no seu mar. Zeus ficou muito quieto. Hera diz que esse é o som da inveja.
 
 ## Settings screen
 
@@ -461,6 +499,7 @@ sp-cooldown =
        *[other] Foi embora por enquanto. Pode tentar de novo em { $seasons } estações.
     }
 sp-locked = A comida dela precisa se estabelecer primeiro.
+sp-locked-tier = Animais grandes só aparecem num mar onde uma espécie de nível { $tier } já se estabeleceu.
 sp-biomass = Biomassa { $biomass } (precisa de { $mvp } para ficar)
 sp-food = Comida:
 sp-food-plenty = de sobra ({ $percent }%)

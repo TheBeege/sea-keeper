@@ -715,6 +715,16 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
                     BODY,
                 ));
             }
+            SpeciesState::Locked if !s.tier_gate_open(sp) => {
+                c.spawn(text(
+                    tf(
+                        "sp-locked-tier",
+                        &targs! { "tier" => def.tier.saturating_sub(1) as i64 },
+                    ),
+                    12.0,
+                    BODY,
+                ));
+            }
             SpeciesState::Locked => {
                 c.spawn(text(t("sp-locked"), 12.0, BODY));
             }

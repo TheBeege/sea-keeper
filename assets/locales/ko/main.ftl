@@ -253,6 +253,38 @@ species-humphead_wrasse = 나폴레옹피시
 species-humphead_wrasse-fact = 나폴레옹피시(혹머리놀래기)는 길이가 약 2미터까지 자라며, 독이 있는 악마불가사리를 먹는 몇 안 되는 물고기입니다.
 species-reef_shark = 흑기흉상어
 species-reef_shark-fact = 흑기흉상어는 아주 얕은 석호에서 사냥해서, 끝이 검은 등지느러미가 물 밖으로 튀어나오곤 합니다.
+species-giant_squid = 대왕오징어
+species-giant_squid-fact = 대왕오징어의 눈은 저녁 접시만 해서, 동물 가운데 가장 큽니다. 모든 오징어처럼 식도가 도넛 모양 뇌의 한가운데를 지나가기 때문에, 먹이를 잘게 잘라 먹지 않으면 최악의 두통을 각오해야 합니다.
+species-elephant_seal = 북방코끼리물범
+species-elephant_seal-fact = 코끼리물범은 1,500미터 넘게 잠수하는데, 내려가는 길에 낮잠을 잡니다. 푹 잠든 채 낙엽처럼 빙글빙글 가라앉지요. 바다에 있는 동안은 하루 두 시간쯤만 자고 버팁니다.
+species-swordfish = 황새치
+species-swordfish-fact = 황새치는 눈 옆에 난방 기관이 있어 눈과 뇌를 바닷물보다 최대 15 °C 따뜻하게 유지하고, 그래서 차가운 심해에서도 또렷하게 봅니다. 다 자라면 이빨도 비늘도 없고, 칼 하나만 남습니다.
+species-mahi_mahi = 만새기
+species-mahi_mahi-fact = 만새기는 바다에서 가장 빨리 자라는 물고기 중 하나로, 생후 네다섯 달이면 번식할 수 있습니다. 통나무든 떠다니는 쓰레기든 물에 뜬 것 밑이라면 어디서든 어슬렁거려서, 어부들은 만새기가 놀다 가라고 뗏목을 일부러 만들어 띄웁니다.
+species-sea_lion = 캘리포니아바다사자
+species-sea_lion-fact = 로넌이라는 캘리포니아바다사자는 음악 박자에 맞춰 고개를 까딱이는 법을 배웠고, 처음 듣는 노래에도 박자를 맞췄습니다. 그 전까지 과학자들은 앵무새나 사람처럼 소리를 흉내 내는 동물만 박자를 탈 수 있다고 생각했습니다.
+species-sperm_whale = 향유고래
+species-sperm_whale-fact = 향유고래는 동물 중에서 가장 큰 소리, 약 230데시벨의 딸깍 소리를 내고, 지구에서 가장 큰 뇌를 가졌습니다. 낮잠은 물속에 꼿꼿이 선 채로 자는데, 거대한 통나무 숲이 졸고 있는 것처럼 보입니다.
+species-cuvier_beaked_whale = 민부리고래
+species-cuvier_beaked_whale-fact = 민부리고래는 포유류 잠수 기록을 갖고 있습니다. 깊이 2,992미터, 그리고 한 마리는 3시간 42분 동안 물속에 머물렀습니다. 이빨은 다 자란 수컷에게만 딱 두 개 있는데, 먹는 데가 아니라 싸우는 데 씁니다.
+species-blue_whale = 대왕고래
+species-blue_whale-fact = 대왕고래는 지금까지 살았던 동물 중 가장 크지만, 클립만 한 크릴을 먹고 삽니다. 큰 녀석은 운 좋은 날 크릴을 16톤쯤 삼킬 수 있습니다.
+species-humpback_whale = 혹등고래
+species-humpback_whale-fact = 혹등고래는 거품을 나선형으로 뿜어 물고기를 그물처럼 가둔 다음, 입을 벌리고 한가운데로 솟구쳐 올라옵니다. 수컷은 긴 노래를 부르는데, 중독성 있는 신곡은 고래에서 고래로 대양 전체에 퍼지기도 합니다.
+species-common_dolphin = 참돌고래
+species-common_dolphin-fact = 돌고래는 뇌의 절반씩 번갈아 자면서 한쪽 눈은 뜨고 있습니다. 참돌고래는 천 마리가 넘는 거대한 무리로 다니니, 반쯤 잠든 돌고래가 정말 많은 셈입니다.
+species-mako_shark = 청상아리
+species-mako_shark-fact = 청상아리는 알려진 상어 중 가장 빠르고, 물 밖으로 몇 미터나 뛰어오를 수 있습니다. 어선 안으로 뛰어든 녀석도 있었는데, 어부들이 계획한 잡는 방법은 아니었습니다.
+species-blue_shark = 청새리상어
+species-blue_shark-fact = 청새리상어는 대양 전체를 누비며 대서양을 건너는 일도 흔합니다. 암컷의 피부는 수컷보다 두 배쯤 두꺼운데, 상어의 구애에는 깨무는 일이 많기 때문입니다.
+species-great_white = 백상아리
+species-great_white-fact = 백상아리는 부분적으로 온혈이라 위를 바닷물보다 14 °C쯤 따뜻하게 유지할 수 있고, 덕분에 물범을 더 빨리 소화합니다. 말하자면 몸속에 슬로 쿠커가 들어 있는 셈입니다.
+species-tiger_shark = 뱀상어
+species-tiger_shark-fact = 뱀상어는 거의 아무거나 먹습니다. 위 속에서 자동차 번호판과 타이어가 나왔고, 어린 뱀상어는 철새 이동 중에 지쳐 바다로 떨어진 작은 새들을 간식으로 먹습니다.
+species-bottlenose_dolphin = 큰돌고래
+species-bottlenose_dolphin-fact = 큰돌고래는 이름처럼 쓰이는 고유한 휘파람 소리가 있고, 20년 동안 떨어져 있던 옛 친구의 휘파람도 기억합니다. 우리 대부분은 동창회에서 그렇게 못 합니다.
+species-orca = 범고래
+species-orca-fact = 범고래는 물범, 상어, 돌고래, 심지어 대왕고래까지 사냥합니다. 남아프리카 앞바다에서는 포트와 스타보드라는 범고래 두 마리가 백상아리를 잡아 간만 먹었고, 백상아리들은 그 일대를 거의 떠나 버렸습니다.
 
 ## Olympus's challenges
 
@@ -307,6 +339,12 @@ goal-three_gardens-done = 열수구, 냉용수, 대양, 켈프, 산호초가 모
 goal-fifteen-title = 북적이는 바다
 goal-fifteen-text = 열다섯 종을 동시에 정착시키세요.
 goal-fifteen-done = 열다섯 종. 올림포스가 공식적으로 웃음을 멈췄습니다.
+goal-big_game-title = 큰 사냥감
+goal-big_game-text = 아무 5단계 종이나 정착시키세요.
+goal-big_game-done = 참치를 먹을 만큼 큰 녀석이 이사 왔습니다. 제우스가 아주 무심한 척, 그거 무냐고 물었습니다.
+goal-leviathan-title = 리바이어던
+goal-leviathan-text = 아무 6단계 동물이나 정착시키세요: 고래, 돌고래, 범고래 또는 최상위 상어.
+goal-leviathan-done = 최상위 포식자가 당신의 바다에. 제우스가 아주 조용해졌습니다. 헤라 말로는 그게 질투의 소리랍니다.
 
 ## Settings screen
 
@@ -437,6 +475,7 @@ sp-scouting = 정찰 중: 좋은 계절 { $needed }번 연속 중 { $count }번
 sp-settling = 정착 중: { $mvp } 이상으로 { $needed }계절 중 { $count }계절
 sp-cooldown = 지금은 떠났어요. { $seasons }계절 뒤에 다시 올 수도 있어요.
 sp-locked = 먹이가 먼저 정착해야 합니다.
+sp-locked-tier = 큰 동물은 { $tier }단계 종이 이미 정착한 바다에만 찾아옵니다.
 sp-biomass = 생물량 { $biomass } (남으려면 { $mvp } 필요)
 sp-food = 먹이:
 sp-food-plenty = 넉넉함 ({ $percent }%)

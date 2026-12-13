@@ -30,6 +30,8 @@ pub struct Look {
     pub habit: Habit,
     /// Natural height of tall growths (0 for everything else).
     pub height: f32,
+    /// Most models shown in one zone and band.
+    pub crowd: usize,
 }
 
 pub fn species_look(
@@ -48,5 +50,6 @@ pub fn species_look(
         material: material::sea(materials, base, ext),
         habit: r.habit,
         height: r.height,
+        crowd: r.crowd,
     })
 }
