@@ -13,6 +13,7 @@ mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod light;
 mod moments;
 mod profile;
 mod settings;

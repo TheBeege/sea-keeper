@@ -13,6 +13,8 @@
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
+//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
+//! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -54,6 +56,7 @@ impl Plugin for DevShotPlugin {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn prepare(
     mut sim: ResMut<SimRes>,
     mut speed: ResMut<Speed>,
@@ -62,7 +65,27 @@ fn prepare(
     mut worker: ResMut<SimWorker>,
     mut party: ResMut<crate::profile::Celebration>,
     mut ach_open: ResMut<crate::ui::achievements::AchievementsOpen>,
+    mut overlay: ResMut<crate::view::Overlay>,
+    mut slice: ResMut<crate::view::DepthSlice>,
 ) {
+    if let Ok(name) = crate::appenv::var("OVERLAY") {
+        use crate::view::Overlay;
+        *overlay = match name.as_str() {
+            "nitrate" => Overlay::Nitrate,
+            "iron" => Overlay::Iron,
+            "silica" => Overlay::Silica,
+            "sulfide" => Overlay::Sulfide,
+            "temperature" => Overlay::Temperature,
+            "light" => Overlay::Light,
+            _ => Overlay::None,
+        };
+    }
+    if let Some(n) = crate::appenv::var("SLICE")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    {
+        slice.0 = n.min(3);
+    }
     if crate::appenv::var("ACHIEVEMENTS").is_ok() {
         ach_open.0 = true;
     }
