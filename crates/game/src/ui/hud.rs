@@ -44,6 +44,7 @@ impl Plugin for HudPlugin {
                     legend,
                     toasts,
                     draw_power_fx,
+                    compact_top_bar,
                 )
                     .run_if(in_state(AppState::Playing)),
             );
@@ -220,8 +221,21 @@ struct LayersMenu;
 struct Legend;
 #[derive(Component)]
 struct ToastSlot;
+/// Top-bar text that is dropped when the screen is narrow, so the bar still fits.
+#[derive(Component)]
+enum Compact {
+    /// Tool button labels (Layers, Cutaway, Codex): their icons stay.
+    Label,
+    /// The second line of the species chip.
+    SubLine,
+    /// The whole species chip (its numbers are also in the drawer's species tab).
+    Chip,
+}
 
-fn status_chip(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawnerCommands)) {
+fn status_chip(
+    r: &mut ChildSpawnerCommands,
+    build: impl FnOnce(&mut ChildSpawnerCommands),
+) -> Entity {
     r.spawn((
         Node {
             height: px(52),
@@ -236,7 +250,8 @@ fn status_chip(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawne
         BackgroundColor(PANEL),
         BorderColor::all(LINE),
     ))
-    .with_children(build);
+    .with_children(build)
+    .id()
 }
 
 fn group(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawnerCommands)) {
@@ -273,7 +288,7 @@ fn tool_button(
         .with_children(|b| {
             b.spawn(icons.node(icon, 18.0, INK));
             if let Some(l) = label_text {
-                b.spawn(text(l, 14.0, INK));
+                b.spawn((Compact::Label, text(l, 14.0, INK)));
             }
         });
 }
@@ -357,7 +372,7 @@ fn spawn_hud(
                     });
                 });
             });
-            status_chip(r, |c| {
+            let species_chip = status_chip(r, |c| {
                 c.spawn(icons.node(Icon::Fish, 22.0, GREEN));
                 c.spawn(Node {
                     flex_direction: FlexDirection::Column,
@@ -365,9 +380,10 @@ fn spawn_hud(
                 })
                 .with_children(|v| {
                     v.spawn((SettledText, heading("", 14.0, INK)));
-                    v.spawn((SettledSub, text("", 11.0, QUIET)));
+                    v.spawn((SettledSub, Compact::SubLine, text("", 11.0, QUIET)));
                 });
             });
+            r.commands().entity(species_chip).insert(Compact::Chip);
             // Olympus: one portrait per god with its grudge meter, filled once a game exists.
             group(r, |g| {
                 g.spawn((
@@ -430,7 +446,11 @@ fn spawn_hud(
                 ))
                 .with_children(|b| {
                     b.spawn(icons.node(Icon::Cutaway, 18.0, INK));
-                    b.spawn((CutawayText, text(t("btn-cutaway"), 14.0, INK)));
+                    b.spawn((
+                        CutawayText,
+                        Compact::Label,
+                        text(t("btn-cutaway"), 14.0, INK),
+                    ));
                 });
                 tool_button(
                     g,
@@ -439,6 +459,7 @@ fn spawn_hud(
                     Icon::Codex,
                     Some(t("hud-codex")),
                 );
+                tool_button(g, &icons, UiAction::HideHud, Icon::EyeOff, None);
                 tool_button(
                     g,
                     &icons,
@@ -1305,4 +1326,34 @@ fn toasts(
             });
         });
     });
+}
+
+/// Below these widths (in interface pixels) the top bar drops tool labels, then the species
+/// chip's second line, then the species chip, so every button stays on screen.
+const LABELS_FROM_W: f32 = 1450.0;
+const SUBLINE_FROM_W: f32 = 1300.0;
+const CHIP_FROM_W: f32 = 1250.0;
+
+fn compact_top_bar(
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    scale: Res<UiScale>,
+    mut q: Query<(&Compact, &mut Node)>,
+) {
+    let Ok(w) = windows.single() else { return };
+    let width = w.width() / scale.0.max(0.1);
+    for (c, mut node) in &mut q {
+        let from = match c {
+            Compact::Label => LABELS_FROM_W,
+            Compact::SubLine => SUBLINE_FROM_W,
+            Compact::Chip => CHIP_FROM_W,
+        };
+        let d = if width < from {
+            Display::None
+        } else {
+            Display::Flex
+        };
+        if node.display != d {
+            node.display = d;
+        }
+    }
 }

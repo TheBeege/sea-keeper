@@ -463,6 +463,8 @@ action-deeper = ज़्यादा गहराई देखें
 action-quicksave = क्विकसेव
 action-quickload = क्विकलोड
 action-mute = म्यूट
+action-hide-hud = HUD छिपाएँ
+hud-hidden-hint = HUD छिपा है। वापस लाने के लिए क्लिक करें या कोई कुंजी दबाएँ।
 key-space = Space
 
 ## New interface (Sea Keeper UI)
