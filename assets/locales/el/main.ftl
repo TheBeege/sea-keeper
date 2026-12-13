@@ -1186,3 +1186,7 @@ update-failed-disk = Δεν ήταν δυνατή η αποθήκευση της
 update-failed-install = Δεν ήταν δυνατή η εγκατάσταση της ενημέρωσης: { $detail }
 update-try-again = Δοκιμή ξανά
 update-close = Κλείσιμο
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = Η μπάρα δυνάμεων έγινε πιο μικρή
+powerbar-tiles-text = Οι δυνάμεις σου δεν χωρούν πια ως κάρτες, οπότε η καθεμία είναι τώρα ένα πλακίδιο. Πέρασε τον δείκτη ή πάτησε ένα πλακίδιο για να δεις όνομα, κόστος και πλήκτρο.

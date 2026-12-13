@@ -1117,3 +1117,8 @@ update-failed-disk = 无法保存下载的文件：{ $detail }
 update-failed-install = 无法安装更新：{ $detail }
 update-try-again = 重试
 update-close = 关闭
+
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = 神力栏已变得紧凑
+powerbar-tiles-text = 神力太多，卡片放不下了，现在每个神力显示为一个图块。悬停或轻点图块即可查看名称、消耗和按键。

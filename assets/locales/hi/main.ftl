@@ -1120,3 +1120,8 @@ update-failed-disk = डाउनलोड सेव नहीं हो सक�
 update-failed-install = अपडेट इंस्टॉल नहीं हो सका: { $detail }
 update-try-again = फिर कोशिश करें
 update-close = बंद करें
+
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = शक्ति पट्टी अब छोटी हो गई है
+powerbar-tiles-text = आपकी शक्तियाँ अब कार्ड के रूप में नहीं समातीं, इसलिए हर शक्ति अब एक टाइल है। किसी टाइल पर कर्सर ले जाइए या टैप कीजिए, उसका नाम, कीमत और कुंजी दिख जाएगी।

@@ -1137,3 +1137,8 @@ update-failed-disk = تعذّر حفظ التنزيل: { $detail }
 update-failed-install = تعذّر تثبيت التحديث: { $detail }
 update-try-again = حاول مجددًا
 update-close = إغلاق
+
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = أصبح شريط القوى مضغوطًا
+powerbar-tiles-text = لم تعد قواك تتسع كبطاقات، فصارت كل قوة مربعًا صغيرًا. مرّر المؤشر فوق مربع أو انقر عليه لترى اسمه وكلفته ومفتاحه.

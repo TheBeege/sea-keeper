@@ -1171,3 +1171,8 @@ update-failed-disk = Não foi possível salvar o download: { $detail }
 update-failed-install = Não foi possível instalar a atualização: { $detail }
 update-try-again = Tentar de novo
 update-close = Fechar
+
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = A barra de poderes agora é compacta
+powerbar-tiles-text = Seus poderes não cabem mais como cartas, então cada um virou um bloco. Passe o cursor ou toque em um para ver o nome, o custo e a tecla.
