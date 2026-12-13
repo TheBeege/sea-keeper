@@ -6,6 +6,16 @@ license.workspace = true
 repository.workspace = true
 description = "An ocean ecosystem game: shape the sea, and life will come."
 
+# A library as well as a binary: Android loads the game as a shared library (cdylib).
+# Desktop builds still use the binary in main.rs.
+[lib]
+name = "sea_keeper"
+crate-type = ["lib", "cdylib"]
+
+[[bin]]
+name = "sea-keeper"
+path = "src/main.rs"
+
 [dependencies]
 bevy = "=0.20.1"
 sim = { path = "../sim" }
@@ -21,6 +31,11 @@ serde_json = "1"
 # and no C toolchain beyond what ring needs.
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# GameActivity: Android 12 (API 31) and newer. See mobile/android.
+bevy = { version = "=0.20.1", features = ["android-game-activity"] }
+ndk = "0.9"
 
 # Linux packages, built by the release workflow with cargo-deb and cargo-generate-rpm.
 # The game finds its assets at ../share/sea-keeper/assets relative to /usr/bin/sea-keeper.

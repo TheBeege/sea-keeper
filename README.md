@@ -39,7 +39,7 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 ## Languages
 
 English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
-(Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu or on the
+(Brazilian), हिन्दी (Hindi) and Ελληνικά (Greek). Pick one with the buttons at the bottom of the main menu or on the
 General page of Settings; the choice is saved in `settings.ron`. On first run the game follows the
 system language, and `SEA_KEEPER_LANG=ko` overrides both.
 
