@@ -223,7 +223,7 @@ fn is_active(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn button_colors(
     speed: Res<Speed>,
     targeting: Res<Targeting>,
@@ -244,9 +244,8 @@ fn button_colors(
     >,
 ) {
     for (hovered, pressed, look, action, mut bg, mut border) in &mut q {
-        let active = action.is_some_and(|a| {
-            is_active(a, &speed, &targeting, &ui, *overlay, slice.0, &selection)
-        });
+        let active = action
+            .is_some_and(|a| is_active(a, &speed, &targeting, &ui, *overlay, slice.0, &selection));
         let c = if pressed {
             look.hover.with_alpha((look.hover.alpha() * 1.8).min(1.0))
         } else if hovered.get() && !(active && look.active.alpha() > 0.9) {
@@ -350,7 +349,11 @@ fn on_activate(
         UiAction::Speed(m) => speed.set(m),
         UiAction::Pause => speed.toggle_pause(),
         UiAction::Power(p) => {
-            targeting.0 = if targeting.0 == Some(p) { None } else { Some(p) };
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
         }
         UiAction::LayersMenu => ui.layers_menu = !ui.layers_menu,
         UiAction::SetOverlay(o) => {
@@ -402,7 +405,11 @@ fn power_keys(controls: Controls, mut targeting: ResMut<Targeting>) {
     // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
     for p in Power::ALL {
         if controls.just_pressed(Action::power(p.index())) {
-            targeting.0 = if targeting.0 == Some(p) { None } else { Some(p) };
+            targeting.0 = if targeting.0 == Some(p) {
+                None
+            } else {
+                Some(p)
+            };
         }
     }
 }
@@ -448,4 +455,3 @@ fn world_click(
         }
     }
 }
-

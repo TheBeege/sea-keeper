@@ -1,4 +1,4 @@
-# Poseidon
+# Sea Keeper
 
 An ocean ecosystem sim. You are Poseidon. You can't command a single fish, but you can shake the
 seafloor, stir the currents and seed the water. Build the conditions, and life will come.

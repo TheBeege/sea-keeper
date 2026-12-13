@@ -76,15 +76,16 @@ impl Overlay {
             Species => None,
         }
     }
-    pub fn label(self) -> String {
+    /// Name for the layers menu and the legend.
+    pub fn label_long(self) -> String {
         crate::i18n::t(match self {
-            Overlay::None => "overlay-off",
-            Overlay::Nitrate => "overlay-nitrate",
-            Overlay::Iron => "overlay-iron",
-            Overlay::Silica => "overlay-silica",
-            Overlay::Sulfide => "overlay-sulfide",
-            Overlay::Temperature => "overlay-temperature",
-            Overlay::Species => "overlay-species",
+            Overlay::None => "layer-off",
+            Overlay::Nitrate => "layer-nitrate",
+            Overlay::Iron => "layer-iron",
+            Overlay::Silica => "layer-silica",
+            Overlay::Sulfide => "layer-sulfide",
+            Overlay::Temperature => "layer-temperature",
+            Overlay::Species => "layer-species",
         })
     }
 }

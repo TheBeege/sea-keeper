@@ -507,7 +507,7 @@ impl Settings {
     /// The window to open with.
     pub fn window(&self) -> Window {
         Window {
-            title: "Poseidon".into(),
+            title: "Sea Keeper".into(),
             resolution: self.resolution.into(),
             mode: self.display_mode.window_mode(),
             present_mode: self.present_mode(),
@@ -759,6 +759,7 @@ fn escape_key(
     keys: Res<ButtonInput<KeyCode>>,
     mut screen: ResMut<SettingsScreen>,
     mut targeting: ResMut<Targeting>,
+    mut ui: ResMut<crate::ui::UiState>,
 ) {
     if !keys.just_pressed(KeyCode::Escape) {
         return;
@@ -767,6 +768,10 @@ fn escape_key(
         screen.capturing = None;
     } else if screen.open {
         screen.open = false;
+    } else if ui.codex_open {
+        ui.codex_open = false;
+    } else if ui.layers_menu {
+        ui.layers_menu = false;
     } else if targeting.0.is_some() {
         targeting.0 = None;
     } else {
@@ -938,6 +943,7 @@ fn on_settings_activate(
     }
 }
 
+#[allow(clippy::type_complexity)]
 fn settings_button_colors(
     screen: Res<SettingsScreen>,
     lang: Res<CurrentLang>,

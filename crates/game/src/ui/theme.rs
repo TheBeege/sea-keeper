@@ -67,6 +67,7 @@ pub enum Icon {
     ChevronRight,
     ChevronLeft,
     ChevronDown,
+    #[allow(dead_code)]
     Arrow,
     Pin,
     Conch,
@@ -137,10 +138,45 @@ impl Icon {
 pub const ALL_ICONS: [Icon; 39] = {
     use Icon::*;
     [
-        Trident, Vents, Ocean, Kelp, Seeps, Reef, Glory, Spring, Summer, Autumn, Winter, Fish,
-        Pause, Play, Layers, Cutaway, Codex, Gear, Globe, Close, ChevronRight, ChevronLeft,
-        ChevronDown, Arrow, Pin, Conch, Warn, Check, EarthShake, Stir, Seed, Raise, Producer,
-        Chemo, Grazer, Predator, Symbiont, Scavenger, Thermo,
+        Trident,
+        Vents,
+        Ocean,
+        Kelp,
+        Seeps,
+        Reef,
+        Glory,
+        Spring,
+        Summer,
+        Autumn,
+        Winter,
+        Fish,
+        Pause,
+        Play,
+        Layers,
+        Cutaway,
+        Codex,
+        Gear,
+        Globe,
+        Close,
+        ChevronRight,
+        ChevronLeft,
+        ChevronDown,
+        Arrow,
+        Pin,
+        Conch,
+        Warn,
+        Check,
+        EarthShake,
+        Stir,
+        Seed,
+        Raise,
+        Producer,
+        Chemo,
+        Grazer,
+        Predator,
+        Symbiont,
+        Scavenger,
+        Thermo,
     ]
 };
 
@@ -202,10 +238,6 @@ pub fn panel_node(radius: f32) -> Node {
         border_radius: BorderRadius::all(px(radius)),
         ..default()
     }
-}
-
-pub fn panel(node: Node) -> impl Bundle {
-    (node, BackgroundColor(PANEL), BorderColor::all(LINE))
 }
 
 /// Text in a colour.
@@ -319,7 +351,7 @@ impl ButtonLook {
     pub const SEGMENT: ButtonLook = ButtonLook {
         normal: Color::NONE,
         hover: Color::srgba(0.31, 0.82, 0.773, 0.18),
-        active: TEAL,
+        active: Color::srgba(0.31, 0.82, 0.773, 0.45),
         border: Color::NONE,
         border_active: Color::NONE,
     };
@@ -358,3 +390,119 @@ pub fn row_node(height: f32) -> Node {
 /// Marks a node the 3D world should not react under (clicks, hover, wheel zoom).
 #[derive(Component, Default)]
 pub struct BlocksWorld;
+
+/// Colour and icon for a branch of the food web.
+pub fn branch_look(b: sim::Branch) -> (Icon, Color) {
+    match b {
+        sim::Branch::Vents => (Icon::Vents, ORANGE),
+        sim::Branch::OpenOcean => (Icon::Ocean, BLUE),
+        sim::Branch::Kelp => (Icon::Kelp, GREEN),
+        sim::Branch::Seeps => (Icon::Seeps, VIOLET),
+        sim::Branch::Reef => (Icon::Reef, PINK),
+    }
+}
+
+/// Colour for a tier chip.
+pub fn tier_color(tier: u8) -> Color {
+    [SUN, GREEN, TEAL, BLUE, VIOLET, PINK][(tier as usize).min(5)]
+}
+
+/// What kind of organism a species is, for its type chip and icon.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    Producer,
+    Chemo,
+    Symbiont,
+    Grazer,
+    Scavenger,
+    Predator,
+}
+
+impl Kind {
+    pub fn of(sim: &sim::Sim, sp: usize) -> Kind {
+        use sim::{Energy, Role};
+        let def = &sim.data.species[sp];
+        match def.role {
+            Role::Producer => match def.energy {
+                Some(Energy::Sulfide) | Some(Energy::Methane) => Kind::Chemo,
+                _ => Kind::Producer,
+            },
+            Role::SymbiontHost => Kind::Symbiont,
+            Role::Consumer => {
+                if def.diet.first().is_some_and(|d| d.food == "detritus") {
+                    Kind::Scavenger
+                } else if !def.diet.is_empty()
+                    && def.diet.iter().all(|d| {
+                        sim.species_index(&d.food)
+                            .is_some_and(|j| sim.data.species[j].role != Role::Consumer)
+                    })
+                {
+                    Kind::Grazer
+                } else {
+                    Kind::Predator
+                }
+            }
+        }
+    }
+
+    pub fn icon(self) -> Icon {
+        match self {
+            Kind::Producer => Icon::Producer,
+            Kind::Chemo => Icon::Chemo,
+            Kind::Symbiont => Icon::Symbiont,
+            Kind::Grazer => Icon::Grazer,
+            Kind::Scavenger => Icon::Scavenger,
+            Kind::Predator => Icon::Predator,
+        }
+    }
+
+    pub fn color(self) -> Color {
+        match self {
+            Kind::Producer => GREEN,
+            Kind::Chemo => SUN,
+            Kind::Symbiont => VIOLET,
+            Kind::Grazer => TEAL,
+            Kind::Scavenger => SAND,
+            Kind::Predator => PINK,
+        }
+    }
+
+    pub fn label(self) -> String {
+        crate::i18n::t(match self {
+            Kind::Producer => "type-producer",
+            Kind::Chemo => "type-chemo",
+            Kind::Symbiont => "type-symbiont",
+            Kind::Grazer => "type-grazer",
+            Kind::Scavenger => "type-scavenger",
+            Kind::Predator => "type-predator",
+        })
+    }
+}
+
+/// Short state word and colour for a species.
+pub fn state_look(state: sim::SpeciesState) -> (String, Color) {
+    use sim::SpeciesState as S;
+    let (key, c) = match state {
+        S::Locked => ("state-locked", QUIET),
+        S::Eligible => ("state-eligible", BODY),
+        S::Establishing { .. } => ("state-establishing", BLUE),
+        S::Established => ("state-established", GREEN),
+        S::Cooldown { .. } => ("state-cooldown", RED),
+    };
+    (crate::i18n::t(key), c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every icon has its picture in assets/icons.
+    #[test]
+    fn icons_exist() {
+        let root = std::path::PathBuf::from(crate::sim_plugin::assets_root());
+        for icon in ALL_ICONS {
+            let path = root.join(icon.path());
+            assert!(path.exists(), "missing {}", path.display());
+        }
+    }
+}

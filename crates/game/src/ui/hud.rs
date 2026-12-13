@@ -60,12 +60,15 @@ pub struct PowerFx {
     rings: Vec<(Power, usize, f32)>,
     spent: Option<(f64, f32)>,
     clock: f32,
+    /// Powers used this game (the tutorial watches it; reset when a game starts).
+    pub uses: u32,
 }
 
 impl PowerFx {
     pub fn fire(&mut self, power: Power, col: usize, cost: f64) {
         self.rings.push((power, col, self.clock));
         self.spent = Some((cost, self.clock));
+        self.uses += 1;
     }
 }
 
@@ -114,12 +117,7 @@ fn power_look_for(p: Power) -> String {
     })
 }
 
-fn draw_power_fx(
-    time: Res<Time>,
-    mut fx: ResMut<PowerFx>,
-    sim: Res<SimRes>,
-    mut gizmos: Gizmos,
-) {
+fn draw_power_fx(time: Res<Time>, mut fx: ResMut<PowerFx>, sim: Res<SimRes>, mut gizmos: Gizmos) {
     fx.clock += time.delta_secs();
     let now = fx.clock;
     fx.rings.retain(|r| now - r.2 < 1.8);
@@ -147,9 +145,11 @@ fn draw_power_fx(
 fn glide_home(
     sim: Res<SimRes>,
     ui: Res<UiState>,
+    mut fx: ResMut<PowerFx>,
     mut cam: ResMut<crate::camera::OrbitCam>,
     mut selection: ResMut<Selection>,
 ) {
+    fx.uses = 0;
     let col = super::home_col(&sim.0.world, ui.home);
     fly_to(&mut cam, &sim.0, col);
     selection.col = Some(col);
@@ -383,11 +383,15 @@ fn spawn_hud(
                     Icon::Layers,
                     Some(t("btn-layers")),
                 );
-                g.spawn(button_base(UiAction::Cutaway, ButtonLook::GHOST, row_node(40.0)))
-                    .with_children(|b| {
-                        b.spawn(icons.node(Icon::Cutaway, 18.0, INK));
-                        b.spawn((CutawayText, text(t("btn-cutaway"), 14.0, INK)));
-                    });
+                g.spawn(button_base(
+                    UiAction::Cutaway,
+                    ButtonLook::GHOST,
+                    row_node(40.0),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Cutaway, 18.0, INK));
+                    b.spawn((CutawayText, text(t("btn-cutaway"), 14.0, INK)));
+                });
                 tool_button(
                     g,
                     &icons,
@@ -477,7 +481,7 @@ fn spawn_hud(
         BlocksWorld,
         Node {
             position_type: PositionType::Absolute,
-            bottom: px(BOTTOM + 8.0),
+            top: px(TOP),
             right: px(SIDE + DRAWER_W + 12.0),
             width: px(250),
             flex_direction: FlexDirection::Column,
@@ -515,9 +519,14 @@ fn power_card(bar: &mut ChildSpawnerCommands, p: Power, icons: &Icons, settings:
         UiAction::Power(p),
         look,
         Node {
-            width: px(180),
+            width: px(196),
             height: px(66),
-            padding: UiRect::horizontal(px(10)),
+            padding: UiRect {
+                left: px(10),
+                right: px(22),
+                top: px(0),
+                bottom: px(0),
+            },
             column_gap: px(10),
             align_items: AlignItems::Center,
             border_radius: BorderRadius::all(px(12)),
@@ -620,18 +629,34 @@ fn update_status(
         Query<&mut Text, With<CutawayText>>,
     )>,
     mut spent: Query<(&mut Node, &Children), (With<GlorySpent>, Without<SeasonFill>)>,
-    mut spent_text: Query<&mut Text, (Without<GloryText>, Without<GloryIncome>, Without<SeasonText>, Without<SettledText>, Without<SettledSub>, Without<CutawayText>)>,
+    mut spent_text: Query<
+        &mut Text,
+        (
+            Without<GloryText>,
+            Without<GloryIncome>,
+            Without<SeasonText>,
+            Without<SettledText>,
+            Without<SettledSub>,
+            Without<CutawayText>,
+        ),
+    >,
     mut fill: Query<&mut Node, (With<SeasonFill>, Without<GlorySpent>)>,
     mut images: Query<(&mut ImageNode, Has<SeasonIcon>, Has<PauseIcon>)>,
 ) {
     let s = &sim.0;
     for mut t in texts.p0().iter_mut() {
-        set_text(&mut t, tf("top-glory", &targs! { "glory" => s.glory.floor() as i64 }));
+        set_text(
+            &mut t,
+            tf("top-glory", &targs! { "glory" => s.glory.floor() as i64 }),
+        );
     }
     for mut t in texts.p1().iter_mut() {
         set_text(
             &mut t,
-            tf("top-glory-income", &targs! { "income" => glory_income(s).round() as i64 }),
+            tf(
+                "top-glory-income",
+                &targs! { "income" => glory_income(s).round() as i64 },
+            ),
         );
     }
     for mut t in texts.p2().iter_mut() {
@@ -648,7 +673,10 @@ fn update_status(
     let arriving = count(|st| matches!(st, SpeciesState::Establishing { .. }));
     let could = count(|st| *st == SpeciesState::Eligible);
     for mut t in texts.p3().iter_mut() {
-        set_text(&mut t, tf("top-settled", &targs! { "count" => settled as i64 }));
+        set_text(
+            &mut t,
+            tf("top-settled", &targs! { "count" => settled as i64 }),
+        );
     }
     for mut t in texts.p4().iter_mut() {
         set_text(
@@ -659,16 +687,16 @@ fn update_status(
             ),
         );
     }
-    for mut t in texts.p5().iter_mut() {
-        let label = if slice.0 == 0 {
-            t("btn-cutaway")
-        } else {
-            tf(
-                "btn-cutaway-to",
-                &targs! { "band" => t(["view-surface", "view-twilight", "view-midnight", "view-abyss"][slice.0.min(3)]) },
-            )
-        };
-        set_text(&mut t, label);
+    let cut_label = if slice.0 == 0 {
+        t("btn-cutaway")
+    } else {
+        tf(
+            "btn-cutaway-to",
+            &targs! { "band" => t(["view-surface", "view-twilight", "view-midnight", "view-abyss"][slice.0.min(3)]) },
+        )
+    };
+    for mut txt in texts.p5().iter_mut() {
+        set_text(&mut txt, cut_label.clone());
     }
     let tps = s.ticks_per_season().max(1);
     let frac = (s.tick % tps) as f32 / tps as f32;
@@ -678,7 +706,11 @@ fn update_status(
     // "-40" by the Glory counter for a moment after spending.
     let show = fx.spent.filter(|(_, t0)| fx.clock - t0 < 2.5);
     for (mut n, children) in &mut spent {
-        let d = if show.is_some() { Display::Flex } else { Display::None };
+        let d = if show.is_some() {
+            Display::Flex
+        } else {
+            Display::None
+        };
         if n.display != d {
             n.display = d;
         }
@@ -690,7 +722,11 @@ fn update_status(
         }
     }
     let season = icons.get(season_icon(s.season()));
-    let pause = icons.get(if speed.multiplier == 0.0 { Icon::Play } else { Icon::Pause });
+    let pause = icons.get(if speed.multiplier == 0.0 {
+        Icon::Play
+    } else {
+        Icon::Pause
+    });
     for (mut img, is_season, is_pause) in &mut images {
         if is_season && img.image != season {
             img.image = season.clone();
@@ -713,12 +749,21 @@ fn update_powers(
         let cost = s.power_cost(p);
         let cd = s.cooldowns[p.index()];
         let (txt, c) = if cd > 0 {
-            let seasons = cd.div_ceil(tps);
-            (tf("power-recharging", &targs! { "seasons" => seasons as i64 }), QUIET)
+            let seasons = (cd as u64).div_ceil(tps);
+            (
+                tf("power-recharging", &targs! { "seasons" => seasons as i64 }),
+                QUIET,
+            )
         } else if s.glory < cost {
-            (tf("power-needs", &targs! { "cost" => cost.round() as i64 }), RED)
+            (
+                tf("power-needs", &targs! { "cost" => cost.round() as i64 }),
+                RED,
+            )
         } else {
-            (tf("power-cost", &targs! { "cost" => cost.round() as i64 }), GOLD_SOFT)
+            (
+                tf("power-cost", &targs! { "cost" => cost.round() as i64 }),
+                GOLD_SOFT,
+            )
         };
         set_text(&mut t, txt);
         if color.0 != c {
@@ -745,7 +790,7 @@ fn update_powers(
 }
 
 /// Follows the cursor: what the aimed power will do here, or what this zone is.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn aim_tooltip(
     mut commands: Commands,
     windows: Query<&Window>,
@@ -775,17 +820,39 @@ fn aim_tooltip(
         return;
     }
     let scale = ui_scale.0.max(0.1);
-    let win = windows.iter().next().map(|w| Vec2::new(w.width(), w.height())).unwrap_or(Vec2::ZERO) / scale;
+    let win = windows
+        .iter()
+        .next()
+        .map(|w| Vec2::new(w.width(), w.height()))
+        .unwrap_or(Vec2::ZERO)
+        / scale;
     let p = cursor / scale;
-    let x = if p.x + 340.0 > win.x { p.x - 330.0 } else { p.x + 22.0 };
-    let y = (p.y + 22.0).min(win.y - 220.0).max(TOP);
+    let x = if p.x + 340.0 > win.x {
+        p.x - 330.0
+    } else {
+        p.x + 22.0
+    };
     node.left = px(x);
-    node.top = px(y);
+    // Below the cursor in the top half of the screen, above it in the bottom half.
+    if p.y < win.y * 0.5 {
+        node.top = px((p.y + 22.0).max(TOP));
+        node.bottom = Val::Auto;
+    } else {
+        node.top = Val::Auto;
+        node.bottom = px(win.y - p.y + 16.0);
+    }
     node.display = Display::Flex;
     let s = &sim.0;
-    let check = targeting.0.map(|power| s.check_command(&sim::Command { power, col }));
+    let check = targeting
+        .0
+        .map(|power| s.check_command(&sim::Command { power, col }));
     let ok = check.as_ref().is_none_or(|r| r.is_ok());
-    let key = (targeting.0, Some(col), ok, s.tick / s.ticks_per_season().max(1));
+    let key = (
+        targeting.0,
+        Some(col),
+        ok,
+        s.tick / s.ticks_per_season().max(1),
+    );
     if last.as_ref() == Some(&key) {
         return;
     }
@@ -918,7 +985,11 @@ fn layers_menu(
     let Ok((entity, mut node)) = menu.single_mut() else {
         return;
     };
-    let d = if ui.layers_menu { Display::Flex } else { Display::None };
+    let d = if ui.layers_menu {
+        Display::Flex
+    } else {
+        Display::None
+    };
     if node.display != d {
         node.display = d;
     }
@@ -956,6 +1027,7 @@ fn layers_menu(
 }
 
 /// What the map's colours mean while a layer is shown.
+#[allow(clippy::too_many_arguments)]
 fn legend(
     mut commands: Commands,
     overlay: Res<Overlay>,
@@ -969,11 +1041,20 @@ fn legend(
     let Ok((entity, mut node)) = q.single_mut() else {
         return;
     };
-    let d = if *overlay == Overlay::None { Display::None } else { Display::Flex };
+    let d = if *overlay == Overlay::None {
+        Display::None
+    } else {
+        Display::Flex
+    };
     if node.display != d {
         node.display = d;
     }
-    node.right = px(SIDE + if ui.drawer_open { DRAWER_W + 12.0 } else { 60.0 });
+    node.right = px(SIDE
+        + if ui.drawer_open {
+            DRAWER_W + 12.0
+        } else {
+            60.0
+        });
     if !(overlay.is_changed() || slice.is_changed() || selection.is_changed() || lang.is_changed())
     {
         return;
@@ -983,10 +1064,19 @@ fn legend(
         (Overlay::Species, Some(s)) => i18n::species_name(&sim.0.data.species[s]),
         (o, _) => o.label_long(),
     };
-    let band = t(["view-surface", "view-twilight", "view-midnight", "view-abyss"][slice.0.min(3)]);
+    let band = t([
+        "view-surface",
+        "view-twilight",
+        "view-midnight",
+        "view-abyss",
+    ][slice.0.min(3)]);
     commands.entity(entity).with_children(|c| {
         c.spawn(heading(what, 14.0, INK));
-        c.spawn(text(tf("legend-where", &targs! { "band" => band }), 11.0, QUIET));
+        c.spawn(text(
+            tf("legend-where", &targs! { "band" => band }),
+            11.0,
+            QUIET,
+        ));
         c.spawn(Node {
             height: px(10),
             border_radius: BorderRadius::all(px(5)),
@@ -1062,7 +1152,11 @@ fn toasts(
     if feed.pushed > toasts.seen {
         let new = (feed.pushed - toasts.seen) as usize;
         let start = feed.lines.len().saturating_sub(new);
-        let fresh: Vec<FeedLine> = feed.lines[start..].iter().filter(|l| l.toast).cloned().collect();
+        let fresh: Vec<FeedLine> = feed.lines[start..]
+            .iter()
+            .filter(|l| l.toast)
+            .cloned()
+            .collect();
         toasts.queue.extend(fresh);
         // Keep only the latest few if a lot happened at once.
         let n = toasts.queue.len();

@@ -116,15 +116,16 @@ fn spawn_menu(
             ..default()
         })
         .with_children(|title| {
-            title.spawn(Node {
-                align_items: AlignItems::Center,
-                column_gap: px(10),
-                ..default()
-            })
-            .with_children(|k| {
-                k.spawn(icons.node(Icon::Trident, 22.0, TEAL));
-                k.spawn(heading(t("menu-kicker"), 18.0, TEAL_SOFT));
-            });
+            title
+                .spawn(Node {
+                    align_items: AlignItems::Center,
+                    column_gap: px(10),
+                    ..default()
+                })
+                .with_children(|k| {
+                    k.spawn(icons.node(Icon::Trident, 22.0, TEAL));
+                    k.spawn(heading(t("menu-kicker"), 18.0, TEAL_SOFT));
+                });
             title.spawn(heading(t("menu-title"), 68.0, INK));
         });
         r.spawn((
@@ -275,8 +276,10 @@ fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons)
                     ));
                 }
                 d.spawn(text(
-                    t(["difficulty-gentle", "difficulty-steady", "difficulty-hard"]
-                        [b.level.clamp(1, 3) - 1]),
+                    t(
+                        ["difficulty-gentle", "difficulty-steady", "difficulty-hard"]
+                            [b.level.clamp(1, 3) - 1],
+                    ),
                     13.0,
                     BODY,
                 ));
