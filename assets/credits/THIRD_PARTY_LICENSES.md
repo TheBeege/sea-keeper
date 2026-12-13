@@ -6772,8 +6772,8 @@ SOFTWARE.
 ## MIT License
 
 Used by:
-- sea-keeper 0.2.0 (https://github.com/TheBeege/sea-keeper)
-- sim 0.2.0
+- sea-keeper 0.3.0 (https://github.com/TheBeege/sea-keeper)
+- sim 0.3.0
 - accesskit 0.24.1 (https://github.com/AccessKit/accesskit)
 - accesskit_consumer 0.38.0 (https://github.com/AccessKit/accesskit)
 - accesskit_ios 0.1.2 (https://github.com/AccessKit/accesskit)
