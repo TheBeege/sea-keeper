@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+- Procedural art pass: every species has its own low-poly model built in code, animated on
+  the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;
+  glowing lanternfish, krill and vent mouths.
+- A sculpted seafloor replaces the block pillars, with rocky slopes, boulders and layered
+  cliffs at the map edge. Sunlight caustics, light shafts, marine snow, and a blue fade
+  with depth. Vents get smoking chimneys; seeps get methane-ice mounds.
+- Six new languages: Korean, Simplified Chinese, Spanish, Arabic (right to left), Brazilian
+  Portuguese and Hindi. Pick one on the main menu; the game starts in the system language.
+- Bundled Noto fonts, so accented Latin, Hangul, Chinese, Arabic and Devanagari all render.
 - Installers: an MSI for Windows, a universal DMG for macOS, and .deb and .rpm packages for
   Linux, alongside the existing archives. The game has an app icon and a Start menu / app menu
   entry.

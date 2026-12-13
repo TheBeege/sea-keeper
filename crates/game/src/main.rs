@@ -6,8 +6,11 @@
 // No console window behind the game on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod art;
 mod audio;
 mod camera;
+mod devshot;
+mod i18n;
 mod sim_plugin;
 mod triton;
 mod ui;
@@ -43,11 +46,13 @@ fn main() {
         .init_state::<AppState>()
         .insert_resource(ClearColor(Color::srgb(0.02, 0.06, 0.12)))
         .add_plugins((
+            i18n::I18nPlugin,
             sim_plugin::SimPlugin,
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
+            devshot::DevShotPlugin,
         ))
         .run();
 }

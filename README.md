@@ -5,7 +5,7 @@ seafloor, stir the currents and seed the water. Build the conditions, and life w
 
 Scientifically accurate, mildly ridiculous. Rust + Bevy 0.20 (wgpu: Vulkan, Metal, DX12, WebGPU).
 
-![screenshot](docs/screenshot.png)
+![screenshot](docs/art-vents.png)
 
 ## Install
 
@@ -36,6 +36,22 @@ cargo run --release -p sim-cli -- --years 30 --start vents --check   # headless 
 
 Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config`.
 
+## Languages
+
+English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
+(Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu; the choice
+is saved as `language.txt` next to the saves. On first run the game follows the system language, and
+`POSEIDON_LANG=ko` overrides both.
+
+Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<code>/main.ftl`, with
+English as the base and fallback. Species names and facts and Olympus's challenges stay in English
+in `assets/data/*.ron` and are translated in Fluent as `species-<id>`, `species-<id>-fact` and
+`goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic right to left with
+joined letters and Hindi with proper conjuncts; the bundled Noto font subsets in `assets/fonts`
+cover every script. `cargo test -p poseidon` checks that every language has every message and that
+the fonts have a glyph for every character; after editing translations, rerun
+`python3 tools/subset_fonts.py` (see `assets/fonts/README.md`).
+
 ## Controls
 
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
@@ -48,6 +64,7 @@ Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 
   vents, seasons, arrival/establishment rules, Glory, powers, saves.
 - `crates/sim-cli`: runs the sim for N years, prints stats, CSV, balance checks.
 - `crates/game`: the Bevy client (camera, rendering, UI, Triton's feed).
+- `assets/locales/*/main.ftl`: all player-facing text, one folder per language.
 - `packaging/`: installer files (WiX for the MSI, the macOS app bundle and DMG script, the
   Linux desktop entry) and the app icon from `tools/gen_icon.py`. The `.deb` and `.rpm` are
   described in `crates/game/Cargo.toml`.
@@ -84,7 +101,32 @@ Tending pays off:
   and somewhere to spend late-game Glory.
 - Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
 
-Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
+Known gaps: no localisation files yet; the menu has no settings screen.
+
+## Art
+
+Everything you see is built in code at startup; there are no model or texture files.
+`crates/game/src/art/` holds a small mesh builder, body plans (fish, crabs, stars, shells,
+jellies, worms) and one recipe per species in `species.rs`. A single material, `SeaMaterial`
+(`art/sea.wesl`), animates creatures on the GPU (swimming waves, swaying kelp and plumes,
+pulsing jellies, waving arms, falling marine snow), adds bioluminescent glow, sunlight
+caustics, and a blue fade with depth. The seafloor is one faceted heightfield that keeps each
+zone's sim depth as a plateau.
+
+| | |
+|---|---|
+| ![seeps](docs/art-seeps.png) | ![ocean](docs/art-ocean.png) |
+| ![gallery](docs/art-gallery-1.png) | ![gallery](docs/art-gallery-2.png) |
+
+For art work, the game can render screenshots on its own:
+
+```sh
+POSEIDON_START=vents POSEIDON_GALLERY=1 POSEIDON_HIDE_UI=1 \
+  POSEIDON_SHOT="gallery.png@400,-3,0,0,0.5,40" cargo run --release -p poseidon
+```
+
+See `crates/game/src/devshot.rs` for the other switches (`POSEIDON_SEASONS`,
+`POSEIDON_SHOWCASE`, `POSEIDON_FOCUS_SPECIES`, several shots in one run).
 
 ## Download
 

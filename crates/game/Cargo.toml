@@ -10,6 +10,9 @@ description = "An ocean ecosystem game: shape the sea, and life will come."
 bevy = "=0.20.1"
 sim = { path = "../sim" }
 dirs = "6"
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+sys-locale = "0.3"
 
 # Linux packages, built by the release workflow with cargo-deb and cargo-generate-rpm.
 # The game finds its assets at ../share/poseidon/assets relative to /usr/bin/poseidon.
@@ -56,3 +59,7 @@ assets = [
 "libXcursor.so.1()(64bit)" = "*"
 "libXi.so.6()(64bit)" = "*"
 "libXrandr.so.2()(64bit)" = "*"
+
+[dev-dependencies]
+fluent-syntax = "0.12"
+skrifa = "0.44"

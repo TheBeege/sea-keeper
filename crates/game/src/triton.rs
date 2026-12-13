@@ -1,130 +1,79 @@
 //! Triton, Poseidon's herald, turns sim events into lines for the feed.
-//! (Post-MVP: move these strings into Fluent files.)
 
+use crate::i18n::{self, t, tf};
+use crate::targs;
 use sim::{Power, Season, Sim, SimEvent, Start};
 
 pub fn opening_line(start: Start) -> String {
-    match start {
-        Start::Vents => "Triton: Lord, the sea is empty and Olympus is laughing. \
-            At least the vent on the ridge is warm, and the bacteria have moved in."
-            .into(),
-        Start::Seeps => "Triton: Lord, the sea is empty and Olympus is laughing. \
-            Down on the slope, natural gas is leaking out of the mud, and the microbes are \
-            eating it. Slow, steady, and it smells like rotten eggs. Home!"
-            .into(),
-        Start::OpenOcean => "Triton: Lord, the sea is empty and Olympus is laughing. \
-            A little sunlight, a few diatoms. It's a start."
-            .into(),
-        Start::Kelp => "Triton: Lord, the sea is empty and Olympus is laughing. \
-            But the coast is cool and rocky, and the kelp has taken hold. Mind the urchins."
-            .into(),
-        Start::Reef => "Triton: Lord, the sea is empty and Olympus is laughing. \
-            Down south the water is warm and clear, and the corals have moved in. \
-            Watch for heat waves, and for starfish with ambitions."
-            .into(),
-    }
+    t(match start {
+        Start::Vents => "opening-vents",
+        Start::Seeps => "opening-seeps",
+        Start::OpenOcean => "opening-open",
+        Start::Kelp => "opening-kelp",
+        Start::Reef => "opening-reef",
+    })
 }
 
-fn name(sim: &Sim, s: usize) -> &str {
-    &sim.data.species[s].name
+fn name(sim: &Sim, s: usize) -> String {
+    i18n::species_name(&sim.data.species[s])
+}
+
+fn about(id: &str, sim: &Sim, species: usize) -> String {
+    tf(id, &targs! { "species" => name(sim, species) })
 }
 
 /// A feed line for an event, and the column to jump to, if any.
 pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
     let line = match ev {
         SimEvent::SeasonStarted { season, year } => {
-            let flavor = match season {
-                Season::Spring => "Persephone is back. Expect a plankton bloom.",
-                Season::Summer => {
-                    "Summer. Helios is at full strength and the surface water goes still."
-                }
-                Season::Autumn => "Persephone heads back down. The water starts to mix again.",
-                Season::Winter => "Winter. Demeter is sulking, storms are stirring the deep.",
-            };
-            return Some((format!("{season:?}, year {year}. {flavor}"), None));
+            let flavor = t(match season {
+                Season::Spring => "flavor-spring",
+                Season::Summer => "flavor-summer",
+                Season::Autumn => "flavor-autumn",
+                Season::Winter => "flavor-winter",
+            });
+            return Some((
+                tf(
+                    "feed-season",
+                    &targs! {
+                        "season" => i18n::season(*season),
+                        "year" => *year as i64,
+                        "flavor" => flavor,
+                    },
+                ),
+                None,
+            ));
         }
         SimEvent::Arrived { species, col } => {
-            return Some((
-                format!(
-                    "Triton blows the conch: {} spotted! Keep them fed until they settle in.",
-                    name(sim, *species)
-                ),
-                Some(*col),
-            ));
+            return Some((about("feed-arrived", sim, *species), Some(*col)));
         }
-        SimEvent::Established { species } => format!(
-            "{} have made themselves at home. Olympus is mildly impressed.",
-            name(sim, *species)
-        ),
-        SimEvent::FailedToEstablish { species } => format!(
-            "The {} gave up and left. Something was missing: food, warmth, or room.",
-            name(sim, *species)
-        ),
-        SimEvent::Collapsed { species } => format!(
-            "{} are crashing. Zeus is laughing so hard he dropped a thunderbolt.",
-            name(sim, *species)
-        ),
-        SimEvent::Recolonizing { species } => format!(
-            "We've lost every last {}. They may come back if the food does.",
-            name(sim, *species)
-        ),
-        SimEvent::VentOpened { col } => {
-            return Some((
-                "The earth shakes, and a new vent starts belching sulfide. Lovely.".into(),
-                Some(*col),
-            ));
-        }
-        SimEvent::SeepWoken { col } => {
-            return Some((
-                "The slope shudders and the mud cracks. Natural gas starts to seep out, \
-                 slowly, the way it will for thousands of years. Patience, Lord."
-                    .into(),
-                Some(*col),
-            ));
-        }
-        SimEvent::VentSealed { col } => {
-            return Some((
-                "You sealed a vent. Its residents are not thrilled.".into(),
-                Some(*col),
-            ));
-        }
-        SimEvent::VentWaning { col } => {
-            return Some((
-                "Lord, a vent is wheezing. Shall we shake loose a fresh one nearby?".into(),
-                Some(*col),
-            ));
-        }
-        SimEvent::VentDied { col } => {
-            return Some((
-                "A vent has gone cold. Its tubeworms will not last long.".into(),
-                Some(*col),
-            ));
-        }
-        SimEvent::Storm { .. } => {
-            "Your brother is throwing lightning at our plankton again. (A storm stirs the water.)"
-                .into()
-        }
-        SimEvent::HeatWave => {
-            "Helios is showing off. A marine heat wave this summer; the anchovies are sweating."
-                .into()
-        }
+        SimEvent::Established { species } => about("feed-established", sim, *species),
+        SimEvent::FailedToEstablish { species } => about("feed-failed", sim, *species),
+        SimEvent::Collapsed { species } => about("feed-collapsed", sim, *species),
+        SimEvent::Recolonizing { species } => about("feed-recolonizing", sim, *species),
+        SimEvent::VentOpened { col } => return Some((t("feed-vent-opened"), Some(*col))),
+        SimEvent::SeepWoken { col } => return Some((t("feed-seep-woken"), Some(*col))),
+        SimEvent::VentSealed { col } => return Some((t("feed-vent-sealed"), Some(*col))),
+        SimEvent::VentWaning { col } => return Some((t("feed-vent-waning"), Some(*col))),
+        SimEvent::VentDied { col } => return Some((t("feed-vent-died"), Some(*col))),
+        SimEvent::Storm { .. } => t("feed-storm"),
+        SimEvent::HeatWave => t("feed-heatwave"),
         SimEvent::GoalCompleted { goal } => {
             let g = &sim.data.goals[*goal];
-            format!(
-                "Challenge done: {} (+{:.0} Glory). {}",
-                g.title, g.reward, g.done_line
+            tf(
+                "feed-goal-done",
+                &targs! {
+                    "title" => i18n::goal_title(g),
+                    "reward" => g.reward.round() as i64,
+                    "line" => i18n::goal_done(g),
+                },
             )
         }
         SimEvent::PowerUsed { power, .. } => match power {
             Power::EarthShake => return None,
-            Power::StirCurrents => {
-                "The currents churn. Deep nutrients rise toward the light.".into()
-            }
-            Power::SeedWaters => "Iron and silica rain down. The diatoms send their thanks.".into(),
-            Power::RaiseSeabed => {
-                "The seabed heaves upward. Somewhere a confused flatfish is suddenly in the sunshine."
-                    .into()
-            }
+            Power::StirCurrents => t("feed-stir"),
+            Power::SeedWaters => t("feed-seed"),
+            Power::RaiseSeabed => t("feed-raise"),
         },
     };
     Some((line, None))
