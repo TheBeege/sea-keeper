@@ -442,6 +442,8 @@ action-deeper = 看深一层
 action-quicksave = 快速存档
 action-quickload = 快速读档
 action-mute = 静音
+action-hide-hud = 隐藏界面
+hud-hidden-hint = 界面已隐藏。点击或按任意键即可恢复。
 key-space = 空格
 
 ## New interface (Sea Keeper UI)

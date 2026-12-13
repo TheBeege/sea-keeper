@@ -450,6 +450,8 @@ action-deeper = Ver más profundo
 action-quicksave = Guardado rápido
 action-quickload = Carga rápida
 action-mute = Silencio
+action-hide-hud = Ocultar la interfaz
+hud-hidden-hint = Interfaz oculta. Haz clic o pulsa una tecla para que vuelva.
 key-space = Espacio
 
 ## New interface (Sea Keeper UI)

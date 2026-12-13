@@ -9,6 +9,7 @@ use crate::settings::SettingsAction;
 use crate::sim_plugin::{DataRes, MAP_SIZES, MapSize};
 use crate::targs;
 use bevy::prelude::*;
+use bevy::ui_widgets::ScrollArea;
 use sim::Start;
 
 pub struct MenuPlugin;
@@ -107,13 +108,20 @@ fn spawn_menu(
         .spawn((
             MenuRoot,
             BlocksWorld,
+            // Scrolls when the screen is too short for it (the interface also shrinks to fit
+            // small screens, see `settings::fit_scale`).
+            ScrollArea,
             Node {
                 width: percent(100),
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
-                padding: UiRect::new(px(48), px(48), px(32), px(24)),
+                padding: UiRect::new(px(24), px(24), px(32), px(24)),
                 row_gap: px(14),
+                overflow: Overflow::scroll_y(),
+                // Without this the widest row (the branch cards) sets the screen's minimum
+                // width, and on a narrow screen the menu runs off both sides.
+                min_width: px(0),
                 ..default()
             },
             BackgroundColor(Color::srgb(0.027, 0.067, 0.122)),
@@ -183,7 +191,10 @@ fn spawn_menu(
             justify_content: JustifyContent::Center,
             flex_wrap: FlexWrap::Wrap,
             row_gap: px(16),
+            // Full width so the cards wrap on a narrow screen instead of running off it.
+            width: percent(100),
             max_width: px(1400),
+            flex_shrink: 0.0,
             margin: UiRect::top(px(8)),
             ..default()
         })

@@ -395,6 +395,8 @@ action-deeper = View deeper
 action-quicksave = Quicksave
 action-quickload = Quickload
 action-mute = Mute
+action-hide-hud = Hide the HUD
+hud-hidden-hint = HUD hidden. Click or press a key to bring it back.
 key-space = Space
 
 ## New powers: names, help, errors, feed lines

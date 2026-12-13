@@ -11,6 +11,7 @@ pub mod theme;
 mod codex;
 mod drawer;
 mod guide;
+pub mod hide;
 mod hud;
 mod log;
 mod menu;
@@ -57,6 +58,8 @@ pub enum DrawerTab {
 #[derive(Resource)]
 pub struct UiState {
     pub drawer_open: bool,
+    /// The left column (next challenge and Triton's log) is unfolded.
+    pub log_open: bool,
     pub drawer_tab: DrawerTab,
     /// Which depth layers are unfolded in the zone view (sunlit .. seafloor).
     pub open_layers: [bool; SLOTS],
@@ -75,6 +78,7 @@ impl Default for UiState {
         open_layers[SLOTS - 1] = true;
         UiState {
             drawer_open: true,
+            log_open: true,
             drawer_tab: DrawerTab::Zone,
             open_layers,
             log_filter: None,
@@ -106,6 +110,10 @@ pub enum UiAction {
     Species(usize),
     ShowOnMap(usize),
     DrawerToggle,
+    /// Fold or unfold the left column.
+    LogToggle,
+    /// Hide the whole HUD until the next non-camera input.
+    HideHud,
     DrawerTab(DrawerTab),
     ToggleLayer(usize),
     LogFilter(Option<LogKind>),
@@ -144,6 +152,7 @@ impl Plugin for UiPlugin {
                 drawer::DrawerPlugin,
                 codex::CodexPlugin,
                 triumph::TriumphPlugin,
+                hide::HidePlugin,
                 moment::MomentCardPlugin,
             ));
     }
@@ -392,6 +401,9 @@ fn on_activate(
             ui.codex_open = false;
         }
         UiAction::DrawerToggle => ui.drawer_open = !ui.drawer_open,
+        UiAction::LogToggle => ui.log_open = !ui.log_open,
+        // Handled in hide.rs.
+        UiAction::HideHud => {}
         UiAction::DrawerTab(t) => ui.drawer_tab = t,
         UiAction::ToggleLayer(i) => {
             if let Some(open) = ui.open_layers.get_mut(i) {
@@ -412,7 +424,15 @@ fn on_activate(
     }
 }
 
-fn power_keys(controls: Controls, sim: Res<SimRes>, mut targeting: ResMut<Targeting>) {
+fn power_keys(
+    controls: Controls,
+    sim: Res<SimRes>,
+    mut targeting: ResMut<Targeting>,
+    hidden: Res<hide::HudHidden>,
+) {
+    if hidden.blocks_input() {
+        return;
+    }
     // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
     for p in Power::ALL {
         if sim.0.is_unlocked(p) && controls.just_pressed(Action::power(p.index())) {
@@ -438,8 +458,9 @@ fn world_click(
     mut ui: ResMut<UiState>,
     mut fx: ResMut<hud::PowerFx>,
     mut worker: ResMut<SimWorker>,
+    hidden: Res<hide::HudHidden>,
 ) {
-    if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 {
+    if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 || hidden.blocks_input() {
         return;
     }
     let Some(col) = pointer.hovered_col else {

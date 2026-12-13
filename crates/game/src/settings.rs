@@ -73,10 +73,11 @@ pub enum Action {
     QuickSave,
     QuickLoad,
     Mute,
+    HideHud,
 }
 
 impl Action {
-    pub const ALL: [Action; 31] = [
+    pub const ALL: [Action; 32] = [
         Action::PanForward,
         Action::PanBack,
         Action::PanLeft,
@@ -108,6 +109,7 @@ impl Action {
         Action::QuickSave,
         Action::QuickLoad,
         Action::Mute,
+        Action::HideHud,
     ];
 
     pub fn default_key(self) -> KeyCode {
@@ -143,6 +145,7 @@ impl Action {
             Action::QuickSave => KeyCode::F5,
             Action::QuickLoad => KeyCode::F9,
             Action::Mute => KeyCode::KeyM,
+            Action::HideHud => KeyCode::KeyH,
         }
     }
 
@@ -179,6 +182,7 @@ impl Action {
             Action::QuickSave => "action-quicksave",
             Action::QuickLoad => "action-quickload",
             Action::Mute => "action-mute",
+            Action::HideHud => "action-hide-hud",
         }
     }
 
@@ -544,8 +548,19 @@ impl Settings {
         }
     }
 
-    /// The window to open with.
+    /// The window to open with. Phones and tablets always fill the screen.
     pub fn window(&self) -> Window {
+        if cfg!(any(target_os = "android", target_os = "ios")) {
+            return Window {
+                title: "Sea Keeper".into(),
+                mode: WindowMode::BorderlessFullscreen(MonitorSelection::Primary),
+                resizable: false,
+                present_mode: self.present_mode(),
+                prefers_home_indicator_hidden: true,
+                prefers_status_bar_hidden: true,
+                ..default()
+            };
+        }
         Window {
             title: "Sea Keeper".into(),
             resolution: self.resolution.into(),
@@ -812,8 +827,10 @@ fn escape_key(
     mut screen: ResMut<SettingsScreen>,
     mut targeting: ResMut<Targeting>,
     mut ui: ResMut<crate::ui::UiState>,
+    hidden: Res<crate::ui::hide::HudHidden>,
 ) {
-    if !keys.just_pressed(KeyCode::Escape) {
+    // Esc while the HUD is hidden only brings it back.
+    if !keys.just_pressed(KeyCode::Escape) || hidden.blocks_input() {
         return;
     }
     if screen.capturing.is_some() {
@@ -1453,9 +1470,27 @@ fn apply_window(
     }
 }
 
-fn apply_ui_scale(settings: Res<Settings>, mut scale: ResMut<UiScale>) {
-    if settings.is_changed() && scale.0 != settings.ui_scale {
-        scale.0 = settings.ui_scale;
+/// The interface is laid out for a 1280 x 720 screen or larger. On a smaller window or screen it
+/// shrinks to fit, down to 70%, and the player's interface size multiplies that.
+pub fn fit_scale(width: f32, height: f32) -> f32 {
+    if !(width > 0.0 && height > 0.0) {
+        return 1.0;
+    }
+    (width / 1280.0).min(height / 720.0).clamp(0.7, 1.0)
+}
+
+fn apply_ui_scale(
+    settings: Res<Settings>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    mut scale: ResMut<UiScale>,
+) {
+    let fit = windows
+        .single()
+        .map(|w| fit_scale(w.width(), w.height()))
+        .unwrap_or(1.0);
+    let want = settings.ui_scale * fit;
+    if (scale.0 - want).abs() > 1e-3 {
+        scale.0 = want;
     }
 }
 
