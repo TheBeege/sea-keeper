@@ -903,3 +903,25 @@ stats-records-begin = Records begin (this world is older than its history)
 stats-returned = { $species } came back
 stats-challenge = Challenge done
 stats-endgame = Olympus concedes
+
+# Credits and about
+credits-open = Credits and about · v{ $version }
+credits-title = Credits and about
+credits-version = Version { $version }
+credits-created-by = Created by
+credits-license = Sea Keeper is free and open source under the MIT License. You may use, copy, change and share it.
+credits-made-with = Made with Rust and the Bevy game engine.
+credits-sounds = Sounds
+credits-sounds-body = The whale songs, fish choruses, snapping shrimp and seal barks are real recordings from NOAA's SanctSound hydrophones in U.S. National Marine Sanctuaries, in the public domain. Every other sound is synthesized from models of ancient Greek instruments.
+credits-fonts = Fonts
+credits-fonts-body = Text is set in Google's Noto fonts, used under the SIL Open Font License.
+credits-science = Science
+credits-science-body = Bubble sounds follow a physical model of how bubbles ring as they form.
+credits-thanks = Thank you
+credits-thanks-body = To everyone who records, studies and protects the real ocean, and to you for keeping this one.
+credits-software = Open-source software
+credits-software-body = { $count ->
+    [one] Sea Keeper is built on 1 open-source Rust crate. Thank you to its authors.
+   *[other] Sea Keeper is built on { $count } open-source Rust crates. Thank you to their authors.
+}
+credits-licenses-file = The full text of every license is in { $file }, next to the game.

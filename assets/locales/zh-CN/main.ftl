@@ -1195,3 +1195,22 @@ stats-records-begin = 记录从此开始（这个世界比它的历史更古老�
 stats-returned = { $species }回来了
 stats-challenge = 挑战完成
 stats-endgame = 奥林匹斯认输了
+
+# Credits and about
+credits-open = 制作人员与关于 · v{ $version }
+credits-title = 制作人员与关于
+credits-version = 版本 { $version }
+credits-created-by = 创作者
+credits-license = Sea Keeper 是采用 MIT 许可证的自由开源软件。你可以使用、复制、修改和分享它。
+credits-made-with = 使用 Rust 和 Bevy 游戏引擎制作。
+credits-sounds = 声音
+credits-sounds-body = 鲸歌、鱼群合唱、枪虾和海豹叫声是真实录音，来自 NOAA 在美国国家海洋保护区布设的 SanctSound 水听器，属于公有领域。其余声音均由古希腊乐器模型合成。
+credits-fonts = 字体
+credits-fonts-body = 文字使用 Google 的 Noto 字体，依据 SIL 开放字体许可证使用。
+credits-science = 科学
+credits-science-body = 气泡声遵循气泡形成时如何振鸣的物理模型。
+credits-thanks = 致谢
+credits-thanks-body = 感谢所有记录、研究和守护真实海洋的人，也感谢你守护这片海。
+credits-software = 开源软件
+credits-software-body = Sea Keeper 构建于 { $count } 个开源 Rust crate 之上。感谢它们的作者。
+credits-licenses-file = 每个许可证的全文都在游戏旁的 { $file } 中。

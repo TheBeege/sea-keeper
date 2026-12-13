@@ -17,6 +17,12 @@ files or balance.
   (=), open the drawer (Tab) and the codex (K). Any key can now be cleared with the x next to
   it. A new default key that you already use for something else starts unbound instead of
   doubling up.
+- Credits and about. A link under the title screen's buttons opens a page with the game's
+  version, its creator, Bryan "Beege" Berry, and its MIT license, plus credits for the NOAA
+  SanctSound hydrophone recordings, the Noto fonts and the bubble sound model, and every
+  open-source Rust crate the game is built on, grouped by license. The full license texts ship
+  in `assets/credits/THIRD_PARTY_LICENSES.md`; `tools/gen_credits.sh` (cargo-about) rebuilds
+  both after a dependency changes, and a test fails if the list falls out of date.
 - Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
   labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
   native speaker's review.

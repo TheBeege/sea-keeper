@@ -1,6 +1,6 @@
 //! The title screen and its pages: the title (Continue, New game, Worlds and saves, Settings,
 //! language), New game (name the world, choose where life begins, map size), and Worlds and
-//! saves (every world, its saves, load, rename, delete).
+//! saves (every world, its saves, load, rename, delete), and Credits and about (see `credits`).
 
 use super::theme::*;
 use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch, hscroll};
@@ -57,6 +57,7 @@ pub enum Page {
     Title,
     NewGame,
     Worlds,
+    Credits,
 }
 
 /// What is being typed into, if anything.
@@ -602,6 +603,10 @@ fn spawn_menu(
             Page::Title => title_page(r, &icons, &lang, &profile, &data, &state),
             Page::NewGame => new_game_page(r, &icons, &profile, &state),
             Page::Worlds => worlds_page(r, &icons, &state),
+            Page::Credits => {
+                page_header(r, &icons, t("credits-title"));
+                super::credits::credits_page(r, &icons);
+            }
         }
     });
 }
@@ -810,6 +815,21 @@ fn title_page(
                         b.spawn(text(label_text, 15.0, INK));
                     });
             }
+        });
+        col.spawn(button_base(
+            MenuAction::Page(Page::Credits),
+            ButtonLook::GHOST,
+            row_node(34.0),
+        ))
+        .with_children(|b| {
+            b.spawn(text(
+                tf(
+                    "credits-open",
+                    &targs! { "version" => super::credits::VERSION },
+                ),
+                13.0,
+                QUIET,
+            ));
         });
     });
     r.spawn(Node {
