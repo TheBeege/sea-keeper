@@ -469,7 +469,7 @@ fn species_card(
             })
             .with_children(|h| {
                 h.spawn(icons.tile(
-                    kind.icon(),
+                    species_icon(s, i),
                     30.0,
                     if locked { QUIET } else { kind.color() },
                     8.0,
@@ -507,7 +507,7 @@ fn detail(d: &mut ChildSpawnerCommands, s: &sim::Sim, picked: Option<usize>, ico
     let def = &s.data.species[i];
     let kind = Kind::of(s, i);
     let (word, state_color) = state_look(s.rules[i].state);
-    d.spawn(icons.tile(kind.icon(), 52.0, kind.color(), 14.0));
+    d.spawn(icons.tile(species_icon(s, i), 52.0, kind.color(), 14.0));
     d.spawn(heading(i18n::species_name(def), 19.0, INK));
     d.spawn(Node {
         column_gap: px(6),
