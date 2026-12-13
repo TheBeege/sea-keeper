@@ -6,6 +6,7 @@
 // No console window behind the game on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod access;
 mod achievements;
 mod appenv;
 mod art;
@@ -65,6 +66,7 @@ fn main() {
             audio::AudioFxPlugin,
             gods::GodsPlugin,
             settings::SettingsPlugin,
+            access::AccessPlugin,
             gamepad::GamepadPlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,

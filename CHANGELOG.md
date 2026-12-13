@@ -17,6 +17,10 @@ files or balance.
   (=), open the drawer (Tab) and the codex (K). Any key can now be cleared with the x next to
   it. A new default key that you already use for something else starts unbound instead of
   doubling up.
+- Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
+  layers, the log's event colours and species states; captions for sounds and animal calls;
+  reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
+  high-contrast interface.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

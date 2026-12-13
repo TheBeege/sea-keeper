@@ -33,6 +33,7 @@ use sim::{Branch, Command, Power, SLOTS, Start};
 use theme::{BlocksWorld, ButtonLook};
 
 pub use game_menu::GameMenu;
+pub use hud::{BOTTOM as HUD_BOTTOM, kind_color};
 pub use menu::{MenuState, Page};
 
 // Older flat button colours, still used by the settings screen's own buttons.

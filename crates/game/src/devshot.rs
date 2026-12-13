@@ -94,7 +94,26 @@ fn prepare(
     mut ach_open: ResMut<crate::ui::achievements::AchievementsOpen>,
     mut overlay: ResMut<crate::view::Overlay>,
     mut slice: ResMut<crate::view::DepthSlice>,
+    mut settings_screen: ResMut<crate::settings::SettingsScreen>,
+    mut captions: ResMut<crate::access::Captions>,
 ) {
+    // `SETTINGS=access` opens the settings screen on that page.
+    if let Ok(tab) = crate::appenv::var("SETTINGS") {
+        settings_screen.open = true;
+        if tab == "access" {
+            settings_screen.tab = crate::settings::Tab::Access;
+        }
+    }
+    // `CAPTIONS=1` shows a few captions (when captions are on), for a screenshot.
+    if crate::appenv::var_os("CAPTIONS").is_some() {
+        for id in [
+            "caption-call-humpback",
+            "caption-life-crackle",
+            "caption-settled",
+        ] {
+            captions.push(id);
+        }
+    }
     if let Ok(name) = crate::appenv::var("OVERLAY") {
         use crate::view::Overlay;
         *overlay = match name.as_str() {
