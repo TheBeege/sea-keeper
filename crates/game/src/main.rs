@@ -13,6 +13,7 @@ mod camera;
 mod devshot;
 mod i18n;
 mod profile;
+mod saves;
 mod settings;
 mod sim_plugin;
 mod triton;

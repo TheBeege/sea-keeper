@@ -10,6 +10,7 @@ pub mod theme;
 
 mod codex;
 mod drawer;
+mod game_menu;
 mod guide;
 mod hud;
 mod log;
@@ -20,7 +21,7 @@ use crate::AppState;
 use crate::camera::OrbitCam;
 use crate::i18n::font;
 use crate::settings::{Action, Controls, Settings};
-use crate::sim_plugin::{Feed, LogKind, MapSize, NewGame, SimRes, SimWorker, Speed};
+use crate::sim_plugin::{Feed, LogKind, MapSize, SimRes, SimWorker, Speed};
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -28,6 +29,9 @@ use bevy::ui::Pressed;
 use bevy::ui_widgets::{Activate, Button};
 use sim::{Branch, Command, Power, SLOTS, Start};
 use theme::{BlocksWorld, ButtonLook};
+
+pub use game_menu::GameMenu;
+pub use menu::{MenuState, Page};
 
 // Older flat button colours, still used by the settings screen's own buttons.
 pub(crate) const BTN: Color = Color::srgba(0.55, 0.78, 1.0, 0.08);
@@ -88,10 +92,8 @@ impl Default for UiState {
 /// Everything a button in the game's interface can do.
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 pub enum UiAction {
-    Start(Start),
     /// Map size (zones per side) for the next new game.
     MapSize(usize),
-    Continue,
     Speed(f32),
     Pause,
     Power(Power),
@@ -139,6 +141,7 @@ impl Plugin for UiPlugin {
                 drawer::DrawerPlugin,
                 codex::CodexPlugin,
                 triumph::TriumphPlugin,
+                game_menu::GameMenuPlugin,
             ));
     }
 }
@@ -332,22 +335,7 @@ fn on_activate(
         return;
     };
     match *action {
-        UiAction::Start(start) => {
-            commands.insert_resource(NewGame(Some(start)));
-            let home = home_branch(start);
-            *ui = UiState {
-                home,
-                codex_branch: home,
-                ..default()
-            };
-            guide.start(!settings.tutorial_done);
-        }
         UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
-        UiAction::Continue => {
-            commands.insert_resource(NewGame(None));
-            *ui = UiState::default();
-            guide.start(false);
-        }
         UiAction::Speed(m) => speed.set(m),
         UiAction::Pause => speed.toggle_pause(),
         UiAction::Power(p) => {

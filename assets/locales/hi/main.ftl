@@ -10,7 +10,7 @@ menu-controls =
     दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  { $pan }: खिसकाएँ  |  { $updown }: ऊपर/नीचे  |  { $turn }: मुड़ें
     { $powers } शक्तियाँ  |  Esc रद्द  |  { $pause } रोकें  |  { $speed } गति  |  { $overlay } परत
     { $slice } गहराई की परत  |  { $saveload } सेव/लोड  |  { $mute } म्यूट
-menu-continue = जहाँ छोड़ा था वहीं से जारी रखें
+menu-continue = जारी रखें
 
 ## Starting branches
 
@@ -358,7 +358,7 @@ settings-tab-audio = ऑडियो
 settings-tab-display = डिस्प्ले
 settings-tab-controls = नियंत्रण
 settings-general-language = भाषा
-settings-general-autosave = हर मौसम में ऑटोसेव
+settings-general-autosave = ऑटोसेव
 settings-general-where = सेटिंग्स यहाँ सेव होती हैं:
 settings-audio-master = मुख्य आवाज़
 settings-audio-music = समुद्र की पृष्ठभूमि ध्वनि
@@ -379,7 +379,7 @@ settings-camera-invert = ऊर्ध्वाधर खिंचाव उल�
 settings-controls-press = कोई कुंजी दबाएँ...
 settings-controls-help =
     किसी कुंजी पर क्लिक करें, फिर नई कुंजी दबाएँ (Esc रद्द करता है)। पहले से इस्तेमाल हो रही कुंजी आपस में बदल जाती है।
-    तय: दायाँ बटन खींचकर घुमाएँ, व्हील से ज़ूम, बीच का बटन खींचकर खिसकाएँ, Shift+क्लिक से निशाना बना रहता है, Esc रद्द करता है या सेटिंग्स खोलता है।
+    तय: दायाँ बटन खींचकर घुमाएँ, व्हील से ज़ूम, बीच का बटन खींचकर खिसकाएँ, Shift+क्लिक से निशाना बना रहता है, Esc रद्द करता है या मेनू खोलता है।
 action-pan-forward = आगे खिसकाएँ
 action-pan-back = पीछे खिसकाएँ
 action-pan-left = बाएँ खिसकाएँ
@@ -676,3 +676,49 @@ endgame-coastal_ruler-done = ओलिंपस तट आपको सौंप
 endgame-orca_capstone-title = समुद्र के भेड़िये
 endgame-orca_capstone-text = ओर्का बसाएँ, जब हर रास्ते (गहराई, खुला समुद्र और तट) में कोई दूसरा शीर्ष शिकारी बसा हो।
 endgame-orca_capstone-done = ओलिंपस हार मान लेता है। दक्षिण अफ़्रीका के पास पोर्ट और स्टारबोर्ड नाम की दो ओर्का ग्रेट व्हाइट शार्क का शिकार उनके जिगर के लिए करती हैं, और शार्क वह इलाका छोड़ चुकी हैं। ज़्यूस भी वह इलाका छोड़ चुका है।
+
+## Worlds and saves
+menu-new-game = नया खेल
+menu-new-game-sub = नए समुद्र का नाम रखें और चुनें कि जीवन कहाँ शुरू हो
+menu-worlds = दुनिया और सेव
+menu-worlds-sub = { $count ->
+    [one] 1 दुनिया
+   *[other] { $count } दुनिया
+}
+menu-back = वापस
+world-name = दुनिया का नाम
+world-name-placeholder = नाम रखने के लिए क्लिक करें, या समुद्र पर छोड़ दें
+world-name-default = { $start } { $n }
+worlds-empty = अभी कोई दुनिया नहीं है। एक शुरू करें, वह यहाँ रखी जाएगी।
+worlds-missing = वह दुनिया अब नहीं है। शायद उसे खेल के बाहर मिटा दिया गया।
+world-card-line = { $ago } खेला · { $count } सेव
+world-detail-line = { $start } · { $size } नक्शा · { $ago } शुरू हुआ
+world-rename = नाम बदलें
+world-rename-done = नाम रखें
+world-rename-cancel = रद्द करें
+world-play = सबसे नए सेव से खेलें
+world-delete = दुनिया मिटाएँ
+world-delete-confirm = हमेशा के लिए मिटाने को फिर क्लिक करें
+world-saves = सेव
+world-no-saves = इस दुनिया में कोई सेव नहीं है।
+save-kind-auto = ऑटोसेव
+save-kind-quick = क्विकसेव
+save-kind-manual = सेव किया
+save-row-line = { $ago } सेव हुआ · { $glory } महिमा
+save-load = लोड करें
+save-delete-confirm = मिटाएँ?
+delete-failed = मिटा नहीं सके: { $error }
+save-no-world = यह समुद्र डिस्क पर नहीं रखा जाता, इसलिए इसे सेव नहीं किया जा सकता।
+autosave-failed-title = ऑटोसेव विफल
+time-just-now = अभी-अभी
+time-minutes-ago = { $n } मिनट पहले
+time-hours-ago = { $n } घंटे पहले
+time-days-ago = { $n } दिन पहले
+settings-autosave-every = हर { $minutes } मिनट
+game-menu-unsaved = बिना सेव का समुद्र
+game-menu-resume = जारी रखें
+game-menu-save = खेल सेव करें
+game-menu-quit = सेव करके शीर्षक पर जाएँ
+game-menu-quit-unsaved = शीर्षक पर जाएँ
+game-menu-quit-anyway = बिना सेव किए निकलें
+game-menu-load = कोई सेव लोड करें

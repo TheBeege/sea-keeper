@@ -10,7 +10,7 @@ menu-controls =
     Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
     { $slice } corte de profundidade  |  { $saveload } salvar/carregar  |  { $mute } mudo
-menu-continue = Continuar de onde parou
+menu-continue = Continuar
 
 ## Starting branches
 
@@ -366,7 +366,7 @@ settings-tab-audio = Áudio
 settings-tab-display = Tela
 settings-tab-controls = Controles
 settings-general-language = Idioma
-settings-general-autosave = Salvar automaticamente a cada estação
+settings-general-autosave = Salvamento automático
 settings-general-where = As configurações são salvas em:
 settings-audio-master = Volume geral
 settings-audio-music = Mar ambiente
@@ -387,7 +387,7 @@ settings-camera-invert = Inverter arrasto vertical
 settings-controls-press = Aperte uma tecla...
 settings-controls-help =
     Clique em uma tecla e aperte a nova (Esc cancela). Se a tecla já estiver em uso, as duas trocam de lugar.
-    Fixos: arrastar com botão direito gira, roda dá zoom, arrastar com botão do meio move, Shift+clique continua mirando, Esc cancela ou abre as configurações.
+    Fixos: arrastar com botão direito gira, roda dá zoom, arrastar com botão do meio move, Shift+clique continua mirando, Esc cancela ou abre o menu.
 action-pan-forward = Mover para frente
 action-pan-back = Mover para trás
 action-pan-left = Mover para a esquerda
@@ -712,3 +712,64 @@ endgame-coastal_ruler-done = O Olimpo entrega a costa. Cada golfinho-nariz-de-ga
 endgame-orca_capstone-title = Lobos do mar
 endgame-orca_capstone-text = Estabeleça orcas enquanto cada rota (profunda, mar aberto e costa) tem outro superpredador estabelecido.
 endgame-orca_capstone-done = O Olimpo desiste. Na costa da África do Sul, duas orcas chamadas Port e Starboard caçam tubarões-brancos pelo fígado, e os tubarões fugiram da região. Zeus também fugiu da região.
+
+## Worlds and saves
+menu-new-game = Novo jogo
+menu-new-game-sub = Dê nome a um mar novo e escolha onde a vida começa
+menu-worlds = Mundos e jogos salvos
+menu-worlds-sub = { $count ->
+    [one] 1 mundo
+   *[other] { $count } mundos
+}
+menu-back = Voltar
+world-name = Nome do mundo
+world-name-placeholder = Clique para dar nome, ou deixe com o mar
+world-name-default = { $start } { $n }
+worlds-empty = Ainda não há mundos. Comece um e ele fica guardado aqui.
+worlds-missing = Esse mundo não existe mais. Talvez tenha sido apagado fora do jogo.
+world-card-line = Jogado { $ago } · { $count ->
+    [one] 1 save
+   *[other] { $count } saves
+}
+world-detail-line = { $start } · mapa { $size } · começado { $ago }
+world-rename = Renomear
+world-rename-done = Salvar nome
+world-rename-cancel = Cancelar
+world-play = Jogar do save mais recente
+world-delete = Apagar mundo
+world-delete-confirm = Clique de novo para apagar de vez
+world-saves = Saves
+world-no-saves = Nenhum save neste mundo.
+save-kind-auto = Salvamento automático
+save-kind-quick = Save rápido
+save-kind-manual = Salvo
+save-row-line = Salvo { $ago } · { $glory } de Glória
+save-load = Carregar
+save-delete-confirm = Apagar?
+delete-failed = Não foi possível apagar: { $error }
+save-no-world = Este mar não fica guardado no disco, então não dá para salvar.
+autosave-failed-title = Falha no salvamento automático
+time-just-now = agora mesmo
+time-minutes-ago = { $n ->
+    [one] há 1 minuto
+   *[other] há { $n } minutos
+}
+time-hours-ago = { $n ->
+    [one] há 1 hora
+   *[other] há { $n } horas
+}
+time-days-ago = { $n ->
+    [one] há 1 dia
+   *[other] há { $n } dias
+}
+settings-autosave-every = { $minutes ->
+    [one] A cada minuto
+   *[other] A cada { $minutes } minutos
+}
+game-menu-unsaved = Mar não salvo
+game-menu-resume = Continuar
+game-menu-save = Salvar jogo
+game-menu-quit = Salvar e voltar ao título
+game-menu-quit-unsaved = Voltar ao título
+game-menu-quit-anyway = Sair sem salvar
+game-menu-load = Carregar um save
