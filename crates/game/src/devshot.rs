@@ -23,6 +23,8 @@
 //! - `SEA_KEEPER_PRANK=id` settles that prank's creature where the camera looks and brings its
 //!   god down over it, so the creature is scheming. `SEA_KEEPER_PRANK_OK=s` gives the okay
 //!   after s seconds, to catch Poseidon's "psst" and the punchline.
+//! - `SEA_KEEPER_MEDDLE=god:ticks` has that god plot a meddle on the zone the camera looks at,
+//!   landing after `ticks` ticks (default 13). `SEA_KEEPER_GRUDGE=god:share,...` sets grudges.
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -215,6 +217,31 @@ fn prepare(
             s.stage_visit(god, col);
         }
         speed.set(0.0);
+    }
+    let focus_col = |s: &sim::Sim| {
+        let (x, z) = (
+            (cam.focus.x / crate::view::COL + s.world.width as f32 / 2.0) as usize,
+            (cam.focus.z / crate::view::COL + s.world.height as f32 / 2.0) as usize,
+        );
+        s.world
+            .col_index(x.min(s.world.width - 1), z.min(s.world.height - 1))
+    };
+    if let Ok(v) = crate::appenv::var("GRUDGE") {
+        for part in v.split(',') {
+            if let Some((id, k)) = part.split_once(':')
+                && let (Some(g), Ok(k)) = (s.god_index(id), k.parse::<f64>())
+            {
+                s.olympus.grudges.resize(s.data.gods.gods.len(), 0.0);
+                s.olympus.grudges[g] = k * s.data.gods.grudge_max;
+            }
+        }
+    }
+    if let Ok(v) = crate::appenv::var("MEDDLE") {
+        let (id, ticks) = v.split_once(':').unwrap_or((v.as_str(), "13"));
+        if let Some(g) = s.god_index(id) {
+            let col = focus_col(s);
+            s.stage_meddle(g, col, ticks.parse().unwrap_or(13));
+        }
     }
     if let Ok(v) = crate::appenv::var("CAM") {
         let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();

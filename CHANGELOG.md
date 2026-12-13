@@ -23,10 +23,28 @@ files or balance.
   water clarity, brightness, field of view, tilt and cutaway; H hides it. Take photo saves a PNG
   to `Pictures/Sea Keeper`, and Open folder shows it. F12 saves a screenshot at any time. Both
   keys can be rebound in Settings.
+- Gods hold grudges. Every prank fills the victim's grudge meter, shown on the top bar's
+  new Olympus group. A full meter means the god plots a meddle: Triton warns you (and Proteus
+  sees it coming), the target is marked on the map, and a season later it lands on the
+  pranksters' home. Meddles are harmless and often backfire: Zeus's lightning fertilizes the
+  water, Hades drags scraps down to the seafloor scavengers, Helios warms and Demeter chills
+  the surface, Selene stirs a spring tide, and Hephaestus's hammer can crack open a new vent.
+  Tap a god for its offering panel: 25 Glory calms it and calls the meddle off.
+- New challenges (Psst, Peace offering, Prank war) and achievements (Repeat offenders, The
+  whole Book of Pranks, Nobody is safe, Payback, Peace offering).
+- Fixed: clicking any button on the title screen crashed the game.
 - Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
   high-contrast interface.
+- Updates: the game now checks for a new version when it starts and shows a card on the
+  title screen when there is one. Download it from there, and when it's ready choose Install
+  and restart: the Windows installer, macOS app, Linux packages and archives each update in
+  their own way, and every download is checked against its SHA-256 before anything is
+  installed. Nothing downloads or installs until you say so. Turn checks off, or check now,
+  in Settings > General, which also shows the version you have. Because 0.2.0 had no
+  updater, getting 0.3.0 itself is still a manual download; updates after that come to you.
+- Each release now lists `SHA256SUMS` for every download.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

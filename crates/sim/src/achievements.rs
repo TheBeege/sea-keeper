@@ -51,6 +51,14 @@ pub enum AchievementKind {
     Comeback,
     /// Proteus told a prophecy.
     Prophecy,
+    /// This many different pranks pulled across all games. 0 means every prank.
+    PranksEver(usize),
+    /// Every god with a prank on it pranked at least once, across all games.
+    PrankEveryGod,
+    /// A god's meddle landed.
+    Meddled,
+    /// An offering calmed a god.
+    Offering,
 }
 
 /// One achievement from `achievements.ron`.
@@ -85,6 +93,9 @@ pub struct AchievementRecord {
     /// Ids of every endgame ever won.
     #[serde(default)]
     pub endgames_won: BTreeSet<String>,
+    /// Ids of every prank ever pulled.
+    #[serde(default)]
+    pub pranks: BTreeSet<String>,
 }
 
 impl AchievementRecord {
@@ -105,6 +116,11 @@ impl AchievementRecord {
             Some(SimEvent::Established { species }) => {
                 self.species_settled
                     .insert(sim.data.species[*species].id.clone());
+            }
+            Some(SimEvent::Prank { prank, .. }) => {
+                if let Some(p) = sim.data.gods.pranks.get(*prank) {
+                    self.pranks.insert(p.id.clone());
+                }
             }
             Some(SimEvent::EndgameWon { endgame }) => {
                 if let Some(e) = sim.data.endgames.endgames.get(*endgame) {
@@ -184,6 +200,23 @@ impl AchievementRecord {
             K::ActiveVents(k) => sim.world.vents.iter().filter(|v| v.active).count() >= *k,
             K::Comeback => matches!(ev, Some(SimEvent::Returned { .. })),
             K::Prophecy => matches!(ev, Some(SimEvent::Prophecy(_))),
+            K::PranksEver(k) => {
+                let all = &sim.data.gods.pranks;
+                let need = if *k == 0 { all.len() } else { *k };
+                need > 0 && self.pranks_known(&sim.data) >= need
+            }
+            K::PrankEveryGod => {
+                let gods = &sim.data.gods;
+                let victims: BTreeSet<&str> = gods.pranks.iter().map(|p| p.god.as_str()).collect();
+                !victims.is_empty()
+                    && victims.iter().all(|g| {
+                        gods.pranks
+                            .iter()
+                            .any(|p| p.god == *g && self.pranks.contains(&p.id))
+                    })
+            }
+            K::Meddled => matches!(ev, Some(SimEvent::Meddle { .. })),
+            K::Offering => matches!(ev, Some(SimEvent::Offering { .. })),
         }
     }
 
@@ -193,6 +226,15 @@ impl AchievementRecord {
             .species
             .iter()
             .filter(|s| self.species_settled.contains(&s.id))
+            .count()
+    }
+
+    /// Pranks pulled that still exist in the game data.
+    fn pranks_known(&self, data: &crate::GameData) -> usize {
+        data.gods
+            .pranks
+            .iter()
+            .filter(|p| self.pranks.contains(&p.id))
             .count()
     }
 
@@ -214,6 +256,10 @@ impl AchievementRecord {
                     .filter(|s| self.species_settled.contains(&s.id))
                     .count();
                 (have, need)
+            }
+            AchievementKind::PranksEver(k) => {
+                let need = if *k == 0 { data.gods.pranks.len() } else { *k };
+                (self.pranks_known(data), need)
             }
             AchievementKind::AllEndgames => (
                 data.endgames

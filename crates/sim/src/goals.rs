@@ -25,6 +25,10 @@ pub enum GoalKind {
     UsePower(Power),
     /// At least this many species established in one branch.
     Branch(Branch, usize),
+    /// Creatures pranked the gods this many times this game.
+    Pranks(usize),
+    /// This many offerings made to calm a god.
+    Offerings(usize),
 }
 
 /// One goal from `goals.ron`.
@@ -80,7 +84,14 @@ impl Sim {
                     .count()
                     >= *k
             }
+            GoalKind::Pranks(k) => self.pranks_played() >= *k,
+            GoalKind::Offerings(k) => self.olympus.offerings as usize >= *k,
         }
+    }
+
+    /// Pranks played this game.
+    pub fn pranks_played(&self) -> usize {
+        self.olympus.pranks_done.iter().map(|&n| n as usize).sum()
     }
 
     /// How far along a goal is, as (have, need), for a progress bar.
@@ -119,6 +130,8 @@ impl Sim {
                 (have, k * Branch::CLASSIC.len())
             }
             GoalKind::Branch(b, k) => (count_in(*b).min(*k), *k),
+            GoalKind::Pranks(k) => (self.pranks_played().min(*k), *k),
+            GoalKind::Offerings(k) => ((self.olympus.offerings as usize).min(*k), *k),
             GoalKind::AllPowers => (
                 Power::BASIC
                     .iter()
