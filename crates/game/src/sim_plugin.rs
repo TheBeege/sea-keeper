@@ -139,6 +139,25 @@ impl Feed {
     }
 }
 
+/// Map size (zones per side) for the next new game. Starts at the data's size (96), or
+/// `POSEIDON_MAP_SIZE` if set.
+#[derive(Resource, Clone, Copy, PartialEq, Eq)]
+pub struct MapSize(pub usize);
+
+/// The sizes offered in the menu, with rough recommended specs:
+/// (zones per side, name key, CPU cores, GB of memory, needs a dedicated GPU).
+///
+/// From benchmarks on a 4-core 2.1 GHz server CPU: a simulation step takes about 2 ms at
+/// 24x24, 10 ms at 48x48, 43 ms at 96x96 and 90 ms at 128x128, against a budget of about
+/// 130 ms at top speed. Creatures are only modeled near the camera, so graphics load is
+/// about the same at every size.
+pub const MAP_SIZES: [(usize, &str, u32, u32, bool); 4] = [
+    (24, "map-size-classic", 2, 4, false),
+    (48, "map-size-medium", 4, 8, false),
+    (96, "map-size-large", 4, 8, true),
+    (128, "map-size-huge", 6, 16, true),
+];
+
 /// Request to start a new game.
 #[derive(Resource)]
 pub struct NewGame(pub Option<Start>);
@@ -148,7 +167,13 @@ pub struct SimPlugin;
 impl Plugin for SimPlugin {
     fn build(&self, app: &mut App) {
         let data = load_data();
-        app.insert_resource(DataRes(data))
+        let size = std::env::var("POSEIDON_MAP_SIZE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(data.world.width)
+            .clamp(8, 256);
+        app.insert_resource(MapSize(size))
+            .insert_resource(DataRes(data))
             .init_resource::<Speed>()
             .init_resource::<Feed>()
             .insert_resource(SimWorker::spawn())
@@ -201,6 +226,7 @@ fn start_new_game(
     mut feed: ResMut<Feed>,
     mut next: ResMut<NextState<AppState>>,
     mut worker: ResMut<SimWorker>,
+    size: Res<MapSize>,
 ) {
     worker.reset();
     feed.lines.clear();
@@ -222,7 +248,10 @@ fn start_new_game(
                 .map(|d| d.as_secs())
                 .unwrap_or(1);
             feed.push(triton::opening_line(start), None);
-            Sim::new(data.0.clone(), seed, start)
+            let mut data = data.0.clone();
+            data.world.width = size.0;
+            data.world.height = size.0;
+            Sim::new(data, seed, start)
         }
     };
     commands.insert_resource(SimRes(sim));
