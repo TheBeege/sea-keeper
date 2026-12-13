@@ -98,8 +98,9 @@ pub enum SimEvent {
     VentDied {
         col: usize,
     },
+    /// Storms broke out this season; `col` is the middle of the first one.
     Storm {
-        quarter: usize,
+        col: usize,
     },
     HeatWave,
     PowerUsed {

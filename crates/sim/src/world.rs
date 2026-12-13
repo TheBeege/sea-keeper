@@ -207,20 +207,41 @@ impl World {
     }
 
     /// Generate a map: a continental shelf in the west, a mid-ocean ridge in the middle,
-    /// abyssal plains elsewhere.
+    /// abyssal plains elsewhere, and a warm reef platform in the south-east.
+    ///
+    /// Features keep their real size (a ridge is about two zones wide, a reef a few zones
+    /// across) and bigger maps get more of them: a meandering coast, a meandering ridge,
+    /// islands and seamounts (atolls in the warm south, rocky kelp islands in the cool
+    /// north), and more seeps along the slope. At 24 x 24 there is nothing extra, and the
+    /// map is the same one earlier versions made.
     pub fn generate(cfg: &WorldConfig, n_species: usize, rng: &mut ChaCha8Rng) -> World {
         let (w, h) = (cfg.width, cfg.height);
         let ridge_phase: f64 = rng.random_range(0.0..std::f64::consts::TAU);
+        // How much bigger than the classic 24-zone map this is (0 for it or smaller).
+        let grow = (h.max(w) as f64 / 24.0 - 1.0).max(0.0);
+        // Slow meanders for the coast and the ridge, drawn from the ridge phase so the
+        // classic map's random draws are unchanged.
+        let coast_shift = |y: usize| -> usize {
+            let y = y as f64;
+            let m =
+                (y * 0.09 + ridge_phase * 1.7).sin() * 0.6 + (y * 0.23 + ridge_phase).sin() * 0.4;
+            ((m * 0.5 + 0.5) * grow.min(3.0) * 1.5).round() as usize
+        };
         let mut columns = Vec::with_capacity(w * h);
         for y in 0..h {
             for x in 0..w {
-                let ridge_x = w as f64 * 0.55 + 1.5 * ((y as f64) * 0.35 + ridge_phase).sin();
+                let ridge_x = w as f64 * 0.55
+                    + 1.5 * ((y as f64) * 0.35 + ridge_phase).sin()
+                    + grow.min(3.0) * 2.5 * ((y as f64) * 0.05 + ridge_phase * 0.7).sin();
                 let dx = x as f64 - ridge_x;
                 let mut depth = 4300.0 - 1900.0 * (-(dx / 2.0).powi(2)).exp();
                 depth += rng.random_range(-150.0..150.0);
                 // Western continental shelf and slope.
-                // Columns 0-1 are a shallow rocky coast where kelp can grow.
-                depth = match x {
+                // The first columns of the coast are a shallow rocky shore where kelp can grow.
+                let cx = x.saturating_sub(coast_shift(y));
+                let shore = x < coast_shift(y);
+                depth = match cx {
+                    _ if shore => 10.0 + rng.random_range(0.0..20.0),
                     0 => 10.0 + rng.random_range(0.0..20.0),
                     1 => 25.0 + rng.random_range(0.0..25.0),
                     2 => 60.0 + rng.random_range(0.0..60.0),
@@ -232,9 +253,9 @@ impl World {
                 // A warm, shallow reef platform in the south-east.
                 let (reef_x, reef_y) = (w as f64 * 0.78, h as f64 * 0.84);
                 let reef_r = ((x as f64 - reef_x).powi(2) + (y as f64 - reef_y).powi(2)).sqrt();
-                if x >= 6 && reef_r < 2.6 {
+                if cx >= 6 && reef_r < 2.6 {
                     depth = 6.0 + reef_r * 10.0 + rng.random_range(0.0..8.0);
-                } else if x >= 6 && reef_r < 3.6 {
+                } else if cx >= 6 && reef_r < 3.6 {
                     depth = depth.min(600.0 + rng.random_range(0.0..300.0));
                 }
                 let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
@@ -252,6 +273,51 @@ impl World {
                     upwelling: cfg.upwelling_base,
                     clarity: 1.0,
                 });
+            }
+        }
+        // Islands and seamounts in open water, about one per 1,600 zones beyond the
+        // classic map's 576.
+        let extra = (w * h).saturating_sub(576) / 1600;
+        let mut peaks: Vec<(f64, f64)> = Vec::new();
+        for _ in 0..extra {
+            // Find a spot clear of the shelf, the ridge crest and other peaks.
+            let mut spot = None;
+            for _ in 0..40 {
+                let px = rng.random_range((w as f64 * 0.2).max(9.0)..w as f64 - 3.0);
+                let py = rng.random_range(3.0..h as f64 - 3.0);
+                let clear = peaks
+                    .iter()
+                    .all(|&(qx, qy)| (px - qx).hypot(py - qy) > 12.0);
+                let col = (py as usize) * w + px as usize;
+                if clear && columns[col].depth > 3000.0 {
+                    spot = Some((px, py));
+                    break;
+                }
+            }
+            let Some((px, py)) = spot else { continue };
+            peaks.push((px, py));
+            // Most peaks break the surface as islands; some stop short as seamounts.
+            let island = rng.random_bool(0.7);
+            let top = if island {
+                6.0
+            } else {
+                rng.random_range(250.0..700.0)
+            };
+            let radius = rng.random_range(2.5..4.5);
+            // Lobes so no two islands share an outline.
+            let (lobes, turn) = (rng.random_range(2..5) as f64, rng.random_range(0.0..6.3));
+            for y in (py - radius - 3.0).max(0.0) as usize..((py + radius + 3.0) as usize).min(h) {
+                for x in
+                    (px - radius - 3.0).max(0.0) as usize..((px + radius + 3.0) as usize).min(w)
+                {
+                    let (ox, oy) = (x as f64 + 0.5 - px, y as f64 + 0.5 - py);
+                    let d = ox.hypot(oy) / (1.0 + 0.3 * (oy.atan2(ox) * lobes + turn).sin());
+                    // A flat top, steep flanks, then a skirt down to the plain.
+                    let t = ((d - radius * 0.5) / (radius + 2.5)).clamp(0.0, 1.0);
+                    let peak = top + (4300.0 - top) * t * t * (3.0 - 2.0 * t);
+                    let c = &mut columns[y * w + x];
+                    c.depth = c.depth.min(peak + rng.random_range(0.0..12.0));
+                }
             }
         }
         let mut cells = vec![CellEnv::default(); w * h * SLOTS];
@@ -287,11 +353,15 @@ impl World {
             vent_distance: Vec::new(),
         };
         // Cold seeps sit on the continental slope, where buried organic matter has turned to
-        // methane. Placed without the RNG so other map features don't shift.
-        world.seeps = [0.2, 0.5, 0.8]
-            .iter()
-            .enumerate()
-            .map(|(i, f)| world.col_index(4 + i % 2, ((h as f64) * f) as usize))
+        // methane: three on the classic map, one per eight rows on a bigger one. Placed
+        // without the RNG so other map features don't shift.
+        let n_seeps = (h / 8).max(3);
+        world.seeps = (0..n_seeps)
+            .map(|i| {
+                let f = 0.2 + 0.6 * i as f64 / (n_seeps - 1) as f64;
+                let y = ((h as f64) * f) as usize;
+                world.col_index((4 + i % 2 + coast_shift(y)).min(w - 1), y)
+            })
             .collect();
         world.seep_active = vec![false; world.seeps.len()];
         world.recompute_vent_distance();
