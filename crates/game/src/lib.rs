@@ -6,6 +6,7 @@
 //! The game is a library so phones can load it: Android loads it as a shared library and iOS
 //! links it into an app. On desktop, `main.rs` just calls [`main`].
 
+mod access;
 mod achievements;
 mod appenv;
 mod art;
@@ -68,6 +69,7 @@ pub fn main() {
             audio::AudioFxPlugin,
             gods::GodsPlugin,
             settings::SettingsPlugin,
+            access::AccessPlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
         ))

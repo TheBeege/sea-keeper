@@ -541,6 +541,17 @@ pub fn species_icon(sim: &sim::Sim, sp: usize) -> Icon {
 /// Short state word and colour for a species.
 pub fn state_look(state: sim::SpeciesState) -> (String, Color) {
     use sim::SpeciesState as S;
+    if crate::access::colour_safe() {
+        use crate::access::okabe;
+        let (key, c) = match state {
+            S::Locked => ("state-locked", QUIET),
+            S::Eligible => ("state-eligible", BODY),
+            S::Establishing { .. } => ("state-establishing", okabe::SKY),
+            S::Established => ("state-established", okabe::GREEN),
+            S::Cooldown { .. } => ("state-cooldown", okabe::VERMILLION),
+        };
+        return (crate::i18n::t(key), c);
+    }
     let (key, c) = match state {
         S::Locked => ("state-locked", QUIET),
         S::Eligible => ("state-eligible", BODY),
