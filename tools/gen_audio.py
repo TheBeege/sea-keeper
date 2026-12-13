@@ -39,6 +39,15 @@ SOURCES = {
     "pinniped": "mb01/sanctsound_mb01_05_sound_clips/data/SanctSound_MB01_05_pinnipedbark_20200717T173702Z.wav",
     "sealion": "ci02/sanctsound_ci02_05_sound_clips/data/SanctSound_CI02_05_sealionbark_20200613T042112Z.wav",
     "shrimp": "fk02/sanctsound_fk02_03_sound_clips/data/SanctSound_FK02_03_snappingshrimp_20191103T014035Z.wav",
+    # Tier 5 and 6 animals.
+    "dolphin_whistle2": "mb01/sanctsound_mb01_05_sound_clips/data/SanctSound_MB01_05_odontocetewhistle_20200423T003211Z.wav",
+    "dolphins_ci": "ci04/sanctsound_ci04_05_sound_clips/data/SanctSound_CI04_05_dolphins_20200921T232749Z.wav",
+    "sperm": "hi03/sanctsound_hi03_02_sound_clips/data/SanctSound_HI03_02_spermwhale_20191216T115715Z.wav",
+    "sperm2": "hi03/sanctsound_hi03_02_sound_clips/data/SanctSound_HI03_02_spermwhale2_20191216T115715Z.wav",
+    "orca": "mb01/sanctsound_mb01_05_sound_clips/data/SanctSound_MB01_05_killerwhale_20200423T164427Z.wav",
+    "orcas": "mb02/sanctsound_mb02_04_sound_clips/data/SanctSound_MB02_04_killerwhales_20200414T081659Z.wav",
+    "orca_oc": "oc03/sanctsound_oc03_02_sound_clips/data/SanctSound_OC03_02_killerwhale_20191128T091339Z.wav",
+    "bluewhale_b": "mb01/sanctsound_mb01_04_sound_clips/data/SanctSound_MB01_04_bluewhaleBcall_20200118T042613Z_8xSpeed.wav",
 }
 
 
@@ -781,6 +790,30 @@ def voice_seal(v):
     return reverb(x, 2.0, 0.45, seed=8, bright=1600)
 
 
+def voice_dolphin(v):
+    """Dolphin whistles (Monterey Bay and Channel Islands): high, quick and chatty."""
+    src, a, b = [("dolphin_whistle2", 0.4, 2.3), ("dolphin_whistle2", 4.6, 6.3), ("dolphins_ci", 5.4, 8.0)][v]
+    x = denoise(band(clip(fetch(src), a, b), 3500, 15000), amount=2.4)
+    x = band(fade(norm(x, 1), 0.05, 0.3), None, 9000)
+    return reverb(x, 1.6, 0.35, seed=9, bright=5000)
+
+
+def voice_sperm(v):
+    """Sperm whale clicks off Hawaii: the loudest animal on Earth, here politely far away."""
+    src, a, b = [("sperm", 0.3, 2.6), ("sperm", 2.6, 5.1), ("sperm2", 3.0, 5.6)][v]
+    x = denoise(band(clip(fetch(src), a, b), 1500, 12000), amount=2.4)
+    x = band(fade(norm(x, 1), 0.02, 0.2), None, 6000)
+    return reverb(x, 2.2, 0.4, seed=10, bright=3000)
+
+
+def voice_orca(v):
+    """Killer whale calls (Monterey Bay and Olympic Coast): squeaky, pulsed and a bit rude."""
+    src, a, b = [("orca", 1.2, 3.4), ("orcas", 0.0, 2.6), ("orca_oc", 1.6, 3.4)][v]
+    x = denoise(band(clip(fetch(src), a, b), 600, 9000), amount=2.4)
+    x = band(fade(norm(x, 1), 0.05, 0.3), None, 5000)
+    return reverb(x, 2.4, 0.45, seed=11, bright=2500)
+
+
 # Distant animal calls the game scatters over the bed at random times, pans and pitches.
 CALLS = [
     ("humpback_1", "humpback_song", 0.05, 0.75),
@@ -792,6 +825,9 @@ CALLS = [
     ("graywhale", "graywhale", 2.15, 3.05),
     ("toadfish", "toadfish", 1.35, 1.95),
     ("grouper", "grouper", 2.75, 3.95),
+    # Blue whale B calls, sped up 8x by NOAA: at real speed they are mostly too low to hear.
+    ("bluewhale_1", "bluewhale_b", 0.0, 2.4),
+    ("bluewhale_2", "bluewhale_b", 5.4, 7.6),
 ]
 
 
@@ -816,7 +852,8 @@ def build(out):
     for name, fn in [("crackle", layer_crackle), ("fish", layer_fish), ("vent", layer_vent),
                      ("school", layer_school)]:
         jobs.append((f"life/{name}", fn, "crackle" if name == "crackle" else "layer"))
-    for name, fn, count in [("otter", voice_otter, 3), ("seal", voice_seal, 3)]:
+    for name, fn, count in [("otter", voice_otter, 3), ("seal", voice_seal, 3), ("dolphin", voice_dolphin, 3),
+                            ("sperm", voice_sperm, 3), ("orca", voice_orca, 3)]:
         for v in range(count):
             jobs.append((f"life/{name}_{v + 1}", lambda fn=fn, v=v: fn(v), "voice"))
     os.makedirs(os.path.join(out, "calls"), exist_ok=True)
