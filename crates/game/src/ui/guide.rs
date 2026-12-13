@@ -98,6 +98,7 @@ fn place_key(b: Branch) -> &'static str {
         Branch::OpenOcean => "guide-welcome-open",
         Branch::Kelp => "guide-welcome-kelp",
         Branch::Reef => "guide-welcome-reef",
+        Branch::WhaleFall => "guide-welcome-whalefall",
     }
 }
 

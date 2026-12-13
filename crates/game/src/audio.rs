@@ -109,7 +109,8 @@ impl SfxQueue {
             SimEvent::Arrived { .. } => Sfx::Arrived,
             SimEvent::Established { .. } => Sfx::Settled,
             SimEvent::FailedToEstablish { .. } | SimEvent::Collapsed { .. } => Sfx::Left,
-            SimEvent::GoalCompleted { .. } => Sfx::Goal,
+            SimEvent::GoalCompleted { .. } | SimEvent::EndgameWon { .. } => Sfx::Goal,
+            SimEvent::WhaleFall { .. } => Sfx::Rumble,
             SimEvent::VentOpened { .. }
             | SimEvent::VentSealed { .. }
             | SimEvent::SeepWoken { .. } => Sfx::Rumble,

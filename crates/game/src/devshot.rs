@@ -1,6 +1,6 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `POSEIDON_START=vents|seeps|ocean|kelp|reef` skips the menu and starts that branch.
+//! - `POSEIDON_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
 //! - `POSEIDON_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `POSEIDON_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
 //! - `POSEIDON_CAM=x,y,z,yaw,pitch,distance` points the camera.
@@ -10,6 +10,7 @@
 //!   measured up from the seafloor.
 //! - `POSEIDON_GALLERY=1` lines up every species on a sand patch at (400, -4, 0).
 //! - `POSEIDON_HIDE_UI=1` hides the HUD.
+//! - `POSEIDON_TRIUMPH=n` shows endgame n's win screen.
 //! - `POSEIDON_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
 
 use crate::AppState;
@@ -38,6 +39,7 @@ impl Plugin for DevShotPlugin {
             "ocean" => Start::OpenOcean,
             "kelp" => Start::Kelp,
             "reef" => Start::Reef,
+            "whalefall" => Start::WhaleFall,
             _ => Start::Vents,
         };
         app.insert_resource(NewGame(Some(start)))
@@ -57,7 +59,14 @@ fn prepare(
     mut cam: ResMut<OrbitCam>,
     mut start: ResMut<StartFocus>,
     mut worker: ResMut<SimWorker>,
+    mut party: ResMut<crate::profile::Celebration>,
 ) {
+    if let Some(n) = std::env::var("POSEIDON_TRIUMPH")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    {
+        party.0 = Some(n);
+    }
     // The sim is edited below, so the worker must take the new state.
     worker.reset();
     start.0 = cam.focus;

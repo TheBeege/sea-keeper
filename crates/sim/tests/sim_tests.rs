@@ -12,7 +12,7 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert_eq!(d.species.len(), 49);
+    assert!(d.species.len() >= 55);
     assert!(d.species.iter().any(|s| s.tier == 4));
     assert!(!d.goals.is_empty());
 }
@@ -738,4 +738,202 @@ fn proteus_foretells_the_next_seasons_storms() {
     });
     // Triton reports the first storm block; Proteus named them all.
     assert_eq!(storm, prophecy.storms.first().copied());
+}
+
+// ---------- Endgames and whale falls ----------
+
+fn settle(sim: &mut Sim, id: &str) {
+    let s = sim.species_index(id).expect("species exists");
+    sim.rules[s].state = SpeciesState::Established;
+}
+
+#[test]
+fn whale_fall_start_has_a_carcass_and_bone_mats() {
+    let sim = Sim::new(data(), 1, Start::WhaleFall);
+    assert_eq!(sim.world.carcasses.len(), 1);
+    let col = sim.world.carcasses[0].col;
+    assert!(
+        sim.world.columns[col].depth > 3000.0,
+        "lands on the abyssal plain"
+    );
+    let b = sim.species_index("whalefall_bacteria").unwrap();
+    assert_eq!(sim.rules[b].state, SpeciesState::Established);
+    assert!(sim.world.total(b) > 0.0);
+    assert_eq!(sim.world.fall_distance[col], 0);
+}
+
+#[test]
+fn whale_fall_feeds_scavengers_then_sulfide_then_goes_bare() {
+    let d = data();
+    let cfg = d.endgames.whale_fall.clone();
+    let tps = d.world.ticks_per_season;
+    let mut sim = Sim::new(d, 3, Start::OpenOcean);
+    let col = sim.world.ridge_column();
+    sim.sink_carcass_for_test(col, 1.0);
+    let floor = World::cell_index(col, SEAFLOOR);
+    sim.run(tps as u64);
+    assert_eq!(
+        sim.world.carcasses[0].stage(&cfg, tps).0,
+        endgame::FallStage::Scavengers
+    );
+    assert!(sim.world.cells[floor].detritus > 0.0);
+    let (a, b, _) = cfg.stage_seasons;
+    sim.run(((a + b + 2) * tps) as u64);
+    assert_eq!(
+        sim.world.carcasses[0].stage(&cfg, tps).0,
+        endgame::FallStage::Sulfide
+    );
+    // Last season's sulfide from this zone (mats may already be eating it).
+    assert!(sim.local.sulfide[1][col] > 10.0);
+    let (_, _, c) = cfg.stage_seasons;
+    sim.run((c * tps) as u64);
+    assert_eq!(
+        sim.world.carcasses[0].stage(&cfg, tps).0,
+        endgame::FallStage::Reef
+    );
+    assert_eq!(
+        sim.world.fall_distance[col],
+        u32::MAX,
+        "bare bones feed nothing"
+    );
+    sim.run(((cfg.reef_seasons + 1) * tps) as u64);
+    assert!(sim.world.carcasses.is_empty(), "buried in the end");
+}
+
+#[test]
+fn whale_fall_species_establish_on_the_start_carcass() {
+    let mut sim = Sim::new(data(), 2, Start::WhaleFall);
+    let tps = sim.ticks_per_season();
+    sim.run(tps * 40);
+    let settled: Vec<&str> = ["osedax", "whalefall_amphipod", "whalefall_mussel"]
+        .into_iter()
+        .filter(|id| sim.rules[sim.species_index(id).unwrap()].state == SpeciesState::Established)
+        .collect();
+    assert!(settled.len() >= 2, "only {settled:?} settled");
+}
+
+#[test]
+fn settled_whales_dying_naturally_sink_as_carcasses() {
+    let mut d = data();
+    d.endgames.whale_fall.carcass_species = vec!["bluefin_tuna".into()];
+    d.endgames.whale_fall.biomass_per_carcass = 0.5;
+    let mut sim = Sim::new(d, 4, Start::OpenOcean);
+    let s = sim.species_index("bluefin_tuna").unwrap();
+    assert!(sim.is_whale(s));
+    assert!(!sim.whale_settled());
+    settle(&mut sim, "bluefin_tuna");
+    assert!(sim.whale_settled());
+    // Put a school in one column so the carcass has somewhere to sink.
+    let col = sim.world.ridge_column();
+    *sim.world.pop_mut(World::cell_index(col, 0), s) = 50.0;
+    let tps = sim.ticks_per_season();
+    sim.run(tps);
+    assert!(!sim.world.carcasses.is_empty(), "no carcass sank");
+}
+
+#[test]
+fn endgame_is_won_once_its_apex_animals_settle() {
+    let mut d = data();
+    d.endgames.endgames[0].needs = vec![
+        vec!["grenadier".into()],
+        vec!["bluefin_tuna".into(), "leatherback".into()],
+    ];
+    let reward = d.endgames.endgames[0].reward;
+    let mut sim = Sim::new(d, 5, Start::Vents);
+    sim.step();
+    assert!(!sim.endgame_won(0));
+    settle(&mut sim, "grenadier");
+    sim.step();
+    assert_eq!(sim.endgame_progress(0), (1, 2));
+    assert!(!sim.endgame_won(0));
+    settle(&mut sim, "leatherback");
+    sim.drain_events();
+    let glory = sim.glory;
+    sim.step();
+    assert!(sim.endgame_won(0));
+    assert!(sim.glory >= glory + reward - 1.0);
+    assert!(
+        sim.drain_events()
+            .iter()
+            .any(|e| matches!(e, SimEvent::EndgameWon { endgame: 0 }))
+    );
+    // Won for good, paid once.
+    let glory = sim.glory;
+    sim.step();
+    assert!(sim.glory < glory + reward);
+}
+
+#[test]
+fn capstone_needs_a_top_predator_in_every_route() {
+    let mut d = data();
+    let cap = d
+        .endgames
+        .endgames
+        .iter()
+        .position(|e| e.every_route_tier.is_some())
+        .unwrap();
+    d.endgames.endgames[cap].needs = vec![vec!["leatherback".into()]];
+    d.endgames.endgames[cap].every_route_tier = Some(4);
+    let mut sim = Sim::new(d, 6, Start::OpenOcean);
+    settle(&mut sim, "leatherback");
+    settle(&mut sim, "bluefin_tuna");
+    settle(&mut sim, "grenadier");
+    sim.step();
+    assert!(!sim.endgame_won(cap), "no coastal top predator yet");
+    assert_eq!(sim.endgame_progress(cap), (3, 4));
+    settle(&mut sim, "reef_shark");
+    sim.step();
+    assert!(sim.endgame_won(cap));
+}
+
+#[test]
+fn laurels_add_starting_glory() {
+    let mut sim = Sim::new(data(), 7, Start::Vents);
+    let g = sim.glory;
+    sim.grant_laurels(2);
+    assert!((sim.glory - g - 2.0 * sim.data.endgames.laurel_glory).abs() < 1e-9);
+}
+
+#[test]
+fn branch_routes() {
+    assert_eq!(Branch::WhaleFall.route(), Route::Deep);
+    assert_eq!(Branch::Seeps.route(), Route::Deep);
+    assert_eq!(Branch::OpenOcean.route(), Route::OpenWater);
+    assert_eq!(Branch::Reef.route(), Route::Coastal);
+}
+
+/// Endgames and whale falls name the tier 5 and 6 roster. Until it is in the data, skip.
+#[test]
+fn endgame_species_exist_once_apex_species_are_in() {
+    let d = data();
+    if !d.species.iter().any(|s| s.tier >= 6) {
+        return;
+    }
+    for e in &d.endgames.endgames {
+        for id in e.needs.iter().flatten() {
+            assert!(
+                d.species.iter().any(|s| &s.id == id),
+                "{}: unknown {id}",
+                e.id
+            );
+        }
+    }
+    for id in &d.endgames.whale_fall.carcass_species {
+        assert!(
+            d.species.iter().any(|s| &s.id == id),
+            "carcass species {id}"
+        );
+    }
+}
+
+#[test]
+fn save_round_trip_keeps_carcasses_and_endgames() {
+    let mut sim = Sim::new(data(), 8, Start::WhaleFall);
+    sim.run(30);
+    sim.endgames_won = vec![true, false, false, false];
+    let bytes = sim.save();
+    let back = Sim::load(&bytes, data()).unwrap();
+    assert_eq!(back.world.carcasses, sim.world.carcasses);
+    assert_eq!(back.endgames_won, sim.endgames_won);
+    assert_eq!(back.world.fall_distance, sim.world.fall_distance);
 }

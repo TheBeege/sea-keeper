@@ -55,8 +55,19 @@ pub fn parse<T: serde::de::DeserializeOwned>(text: &str, path: &str) -> Result<T
 /// Load all data files from a directory such as `assets/data` and validate them.
 pub fn load_dir(dir: impl AsRef<Path>) -> Result<GameData, DataError> {
     let dir = dir.as_ref();
-    let species: SpeciesFile = read(dir, "species.mvp.ron")?;
+    let mut species: SpeciesFile = read(dir, "species.mvp.ron")?;
+    // Whale fall species live in their own file, loaded after the rest.
+    if dir.join("species.whalefall.ron").exists() {
+        let extra: SpeciesFile = read(dir, "species.whalefall.ron")?;
+        species.species.extend(extra.species);
+    }
+    let endgames = if dir.join("endgames.ron").exists() {
+        read(dir, "endgames.ron")?
+    } else {
+        crate::endgame::EndgamesFile::default()
+    };
     let data = GameData {
+        endgames,
         species: species.species,
         world: read(dir, "world.ron")?,
         seasons: read(dir, "seasons.ron")?,
