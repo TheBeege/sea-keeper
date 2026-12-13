@@ -4,6 +4,7 @@
 
 pub mod data;
 pub mod defs;
+pub mod endgame;
 pub mod engine;
 pub mod goals;
 mod rules;

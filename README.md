@@ -158,6 +158,9 @@ macOS, `%APPDATA%\poseidon\saves` on Windows).
 The Release workflow then checks that the tag matches the version, builds every platform,
 attaches the downloads and adds the changelog section to the release notes.
 
+Instead of step 3, you can run Actions > Release > Run workflow on `main` with "publish"
+ticked. It creates the tag and the release itself, so a Claude session can start it.
+
 ## Contributing
 
 Run `cargo fmt`, `cargo clippy` and `cargo test -p sim` before opening a PR. Balance changes go in

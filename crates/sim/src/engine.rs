@@ -116,6 +116,14 @@ pub enum SimEvent {
     GoalCompleted {
         goal: usize,
     },
+    /// A whale carcass reached the seafloor.
+    WhaleFall {
+        col: usize,
+    },
+    /// Olympus concedes: an endgame's apex animals are all settled.
+    EndgameWon {
+        endgame: usize,
+    },
 }
 
 /// What Proteus foresees for the coming season.
@@ -234,6 +242,8 @@ pub enum Start {
     OpenOcean,
     Kelp,
     Reef,
+    /// Unlocked by the player's first settled whale: starts on a fresh whale carcass.
+    WhaleFall,
 }
 
 /// The whole simulation. Owns no rendering or input state.
@@ -254,6 +264,10 @@ pub struct Sim {
     pub local: LocalHistory,
     /// Which goals are done, by index into `data.goals`.
     pub goals_done: Vec<bool>,
+    /// Which endgames are won, by index into `data.endgames.endgames`.
+    pub endgames_won: Vec<bool>,
+    /// Per species: whale biomass that has died naturally but not yet sunk as a carcass.
+    pub fall_debt: Vec<f64>,
     /// Which powers have been used at least once, by `Power::index`.
     pub powers_used: Vec<bool>,
     /// How many times each power has been used, by `Power::index`.
@@ -300,7 +314,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 7;
+pub const SAVE_VERSION: u32 = 8;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -350,6 +364,8 @@ impl Sim {
             stats: SeasonStats::default(),
             local: LocalHistory::default(),
             goals_done: Vec::new(),
+            endgames_won: Vec::new(),
+            fall_debt: Vec::new(),
             powers_used: vec![false; Power::COUNT],
             power_uses: vec![0; Power::COUNT],
             unlocked: vec![false; Power::COUNT],
@@ -397,6 +413,16 @@ impl Sim {
                 sim.environment_step();
                 sim.seed_established("reef_coral");
                 sim.seed_established("turf_algae");
+            }
+            Start::WhaleFall => {
+                let col = sim.world.abyssal_column();
+                let size = sim.data.endgames.whale_fall.start_size;
+                sim.sink_carcass(col, size);
+                // Skip the first weeks: the scavengers are already at work when the game opens.
+                for _ in 0..4 {
+                    sim.environment_step();
+                }
+                sim.seed_established("whalefall_bacteria");
             }
         }
         sim.check_unlocks();
@@ -1024,6 +1050,17 @@ impl Sim {
         }
         if let Some(r) = def.needs_seep_within
             && !self.near_active_seep(col, r)
+        {
+            return false;
+        }
+        if let Some(r) = def.needs_fall_within
+            && self
+                .world
+                .fall_distance
+                .get(col)
+                .copied()
+                .unwrap_or(u32::MAX)
+                > r
         {
             return false;
         }

@@ -66,7 +66,7 @@ impl Sim {
                     .count()
                     >= *k
             }),
-            GoalKind::AllBranches(k) => Branch::ALL.iter().all(|b| {
+            GoalKind::AllBranches(k) => Branch::CLASSIC.iter().all(|b| {
                 (0..n)
                     .filter(|&s| est(s) && self.data.species[s].branch == *b)
                     .count()
@@ -115,8 +115,8 @@ impl Sim {
                 (have, k * 2)
             }
             GoalKind::AllBranches(k) => {
-                let have: usize = Branch::ALL.iter().map(|b| count_in(*b).min(*k)).sum();
-                (have, k * Branch::ALL.len())
+                let have: usize = Branch::CLASSIC.iter().map(|b| count_in(*b).min(*k)).sum();
+                (have, k * Branch::CLASSIC.len())
             }
             GoalKind::Branch(b, k) => (count_in(*b).min(*k), *k),
             GoalKind::AllPowers => (
@@ -165,5 +165,6 @@ impl Sim {
             }
         }
         self.check_unlocks();
+        self.check_endgames();
     }
 }

@@ -66,6 +66,15 @@
             starts: [Seeps],
         ),
         (
+            id: "osedax",
+            title: "Bone appetit",
+            text: "Settle bone-eating worms on the whale fall.",
+            kind: Species("osedax"),
+            reward: 20.0,
+            done_line: "Osedax worms have no mouth and no gut. They dissolve whale bone with acid and let bacteria inside their roots do the digesting. Only the females get that big; the males are tiny and live inside them.",
+            starts: [WhaleFall],
+        ),
+        (
             id: "grazers",
             title: "Something that eats something",
             text: "Settle any tier-2 species.",

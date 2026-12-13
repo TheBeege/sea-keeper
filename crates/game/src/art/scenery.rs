@@ -223,3 +223,80 @@ pub fn sand_patch(size: Vec2) -> Mesh {
     }
     mb.build()
 }
+
+/// A whale skeleton lying on the seafloor, about 9 units long along z, standing on y = 0:
+/// a curved spine of vertebrae, arched ribs and a long skull.
+pub fn whale_bones(seed: u32) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(seed);
+    let bone = rgb(0.9, 0.87, 0.78);
+    let spine = |t: f32| Vec3::new((t * 2.4).sin() * 0.5, 0.35, -4.5 + t * 9.0);
+    // Vertebrae, shrinking toward the tail.
+    for i in 0..22 {
+        let t = i as f32 / 21.0;
+        let r = 0.32 * (1.0 - t * 0.7);
+        mb.blob(
+            spine(t),
+            Vec3::new(r, r * 0.9, 0.18),
+            6,
+            3,
+            Paint::new(jitter(bone, &mut rng, 0.05)),
+        );
+    }
+    // Skull and jaw at the head end (t = 1).
+    let head = spine(1.0);
+    mb.blob(
+        head + Vec3::new(0.0, 0.1, 1.2),
+        Vec3::new(0.9, 0.45, 1.4),
+        8,
+        4,
+        Paint::new(jitter(bone, &mut rng, 0.04)),
+    );
+    for side in [-1.0f32, 1.0] {
+        mb.blob(
+            head + Vec3::new(side * 0.7, -0.2, 2.0),
+            Vec3::new(0.12, 0.12, 1.6),
+            6,
+            3,
+            Paint::new(bone),
+        );
+    }
+    // Ribs: arcs off the front half of the spine, slumped toward the floor.
+    for i in 0..9 {
+        let t = 0.45 + i as f32 / 8.0 * 0.45;
+        let base = spine(t);
+        let len = 1.4 * (1.0 - (t - 0.68).abs());
+        for side in [-1.0f32, 1.0] {
+            for k in 0..6 {
+                let a = k as f32 / 5.0;
+                let p = base
+                    + Vec3::new(
+                        side * (0.25 + len * a.sin().min(1.0) * 1.1),
+                        0.45 * (1.0 - a * a) - 0.3 * a,
+                        0.0,
+                    );
+                mb.blob(p, Vec3::splat(0.09), 4, 2, Paint::new(bone));
+            }
+        }
+    }
+    mb.build()
+}
+
+/// The soft body of a fresh carcass, draped over the bones (the view shrinks it as scavengers
+/// strip it).
+pub fn whale_flesh(seed: u32) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(seed);
+    for i in 0..7 {
+        let t = i as f32 / 6.0;
+        let r = 1.1 * (1.0 - t * 0.6);
+        mb.blob(
+            Vec3::new((t * 2.4).sin() * 0.5, 0.5, -4.0 + t * 8.5),
+            Vec3::new(r, r * 0.6, 1.0),
+            8,
+            4,
+            Paint::new(jitter(rgb(0.4, 0.36, 0.38), &mut rng, 0.08)),
+        );
+    }
+    mb.build_smooth()
+}

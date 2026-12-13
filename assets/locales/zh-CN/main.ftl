@@ -337,6 +337,9 @@ goal-bait_ball-done = 鳀鱼被追捕时会挤成紧密的饵球，这样每条�
 goal-hagfish-title = 黏液时间
 goal-hagfish-text = 让盲鳗定居。
 goal-hagfish-done = 盲鳗几秒钟就能让一桶水变成黏液。咬了它的鲨鱼往往会呛着退开。
+goal-osedax-title = 骨头大餐
+goal-osedax-text = 让食骨蠕虫在鲸落上定居。
+goal-osedax-done = 食骨蠕虫没有嘴也没有肠。它们用酸溶解鲸骨，再让根部里的细菌负责消化。只有雌虫能长这么大，雄虫极小，住在雌虫体内。
 
 ## Settings screen
 
@@ -622,3 +625,50 @@ log-aeolus = 埃俄罗斯之风吹起
 log-conch = 特里同的海螺
 log-power-unlocked = 新神力：{ $name }
 log-prophecy = 普罗透斯开口了
+
+# Endgames and whale fall
+start-whalefall = 鲸落
+tab-whalefall = 鲸落
+branch-whalefall = 鲸落
+branch-blurb-whalefall = 深海平原上的一头死鲸。食腐动物剥光它的肉，蠕虫啃食骨头，脂肪变成一座小小的热泉。
+branch-energy-whalefall = 鲸尸，然后是它的硫化物
+branch-locked-whalefall = 在任意一局中让鲸定居，即可解锁这个开局。
+opening-whalefall = 特里同：主上，大海空空荡荡，奥林匹斯在笑。您的一头鲸沉到了深海平原，盲鳗已经在路上了。动作快的话，它能养活深海几十年。
+guide-welcome-whalefall = 你的海洋从深海海底的一具鲸尸开始。它先养活食腐动物，再养活啃骨头的生物，然后是喜欢硫化物的菌席，终有一天只剩骨头。在那之前，震动海岭，唤醒冷泉。
+log-whalefall = 鲸落
+feed-whalefall = 一具鲸尸落到了海底。先是食腐动物，然后是食骨蠕虫，再然后是几十年的硫化物。
+log-whalefall-unlocked = 新开局：鲸落
+feed-whalefall-unlocked = 你的第一头鲸定居了。从下一局开始，你可以从沉没的鲸开局。
+log-endgame = 奥林匹斯认输：{ $title }（+{ $reward }）
+endgame-won = 已达成
+triumph-kicker = 奥林匹斯认输
+triumph-reward = 荣耀 +{ $reward }
+triumph-laurels = 这片海已达成 { $total } 个终局中的 { $count } 个。每一个都是一顶桂冠，会为以后每一局增加起始荣耀。
+triumph-continue = 继续统治
+menu-laurels = 桂冠：{ $count }（起始荣耀 +{ $glory }）
+log-laurels = 你的桂冠：{ $count }，价值起始荣耀 +{ $glory }。
+
+species-whalefall_bacteria = 骨上菌席
+species-whalefall_bacteria-fact = 鲸的骨骼重量中脂肪最多可占 60%。细菌分解这些脂肪并释放硫化物，把骨头变成一座能运转几十年的微型热泉。
+species-osedax = 食骨蠕虫
+species-osedax-fact = 食骨蠕虫（Osedax）没有嘴也没有肠道。它们用会分泌酸的根钻进鲸骨，雌虫体内还住着几十只微小的矮雄。
+species-whalefall_amphipod = 食腐端足类
+species-whalefall_amphipod-fact = 食腐动物几小时内就能找到新鲜的鲸尸，一天合力剥下几十公斤肉。端足类会成千上万地成群赶来。
+species-whalefall_mussel = 鲸落贻贝
+species-whalefall_mussel-fact = 鲸骨上的小型 Idas 贻贝是热泉和冷泉贻贝的近亲。鲸落可能是这些贻贝在深海中扩散时踩过的垫脚石。
+species-king_crab = 深海帝王蟹
+species-king_crab-fact = 帝王蟹是从寄居蟹演化来的。演化至少五次各自把某种动物变成了螃蟹，生物学家称之为“蟹化”。
+species-sleeper_shark = 睡鲨
+species-sleeper_shark-fact = 格陵兰睡鲨是一种睡鲨，游速不到每小时 3 公里，可能能活约 400 年。科学家通过它眼睛晶状体里的放射性碳测定了年龄。
+endgame-abyssal_hunter-title = 深渊猎手
+endgame-abyssal_hunter-text = 让抹香鲸和柯氏喙鲸定居，它们是地球上潜得最深的动物。
+endgame-abyssal_hunter-done = 奥林匹斯认输了深海。曾有一头柯氏喙鲸被记录到下潜 2,992 米，另一头在水下待了 3 小时 42 分钟。宙斯连自己的一篇演讲都憋不住气。
+endgame-ocean_giant-title = 大洋巨兽
+endgame-ocean_giant-text = 在开阔大洋中让一种巨鲸（蓝鲸或座头鲸）和真海豚定居。
+endgame-ocean_giant-done = 奥林匹斯认输了大洋。蓝鲸是已知存在过的最大的动物，比任何恐龙都大，吃的却是回形针大小的小动物。宙斯不再自称“大块头”了。
+endgame-coastal_ruler-title = 海岸霸主
+endgame-coastal_ruler-text = 在海岸让大白鲨和宽吻海豚定居。
+endgame-coastal_ruler-done = 奥林匹斯认输了海岸。每头宽吻海豚都有一种像名字一样的标志性哨声，别的海豚模仿它时它会回应。宙斯怀疑它们也给他起了一个。
+endgame-orca_capstone-title = 海中之狼
+endgame-orca_capstone-text = 在每条路线（深海、大洋、海岸）都有另一种顶级捕食者定居的同时，让虎鲸定居。
+endgame-orca_capstone-done = 奥林匹斯放弃了。在南非外海，两头名叫波特和斯塔博德的虎鲸为了吃肝而猎杀大白鲨，大白鲨已经逃离了那片海域。宙斯也逃离了那片海域。

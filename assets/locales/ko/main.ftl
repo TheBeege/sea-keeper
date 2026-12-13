@@ -337,6 +337,9 @@ goal-bait_ball-done = 멸치는 쫓기면 촘촘한 공 모양으로 뭉쳐, 각
 goal-hagfish-title = 끈적끈적
 goal-hagfish-text = 먹장어를 정착시키세요.
 goal-hagfish-done = 먹장어는 몇 초 만에 양동이 하나를 점액으로 채울 수 있습니다. 먹장어를 문 상어는 대개 캑캑거리며 물러납니다.
+goal-osedax-title = 뼈 맛집
+goal-osedax-text = 고래 사체에 뼈먹는벌레를 정착시키세요.
+goal-osedax-done = 오세닥스 벌레는 입도 장도 없습니다. 산으로 고래 뼈를 녹이고, 뿌리 속 박테리아가 소화를 맡깁니다. 크게 자라는 건 암컷뿐이고, 수컷은 아주 작아서 암컷 몸속에서 삽니다.
 
 ## Settings screen
 
@@ -622,3 +625,50 @@ log-aeolus = 아이올로스의 바람이 붑니다
 log-conch = 트리톤의 소라고둥
 log-power-unlocked = 새 권능: { $name }
 log-prophecy = 프로테우스의 예언
+
+# Endgames and whale fall
+start-whalefall = 고래 낙하
+tab-whalefall = 고래 낙하
+branch-whalefall = 고래 낙하
+branch-blurb-whalefall = 심해 평원에 가라앉은 죽은 고래. 청소동물이 살을 발라 먹고, 벌레가 뼈를 먹고, 지방은 작은 열수구가 됩니다.
+branch-energy-whalefall = 고래 사체, 그다음엔 황화물
+branch-locked-whalefall = 아무 게임에서나 고래를 정착시키면 이 시작이 열립니다.
+opening-whalefall = 트리톤: 주인님, 바다는 텅 비었고 올림포스는 웃고 있습니다. 주인님의 고래 한 마리가 심해 평원에 가라앉았고, 먹장어들이 벌써 오는 중입니다. 서두르시면 수십 년 동안 심해를 먹여 살릴 겁니다.
+guide-welcome-whalefall = 주인님의 바다는 깊은 해저에 가라앉은 고래 사체에서 시작합니다. 처음엔 청소동물을, 그다음엔 뼈를 먹는 생물을, 그다음엔 황화물을 좋아하는 미생물 매트를 먹여 살리고, 언젠가는 뼈만 남습니다. 그 전에 해령을 흔들고 냉용수를 깨우세요.
+log-whalefall = 고래 낙하
+feed-whalefall = 고래 사체가 해저에 내려앉았습니다. 처음엔 청소동물, 그다음엔 뼈벌레, 그리고 수십 년 동안 황화물이 나옵니다.
+log-whalefall-unlocked = 새 시작: 고래 낙하
+feed-whalefall-unlocked = 첫 고래가 정착했습니다. 다음 게임부터 가라앉은 고래에서 시작할 수 있습니다.
+log-endgame = 올림포스가 인정합니다: { $title } (+{ $reward })
+endgame-won = 달성
+triumph-kicker = 올림포스가 인정합니다
+triumph-reward = 영광 +{ $reward }
+triumph-laurels = 이 바다에서 엔드게임 { $total }개 중 { $count }개를 달성했습니다. 하나하나가 월계관이 되어 앞으로의 모든 게임에 시작 영광을 더해 줍니다.
+triumph-continue = 계속 다스리기
+menu-laurels = 월계관: { $count }개 (시작 영광 +{ $glory })
+log-laurels = 주인님의 월계관: { $count }개, 시작 영광 +{ $glory }.
+
+species-whalefall_bacteria = 뼈 매트 세균
+species-whalefall_bacteria-fact = 고래 뼈대는 무게의 최대 60%가 지방입니다. 세균이 그 지방을 분해하며 황화물을 내놓아, 뼈를 수십 년 동안 작동하는 아주 작은 열수구로 바꿉니다.
+species-osedax = 뼈먹는벌레
+species-osedax-fact = 오세닥스 벌레는 입도 장도 없습니다. 산을 내뿜는 뿌리로 고래 뼈를 파고들고, 암컷은 현미경으로나 보이는 난쟁이 수컷 수십 마리를 몸속에 데리고 삽니다.
+species-whalefall_amphipod = 청소부 단각류
+species-whalefall_amphipod-fact = 청소동물은 갓 가라앉은 고래 사체를 몇 시간 만에 찾아내 하루에 수십 킬로그램의 살을 발라 먹습니다. 단각류는 수천 마리씩 떼로 몰려옵니다.
+species-whalefall_mussel = 고래 낙하 홍합
+species-whalefall_mussel-fact = 고래 뼈 위의 작은 이다스 홍합은 열수구와 냉용수 홍합의 가까운 친척입니다. 이 홍합들이 심해 곳곳으로 퍼질 때 고래 낙하를 징검다리로 썼을지도 모릅니다.
+species-king_crab = 심해 왕게
+species-king_crab-fact = 왕게는 소라게에서 진화했습니다. 진화는 적어도 다섯 번 따로따로 무언가를 게로 만들었는데, 생물학자들은 이를 게화(carcinization)라고 부릅니다.
+species-sleeper_shark = 잠꾸러기상어
+species-sleeper_shark-fact = 잠꾸러기상어의 일종인 그린란드상어는 시속 3km도 안 되는 속도로 헤엄치고 약 400년을 살 수도 있습니다. 과학자들은 눈 수정체 속 방사성 탄소로 나이를 쟀습니다.
+endgame-abyssal_hunter-title = 심연의 사냥꾼
+endgame-abyssal_hunter-text = 지구에서 가장 깊이 잠수하는 향유고래와 민부리고래를 정착시키세요.
+endgame-abyssal_hunter-done = 올림포스가 심해를 인정합니다. 한 민부리고래는 2,992미터까지 잠수한 기록이 있고, 다른 한 마리는 3시간 42분 동안 물속에 있었습니다. 제우스는 자기 연설 한 번 하는 동안도 숨을 못 참습니다.
+endgame-ocean_giant-title = 대양의 거인
+endgame-ocean_giant-text = 먼바다에 대형 고래(대왕고래나 혹등고래)와 참돌고래를 정착시키세요.
+endgame-ocean_giant-done = 올림포스가 먼바다를 인정합니다. 대왕고래는 지금까지 살았던 것으로 알려진 동물 가운데 가장 크고 어떤 공룡보다도 크지만, 클립만 한 동물을 먹고 삽니다. 제우스는 더 이상 자기를 큰 분이라고 부르지 않습니다.
+endgame-coastal_ruler-title = 해안의 지배자
+endgame-coastal_ruler-text = 해안에 백상아리와 큰돌고래를 정착시키세요.
+endgame-coastal_ruler-done = 올림포스가 해안을 인정합니다. 큰돌고래는 저마다 이름처럼 쓰이는 고유한 휘파람 소리가 있어서, 다른 돌고래가 그 소리를 흉내 내면 대답합니다. 제우스는 돌고래들이 자기 이름도 하나 지어 뒀을 거라고 의심합니다.
+endgame-orca_capstone-title = 바다의 늑대
+endgame-orca_capstone-text = 모든 경로(심해, 먼바다, 해안)에 다른 최상위 포식자가 정착한 상태에서 범고래를 정착시키세요.
+endgame-orca_capstone-done = 올림포스가 손을 듭니다. 남아프리카 앞바다에서는 포트와 스타보드라는 범고래 두 마리가 간을 먹으려고 백상아리를 사냥하고, 상어들은 그 바다를 떠났습니다. 제우스도 그 바다를 떠났습니다.
