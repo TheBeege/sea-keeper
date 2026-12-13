@@ -8,8 +8,8 @@
 //! `goal-<id>-done`, and `endgame-<id>-title`, `-text` and `-done`.
 //!
 //! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic, letter
-//! joining and Devanagari conjuncts. The bundled Noto fonts are subsets made by
-//! `tools/subset_fonts.py`; rerun it after changing any translation.
+//! joining and Devanagari conjuncts. The bundled Noto fonts carry their full character sets
+//! (made by `tools/subset_fonts.py`), so typed names in any script have glyphs.
 
 use crate::settings::Settings;
 use bevy::prelude::*;
@@ -247,6 +247,14 @@ pub fn goal_text(g: &GoalDef) -> String {
 
 pub fn goal_done(g: &GoalDef) -> String {
     data_text(&format!("goal-{}-done", g.id), &g.done_line)
+}
+
+pub fn achievement_title(a: &sim::achievements::AchievementDef) -> String {
+    data_text(&format!("ach-{}-title", a.id), &a.title)
+}
+
+pub fn achievement_text(a: &sim::achievements::AchievementDef) -> String {
+    data_text(&format!("ach-{}-text", a.id), &a.text)
 }
 
 pub fn endgame_title(e: &EndgameDef) -> String {
@@ -518,6 +526,11 @@ mod tests {
                     wanted.insert(format!("endgame-{}-{part}", e.id));
                 }
             }
+            for a in &data.achievements {
+                for part in ["title", "text"] {
+                    wanted.insert(format!("ach-{}-{part}", a.id));
+                }
+            }
             for id in wanted.difference(&ids) {
                 problems.push(format!("{}: missing {id}", lang.code()));
             }
@@ -544,7 +557,7 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
-            "lines" => "l",
+            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };
@@ -586,6 +599,11 @@ mod tests {
                 data.goals
                     .iter()
                     .flat_map(|g| [g.title.clone(), g.text.clone(), g.done_line.clone()]),
+            )
+            .chain(
+                data.achievements
+                    .iter()
+                    .flat_map(|a| [a.title.clone(), a.text.clone()]),
             )
             .map(|t| ("data".to_string(), t))
             .collect();

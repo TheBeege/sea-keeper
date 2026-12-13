@@ -60,6 +60,7 @@ pub enum Overlay {
     Silica,
     Sulfide,
     Temperature,
+    Light,
     Species,
 }
 
@@ -72,7 +73,8 @@ impl Overlay {
             Iron => Silica,
             Silica => Sulfide,
             Sulfide => Temperature,
-            Temperature => Species,
+            Temperature => Light,
+            Light => Species,
             Species => None,
         }
     }
@@ -85,6 +87,7 @@ impl Overlay {
             Overlay::Silica => "layer-silica",
             Overlay::Sulfide => "layer-sulfide",
             Overlay::Temperature => "layer-temperature",
+            Overlay::Light => "layer-light",
             Overlay::Species => "layer-species",
         })
     }
@@ -187,6 +190,7 @@ impl Plugin for ViewPlugin {
                 )
                     .chain(),
             )
+            .add_systems(OnExit(AppState::Playing), clear_scene)
             .add_systems(
                 Update,
                 (
@@ -235,6 +239,33 @@ fn still(materials: &mut Assets<SeaMaterial>, alpha: f32, roughness: f32) -> Han
     )
 }
 
+/// Back to the title screen: take the sea down until the next game builds it again.
+#[allow(clippy::type_complexity)]
+fn clear_scene(
+    mut commands: Commands,
+    old: Query<
+        Entity,
+        Or<(
+            With<Seafloor>,
+            With<Haze>,
+            With<OverlayTile>,
+            With<WaterSurface>,
+            With<VentVisual>,
+            With<SeepVisual>,
+            With<Critter>,
+            With<Scenery>,
+        )>,
+    >,
+    mut life: ResMut<LifeVisuals>,
+    mut selection: ResMut<Selection>,
+) {
+    for e in &old {
+        commands.entity(e).despawn();
+    }
+    life.entities.clear();
+    *selection = Selection::default();
+}
+
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn build_scene(
     mut commands: Commands,
@@ -269,14 +300,16 @@ fn build_scene(
             mat(&mut materials, Color::srgba(0.35, 0.8, 0.5, a), true)
         })
         .collect();
-    let ramp: Vec<_> = (0..8)
+    let ramp: Vec<_> = (0..crate::light::STEPS)
         .map(|i| {
-            let t = i as f32 / 7.0;
-            mat(
-                &mut materials,
-                Color::srgba(0.1 + 0.9 * t, 0.2 + 0.6 * t, 0.8 - 0.7 * t, 0.75),
-                true,
-            )
+            // No fog: the layer's colours must match the legend from any distance.
+            materials.add(StandardMaterial {
+                base_color: crate::light::step_color(i).with_alpha(0.82),
+                unlit: true,
+                fog_enabled: false,
+                alpha_mode: AlphaMode::Blend,
+                ..default()
+            })
         })
         .collect();
     let looks = sim
@@ -1126,6 +1159,9 @@ fn sync_overlay(
             Overlay::Silica => env.silica / 12.0,
             Overlay::Sulfide => env.sulfide / 20.0,
             Overlay::Temperature => env.temperature / 35.0,
+            Overlay::Light => {
+                crate::light::log_scale(crate::light::cell_light(&sim.0, tile.0, slot))
+            }
             Overlay::Species => {
                 let s = selection.species.unwrap_or(0);
                 // Show the best slot for that species in this column.
@@ -1136,7 +1172,7 @@ fn sync_overlay(
             }
             Overlay::None => 0.0,
         };
-        let level = (v.clamp(0.0, 1.0) * 7.0).round() as usize;
+        let level = crate::light::step_of(v);
         if m.0 != palette.ramp[level] {
             m.0 = palette.ramp[level].clone();
         }
@@ -1163,7 +1199,8 @@ fn view_keys(
         *overlay = overlay.next();
     }
     for mut v in &mut water {
-        *v = if slice.0 == 0 {
+        // A layer hides the surface too: its waves and glare would tint the colours.
+        *v = if slice.0 == 0 && *overlay == Overlay::None {
             Visibility::Visible
         } else {
             Visibility::Hidden

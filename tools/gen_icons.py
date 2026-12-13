@@ -55,6 +55,14 @@ ICONS = {
     "conch": ("M4 16c0-6 5-11 12-11 2 0 4 1 4 3 0 5-6 10-12 10l-4 2zM9 12c2 0 4-1 5-3", False),
     "warn": ("M12 4l9 16H3zM12 10v4M12 17v.01", False),
     "check": ("M5 12l5 5 9-10", False),
+    # Worlds and saves
+    "menu": ("M4 7h16M4 12h16M4 17h16", False),
+    "save": ("M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7", False),
+    "trash": ("M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3", False),
+    "plus": ("M12 5v14M5 12h14", False),
+    "edit": ("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", False),
+    "folder": ("M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", False),
+    "exit": ("M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10", False),
     # Powers
     "earth-shake": ("M2 14l4-4 3 5 4-8 3 6 2-3 4 4", False),
     "stir": ("M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6", False),

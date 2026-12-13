@@ -1,35 +1,125 @@
-//! The main menu: the title, one card per starting branch, and Continue / Settings / language.
+//! The title screen and its pages: the title (Continue, New game, Worlds and saves, Settings,
+//! language), New game (name the world, choose where life begins, map size), and Worlds and
+//! saves (every world, its saves, load, rename, delete).
 
 use super::theme::*;
-use super::{UiAction, despawn_all};
+use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::profile::Profile;
-use crate::settings::SettingsAction;
-use crate::sim_plugin::{DataRes, MAP_SIZES, MapSize};
+use crate::saves::{SaveEntry, SaveKind, SaveMeta, Store, WorldEntry};
+use crate::settings::{Settings, SettingsAction};
+use crate::sim_plugin::{DataRes, MAP_SIZES, MapSize, MenuNotice, NewGame};
 use crate::targs;
+use bevy::input::ButtonState;
+use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
+use bevy::ui_widgets::{Activate, ScrollArea};
+use bevy::window::{Ime, PrimaryWindow};
 use sim::Start;
 
 pub struct MenuPlugin;
 
 impl Plugin for MenuPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnEnter(AppState::Menu), spawn_menu)
+        app.init_resource::<MenuState>()
+            .init_resource::<NameInput>()
+            .add_systems(
+                OnEnter(AppState::Menu),
+                (refresh_worlds, spawn_menu).chain(),
+            )
             .add_systems(
                 Update,
                 spawn_menu
                     .run_if(in_state(AppState::Menu))
-                    .run_if(resource_changed::<CurrentLang>),
+                    .run_if(menu_changed),
             )
-            .add_systems(Update, update_map_specs.run_if(in_state(AppState::Menu)))
-            .add_systems(OnExit(AppState::Menu), despawn_all::<MenuRoot>);
+            .add_systems(
+                Update,
+                (update_map_specs, ime_window, type_name, show_name)
+                    .chain()
+                    .run_if(in_state(AppState::Menu)),
+            )
+            .add_observer(on_menu_activate)
+            .add_systems(
+                OnExit(AppState::Menu),
+                (despawn_all::<MenuRoot>, ime_off, clear_typing),
+            );
     }
 }
 
 #[derive(Component)]
 struct MenuRoot;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Page {
+    #[default]
+    Title,
+    NewGame,
+    Worlds,
+}
+
+/// What is being typed into, if anything.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Editing {
+    /// The new world's name.
+    NewName,
+    /// Renaming a world (index into `MenuState::worlds`).
+    Rename(usize),
+}
+
+/// Which page of the title screen is showing, and what it lists.
+#[derive(Resource, Default)]
+pub struct MenuState {
+    pub page: Page,
+    /// Every world on disk, most recently played first. Read on entering the menu and after
+    /// each change.
+    pub worlds: Vec<WorldEntry>,
+    /// The world open on the Worlds page.
+    pub selected: usize,
+    /// A delete waiting for its second click.
+    pub confirm: Option<MenuAction>,
+    pub editing: Option<Editing>,
+}
+
+/// Typed text, kept apart from `MenuState` so a keystroke doesn't rebuild the page.
+#[derive(Resource, Default)]
+pub struct NameInput {
+    /// The new world's name; empty means "name it after where life begins".
+    pub new_name: String,
+    pub rename: String,
+    /// Text an IME is still composing (such as a Hangul syllable being built), shown after the
+    /// name but not part of it yet.
+    pub preedit: String,
+    /// The IME has sent text while editing, so it (not key presses) supplies characters.
+    pub ime_seen: bool,
+}
+
+/// Longest world name, in characters.
+const NAME_MAX: usize = 40;
+
+/// Everything a button on the title screen can do.
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+pub enum MenuAction {
+    Continue,
+    Page(Page),
+    Start(Start),
+    EditName,
+    SelectWorld(usize),
+    /// Play a world from its newest save.
+    PlayWorld(usize),
+    LoadSave(usize, usize),
+    DeleteSave(usize, usize),
+    DeleteWorld(usize),
+    Rename(usize),
+    /// Keep the typed name.
+    RenameDone,
+    RenameCancel,
+}
+
+/// The text showing a typed name.
+#[derive(Component)]
+struct NameText(Editing);
 
 /// How a starting branch is shown on its card.
 pub struct BranchLook {
@@ -93,6 +183,362 @@ pub const BRANCHES: [BranchLook; 6] = [
     },
 ];
 
+fn menu_changed(lang: Res<CurrentLang>, state: Res<MenuState>, notice: Res<MenuNotice>) -> bool {
+    lang.is_changed() || state.is_changed() || notice.is_changed()
+}
+
+/// Arriving at the title screen (at start, or after quitting a game): start on the title page.
+fn refresh_worlds(mut state: ResMut<MenuState>) {
+    state.page = Page::Title;
+    state.worlds = Store::open().list();
+    state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
+    state.confirm = None;
+    state.editing = None;
+}
+
+/// How long ago, in words: "just now", "5 minutes ago".
+pub fn time_ago(ms: u64) -> String {
+    let secs = crate::saves::now_ms().saturating_sub(ms) / 1000;
+    let (id, n) = match secs {
+        0..60 => return t("time-just-now"),
+        60..3600 => ("time-minutes-ago", secs / 60),
+        3600..86400 => ("time-hours-ago", secs / 3600),
+        _ => ("time-days-ago", secs / 86400),
+    };
+    tf(id, &targs! { "n" => n as i64 })
+}
+
+/// "Year 3, summer".
+pub fn save_when(meta: &SaveMeta) -> String {
+    tf(
+        "top-season",
+        &targs! { "season" => i18n::season(meta.season), "year" => meta.year as i64 },
+    )
+}
+
+/// The chip text and colour for a kind of save.
+pub fn kind_look(kind: SaveKind) -> (String, Color) {
+    match kind {
+        SaveKind::Auto => (t("save-kind-auto"), BLUE),
+        SaveKind::Quick => (t("save-kind-quick"), VIOLET),
+        SaveKind::Manual => (t("save-kind-manual"), GOLD),
+    }
+}
+
+/// The name a new world gets when the player leaves the field empty: "Hydrothermal vents 2".
+fn default_name(worlds: &[WorldEntry], start: Start) -> String {
+    let n = worlds.iter().filter(|w| w.meta.start == start).count() + 1;
+    tf(
+        "world-name-default",
+        &targs! { "start" => i18n::start_label(start), "n" => n as i64 },
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn on_menu_activate(
+    ev: On<Activate>,
+    actions: Query<&MenuAction>,
+    mut commands: Commands,
+    mut state: ResMut<MenuState>,
+    mut input: ResMut<NameInput>,
+    mut ui: ResMut<UiState>,
+    mut guide: ResMut<Guide>,
+    settings: Res<Settings>,
+    mut notice: ResMut<MenuNotice>,
+) {
+    let Ok(action) = actions.get(ev.entity).copied() else {
+        return;
+    };
+    // A delete needs a second click on the same button; anything else calls it off.
+    let confirmed = state.confirm == Some(action);
+    if state.confirm.is_some() {
+        state.confirm = None;
+    }
+    if !matches!(action, MenuAction::EditName | MenuAction::Start(_)) && notice.0.is_some() {
+        notice.0 = None;
+    }
+    let store = Store::open();
+    let mut load = |world: &WorldEntry, save: &SaveEntry, ui: &mut UiState, guide: &mut Guide| {
+        commands.insert_resource(NewGame::Load {
+            world: world.id.clone(),
+            save: save.id.clone(),
+        });
+        let home = home_branch(world.meta.start);
+        *ui = UiState {
+            home,
+            codex_branch: home,
+            ..default()
+        };
+        guide.start(false);
+    };
+    match action {
+        MenuAction::Continue => {
+            if let Some((w, s)) = store.latest() {
+                load(&w, &s, &mut ui, &mut guide);
+            }
+        }
+        MenuAction::Page(p) => {
+            state.page = p;
+            state.editing = None;
+            if p == Page::Worlds {
+                state.worlds = store.list();
+                state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
+            }
+        }
+        MenuAction::Start(start) => {
+            let typed = input.new_name.trim();
+            let name = if typed.is_empty() {
+                default_name(&state.worlds, start)
+            } else {
+                typed.to_string()
+            };
+            commands.insert_resource(NewGame::Fresh {
+                start,
+                name: Some(name),
+            });
+            input.new_name.clear();
+            state.editing = None;
+            let home = home_branch(start);
+            *ui = UiState {
+                home,
+                codex_branch: home,
+                ..default()
+            };
+            guide.start(!settings.tutorial_done);
+        }
+        MenuAction::EditName => state.editing = Some(Editing::NewName),
+        MenuAction::SelectWorld(i) => {
+            state.selected = i;
+            state.editing = None;
+        }
+        MenuAction::PlayWorld(i) => {
+            if let Some(w) = state.worlds.get(i)
+                && let Some(s) = w.latest()
+            {
+                load(w, s, &mut ui, &mut guide);
+            }
+        }
+        MenuAction::LoadSave(i, j) => {
+            if let Some(w) = state.worlds.get(i)
+                && let Some(s) = w.saves.get(j)
+            {
+                load(w, s, &mut ui, &mut guide);
+            }
+        }
+        MenuAction::DeleteSave(..) | MenuAction::DeleteWorld(_) if !confirmed => {
+            state.confirm = Some(action);
+        }
+        MenuAction::DeleteSave(i, j) => {
+            let result = match state.worlds.get(i).and_then(|w| Some((w, w.saves.get(j)?))) {
+                Some((w, s)) => store.delete_save(&w.id, &s.id),
+                None => Ok(()),
+            };
+            if let Err(e) = result {
+                notice.0 = Some(tf("delete-failed", &targs! { "error" => e.to_string() }));
+            }
+            state.worlds = store.list();
+        }
+        MenuAction::DeleteWorld(i) => {
+            let result = match state.worlds.get(i) {
+                Some(w) => store.delete_world(&w.id),
+                None => Ok(()),
+            };
+            if let Err(e) = result {
+                notice.0 = Some(tf("delete-failed", &targs! { "error" => e.to_string() }));
+            }
+            state.worlds = store.list();
+            state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
+        }
+        MenuAction::Rename(i) => {
+            if let Some(w) = state.worlds.get(i) {
+                input.rename = w.meta.name.clone();
+                state.editing = Some(Editing::Rename(i));
+            }
+        }
+        MenuAction::RenameDone => finish_rename(&mut state, &input, &store),
+        MenuAction::RenameCancel => state.editing = None,
+    }
+}
+
+fn finish_rename(state: &mut MenuState, input: &NameInput, store: &Store) {
+    if let Some(Editing::Rename(i)) = state.editing {
+        let name = input.rename.trim();
+        let id = state
+            .worlds
+            .get(i)
+            .filter(|w| !name.is_empty() && name != w.meta.name)
+            .map(|w| w.id.clone());
+        if let Some(id) = id {
+            let _ = store.rename_world(&id, name);
+            state.worlds = store.list();
+            // Renaming doesn't change the order, but find the world again to be sure.
+            if let Some(k) = state.worlds.iter().position(|x| x.id == id) {
+                state.selected = k;
+            }
+        }
+    }
+    state.editing = None;
+}
+
+/// Turn the window's input method (IME) on while a name is being edited, so Korean, Chinese
+/// and other composed scripts can be typed, and put its candidate box under the field.
+fn ime_window(
+    state: Res<MenuState>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+    fields: Query<(&NameText, &ComputedNode, &UiGlobalTransform)>,
+) {
+    let Ok(mut window) = windows.single_mut() else {
+        return;
+    };
+    let on = state.editing.is_some();
+    if window.ime_enabled != on {
+        window.ime_enabled = on;
+    }
+    if let Some(editing) = state.editing
+        && let Some((_, node, t)) = fields.iter().find(|(n, ..)| n.0 == editing)
+    {
+        // Node positions are physical pixels at the node's centre; the IME wants logical
+        // pixels from the window's top left.
+        let scale = window.scale_factor().max(0.1);
+        let size = node.size();
+        let at = Vec2::new(
+            t.translation.x - size.x / 2.0,
+            t.translation.y + size.y / 2.0,
+        ) / scale;
+        if window.ime_position.distance(at) > 1.0 {
+            window.ime_position = at;
+        }
+    }
+}
+
+fn ime_off(mut windows: Query<&mut Window, With<PrimaryWindow>>) {
+    for mut w in &mut windows {
+        if w.ime_enabled {
+            w.ime_enabled = false;
+        }
+    }
+}
+
+fn clear_typing(mut state: ResMut<MenuState>, mut input: ResMut<NameInput>) {
+    state.editing = None;
+    input.preedit.clear();
+    input.ime_seen = false;
+}
+
+/// Typing into the name being edited: committed IME text, or plain key presses where no IME is
+/// running. Enter keeps the name; Esc is handled with the other Esc uses in settings.rs.
+fn type_name(
+    mut keys: MessageReader<KeyboardInput>,
+    mut ime: MessageReader<Ime>,
+    mut state: ResMut<MenuState>,
+    mut input: ResMut<NameInput>,
+) {
+    let Some(editing) = state.editing else {
+        keys.clear();
+        ime.clear();
+        if !input.preedit.is_empty() || input.ime_seen {
+            input.preedit.clear();
+            input.ime_seen = false;
+        }
+        return;
+    };
+    let input = &mut *input;
+    let buf = match editing {
+        Editing::NewName => &mut input.new_name,
+        Editing::Rename(_) => &mut input.rename,
+    };
+    let push = |buf: &mut String, text: &str| {
+        for c in text.chars().filter(|c| !c.is_control()) {
+            if buf.chars().count() < NAME_MAX {
+                buf.push(c);
+            }
+        }
+    };
+    // Whether a composition was under way before this frame's IME events: keys pressed while
+    // composing (Backspace, Enter) belong to the IME.
+    let was_composing = !input.preedit.is_empty();
+    for ev in ime.read() {
+        match ev {
+            Ime::Preedit { value, .. } => {
+                input.ime_seen = true;
+                input.preedit.clone_from(value);
+            }
+            Ime::Commit { value, .. } => {
+                input.ime_seen = true;
+                input.preedit.clear();
+                push(buf, value);
+            }
+            Ime::Enabled { .. } | Ime::Disabled { .. } => {}
+        }
+    }
+    let mut done = false;
+    for k in keys.read() {
+        if k.state != ButtonState::Pressed || was_composing || !input.preedit.is_empty() {
+            continue;
+        }
+        match &k.logical_key {
+            Key::Enter => done = true,
+            Key::Backspace => {
+                buf.pop();
+            }
+            // With an IME running, characters arrive as commits above; taking them here too
+            // would type each one twice.
+            _ if input.ime_seen => {}
+            _ => {
+                if let Some(text) = &k.text {
+                    push(buf, text);
+                }
+            }
+        }
+    }
+    if done {
+        input.preedit.clear();
+        match editing {
+            Editing::NewName => state.editing = None,
+            Editing::Rename(_) => finish_rename(&mut state, input, &Store::open()),
+        }
+    }
+}
+
+/// Keep the name fields showing what has been typed, with a caret while editing.
+fn show_name(
+    state: Res<MenuState>,
+    input: Res<NameInput>,
+    mut q: Query<(&NameText, &mut Text, &mut TextColor)>,
+    time: Res<Time>,
+) {
+    let caret = if ((time.elapsed_secs() * 2.0) as u32).is_multiple_of(2) {
+        "|"
+    } else {
+        " "
+    };
+    for (which, mut text, mut color) in &mut q {
+        let editing = state.editing == Some(which.0);
+        let buf = match which.0 {
+            Editing::NewName => &input.new_name,
+            Editing::Rename(_) => &input.rename,
+        };
+        let (s, c) = if editing {
+            (format!("{buf}{}{caret}", input.preedit), INK)
+        } else if buf.is_empty() {
+            (t("world-name-placeholder"), QUIET)
+        } else {
+            (buf.clone(), INK)
+        };
+        if text.0 != s {
+            text.0 = s;
+        }
+        if color.0 != c {
+            color.0 = c;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Pages
+// ---------------------------------------------------------------------------------------
+
+#[allow(clippy::too_many_arguments)]
 fn spawn_menu(
     mut commands: Commands,
     old: Query<Entity, With<MenuRoot>>,
@@ -100,6 +546,8 @@ fn spawn_menu(
     lang: Res<CurrentLang>,
     profile: Res<Profile>,
     data: Res<DataRes>,
+    state: Res<MenuState>,
+    notice: Res<MenuNotice>,
 ) {
     for e in &old {
         commands.entity(e).despawn();
@@ -120,7 +568,7 @@ fn spawn_menu(
                 row_gap: px(14),
                 overflow: Overflow::scroll_y(),
                 // Without this the widest row (the branch cards) sets the screen's minimum
-                // width, and on a narrow screen the menu runs off both sides.
+                // width, and on a narrow screen the page runs off both sides.
                 min_width: px(0),
                 ..default()
             },
@@ -128,182 +576,773 @@ fn spawn_menu(
         ))
         .id();
     commands.entity(root).with_children(|r| {
-        // Title: Poseidon over Sea Keeper, with the trident.
-        r.spawn(Node {
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Center,
-            row_gap: px(2),
-            margin: UiRect::top(px(8)),
-            ..default()
-        })
-        .with_children(|title| {
-            title
-                .spawn(Node {
+        if let Some(n) = &notice.0 {
+            r.spawn((
+                Node {
+                    column_gap: px(8),
                     align_items: AlignItems::Center,
-                    column_gap: px(10),
-                    ..default()
-                })
-                .with_children(|k| {
-                    k.spawn(icons.node(Icon::Trident, 22.0, TEAL));
-                    k.spawn(heading(t("menu-kicker"), 18.0, TEAL_SOFT));
-                });
-            title.spawn(heading(t("menu-title"), 60.0, INK));
-        });
-        r.spawn((
-            text(t("menu-intro"), 18.0, BODY),
-            TextLayout::justify(Justify::Center),
-            Node {
-                max_width: px(760),
-                ..default()
-            },
-        ));
-        r.spawn((
-            label(t("menu-choose"), QUIET),
-            Node {
-                margin: UiRect::top(px(6)),
-                ..default()
-            },
-        ));
-        if !profile.laurels.is_empty() {
-            r.spawn(Node {
-                column_gap: px(8),
-                align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|l| {
-                l.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
-                l.spawn(text(
-                    tf(
-                        "menu-laurels",
-                        &targs! {
-                            "count" => profile.laurels.len() as i64,
-                            "glory" => (profile.laurels.len() as f64 * data.0.endgames.laurel_glory).round() as i64,
-                        },
-                    ),
-                    14.0,
-                    GOLD_SOFT,
-                ));
+                    padding: UiRect::axes(px(14), px(8)),
+                    max_width: px(900),
+                    ..panel_node(10.0)
+                },
+                BackgroundColor(alpha(RED, 0.12)),
+                BorderColor::all(alpha(RED, 0.5)),
+            ))
+            .with_children(|b| {
+                b.spawn(icons.node(Icon::Warn, 16.0, RED));
+                b.spawn(text(n.clone(), 14.0, INK));
             });
         }
-        // One card per starting branch.
+        match state.page {
+            Page::Title => title_page(r, &icons, &lang, &profile, &data, &state),
+            Page::NewGame => new_game_page(r, &icons, &profile, &state),
+            Page::Worlds => worlds_page(r, &icons, &state),
+        }
+    });
+}
+
+/// The game's name, big, with Poseidon over it.
+fn title_block(r: &mut ChildSpawnerCommands, icons: &Icons, size: f32) {
+    r.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::Center,
+        row_gap: px(2),
+        margin: UiRect::top(px(8)),
+        ..default()
+    })
+    .with_children(|title| {
+        title
+            .spawn(Node {
+                align_items: AlignItems::Center,
+                column_gap: px(10),
+                ..default()
+            })
+            .with_children(|k| {
+                k.spawn(icons.node(Icon::Trident, 22.0, TEAL));
+                k.spawn(heading(t("menu-kicker"), 18.0, TEAL_SOFT));
+            });
+        title.spawn(heading(t("menu-title"), size, INK));
+    });
+}
+
+/// A wide button on the title page: icon, label, and an optional second line.
+#[allow(clippy::too_many_arguments)]
+fn big_button(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    action: impl Component,
+    look: ButtonLook,
+    icon: Icon,
+    label_text: String,
+    sub: Option<String>,
+    ink: Color,
+) {
+    r.spawn(button_base(
+        action,
+        look,
+        Node {
+            width: px(420),
+            min_height: px(52),
+            padding: UiRect::axes(px(18), px(8)),
+            column_gap: px(14),
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(12)),
+            ..default()
+        },
+    ))
+    .with_children(|b| {
+        b.spawn(icons.node(icon, 20.0, ink));
+        b.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(2),
+            flex_grow: 1.0,
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(heading(label_text, 17.0, ink));
+            if let Some(s) = sub {
+                c.spawn(text(
+                    s,
+                    13.0,
+                    if ink == ON_ACCENT { ON_ACCENT } else { QUIET },
+                ));
+            }
+        });
+    });
+}
+
+fn title_page(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    lang: &CurrentLang,
+    profile: &Profile,
+    data: &DataRes,
+    state: &MenuState,
+) {
+    r.spawn(Node {
+        flex_grow: 0.6,
+        ..default()
+    });
+    title_block(r, icons, 72.0);
+    r.spawn((
+        text(t("menu-intro"), 18.0, BODY),
+        TextLayout::justify(Justify::Center),
+        Node {
+            max_width: px(760),
+            ..default()
+        },
+    ));
+    if !profile.laurels.is_empty() {
         r.spawn(Node {
-            column_gap: px(16),
-            justify_content: JustifyContent::Center,
-            flex_wrap: FlexWrap::Wrap,
-            row_gap: px(16),
-            // Full width so the cards wrap on a narrow screen instead of running off it.
-            width: percent(100),
-            max_width: px(1400),
-            flex_shrink: 0.0,
-            margin: UiRect::top(px(8)),
+            column_gap: px(8),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|l| {
+            l.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+            l.spawn(text(
+                tf(
+                    "menu-laurels",
+                    &targs! {
+                        "count" => profile.laurels.len() as i64,
+                        "glory" => (profile.laurels.len() as f64 * data.0.endgames.laurel_glory).round() as i64,
+                    },
+                ),
+                14.0,
+                GOLD_SOFT,
+            ));
+        });
+    }
+    // The newest save anywhere is what Continue loads.
+    let latest = state
+        .worlds
+        .iter()
+        .filter_map(|w| w.latest().map(|s| (w, s)))
+        .max_by_key(|(_, s)| s.meta.written);
+    r.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::Center,
+        row_gap: px(10),
+        margin: UiRect::top(px(18)),
+        ..default()
+    })
+    .with_children(|col| {
+        if let Some((w, s)) = latest {
+            big_button(
+                col,
+                icons,
+                MenuAction::Continue,
+                ButtonLook::PRIMARY,
+                Icon::Play,
+                t("menu-continue"),
+                Some(format!("{} · {}", w.meta.name, save_when(&s.meta))),
+                ON_ACCENT,
+            );
+        }
+        big_button(
+            col,
+            icons,
+            MenuAction::Page(Page::NewGame),
+            if latest.is_some() {
+                ButtonLook {
+                    normal: alpha(TEAL, 0.14),
+                    border: alpha(TEAL, 0.6),
+                    ..ButtonLook::OUTLINE
+                }
+            } else {
+                ButtonLook::PRIMARY
+            },
+            Icon::Plus,
+            t("menu-new-game"),
+            Some(t("menu-new-game-sub")),
+            if latest.is_some() { INK } else { ON_ACCENT },
+        );
+        if !state.worlds.is_empty() {
+            big_button(
+                col,
+                icons,
+                MenuAction::Page(Page::Worlds),
+                ButtonLook {
+                    normal: PANEL,
+                    ..ButtonLook::OUTLINE
+                },
+                Icon::Folder,
+                t("menu-worlds"),
+                Some(tf(
+                    "menu-worlds-sub",
+                    &targs! { "count" => state.worlds.len() as i64 },
+                )),
+                INK,
+            );
+        }
+        col.spawn(Node {
+            column_gap: px(10),
+            width: px(420),
             ..default()
         })
         .with_children(|row| {
-            for b in &BRANCHES {
-                let locked = b.start == Start::WhaleFall && !profile.whale_fall;
-                branch_card(row, b, &icons, locked);
+            let look = ButtonLook {
+                normal: PANEL,
+                ..ButtonLook::OUTLINE
+            };
+            let node = || Node {
+                flex_grow: 1.0,
+                flex_basis: px(0),
+                ..row_node(46.0)
+            };
+            row.spawn(button_base(UiAction::OpenAchievements, look, node()))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+                    b.spawn(text(t("ach-open"), 15.0, INK));
+                });
+            for (icon, label_text) in [
+                (Icon::Gear, t("settings-open")),
+                (Icon::Globe, i18n::endonym(lang.0).to_string()),
+            ] {
+                row.spawn(button_base(SettingsAction::Open, look, node()))
+                    .with_children(|b| {
+                        b.spawn(icons.node(icon, 18.0, INK));
+                        b.spawn(text(label_text, 15.0, INK));
+                    });
             }
         });
-        // Map size for a new game, with what it asks of the computer.
-        r.spawn(Node {
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Center,
-            row_gap: px(8),
-            margin: UiRect::top(px(6)),
-            ..default()
-        })
-        .with_children(|col| {
-            col.spawn(Node {
-                column_gap: px(12),
-                align_items: AlignItems::Center,
-                ..default()
-            })
-            .with_children(|row| {
-                row.spawn(label(t("map-size"), QUIET));
-                row.spawn((
-                    Node {
-                        column_gap: px(4),
-                        padding: UiRect::all(px(4)),
-                        ..panel_node(12.0)
-                    },
-                    BackgroundColor(PANEL),
-                    BorderColor::all(LINE),
-                ))
-                .with_children(|seg| {
-                    for (n, key, ..) in MAP_SIZES {
-                        seg.spawn(button_base(
-                            UiAction::MapSize(n),
-                            ButtonLook::SEGMENT,
-                            Node {
-                                min_width: px(104),
-                                ..row_node(36.0)
-                            },
-                        ))
-                        .with_children(|b| {
-                            b.spawn(heading(t(key), 14.0, INK));
-                            b.spawn(text(format!("{n}x{n}"), 12.0, QUIET));
-                        });
-                    }
-                });
-            });
-            col.spawn((
-                MapSpecs,
-                text("", 12.0, QUIET),
-                TextLayout::justify(Justify::Center),
-            ));
+    });
+    r.spawn(Node {
+        flex_grow: 1.0,
+        ..default()
+    });
+}
+
+/// "< Back" and a page title.
+fn page_header(r: &mut ChildSpawnerCommands, icons: &Icons, title: String) {
+    r.spawn(Node {
+        width: percent(100),
+        max_width: px(1400),
+        align_items: AlignItems::Center,
+        column_gap: px(16),
+        ..default()
+    })
+    .with_children(|h| {
+        h.spawn(button_base(
+            MenuAction::Page(Page::Title),
+            ButtonLook::OUTLINE,
+            row_node(40.0),
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::ChevronLeft, 18.0, INK));
+            b.spawn(text(t("menu-back"), 15.0, INK));
         });
-        r.spawn(Node {
+        h.spawn(heading(title, 30.0, INK));
+        h.spawn(Node {
             flex_grow: 1.0,
             ..default()
         });
-        // Continue, settings, language.
-        r.spawn(Node {
+        h.spawn(Node {
+            column_gap: px(8),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|k| {
+            k.spawn(icons.node(Icon::Trident, 18.0, TEAL));
+            k.spawn(heading(t("menu-title"), 16.0, TEAL_SOFT));
+        });
+    });
+}
+
+/// A field showing a typed name; click to type into it.
+fn name_field(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    action: MenuAction,
+    which: Editing,
+    editing: bool,
+    width: f32,
+) {
+    r.spawn(button_base(
+        action,
+        ButtonLook {
+            normal: alpha(Color::BLACK, 0.25),
+            hover: alpha(Color::BLACK, 0.35),
+            active: alpha(Color::BLACK, 0.35),
+            border: if editing { TEAL } else { LINE_STRONG },
+            border_active: TEAL,
+        },
+        Node {
+            width: px(width),
+            height: px(42),
+            padding: UiRect::horizontal(px(12)),
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(10)),
+            ..default()
+        },
+    ))
+    .with_children(|f| {
+        f.spawn(icons.node(Icon::Edit, 16.0, if editing { TEAL } else { QUIET }));
+        f.spawn((NameText(which), text("", 16.0, INK)));
+    });
+}
+
+fn new_game_page(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    profile: &Profile,
+    state: &MenuState,
+) {
+    page_header(r, icons, t("menu-new-game"));
+    // The world's name.
+    r.spawn(Node {
+        column_gap: px(14),
+        align_items: AlignItems::Center,
+        margin: UiRect::top(px(6)),
+        ..default()
+    })
+    .with_children(|row| {
+        row.spawn(label(t("world-name"), QUIET));
+        name_field(
+            row,
+            icons,
+            MenuAction::EditName,
+            Editing::NewName,
+            state.editing == Some(Editing::NewName),
+            420.0,
+        );
+    });
+    r.spawn((
+        label(t("menu-choose"), QUIET),
+        Node {
+            margin: UiRect::top(px(6)),
+            ..default()
+        },
+    ));
+    // One card per starting branch.
+    r.spawn(Node {
+        column_gap: px(16),
+        justify_content: JustifyContent::Center,
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(16),
+        // Full width so the cards wrap on a narrow screen instead of running off it.
+        width: percent(100),
+        max_width: px(1400),
+        flex_shrink: 0.0,
+        margin: UiRect::top(px(8)),
+        ..default()
+    })
+    .with_children(|row| {
+        for b in &BRANCHES {
+            let locked = b.start == Start::WhaleFall && !profile.whale_fall;
+            branch_card(row, b, icons, locked);
+        }
+    });
+    // Map size for a new game, with what it asks of the computer.
+    r.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        align_items: AlignItems::Center,
+        row_gap: px(8),
+        margin: UiRect::top(px(6)),
+        ..default()
+    })
+    .with_children(|col| {
+        col.spawn(Node {
             column_gap: px(12),
             align_items: AlignItems::Center,
             ..default()
         })
         .with_children(|row| {
-            if crate::sim_plugin::autosave_path().exists() {
-                row.spawn(button_base(
-                    UiAction::Continue,
-                    ButtonLook {
-                        normal: alpha(TEAL, 0.14),
-                        border: alpha(TEAL, 0.6),
-                        ..ButtonLook::OUTLINE
-                    },
-                    row_node(48.0),
-                ))
-                .with_children(|b| {
-                    b.spawn(icons.node(Icon::Play, 16.0, INK));
-                    b.spawn(heading(t("menu-continue"), 16.0, INK));
-                });
-            }
-            row.spawn(button_base(
-                SettingsAction::Open,
-                ButtonLook {
-                    normal: PANEL,
-                    ..ButtonLook::OUTLINE
+            row.spawn(label(t("map-size"), QUIET));
+            row.spawn((
+                Node {
+                    column_gap: px(4),
+                    padding: UiRect::all(px(4)),
+                    ..panel_node(12.0)
                 },
-                row_node(48.0),
+                BackgroundColor(PANEL),
+                BorderColor::all(LINE),
             ))
-            .with_children(|b| {
-                b.spawn(icons.node(Icon::Gear, 18.0, INK));
-                b.spawn(text(t("settings-open"), 15.0, INK));
-            });
-            row.spawn(button_base(
-                SettingsAction::Open,
-                ButtonLook {
-                    normal: PANEL,
-                    ..ButtonLook::OUTLINE
-                },
-                row_node(48.0),
-            ))
-            .with_children(|b| {
-                b.spawn(icons.node(Icon::Globe, 18.0, INK));
-                b.spawn(text(i18n::endonym(lang.0), 15.0, INK));
+            .with_children(|seg| {
+                for (n, key, ..) in MAP_SIZES {
+                    seg.spawn(button_base(
+                        UiAction::MapSize(n),
+                        ButtonLook::SEGMENT,
+                        Node {
+                            min_width: px(104),
+                            ..row_node(36.0)
+                        },
+                    ))
+                    .with_children(|b| {
+                        b.spawn(heading(t(key), 14.0, INK));
+                        b.spawn(text(format!("{n}x{n}"), 12.0, QUIET));
+                    });
+                }
             });
         });
+        col.spawn((
+            MapSpecs,
+            text("", 12.0, QUIET),
+            TextLayout::justify(Justify::Center),
+        ));
     });
+}
+
+fn worlds_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuState) {
+    page_header(r, icons, t("menu-worlds"));
+    if state.worlds.is_empty() {
+        r.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            row_gap: px(14),
+            margin: UiRect::top(px(60)),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(text(t("worlds-empty"), 18.0, BODY));
+            big_button(
+                c,
+                icons,
+                MenuAction::Page(Page::NewGame),
+                ButtonLook::PRIMARY,
+                Icon::Plus,
+                t("menu-new-game"),
+                None,
+                ON_ACCENT,
+            );
+        });
+        return;
+    }
+    r.spawn(Node {
+        width: percent(100),
+        max_width: px(1400),
+        flex_grow: 1.0,
+        min_height: px(0),
+        column_gap: px(18),
+        margin: UiRect::top(px(6)),
+        ..default()
+    })
+    .with_children(|cols| {
+        // Every world.
+        cols.spawn(Node {
+            width: px(440),
+            flex_shrink: 0.0,
+            flex_direction: FlexDirection::Column,
+            row_gap: px(10),
+            overflow: Overflow::scroll_y(),
+            ..default()
+        })
+        .with_children(|list| {
+            for (i, w) in state.worlds.iter().enumerate() {
+                world_card(list, icons, i, w, i == state.selected);
+            }
+        });
+        // The chosen world and its saves.
+        if let Some(w) = state.worlds.get(state.selected) {
+            cols.spawn((
+                Node {
+                    flex_grow: 1.0,
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(12),
+                    padding: UiRect::all(px(20)),
+                    ..panel_node(16.0)
+                },
+                BackgroundColor(PANEL),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|p| world_detail(p, icons, state, state.selected, w));
+        }
+    });
+}
+
+fn world_card(
+    list: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    i: usize,
+    w: &WorldEntry,
+    chosen: bool,
+) {
+    let (icon, color) = branch_look(home_branch(w.meta.start));
+    let look = if chosen {
+        ButtonLook {
+            normal: alpha(TEAL, 0.12),
+            border: TEAL,
+            ..ButtonLook::CARD
+        }
+    } else {
+        ButtonLook::CARD
+    };
+    list.spawn(button_base(
+        MenuAction::SelectWorld(i),
+        look,
+        Node {
+            column_gap: px(14),
+            padding: UiRect::all(px(14)),
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(px(14)),
+            flex_shrink: 0.0,
+            ..default()
+        },
+    ))
+    .with_children(|c| {
+        c.spawn(icons.tile(icon, 46.0, color, 12.0));
+        c.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(3),
+            flex_grow: 1.0,
+            ..default()
+        })
+        .with_children(|t2| {
+            t2.spawn(heading(w.meta.name.clone(), 17.0, INK));
+            let where_ = match w.latest() {
+                Some(s) => format!(
+                    "{} · {}",
+                    i18n::start_label(w.meta.start),
+                    save_when(&s.meta)
+                ),
+                None => i18n::start_label(w.meta.start),
+            };
+            t2.spawn(text(where_, 13.0, BODY));
+            t2.spawn(text(
+                tf(
+                    "world-card-line",
+                    &targs! {
+                        "ago" => time_ago(w.meta.last_played),
+                        "count" => w.saves.len() as i64,
+                    },
+                ),
+                12.0,
+                QUIET,
+            ));
+        });
+        if chosen {
+            c.spawn(icons.node(Icon::ChevronRight, 18.0, TEAL));
+        }
+    });
+}
+
+fn world_detail(
+    p: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    state: &MenuState,
+    i: usize,
+    w: &WorldEntry,
+) {
+    let (icon, color) = branch_look(home_branch(w.meta.start));
+    // Name (or the rename field), then what kind of sea it is.
+    p.spawn(Node {
+        column_gap: px(14),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|h| {
+        h.spawn(icons.tile(icon, 52.0, color, 14.0));
+        if state.editing == Some(Editing::Rename(i)) {
+            name_field(
+                h,
+                icons,
+                MenuAction::Rename(i),
+                Editing::Rename(i),
+                true,
+                360.0,
+            );
+            small_button(
+                h,
+                icons,
+                MenuAction::RenameDone,
+                Some(Icon::Check),
+                t("world-rename-done"),
+                TEAL,
+            );
+            small_button(
+                h,
+                icons,
+                MenuAction::RenameCancel,
+                None,
+                t("world-rename-cancel"),
+                INK,
+            );
+        } else {
+            h.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: px(2),
+                flex_grow: 1.0,
+                ..default()
+            })
+            .with_children(|n| {
+                n.spawn(heading(w.meta.name.clone(), 26.0, INK));
+                n.spawn(text(
+                    tf(
+                        "world-detail-line",
+                        &targs! {
+                            "start" => i18n::start_label(w.meta.start),
+                            "size" => format!("{0}x{0}", w.meta.map_size),
+                            "ago" => time_ago(w.meta.created),
+                        },
+                    ),
+                    13.0,
+                    QUIET,
+                ));
+            });
+            small_button(
+                h,
+                icons,
+                MenuAction::Rename(i),
+                Some(Icon::Edit),
+                t("world-rename"),
+                INK,
+            );
+        }
+    });
+    // Play from the newest save, or delete the whole world.
+    p.spawn(Node {
+        column_gap: px(10),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|a| {
+        if w.latest().is_some() {
+            a.spawn(button_base(
+                MenuAction::PlayWorld(i),
+                ButtonLook::PRIMARY,
+                row_node(44.0),
+            ))
+            .with_children(|b| {
+                b.spawn(icons.node(Icon::Play, 16.0, ON_ACCENT));
+                b.spawn(heading(t("world-play"), 16.0, ON_ACCENT));
+            });
+        }
+        a.spawn(Node {
+            flex_grow: 1.0,
+            ..default()
+        });
+        let confirming = state.confirm == Some(MenuAction::DeleteWorld(i));
+        small_button(
+            a,
+            icons,
+            MenuAction::DeleteWorld(i),
+            Some(Icon::Trash),
+            t(if confirming {
+                "world-delete-confirm"
+            } else {
+                "world-delete"
+            }),
+            if confirming { RED } else { QUIET },
+        );
+    });
+    p.spawn(label(t("world-saves"), QUIET));
+    if w.saves.is_empty() {
+        p.spawn(text(t("world-no-saves"), 14.0, BODY));
+        return;
+    }
+    p.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        row_gap: px(6),
+        overflow: Overflow::scroll_y(),
+        flex_grow: 1.0,
+        min_height: px(0),
+        ..default()
+    })
+    .with_children(|list| {
+        for (j, s) in w.saves.iter().enumerate() {
+            save_row(
+                list,
+                icons,
+                state,
+                MenuAction::LoadSave(i, j),
+                MenuAction::DeleteSave(i, j),
+                s,
+            );
+        }
+    });
+}
+
+/// One save: its kind, when in the sea's time and ours, and Load / Delete.
+fn save_row(
+    list: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    state: &MenuState,
+    load: impl Component,
+    delete: MenuAction,
+    s: &SaveEntry,
+) {
+    list.spawn((
+        Node {
+            column_gap: px(12),
+            align_items: AlignItems::Center,
+            padding: UiRect::axes(px(12), px(8)),
+            flex_shrink: 0.0,
+            ..panel_node(10.0)
+        },
+        BackgroundColor(CARD),
+        BorderColor::all(LINE),
+    ))
+    .with_children(|row| {
+        let (kind, color) = kind_look(s.meta.kind);
+        row.spawn((
+            Node {
+                width: px(110),
+                flex_shrink: 0.0,
+                ..default()
+            },
+            children![chip(kind, color, false)],
+        ));
+        row.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(2),
+            flex_grow: 1.0,
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(text(save_when(&s.meta), 15.0, INK));
+            c.spawn(text(
+                tf(
+                    "save-row-line",
+                    &targs! {
+                        "ago" => time_ago(s.meta.written),
+                        "glory" => s.meta.glory.round() as i64,
+                    },
+                ),
+                12.0,
+                QUIET,
+            ));
+        });
+        small_button(row, icons, load, Some(Icon::Play), t("save-load"), TEAL);
+        let confirming = state.confirm == Some(delete);
+        small_button(
+            row,
+            icons,
+            delete,
+            Some(Icon::Trash),
+            if confirming {
+                t("save-delete-confirm")
+            } else {
+                String::new()
+            },
+            if confirming { RED } else { QUIET },
+        );
+    });
+}
+
+/// A small outlined button: optional icon, optional label.
+pub fn small_button(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    action: impl Component,
+    icon: Option<Icon>,
+    label_text: String,
+    ink: Color,
+) {
+    let mut node = row_node(36.0);
+    if label_text.is_empty() {
+        node.width = px(36);
+        node.padding = UiRect::ZERO;
+    }
+    r.spawn(button_base(action, ButtonLook::OUTLINE, node))
+        .with_children(|b| {
+            if let Some(i) = icon {
+                b.spawn(icons.node(i, 16.0, ink));
+            }
+            if !label_text.is_empty() {
+                b.spawn(text(label_text, 14.0, ink));
+            }
+        });
 }
 
 #[derive(Component)]
@@ -375,7 +1414,7 @@ fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons,
         return;
     }
     parent
-        .spawn(button_base(UiAction::Start(b.start), look, node))
+        .spawn(button_base(MenuAction::Start(b.start), look, node))
         .with_children(|c| {
             if b.start == Start::Vents {
                 c.spawn((

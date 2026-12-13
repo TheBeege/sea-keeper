@@ -90,6 +90,13 @@ pub enum Icon {
     Symbiont,
     Scavenger,
     Thermo,
+    Menu,
+    Save,
+    Trash,
+    Plus,
+    Edit,
+    Folder,
+    Exit,
 }
 
 impl Icon {
@@ -139,13 +146,20 @@ impl Icon {
             Symbiont => "icons/symbiont.png",
             Scavenger => "icons/scavenger.png",
             Thermo => "icons/thermo.png",
+            Menu => "icons/menu.png",
+            Save => "icons/save.png",
+            Trash => "icons/trash.png",
+            Plus => "icons/plus.png",
+            Edit => "icons/edit.png",
+            Folder => "icons/folder.png",
+            Exit => "icons/exit.png",
         }
     }
 }
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 43] = {
+pub const ALL_ICONS: [Icon; 50] = {
     use Icon::*;
     [
         Trident,
@@ -191,6 +205,13 @@ pub const ALL_ICONS: [Icon; 43] = {
         Symbiont,
         Scavenger,
         Thermo,
+        Menu,
+        Save,
+        Trash,
+        Plus,
+        Edit,
+        Folder,
+        Exit,
     ]
 };
 

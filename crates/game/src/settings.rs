@@ -452,7 +452,12 @@ pub struct Settings {
     pub camera_zoom: f32,
     pub camera_pan: f32,
     pub invert_vertical: bool,
+    /// Before 0.3.0: autosave on or off. Read from old files only; `false` turns
+    /// `autosave_minutes` off.
+    #[serde(skip_serializing)]
     pub autosave: bool,
+    /// Minutes of play between autosaves; 0 is off.
+    pub autosave_minutes: u32,
     /// Chosen language code (such as "en" or "pt-BR"), owned by localization.
     /// `None` means follow the system language.
     pub language: Option<String>,
@@ -479,6 +484,7 @@ impl Default for Settings {
             camera_pan: 1.0,
             invert_vertical: false,
             autosave: true,
+            autosave_minutes: 5,
             language: None,
             bindings: Bindings::default(),
             tutorial_done: false,
@@ -512,6 +518,11 @@ impl Settings {
         } else {
             1.0
         };
+        if !self.autosave {
+            self.autosave = true;
+            self.autosave_minutes = 0;
+        }
+        self.autosave_minutes = self.autosave_minutes.min(240);
         self.camera_rotate = mult(self.camera_rotate);
         self.camera_zoom = mult(self.camera_zoom);
         self.camera_pan = mult(self.camera_pan);
@@ -759,7 +770,6 @@ pub enum Flag {
     Muted,
     Vsync,
     Invert,
-    Autosave,
     /// The key moments master switch.
     Moments,
     MomentZoom,
@@ -770,6 +780,7 @@ pub enum Flag {
 pub enum Choice {
     DisplayMode,
     Resolution,
+    Autosave,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -821,22 +832,35 @@ pub fn settings_button(action: SettingsAction, label: String, width: f32) -> imp
     crate::ui::sized_button(action, label, width, 14.0, 30.0)
 }
 
-/// Esc: cancel a key capture, close the screen, cancel aiming, or open the screen.
+/// Esc, innermost first: cancel a key capture, close this screen, stop typing a name, leave a
+/// title-screen page, close the codex or layers menu, cancel aiming, close the in-game menu.
+/// Otherwise it opens the in-game menu in a game, or this screen on the title.
+#[allow(clippy::too_many_arguments)]
 fn escape_key(
     keys: Res<ButtonInput<KeyCode>>,
     mut screen: ResMut<SettingsScreen>,
     mut targeting: ResMut<Targeting>,
     mut ui: ResMut<crate::ui::UiState>,
+    mut game_menu: ResMut<crate::ui::GameMenu>,
+    mut title: ResMut<crate::ui::MenuState>,
+    state: Res<State<AppState>>,
     hidden: Res<crate::ui::hide::HudHidden>,
 ) {
     // Esc while the HUD is hidden only brings it back.
     if !keys.just_pressed(KeyCode::Escape) || hidden.blocks_input() {
         return;
     }
+    let playing = *state.get() == AppState::Playing;
     if screen.capturing.is_some() {
         screen.capturing = None;
     } else if screen.open {
         screen.open = false;
+    } else if !playing && title.editing.is_some() {
+        title.editing = None;
+    } else if !playing && title.page != crate::ui::Page::Title {
+        title.page = crate::ui::Page::Title;
+    } else if !playing {
+        screen.open = true;
     } else if ui.codex_open {
         ui.codex_open = false;
     } else if ui.layers_menu {
@@ -844,7 +868,7 @@ fn escape_key(
     } else if targeting.0.is_some() {
         targeting.0 = None;
     } else {
-        screen.open = true;
+        game_menu.open = !game_menu.open;
     }
 }
 
@@ -910,7 +934,7 @@ fn on_settings_activate(
             let d = Settings::default();
             let s = &mut *settings;
             match screen.tab {
-                Tab::General => s.autosave = d.autosave,
+                Tab::General => s.autosave_minutes = d.autosave_minutes,
                 Tab::Audio => {
                     s.master_volume = d.master_volume;
                     s.music_volume = d.music_volume;
@@ -954,7 +978,6 @@ fn on_settings_activate(
                 Flag::Muted => &mut settings.muted,
                 Flag::Vsync => &mut settings.vsync,
                 Flag::Invert => &mut settings.invert_vertical,
-                Flag::Autosave => &mut settings.autosave,
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
                 Flag::Moment(k) => settings.moments.field_mut(k),
@@ -969,6 +992,18 @@ fn on_settings_activate(
                 .unwrap_or(0);
             settings.display_mode =
                 all[(i as i32 + dir as i32).rem_euclid(all.len() as i32) as usize];
+        }
+        SettingsAction::Cycle(Choice::Autosave, dir) => {
+            let all = crate::saves::AUTOSAVE_MINUTES;
+            let cur = settings.autosave_minutes;
+            let i = all.iter().position(|m| *m == cur);
+            let next = match (i, dir > 0) {
+                (Some(i), true) => (i + 1) % all.len(),
+                (Some(i), false) => (i + all.len() - 1) % all.len(),
+                (None, true) => all.iter().position(|m| *m > cur).unwrap_or(0),
+                (None, false) => all.iter().rposition(|m| *m < cur).unwrap_or(0),
+            };
+            settings.autosave_minutes = all[next];
         }
         SettingsAction::Cycle(Choice::Resolution, dir) => {
             // Offer only sizes that fit the screen, when we know it.
@@ -1130,6 +1165,18 @@ fn toggle_row(p: &mut ChildSpawnerCommands, id: &str, flag: Flag, on: bool) {
         let state = text(if on { "settings-on" } else { "settings-off" });
         r.spawn(settings_button(SettingsAction::Toggle(flag), state, 120.0));
     });
+}
+
+/// "Off" or "Every 5 minutes".
+pub fn autosave_text(minutes: u32) -> String {
+    if minutes == 0 {
+        text("settings-off")
+    } else {
+        i18n::tf(
+            "settings-autosave-every",
+            &crate::targs! { "minutes" => minutes as i64 },
+        )
+    }
 }
 
 fn percent_text(v: f32) -> String {
@@ -1317,7 +1364,12 @@ fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
             }
         });
     });
-    toggle_row(b, "settings-general-autosave", Flag::Autosave, s.autosave);
+    choice_row(
+        b,
+        "settings-general-autosave",
+        Choice::Autosave,
+        autosave_text(s.autosave_minutes),
+    );
     b.spawn((
         Text::new(format!(
             "{}\n{}",
@@ -1547,7 +1599,19 @@ mod tests {
         assert_eq!(s.bindings.key(Action::Pause), KeyCode::KeyP);
         assert_eq!(s.bindings.key(Action::Mute), KeyCode::KeyM);
         assert_eq!(s.bindings.key(Action::PanForward), KeyCode::KeyW);
-        assert!(s.autosave);
+        assert_eq!(s.autosave_minutes, 5);
+    }
+
+    #[test]
+    fn old_autosave_off_carries_over() {
+        let s = Settings::from_ron("(autosave: false)").expect("parses");
+        assert_eq!(s.autosave_minutes, 0);
+        assert!(
+            !s.to_ron().contains("autosave:"),
+            "the old field is not written back"
+        );
+        let s = Settings::from_ron("(autosave: true)").expect("parses");
+        assert_eq!(s.autosave_minutes, 5);
     }
 
     #[test]

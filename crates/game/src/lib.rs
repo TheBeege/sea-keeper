@@ -6,15 +6,18 @@
 //! The game is a library so phones can load it: Android loads it as a shared library and iOS
 //! links it into an app. On desktop, `main.rs` just calls [`main`].
 
+mod achievements;
 mod appenv;
 mod art;
 mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod light;
 mod mobile;
 mod moments;
 mod profile;
+mod saves;
 mod settings;
 mod sim_plugin;
 mod triton;
@@ -57,6 +60,7 @@ pub fn main() {
             sim_plugin::SimPlugin,
             moments::MomentsPlugin,
             profile::ProfilePlugin,
+            achievements::AchievementsPlugin,
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
