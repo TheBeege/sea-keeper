@@ -1,21 +1,19 @@
-//! Draws the sim: seafloor pillars, water, vents, plankton haze, animals and overlays.
-//! Nothing here changes the sim.
+//! Draws the sim: the sculpted seafloor, water, light, vents and seeps, plankton haze,
+//! animals and overlays. All art is procedural (see `crate::art`). Nothing here changes the sim.
 
+use crate::art::{self, Habit, Look, Motion, SeaExt, SeaMaterial, scenery, terrain};
 use crate::camera::MainCamera;
 use crate::{AppState, sim_plugin::SimRes};
 use bevy::prelude::*;
 use sim::{Band, Energy, Movement, Role, SEAFLOOR, SLOTS, World};
 use std::collections::HashMap;
 
-/// Mesh, material and scale for one species.
-type Look = (Handle<Mesh>, Handle<StandardMaterial>, f32);
-
 /// World units per column.
 pub const COL: f32 = 10.0;
 /// World units per meter of depth (vertical exaggeration x5 relative to a 3 km column).
 pub const DEPTH_SCALE: f32 = 1.0 / 60.0;
-/// Bottom of every seafloor pillar.
-const BASE_Y: f32 = -95.0;
+/// Bottom of the map.
+const BASE_Y: f32 = terrain::BASE_Y;
 
 pub fn depth_to_y(depth: f64) -> f32 {
     -(depth as f32) * DEPTH_SCALE
@@ -99,13 +97,15 @@ pub struct Selection {
 }
 
 #[derive(Component)]
-struct Pillar(usize);
+struct Seafloor;
 #[derive(Component)]
 struct Haze(usize);
 #[derive(Component)]
 struct OverlayTile(usize);
 #[derive(Component)]
 struct WaterSurface;
+#[derive(Component)]
+struct Scenery;
 #[derive(Component)]
 struct VentVisual(usize);
 /// A cold seep: a pale mound of methane ice with a thin stream of bubbles.
@@ -120,30 +120,35 @@ struct PlumePuff {
     phase: f32,
 }
 
-/// An animal or microbe instance.
+/// An animal, plant or microbe colony.
 #[derive(Component)]
 struct Critter {
     base: Vec3,
     phase: f32,
-    amp: f32,
     slot: usize,
+    habit: Habit,
+    /// Stays on the seafloor as it moves.
+    grounded: bool,
+    /// Height above the seafloor for grounded swimmers.
+    hover: f32,
+    /// +1 or -1: which way round it wanders.
+    turn: f32,
 }
 
 #[derive(Resource)]
 struct Palette {
-    sand: Handle<StandardMaterial>,
-    rock: Handle<StandardMaterial>,
-    basalt: Handle<StandardMaterial>,
     haze: Vec<Handle<StandardMaterial>>,
     ramp: Vec<Handle<StandardMaterial>>,
-    chimney: Handle<StandardMaterial>,
-    glow: Handle<StandardMaterial>,
-    plume: Handle<StandardMaterial>,
-    plume_mesh: Handle<Mesh>,
-    chimney_mesh: Handle<Mesh>,
-    glow_mesh: Handle<Mesh>,
+    chimney: Handle<Mesh>,
+    chimney_mat: Handle<SeaMaterial>,
+    puff: Handle<Mesh>,
+    puff_mat: Handle<SeaMaterial>,
     looks: Vec<Option<Look>>,
 }
+
+/// Depths the seafloor mesh was last built from.
+#[derive(Resource, Default)]
+struct BuiltDepths(Vec<f64>);
 
 #[derive(Resource, Default)]
 struct LifeVisuals {
@@ -155,12 +160,21 @@ pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Pointer>()
+        app.add_plugins(art::ArtPlugin)
+            .init_resource::<Pointer>()
             .init_resource::<DepthSlice>()
             .init_resource::<Overlay>()
             .init_resource::<Selection>()
             .init_resource::<LifeVisuals>()
-            .add_systems(OnEnter(AppState::Playing), build_scene)
+            .init_resource::<BuiltDepths>()
+            .add_systems(
+                OnEnter(AppState::Playing),
+                (
+                    build_scene,
+                    spawn_gallery.run_if(|| std::env::var_os("POSEIDON_GALLERY").is_some()),
+                )
+                    .chain(),
+            )
             .add_systems(
                 Update,
                 (
@@ -200,245 +214,36 @@ fn mat(
     })
 }
 
-/// Pick a mesh, color and size for each species.
-fn species_look(
-    id: &str,
-    meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
-) -> Option<(Handle<Mesh>, Handle<StandardMaterial>, f32)> {
-    let sphere = || Sphere::new(0.5);
-    let (mesh, color, size): (Mesh, Color, f32) = match id {
-        "sulfur_bacteria" => (
-            Cylinder::new(0.9, 0.08).into(),
-            Color::srgb(0.95, 0.95, 0.9),
-            1.0,
-        ),
-        "vent_archaea" => (
-            Cylinder::new(0.7, 0.08).into(),
-            Color::srgb(0.95, 0.6, 0.2),
-            1.0,
-        ),
-        "giant_tubeworm" => (
-            Cylinder::new(0.12, 2.2).into(),
-            Color::srgb(0.85, 0.15, 0.15),
-            1.0,
-        ),
-        "vent_mussel" => (sphere().into(), Color::srgb(0.35, 0.3, 0.25), 0.5),
-        "vent_shrimp" => (
-            Capsule3d::new(0.12, 0.4).into(),
-            Color::srgb(0.95, 0.85, 0.8),
-            1.0,
-        ),
-        "pompeii_worm" => (
-            Cylinder::new(0.08, 0.8).into(),
-            Color::srgb(0.7, 0.7, 0.65),
-            1.0,
-        ),
-        "vent_limpet" => (
-            Cone {
-                radius: 0.25,
-                height: 0.2,
-            }
-            .into(),
-            Color::srgb(0.75, 0.7, 0.55),
-            1.0,
-        ),
-        "yeti_crab" => (
-            Cuboid::new(0.6, 0.25, 0.4).into(),
-            Color::srgb(0.98, 0.98, 0.95),
-            1.0,
-        ),
-        "vent_crab" => (
-            Cuboid::new(0.8, 0.25, 0.6).into(),
-            Color::srgb(0.92, 0.9, 0.85),
-            1.0,
-        ),
-        "vent_eelpout" => (
-            Capsule3d::new(0.15, 1.2).into(),
-            Color::srgb(0.85, 0.65, 0.65),
-            1.0,
-        ),
-        "vent_octopus" => (sphere().into(), Color::srgb(0.9, 0.85, 0.9), 0.7),
-        "squat_lobster" => (
-            Cuboid::new(0.5, 0.2, 0.3).into(),
-            Color::srgb(0.95, 0.55, 0.3),
-            1.0,
-        ),
-        "copepods" => (sphere().into(), Color::srgb(0.95, 0.55, 0.2), 0.25),
-        "krill" => (
-            Capsule3d::new(0.1, 0.35).into(),
-            Color::srgb(1.0, 0.45, 0.5),
-            1.0,
-        ),
-        "salps" => (
-            Capsule3d::new(0.25, 0.8).into(),
-            Color::srgba(0.8, 0.9, 1.0, 0.45),
-            1.0,
-        ),
-        "anchovy" => (
-            Capsule3d::new(0.15, 0.8).into(),
-            Color::srgb(0.75, 0.8, 0.85),
-            1.0,
-        ),
-        "sardine" => (
-            Capsule3d::new(0.18, 0.9).into(),
-            Color::srgb(0.6, 0.7, 0.8),
-            1.0,
-        ),
-        "lanternfish" => (
-            Capsule3d::new(0.15, 0.6).into(),
-            Color::srgb(0.25, 0.3, 0.45),
-            1.0,
-        ),
-        "moon_jelly" => (sphere().into(), Color::srgba(0.85, 0.85, 1.0, 0.5), 1.1),
-        "reef_coral" => (
-            Cone {
-                radius: 0.6,
-                height: 0.7,
-            }
-            .into(),
-            Color::srgb(0.95, 0.55, 0.45),
-            1.0,
-        ),
-        "parrotfish" => (
-            Capsule3d::new(0.25, 0.6).into(),
-            Color::srgb(0.2, 0.75, 0.65),
-            1.0,
-        ),
-        "crown_of_thorns" => (
-            Cylinder::new(0.6, 0.15).into(),
-            Color::srgb(0.55, 0.2, 0.35),
-            0.7,
-        ),
-        "sea_cucumber" => (
-            Capsule3d::new(0.15, 0.6).into(),
-            Color::srgb(0.35, 0.25, 0.2),
-            0.6,
-        ),
-        "giant_triton" => (
-            Cone {
-                radius: 0.3,
-                height: 0.9,
-            }
-            .into(),
-            Color::srgb(0.9, 0.8, 0.6),
-            0.8,
-        ),
-        "humphead_wrasse" => (
-            Capsule3d::new(0.45, 1.0).into(),
-            Color::srgb(0.25, 0.55, 0.5),
-            1.6,
-        ),
-        "methane_archaea" => (
-            Cylinder::new(0.8, 0.08).into(),
-            Color::srgb(0.85, 0.75, 0.9),
-            1.0,
-        ),
-        "seep_tubeworm" => (
-            Cylinder::new(0.08, 2.6).into(),
-            Color::srgb(0.85, 0.75, 0.55),
-            1.0,
-        ),
-        "seep_mussel" => (sphere().into(), Color::srgb(0.3, 0.25, 0.2), 0.5),
-        "seep_clam" => (sphere().into(), Color::srgb(0.95, 0.93, 0.88), 0.6),
-        "ice_worm" => (
-            Capsule3d::new(0.06, 0.3).into(),
-            Color::srgb(0.95, 0.6, 0.65),
-            1.0,
-        ),
-        "hagfish" => (
-            Capsule3d::new(0.12, 1.4).into(),
-            Color::srgb(0.75, 0.55, 0.6),
-            1.0,
-        ),
-        "seep_sea_star" => (
-            Cylinder::new(0.5, 0.1).into(),
-            Color::srgb(0.95, 0.45, 0.25),
-            1.0,
-        ),
-        "reef_shark" => (
-            Capsule3d::new(0.3, 1.6).into(),
-            Color::srgb(0.6, 0.6, 0.62),
-            1.8,
-        ),
-        "giant_kelp" => (
-            Cylinder::new(0.12, 3.0).into(),
-            Color::srgb(0.45, 0.4, 0.12),
-            1.4,
-        ),
-        "purple_urchin" => (sphere().into(), Color::srgb(0.4, 0.15, 0.45), 0.45),
-        "red_abalone" => (
-            Cylinder::new(0.5, 0.2).into(),
-            Color::srgb(0.6, 0.3, 0.25),
-            0.6,
-        ),
-        "sea_otter" => (
-            Capsule3d::new(0.3, 1.0).into(),
-            Color::srgb(0.4, 0.28, 0.18),
-            1.5,
-        ),
-        "sheephead" => (
-            Capsule3d::new(0.25, 0.8).into(),
-            Color::srgb(0.75, 0.3, 0.3),
-            1.2,
-        ),
-        "harbor_seal" => (
-            Capsule3d::new(0.4, 1.3).into(),
-            Color::srgb(0.55, 0.55, 0.5),
-            1.8,
-        ),
-        "humboldt_squid" => (
-            Cone {
-                radius: 0.3,
-                height: 1.4,
-            }
-            .into(),
-            Color::srgb(0.8, 0.25, 0.25),
-            1.6,
-        ),
-        "bluefin_tuna" => (
-            Capsule3d::new(0.35, 1.4).into(),
-            Color::srgb(0.2, 0.3, 0.55),
-            2.0,
-        ),
-        "leatherback" => (
-            Cylinder::new(0.8, 0.3).into(),
-            Color::srgb(0.2, 0.22, 0.25),
-            2.2,
-        ),
-        "grenadier" => (
-            Cone {
-                radius: 0.25,
-                height: 1.6,
-            }
-            .into(),
-            Color::srgb(0.6, 0.55, 0.5),
-            1.6,
-        ),
-        _ => return None, // phytoplankton are drawn as haze
-    };
-    Some((meshes.add(mesh), mat(materials, color, false), size))
+fn still(materials: &mut Assets<SeaMaterial>, alpha: f32, roughness: f32) -> Handle<SeaMaterial> {
+    art::material::sea(
+        materials,
+        art::material::base(alpha, roughness),
+        SeaExt::new(Motion::Still),
+    )
 }
 
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn build_scene(
     mut commands: Commands,
     sim: Res<SimRes>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    mut sea: ResMut<Assets<SeaMaterial>>,
     old: Query<
         Entity,
         Or<(
-            With<Pillar>,
+            With<Seafloor>,
             With<Haze>,
             With<OverlayTile>,
             With<WaterSurface>,
             With<VentVisual>,
             With<SeepVisual>,
             With<Critter>,
+            With<Scenery>,
         )>,
     >,
     mut life: ResMut<LifeVisuals>,
+    mut built: ResMut<BuiltDepths>,
 ) {
     for e in &old {
         commands.entity(e).despawn();
@@ -447,8 +252,8 @@ fn build_scene(
     let world = &sim.0.world;
     let haze: Vec<_> = (0..8)
         .map(|i| {
-            let a = 0.04 + 0.05 * i as f32;
-            mat(&mut materials, Color::srgba(0.3, 0.85, 0.45, a), true)
+            let a = 0.03 + 0.035 * i as f32;
+            mat(&mut materials, Color::srgba(0.35, 0.8, 0.5, a), true)
         })
         .collect();
     let ramp: Vec<_> = (0..8)
@@ -466,54 +271,65 @@ fn build_scene(
         .data
         .species
         .iter()
-        .map(|s| species_look(&s.id, &mut meshes, &mut materials))
+        .map(|s| art::species_look(&s.id, &mut meshes, &mut sea))
         .collect();
     let palette = Palette {
-        sand: mat(&mut materials, Color::srgb(0.76, 0.68, 0.5), false),
-        rock: mat(&mut materials, Color::srgb(0.38, 0.33, 0.3), false),
-        basalt: mat(&mut materials, Color::srgb(0.18, 0.17, 0.18), false),
         haze,
         ramp,
-        chimney: mat(&mut materials, Color::srgb(0.1, 0.08, 0.07), false),
-        glow: materials.add(StandardMaterial {
-            base_color: Color::srgb(1.0, 0.5, 0.1),
-            emissive: LinearRgba::rgb(8.0, 3.0, 0.5),
-            ..default()
-        }),
-        plume: mat(&mut materials, Color::srgba(0.05, 0.05, 0.05, 0.35), true),
-        plume_mesh: meshes.add(Sphere::new(1.0)),
-        chimney_mesh: meshes.add(Cone {
-            radius: 1.6,
-            height: 5.0,
-        }),
-        glow_mesh: meshes.add(Sphere::new(0.7)),
+        chimney: meshes.add(scenery::chimney(7)),
+        chimney_mat: art::material::sea(
+            &mut sea,
+            art::material::base(1.0, 0.9),
+            SeaExt::new(Motion::Still).with_glow(LinearRgba::rgb(6.0, 2.2, 0.4), 0.3),
+        ),
+        puff: meshes.add(scenery::smoke_puff()),
+        puff_mat: still(&mut sea, 0.99, 1.0),
         looks,
     };
 
+    // The seafloor.
+    let ground_mat = art::material::sea(
+        &mut sea,
+        StandardMaterial {
+            perceptual_roughness: 0.95,
+            reflectance: 0.2,
+            ..art::material::base(1.0, 0.95)
+        },
+        SeaExt::new(Motion::Still).with_caustics(0.6),
+    );
+    commands.spawn((
+        Seafloor,
+        Mesh3d(meshes.add(terrain::build(world))),
+        MeshMaterial3d(ground_mat),
+        Transform::IDENTITY,
+    ));
+    built.0 = world.columns.iter().map(|c| c.depth).collect();
+
     // Cold seeps never move or die, so spawn them once.
-    let mound_mesh = meshes.add(Sphere::new(1.0));
-    let mound_mat = mat(&mut materials, Color::srgb(0.93, 0.93, 0.85), false);
-    let bubble_mesh = meshes.add(Sphere::new(0.25));
-    let bubble_mat = mat(&mut materials, Color::srgba(0.85, 0.95, 1.0, 0.6), true);
+    let mound_mesh = meshes.add(scenery::seep_mound(3));
+    let mound_mat = still(&mut sea, 1.0, 0.6);
+    let bubble_mesh = meshes.add(scenery::bubble());
+    let bubble_mat = still(&mut sea, 0.99, 0.1);
     for &col in &world.seeps {
         let c = col_center(world, col);
-        let y = depth_to_y(world.columns[col].depth);
+        let (x, z) = (c.x - 1.5, c.z - 1.5);
+        let y = terrain::height_at(world, x, z);
         commands
             .spawn((
                 SeepVisual(col),
-                Transform::from_translation(Vec3::new(c.x - 1.5, y, c.z - 1.5)),
+                Transform::from_translation(Vec3::new(x, y, z)),
                 Visibility::Visible,
             ))
             .with_children(|p| {
                 p.spawn((
                     Mesh3d(mound_mesh.clone()),
                     MeshMaterial3d(mound_mat.clone()),
-                    Transform::from_scale(Vec3::new(1.8, 0.6, 1.4)),
+                    Transform::default(),
                 ));
-                for i in 0..5 {
+                for i in 0..6 {
                     p.spawn((
                         SeepBubble {
-                            phase: i as f32 / 5.0,
+                            phase: i as f32 / 6.0,
                         },
                         Mesh3d(bubble_mesh.clone()),
                         MeshMaterial3d(bubble_mat.clone()),
@@ -526,12 +342,6 @@ fn build_scene(
     let unit_cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
     for col in 0..world.columns.len() {
         let c = col_center(world, col);
-        commands.spawn((
-            Pillar(col),
-            Mesh3d(unit_cube.clone()),
-            MeshMaterial3d(palette.rock.clone()),
-            Transform::from_translation(c),
-        ));
         if world.cells[World::cell_index(col, 0)].exists {
             commands.spawn((
                 Haze(col),
@@ -554,47 +364,152 @@ fn build_scene(
         ));
     }
     let size = Vec2::new(world.width as f32 * COL, world.height as f32 * COL);
+    let water_mat = art::material::sea(
+        &mut sea,
+        StandardMaterial {
+            perceptual_roughness: 0.15,
+            reflectance: 0.5,
+            ..art::material::base(0.99, 0.15)
+        },
+        SeaExt::new(Motion::Still).with_caustics(0.15),
+    );
     commands.spawn((
         WaterSurface,
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(size.x, size.y))),
-        MeshMaterial3d(materials.add(StandardMaterial {
-            base_color: Color::srgba(0.2, 0.45, 0.7, 0.25),
-            alpha_mode: AlphaMode::Blend,
-            cull_mode: None,
-            perceptual_roughness: 0.2,
-            ..default()
-        })),
+        Mesh3d(meshes.add(scenery::surface(size))),
+        MeshMaterial3d(water_mat),
         Transform::from_xyz(0.0, 0.05, 0.0),
+    ));
+
+    // Shafts of sunlight hanging from the surface.
+    let shaft_mat = art::material::sea(
+        &mut sea,
+        StandardMaterial {
+            base_color: Color::srgba(1.0, 1.0, 1.0, 0.04),
+            unlit: true,
+            alpha_mode: AlphaMode::Add,
+            cull_mode: None,
+            double_sided: true,
+            ..default()
+        },
+        SeaExt::new(Motion::Sway {
+            amp: 1.2,
+            speed: 0.25,
+            k: 0.5,
+        }),
+    );
+    let mut rng = art::meshgen::Rng(4242);
+    for _ in 0..14 {
+        let len = rng.r(12.0, 26.0);
+        let mesh = meshes.add(scenery::light_shaft(len, rng.r(2.0, 4.5)));
+        let x = rng.r(-size.x * 0.45, size.x * 0.45);
+        let z = rng.r(-size.y * 0.45, size.y * 0.45);
+        commands.spawn((
+            Scenery,
+            Mesh3d(mesh),
+            MeshMaterial3d(shaft_mat.clone()),
+            Transform::from_xyz(x, 0.0, z).with_rotation(
+                Quat::from_rotation_z(0.18)
+                    * Quat::from_rotation_y(rng.r(0.0, std::f32::consts::TAU)),
+            ),
+        ));
+    }
+
+    // Marine snow drifting down through the whole sea.
+    let snow_mat = art::material::sea(
+        &mut sea,
+        StandardMaterial {
+            base_color: Color::srgba(1.0, 1.0, 1.0, 0.6),
+            unlit: true,
+            alpha_mode: AlphaMode::Blend,
+            ..default()
+        },
+        SeaExt::new(Motion::Snow {
+            speed: 0.25,
+            height: 70.0,
+            drift: 0.4,
+        }),
+    );
+    commands.spawn((
+        Scenery,
+        Mesh3d(meshes.add(scenery::marine_snow(size * 0.5, 70.0, 2500))),
+        MeshMaterial3d(snow_mat),
+        Transform::IDENTITY,
     ));
     commands.insert_resource(palette);
 }
 
-fn sync_terrain(
+/// Developer aid (`POSEIDON_GALLERY=1`): every species in a grid on a sand patch east of the
+/// map, for checking the art up close.
+fn spawn_gallery(
+    mut commands: Commands,
     sim: Res<SimRes>,
     palette: Res<Palette>,
-    mut q: Query<(
-        &Pillar,
-        &mut Transform,
-        &mut MeshMaterial3d<StandardMaterial>,
-    )>,
+    mut sea: ResMut<Assets<SeaMaterial>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+) {
+    let origin = Vec3::new(400.0, -4.0, 0.0);
+    let ground = art::material::sea(
+        &mut sea,
+        art::material::base(1.0, 0.95),
+        SeaExt::new(Motion::Still).with_caustics(0.9),
+    );
+    commands.spawn((
+        Scenery,
+        Mesh3d(meshes.add(scenery::sand_patch(Vec2::new(60.0, 40.0)))),
+        MeshMaterial3d(ground),
+        Transform::from_translation(origin),
+    ));
+    let mut k = 0;
+    for (sp, look) in palette.looks.iter().enumerate() {
+        let Some(look) = look else { continue };
+        let tris: usize = look
+            .variants
+            .iter()
+            .filter_map(|v| meshes.get(v))
+            .map(|m| m.count_vertices() / 3)
+            .sum();
+        info!(
+            "gallery {k}: {} ({} variants, {tris} triangles)",
+            sim.0.data.species[sp].id,
+            look.variants.len()
+        );
+        let (gx, gz) = ((k % 9) as f32, (k / 9) as f32);
+        let lift = match look.habit {
+            Habit::Bottom => 0.0,
+            Habit::Swim { speed, .. } if speed < 0.2 => 0.0,
+            _ => 0.9,
+        };
+        let pos = origin + Vec3::new((gx - 4.0) * 4.5, lift, (gz - 2.0) * 5.0);
+        commands.spawn((
+            Scenery,
+            Mesh3d(look.variants[0].clone()),
+            MeshMaterial3d(look.material.clone()),
+            Transform::from_translation(pos).with_rotation(Quat::from_rotation_y(0.9)),
+        ));
+        k += 1;
+    }
+}
+
+/// Rebuild the seafloor when Poseidon raises it.
+fn sync_terrain(
+    sim: Res<SimRes>,
+    mut built: ResMut<BuiltDepths>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    q: Query<&Mesh3d, With<Seafloor>>,
 ) {
     let world = &sim.0.world;
-    for (p, mut t, mut m) in &mut q {
-        let depth = world.columns[p.0].depth;
-        let top = depth_to_y(depth);
-        let c = col_center(world, p.0);
-        t.translation = Vec3::new(c.x, (top + BASE_Y) / 2.0, c.z);
-        t.scale = Vec3::new(COL, top - BASE_Y, COL);
-        let want = if depth < 250.0 {
-            &palette.sand
-        } else if world.vent_distance[p.0] <= 1 || depth < 3000.0 {
-            &palette.basalt
-        } else {
-            &palette.rock
-        };
-        if m.0 != *want {
-            m.0 = want.clone();
-        }
+    if built.0.len() == world.columns.len()
+        && built
+            .0
+            .iter()
+            .zip(&world.columns)
+            .all(|(a, c)| *a == c.depth)
+    {
+        return;
+    }
+    built.0 = world.columns.iter().map(|c| c.depth).collect();
+    for m in &q {
+        let _ = meshes.insert(&m.0, terrain::build(world));
     }
 }
 
@@ -659,31 +574,38 @@ fn sync_vents(
             continue;
         }
         let c = col_center(world, col);
-        let y = depth_to_y(world.columns[col].depth);
+        let (x, z) = (c.x + 2.0, c.z + 1.5);
+        let y = terrain::height_at(world, x, z);
         commands
             .spawn((
                 VentVisual(col),
-                Transform::from_translation(Vec3::new(c.x + 2.0, y, c.z + 1.5)),
+                Transform::from_translation(Vec3::new(x, y, z)),
                 Visibility::Visible,
             ))
             .with_children(|p| {
                 p.spawn((
-                    Mesh3d(palette.chimney_mesh.clone()),
-                    MeshMaterial3d(palette.chimney.clone()),
-                    Transform::from_xyz(0.0, 2.5, 0.0),
+                    Mesh3d(palette.chimney.clone()),
+                    MeshMaterial3d(palette.chimney_mat.clone()),
+                    Transform::from_rotation(Quat::from_rotation_y(col as f32))
+                        .with_scale(Vec3::splat(1.4)),
                 ));
                 p.spawn((
-                    Mesh3d(palette.glow_mesh.clone()),
-                    MeshMaterial3d(palette.glow.clone()),
-                    Transform::from_xyz(0.0, 5.0, 0.0),
+                    PointLight {
+                        color: Color::srgb(1.0, 0.55, 0.2),
+                        intensity: 400_000.0,
+                        range: 14.0,
+                        shadow_maps_enabled: false,
+                        ..default()
+                    },
+                    Transform::from_xyz(0.0, 7.5, 0.0),
                 ));
-                for i in 0..6 {
+                for i in 0..12 {
                     p.spawn((
                         PlumePuff {
-                            phase: i as f32 / 6.0,
+                            phase: i as f32 / 12.0,
                         },
-                        Mesh3d(palette.plume_mesh.clone()),
-                        MeshMaterial3d(palette.plume.clone()),
+                        Mesh3d(palette.puff.clone()),
+                        MeshMaterial3d(palette.puff_mat.clone()),
                         Transform::from_xyz(0.0, 6.0, 0.0),
                     ));
                 }
@@ -711,11 +633,14 @@ fn animate_plumes(
             if let Ok((p, mut tr)) = puffs.get_mut(child) {
                 let f = (t + p.phase).fract();
                 tr.translation = Vec3::new(
-                    (f * 9.0).sin() * 0.6,
-                    6.0 + f * 14.0 * output.max(0.1),
+                    (f * 9.0).sin() * 0.6 + f * f * 3.0,
+                    7.2 + f * 14.0 * output.max(0.1),
                     (f * 7.0).cos() * 0.6,
                 );
-                tr.scale = Vec3::splat((0.6 + f * 2.2) * output.max(0.15));
+                tr.rotation = Quat::from_rotation_y(f * 3.0 + p.phase * 6.0);
+                // Grow out of the mouth, then thin away near the top.
+                let fade = (1.0 - f).powf(0.7);
+                tr.scale = Vec3::splat((0.4 + f * 2.4) * output.max(0.15) * (0.3 + 0.7 * fade));
             }
         }
     }
@@ -731,7 +656,7 @@ fn animate_seeps(
     let t = time.elapsed_secs() * 0.4;
     for (sv, children, mut tr) in &mut seeps {
         let world = &sim.0.world;
-        tr.translation.y = depth_to_y(world.columns[sv.0].depth);
+        tr.translation.y = terrain::height_at(world, tr.translation.x, tr.translation.z);
         let leaking = world
             .seeps
             .iter()
@@ -745,8 +670,12 @@ fn animate_seeps(
                     Visibility::Hidden
                 };
                 let f = (t + b.phase).fract();
-                bt.translation = Vec3::new((f * 11.0).sin() * 0.3, 0.8 + f * 10.0, 0.0);
-                bt.scale = Vec3::splat(0.6 + f);
+                bt.translation = Vec3::new(
+                    (f * 11.0 + b.phase * 5.0).sin() * 0.35,
+                    0.8 + f * 12.0,
+                    (f * 7.0 + b.phase * 3.0).cos() * 0.25,
+                );
+                bt.scale = Vec3::splat(0.5 + f * 0.9);
             }
         }
     }
@@ -785,7 +714,7 @@ fn sync_life(
         let col = cell / SLOTS;
         let slot = cell % SLOTS;
         for sp in 0..n {
-            let Some((mesh, material, size)) = &palette.looks[sp] else {
+            let Some(look) = &palette.looks[sp] else {
                 continue;
             };
             let b = world.pop(cell, sp);
@@ -803,29 +732,68 @@ fn sync_life(
             if list.len() < want {
                 let c = col_center(world, col);
                 let (top, bottom) = slot_y_range(world, col, slot);
+                let floor = depth_to_y(world.columns[col].depth);
                 let sessile = slot == SEAFLOOR
                     || matches!(s.data.species[sp].movement, Movement::Sessile { .. });
+                // Bottom dwellers in a water band only touch the floor if the band reaches it.
+                let on_floor = sessile && bottom <= floor + 0.01;
                 for i in list.len()..want {
                     let hx = hash(cell, sp, i * 3) - 0.5;
                     let hz = hash(cell, sp, i * 3 + 1) - 0.5;
                     let hy = hash(cell, sp, i * 3 + 2);
-                    let y = if sessile {
-                        bottom + 0.1 + size * 0.3
-                    } else {
-                        top + (bottom - top) * (0.1 + 0.8 * hy)
+                    let x = c.x + hx * COL * 0.85;
+                    let z = c.z + hz * COL * 0.85;
+                    let ground = terrain::height_at(world, x, z);
+                    let (habit, grounded) = match look.habit {
+                        Habit::Swim { .. } if sessile => (look.habit, on_floor),
+                        Habit::Bottom | Habit::Swim { .. } => (look.habit, on_floor),
+                        h => (h, false),
                     };
-                    let base = Vec3::new(c.x + hx * COL * 0.85, y, c.z + hz * COL * 0.85);
+                    let y = match habit {
+                        Habit::Surface => -0.12,
+                        _ if grounded => ground,
+                        Habit::Bottom => bottom + 0.1,
+                        _ => {
+                            let lo = bottom.max(ground + 0.6);
+                            let hi = (top - 0.4).max(lo);
+                            hi + (lo - hi) * (0.1 + 0.8 * hy)
+                        }
+                    };
+                    let base = Vec3::new(x, y, z);
+                    let jitter = 0.85 + 0.3 * hash(cell, sp, i * 3 + 7);
+                    let mut scale = Vec3::splat(jitter);
+                    if look.height > 0.0 && grounded {
+                        let room = (-ground - 0.25).max(0.3);
+                        if look.height * jitter > room {
+                            scale.y = room / look.height;
+                        }
+                    }
+                    let variant = &look.variants[i % look.variants.len()];
+                    let yaw = hy * std::f32::consts::TAU * 7.0;
+                    let hover = match habit {
+                        Habit::Swim { speed, .. } if speed > 0.2 => 0.5,
+                        _ => 0.0,
+                    };
                     let e = commands
                         .spawn((
                             Critter {
                                 base,
                                 phase: hy * std::f32::consts::TAU,
-                                amp: if sessile { 0.05 } else { 0.8 },
                                 slot,
+                                habit,
+                                grounded,
+                                hover,
+                                turn: if hash(cell, sp, i + 99) < 0.5 {
+                                    1.0
+                                } else {
+                                    -1.0
+                                },
                             },
-                            Mesh3d(mesh.clone()),
-                            MeshMaterial3d(material.clone()),
-                            Transform::from_translation(base).with_scale(Vec3::splat(*size)),
+                            Mesh3d(variant.clone()),
+                            MeshMaterial3d(look.material.clone()),
+                            Transform::from_translation(base + Vec3::Y * hover)
+                                .with_rotation(Quat::from_rotation_y(yaw))
+                                .with_scale(scale),
                         ))
                         .id();
                     list.push(e);
@@ -837,27 +805,58 @@ fn sync_life(
 
 fn animate_critters(
     time: Res<Time>,
+    sim: Res<SimRes>,
     slice: Res<DepthSlice>,
     mut q: Query<(&Critter, &mut Transform, &mut Visibility)>,
 ) {
     let t = time.elapsed_secs();
+    let world = &sim.0.world;
     for (c, mut tr, mut vis) in &mut q {
         let hidden = c.slot < slice.0 && c.slot != SEAFLOOR;
-        *vis = if hidden {
+        let want = if hidden {
             Visibility::Hidden
         } else {
             Visibility::Visible
         };
-        if c.amp > 0.1 {
-            let a = t * 0.6 + c.phase;
-            tr.translation = c.base
-                + Vec3::new(
-                    a.cos() * c.amp * 2.0,
-                    (a * 1.7).sin() * c.amp * 0.3,
-                    a.sin() * c.amp * 2.0,
+        if *vis != want {
+            *vis = want;
+        }
+        match c.habit {
+            Habit::Bottom => {}
+            Habit::Swim { range, speed } => {
+                // Wander a lazy figure-eight, facing the way it goes.
+                let a = t * speed / range * c.turn + c.phase;
+                let off = Vec3::new(
+                    a.cos() * range,
+                    (a * 1.7).sin() * 0.15 * range,
+                    (2.0 * a).sin() * 0.5 * range,
                 );
-            tr.rotation =
-                Quat::from_rotation_y(-a) * Quat::from_rotation_z(std::f32::consts::FRAC_PI_2);
+                let vel = Vec3::new(-a.sin(), 0.0, (2.0 * a).cos()) * c.turn;
+                let mut p = c.base + off;
+                if c.grounded {
+                    p.y = terrain::height_at(world, p.x, p.z) + c.hover;
+                }
+                tr.translation = p;
+                if vel.length_squared() > 1e-6 {
+                    tr.rotation = Quat::from_rotation_y(vel.x.atan2(vel.z));
+                }
+            }
+            Habit::Drift => {
+                let a = t * 0.3 + c.phase;
+                tr.translation =
+                    c.base + Vec3::new(a.sin() * 0.4, (a * 1.3).sin() * 0.3, (a * 0.7).cos() * 0.4);
+                tr.rotation = Quat::from_rotation_y(a * 0.2 + c.phase * 3.0);
+            }
+            Habit::Surface => {
+                let a = t * 0.2 + c.phase;
+                tr.translation = c.base
+                    + Vec3::new(
+                        a.sin() * 0.8,
+                        (t * 1.1 + c.phase).sin() * 0.04,
+                        a.cos() * 0.8,
+                    );
+                tr.rotation = Quat::from_rotation_y(a * 0.5 + c.phase * 3.0);
+            }
         }
     }
 }

@@ -6,6 +6,13 @@ files or balance.
 
 ## [Unreleased]
 
+- Procedural art pass: every species has its own low-poly model built in code, animated on
+  the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;
+  glowing lanternfish, krill and vent mouths.
+- A sculpted seafloor replaces the block pillars, with rocky slopes, boulders and layered
+  cliffs at the map edge. Sunlight caustics, light shafts, marine snow, and a blue fade
+  with depth. Vents get smoking chimneys; seeps get methane-ice mounds.
+
 ## [0.1.0] - 2026-12-13
 
 First playable build.

@@ -1,0 +1,225 @@
+//! Non-living scenery: vent chimneys, smoke, seep mounds, bubbles, light shafts, marine snow.
+
+use super::meshgen::{Mb, Paint, Rng, jitter, rgb};
+use bevy::prelude::*;
+use std::f32::consts::TAU;
+
+/// A black-smoker chimney, about 5 units tall, standing on y = 0. The mouth glows.
+pub fn chimney(seed: u32) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(seed);
+    // Rubble mound.
+    mb.blob(
+        Vec3::Y * 0.2,
+        Vec3::new(2.2, 0.7, 1.9),
+        9,
+        4,
+        Paint::new(rgb(0.16, 0.14, 0.13)),
+    );
+    // Main stack plus two smaller spires, each a lumpy lathe.
+    let stacks = [
+        (Vec3::ZERO, 5.0, 1.0),
+        (Vec3::new(1.2, 0.0, 0.6), 2.8, 0.6),
+        (Vec3::new(-0.9, 0.0, -0.8), 2.0, 0.5),
+    ];
+    for (k, &(at, h, r)) in stacks.iter().enumerate() {
+        let n = 9;
+        let profile: Vec<(f32, f32)> = (0..=n)
+            .map(|i| {
+                let t = i as f32 / n as f32;
+                let lump = 1.0 + rng.r(-0.15, 0.2);
+                (t * h, r * (1.2 - 0.75 * t) * lump)
+            })
+            .collect();
+        mb.with(Transform::from_translation(at), |mb| {
+            mb.lathe(
+                &profile,
+                8,
+                false,
+                |u, a| {
+                    let sulfur = ((a * 3.0 + u * 11.0).sin() > 0.93) && u > 0.5;
+                    let c = if u > 0.9 {
+                        // The hot mouth glows.
+                        return Paint::glowing(rgb(1.0, 0.55, 0.15), 1.0);
+                    } else if sulfur {
+                        rgb(0.6, 0.5, 0.2)
+                    } else {
+                        jitter(
+                            rgb(0.12, 0.1, 0.1).lerp(rgb(0.3, 0.18, 0.12), u * 0.7),
+                            &mut Rng((u * 97.0 + a * 13.0) as u32),
+                            0.25,
+                        )
+                    };
+                    Paint::new(c)
+                },
+                |_| 0.0,
+            );
+        });
+        let _ = k;
+    }
+    mb.build()
+}
+
+/// A puff of black smoke (unit size; the view scales it).
+pub fn smoke_puff() -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(77);
+    for _ in 0..3 {
+        let c = Vec3::new(rng.r(-0.3, 0.3), rng.r(-0.2, 0.2), rng.r(-0.3, 0.3));
+        mb.blob(
+            c,
+            Vec3::splat(rng.r(0.55, 0.8)),
+            7,
+            4,
+            Paint::new(rgb(0.12, 0.11, 0.1)).alpha(0.5),
+        );
+    }
+    mb.build_smooth()
+}
+
+/// A cold seep: a pale mound of methane ice crusted with mats.
+pub fn seep_mound(seed: u32) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(seed);
+    for i in 0..7 {
+        let c = Vec3::new(rng.r(-1.0, 1.0), rng.r(0.0, 0.2), rng.r(-0.8, 0.8));
+        let r = Vec3::new(rng.r(0.5, 1.0), rng.r(0.3, 0.6), rng.r(0.5, 0.9));
+        let col = if i % 3 == 0 {
+            rgb(0.85, 0.78, 0.9)
+        } else {
+            rgb(0.95, 0.96, 0.97)
+        };
+        mb.blob(c, r, 7, 4, Paint::new(jitter(col, &mut rng, 0.05)));
+    }
+    mb.build()
+}
+
+pub fn bubble() -> Mesh {
+    let mut mb = Mb::new();
+    mb.blob(
+        Vec3::ZERO,
+        Vec3::splat(0.22),
+        8,
+        5,
+        Paint::new(rgb(0.85, 0.95, 1.0)).alpha(0.55),
+    );
+    mb.build_smooth()
+}
+
+/// A shaft of sunlight hanging from the surface, `len` long, fading with depth.
+/// Body coordinate runs 1 at the surface to 0 at the bottom so the bottom sways.
+pub fn light_shaft(len: f32, width: f32) -> Mesh {
+    let mut mb = Mb::new();
+    for k in 0..3 {
+        let a = k as f32 / 3.0 * std::f32::consts::PI;
+        let side = Vec3::new(a.cos(), 0.0, a.sin()) * width * 0.5;
+        let n = 6;
+        let top: Vec<Vec3> = (0..=n)
+            .map(|i| {
+                Vec3::new(0.0, -len * i as f32 / n as f32, 0.0)
+                    - side * (1.0 + i as f32 / n as f32 * 0.6)
+            })
+            .collect();
+        let bot: Vec<Vec3> = (0..=n)
+            .map(|i| {
+                Vec3::new(0.0, -len * i as f32 / n as f32, 0.0)
+                    + side * (1.0 + i as f32 / n as f32 * 0.6)
+            })
+            .collect();
+        mb.ribbon(
+            &top,
+            &bot,
+            |u, _| {
+                let fade = (1.0 - u).powf(1.6);
+                Paint::new(rgb(0.55, 0.8, 0.95) * fade).alpha(fade)
+            },
+            |u| u,
+        );
+    }
+    mb.build_smooth()
+}
+
+/// Marine snow: drifting specks spread through a box. The shader makes them fall and wrap.
+pub fn marine_snow(half: Vec2, depth: f32, count: usize) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(555);
+    for _ in 0..count {
+        let x = rng.r(-half.x, half.x);
+        let z = rng.r(-half.y, half.y);
+        let y = rng.r(-depth, -0.5);
+        let s = rng.r(0.03, 0.07);
+        let c = jitter(rgb(0.8, 0.85, 0.85), &mut rng, 0.15);
+        let body = y + depth;
+        let a = rng.r(0.0, TAU);
+        let p = |d: Vec3| Vec3::new(x, y, z) + Quat::from_rotation_y(a) * d * s;
+        let ids = [
+            mb.vert(p(Vec3::new(0.0, 1.0, 0.0)), Paint::new(c), body),
+            mb.vert(p(Vec3::new(0.9, -0.5, 0.0)), Paint::new(c), body),
+            mb.vert(p(Vec3::new(-0.5, -0.5, 0.8)), Paint::new(c), body),
+            mb.vert(p(Vec3::new(-0.5, -0.5, -0.8)), Paint::new(c), body),
+        ];
+        mb.tri(ids[0], ids[1], ids[2]);
+        mb.tri(ids[0], ids[2], ids[3]);
+        mb.tri(ids[0], ids[3], ids[1]);
+        mb.tri(ids[1], ids[3], ids[2]);
+    }
+    mb.build_smooth()
+}
+
+/// The sea surface seen from above or below: a subdivided sheet (caustics ripple across it).
+pub fn surface(size: Vec2) -> Mesh {
+    let mut mb = Mb::new();
+    let n = 24;
+    let mut ids = Vec::new();
+    for j in 0..=n {
+        for i in 0..=n {
+            let x = -size.x / 2.0 + size.x * i as f32 / n as f32;
+            let z = -size.y / 2.0 + size.y * j as f32 / n as f32;
+            ids.push(mb.vert(
+                Vec3::new(x, 0.0, z),
+                Paint::new(rgb(0.25, 0.5, 0.7)).alpha(0.14),
+                0.0,
+            ));
+        }
+    }
+    for j in 0..n {
+        for i in 0..n {
+            let a = ids[j * (n + 1) + i];
+            let b = ids[j * (n + 1) + i + 1];
+            let c = ids[(j + 1) * (n + 1) + i + 1];
+            let d = ids[(j + 1) * (n + 1) + i];
+            mb.quad(a, d, c, b);
+        }
+    }
+    mb.build_smooth()
+}
+
+/// A flat, gently mottled sand patch (for the gallery).
+pub fn sand_patch(size: Vec2) -> Mesh {
+    let mut mb = Mb::new();
+    let mut rng = Rng(808);
+    let n = 30;
+    let mut ids = Vec::new();
+    for j in 0..=n {
+        for i in 0..=n {
+            let x = -size.x / 2.0 + size.x * i as f32 / n as f32;
+            let z = -size.y / 2.0 + size.y * j as f32 / n as f32;
+            let y = rng.r(-0.04, 0.04);
+            ids.push(mb.vert(
+                Vec3::new(x, y, z),
+                Paint::new(jitter(rgb(0.8, 0.73, 0.56), &mut rng, 0.05)),
+                0.0,
+            ));
+        }
+    }
+    for j in 0..n {
+        for i in 0..n {
+            let a = ids[j * (n + 1) + i];
+            let b = ids[j * (n + 1) + i + 1];
+            let c = ids[(j + 1) * (n + 1) + i + 1];
+            let d = ids[(j + 1) * (n + 1) + i];
+            mb.quad(a, d, c, b);
+        }
+    }
+    mb.build()
+}
