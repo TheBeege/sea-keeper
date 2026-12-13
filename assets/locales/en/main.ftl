@@ -591,3 +591,27 @@ ach-open = Achievements
 ach-title = Achievements
 ach-count = { $have } of { $total } earned, across all your worlds
 ach-hidden = Keep playing to find out.
+
+# Crash reports and play statistics
+settings-tab-privacy = Privacy
+consent-title = Help make Sea Keeper better?
+consent-intro = If you like, the game can send a report when it crashes, and a few anonymous facts about how your games go, such as how long each tier takes to arrive. Never your name, your files or anything you type.
+consent-crash = Send crash reports
+consent-crash-desc = What went wrong, the game's version, your system and graphics card. It helps fix crashes on hardware I can't test.
+consent-analytics = Share anonymous play stats
+consent-analytics-desc = Which start you pick, when each tier arrives, which powers you use, and where you stop. A random id, not linked to you.
+consent-yes = Yes
+consent-no = No
+consent-note = Whatever you choose, a crash log is always kept on this computer for bug reports. You can change this any time in Settings, under Privacy.
+consent-no-thanks = No thanks
+consent-continue = Continue
+privacy-intro = Nothing is sent unless you turn it on here.
+privacy-crash = Send crash reports
+privacy-crash-desc = When the game crashes: what went wrong, the game's version, your system and graphics card. A copy is always saved on this computer.
+privacy-analytics = Share anonymous play stats
+privacy-analytics-desc = Which start you pick, when each tier arrives, which powers you use, and where you stop playing. Sent with a random id, never your name or files.
+privacy-not-set-up = Not available in this copy of the game
+privacy-open-folder = Open crash logs folder
+privacy-reset-id = Make a new random id
+privacy-crash-where = Crash logs are saved in:
+crash-notice = Sea Keeper closed unexpectedly last time. A crash log was saved at { $path }. Please attach it to a bug report.

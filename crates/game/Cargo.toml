@@ -16,6 +16,11 @@ fluent-bundle = "0.16"
 unic-langid = "0.9"
 sys-locale = "0.3"
 fastrand = "2"
+serde_json = "1"
+# Crash reports and opt-in analytics. TLS through rustls with ring, so no system OpenSSL
+# and no C toolchain beyond what ring needs.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 
 # Linux packages, built by the release workflow with cargo-deb and cargo-generate-rpm.
 # The game finds its assets at ../share/sea-keeper/assets relative to /usr/bin/sea-keeper.

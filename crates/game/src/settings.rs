@@ -462,6 +462,8 @@ pub struct Settings {
     pub tutorial_done: bool,
     /// Which key moments pause the game and fly the camera there.
     pub moments: MomentSettings,
+    /// Crash reports and play statistics: off until the player says yes.
+    pub privacy: crate::telemetry::Privacy,
 }
 
 impl Default for Settings {
@@ -485,6 +487,7 @@ impl Default for Settings {
             bindings: Bindings::default(),
             tutorial_done: false,
             moments: MomentSettings::default(),
+            privacy: crate::telemetry::Privacy::default(),
         }
     }
 }
@@ -695,15 +698,17 @@ pub enum Tab {
     Display,
     Controls,
     Moments,
+    Privacy,
 }
 
 impl Tab {
-    const ALL: [Tab; 5] = [
+    const ALL: [Tab; 6] = [
         Tab::General,
         Tab::Audio,
         Tab::Display,
         Tab::Controls,
         Tab::Moments,
+        Tab::Privacy,
     ];
 
     fn text_id(self) -> &'static str {
@@ -713,6 +718,7 @@ impl Tab {
             Tab::Display => "settings-tab-display",
             Tab::Controls => "settings-tab-controls",
             Tab::Moments => "settings-tab-moments",
+            Tab::Privacy => "settings-tab-privacy",
         }
     }
 }
@@ -759,6 +765,8 @@ pub enum Flag {
     Moments,
     MomentZoom,
     Moment(MomentKind),
+    CrashReports,
+    Analytics,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -779,6 +787,10 @@ pub enum SettingsAction {
     Cycle(Choice, i8),
     Rebind(Action),
     Lang(Lang),
+    /// Show the crash reports folder in the file manager (handled in `telemetry`).
+    OpenCrashFolder,
+    /// Make a new anonymous statistics id (handled in `telemetry`).
+    ResetAnalyticsId,
 }
 
 pub struct SettingsPlugin;
@@ -938,6 +950,10 @@ fn on_settings_activate(
                     s.invert_vertical = d.invert_vertical;
                 }
                 Tab::Moments => s.moments = d.moments,
+                Tab::Privacy => {
+                    s.privacy.crash_reports = false;
+                    s.privacy.analytics = false;
+                }
             }
             screen.capturing = None;
         }
@@ -964,6 +980,15 @@ fn on_settings_activate(
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
                 Flag::Moment(k) => settings.moments.field_mut(k),
+                // Answering here counts as answering the first-launch question.
+                Flag::CrashReports => {
+                    settings.privacy.crash_asked = true;
+                    &mut settings.privacy.crash_reports
+                }
+                Flag::Analytics => {
+                    settings.privacy.analytics_asked = true;
+                    &mut settings.privacy.analytics
+                }
             };
             *v = !*v;
         }
@@ -1031,6 +1056,7 @@ fn on_settings_activate(
                 Some(a)
             };
         }
+        SettingsAction::OpenCrashFolder | SettingsAction::ResetAnalyticsId => {}
     }
 }
 
@@ -1070,10 +1096,10 @@ fn settings_button_colors(
     }
 }
 
-const PANEL_W: f32 = 760.0;
-const LABEL_W: f32 = 260.0;
+pub(crate) const PANEL_W: f32 = 760.0;
+pub(crate) const LABEL_W: f32 = 260.0;
 
-fn label(id: &str) -> impl Bundle {
+pub(crate) fn label(id: &str) -> impl Bundle {
     (
         Text::new(text(id)),
         font(15.0),
@@ -1085,7 +1111,7 @@ fn label(id: &str) -> impl Bundle {
     )
 }
 
-fn row() -> Node {
+pub(crate) fn row() -> Node {
     Node {
         align_items: AlignItems::Center,
         column_gap: px(8),
@@ -1142,7 +1168,7 @@ fn choice_row(p: &mut ChildSpawnerCommands, id: &str, choice: Choice, shown: Str
     });
 }
 
-fn toggle_row(p: &mut ChildSpawnerCommands, id: &str, flag: Flag, on: bool) {
+pub(crate) fn toggle_row(p: &mut ChildSpawnerCommands, id: &str, flag: Flag, on: bool) {
     p.spawn(row()).with_children(|r| {
         r.spawn(label(id));
         let state = text(if on { "settings-on" } else { "settings-off" });
@@ -1177,6 +1203,7 @@ fn rebuild_screen(
     settings: Res<Settings>,
     lang: Res<CurrentLang>,
     roots: Query<Entity, With<SettingsRoot>>,
+    telemetry: Res<crate::telemetry::Telemetry>,
 ) {
     if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() {
         return;
@@ -1232,7 +1259,7 @@ fn rebuild_screen(
                             tabs.spawn(settings_button(
                                 SettingsAction::Tab(t),
                                 text(t.text_id()),
-                                130.0,
+                                110.0,
                             ));
                         }
                     });
@@ -1297,6 +1324,7 @@ fn rebuild_screen(
                     }
                     Tab::Controls => controls_page(b, s, screen.capturing),
                     Tab::Moments => moments_page(b, s),
+                    Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
                 });
                 panel
                     .spawn(Node {

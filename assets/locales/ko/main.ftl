@@ -862,3 +862,27 @@ ach-prophecy-title = 꽉 붙잡아라
 ach-prophecy-text = 프로테우스의 예언을 들으세요.
 ach-all_challenges-title = 바닥난 올림포스
 ach-all_challenges-text = 한 게임에서 시작 지점의 모든 도전을 완료하세요.
+
+# Crash reports and play statistics
+settings-tab-privacy = 개인정보
+consent-title = Sea Keeper 개선을 도와주시겠어요?
+consent-intro = 원하시면 게임이 멈췄을 때 오류 보고서를, 그리고 각 단계가 언제 오는지 같은 게임 진행에 대한 익명 정보를 조금 보낼 수 있어요. 이름, 파일, 입력한 내용은 절대 보내지 않아요.
+consent-crash = 오류 보고서 보내기
+consent-crash-desc = 무엇이 잘못됐는지, 게임 버전, 운영체제와 그래픽 카드. 직접 시험할 수 없는 기기에서 생긴 문제를 고치는 데 도움이 돼요.
+consent-analytics = 익명 플레이 통계 공유하기
+consent-analytics-desc = 어떤 시작을 고르는지, 각 단계가 언제 오는지, 어떤 권능을 쓰는지, 어디서 멈추는지. 나와 연결되지 않는 무작위 ID를 써요.
+consent-yes = 예
+consent-no = 아니요
+consent-note = 무엇을 고르든 버그 신고용 오류 기록은 항상 이 컴퓨터에 저장돼요. 언제든 설정의 개인정보에서 바꿀 수 있어요.
+consent-no-thanks = 괜찮아요
+consent-continue = 계속
+privacy-intro = 여기서 켜지 않으면 아무것도 보내지 않아요.
+privacy-crash = 오류 보고서 보내기
+privacy-crash-desc = 게임이 멈췄을 때: 무엇이 잘못됐는지, 게임 버전, 운영체제와 그래픽 카드. 사본은 항상 이 컴퓨터에 저장돼요.
+privacy-analytics = 익명 플레이 통계 공유하기
+privacy-analytics-desc = 어떤 시작을 고르는지, 각 단계가 언제 오는지, 어떤 권능을 쓰는지, 어디서 그만두는지. 이름이나 파일이 아닌 무작위 ID와 함께 보내요.
+privacy-not-set-up = 이 버전의 게임에서는 쓸 수 없어요
+privacy-open-folder = 오류 기록 폴더 열기
+privacy-reset-id = 새 무작위 ID 만들기
+privacy-crash-where = 오류 기록 저장 위치:
+crash-notice = 지난번에 Sea Keeper가 예기치 않게 종료됐어요. 오류 기록이 { $path }에 저장됐어요. 버그 신고에 첨부해 주세요.

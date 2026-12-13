@@ -916,3 +916,27 @@ ach-prophecy-title = Sujétalo fuerte
 ach-prophecy-text = Escucha una profecía de Proteo.
 ach-all_challenges-title = El Olimpo se queda sin ideas
 ach-all_challenges-text = Completa todos los desafíos de tu inicio en una partida.
+
+# Crash reports and play statistics
+settings-tab-privacy = Privacidad
+consent-title = ¿Nos ayudas a mejorar Sea Keeper?
+consent-intro = Si quieres, el juego puede enviar un informe cuando se cierre por un error, y algunos datos anónimos sobre tus partidas, como cuánto tarda en llegar cada nivel. Nunca tu nombre, tus archivos ni nada que escribas.
+consent-crash = Enviar informes de errores
+consent-crash-desc = Qué falló, la versión del juego, tu sistema y tu tarjeta gráfica. Ayuda a arreglar fallos en equipos que no puedo probar.
+consent-analytics = Compartir estadísticas anónimas
+consent-analytics-desc = Qué inicio eliges, cuándo llega cada nivel, qué poderes usas y dónde lo dejas. Con un id aleatorio que no te identifica.
+consent-yes = Sí
+consent-no = No
+consent-note = Elijas lo que elijas, siempre se guarda un registro de errores en este equipo para los informes de fallos. Puedes cambiarlo cuando quieras en Ajustes, en Privacidad.
+consent-no-thanks = No, gracias
+consent-continue = Continuar
+privacy-intro = No se envía nada a menos que lo actives aquí.
+privacy-crash = Enviar informes de errores
+privacy-crash-desc = Cuando el juego falla: qué salió mal, la versión del juego, tu sistema y tu tarjeta gráfica. Siempre se guarda una copia en este equipo.
+privacy-analytics = Compartir estadísticas anónimas
+privacy-analytics-desc = Qué inicio eliges, cuándo llega cada nivel, qué poderes usas y dónde dejas de jugar. Se envía con un id aleatorio, nunca tu nombre ni tus archivos.
+privacy-not-set-up = No disponible en esta copia del juego
+privacy-open-folder = Abrir carpeta de registros
+privacy-reset-id = Crear un id aleatorio nuevo
+privacy-crash-where = Los registros de errores se guardan en:
+crash-notice = Sea Keeper se cerró inesperadamente la última vez. Se guardó un registro del error en { $path }. Adjúntalo a un informe de fallo, por favor.

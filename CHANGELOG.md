@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+- Crash logs: if the game ever crashes, it saves a plain-text report (what went wrong, the
+  game's version, your system and graphics card) in a `crashes` folder next to your saves, and
+  tells you where it is on the next launch so you can attach it to a bug report. Settings has
+  a new Privacy page with a button that opens the folder.
+- Optional crash reports and anonymous play statistics. The first time you start the game it
+  asks whether to send crash reports and a few anonymous facts about how games go (which start
+  you pick, when each tier arrives, which powers you use, where you stop). Both start off and
+  nothing is sent unless you turn them on; you can change your mind on the Privacy page.
+  No names, files, world names or anything you type are ever sent.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

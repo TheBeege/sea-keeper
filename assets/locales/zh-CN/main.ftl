@@ -862,3 +862,27 @@ ach-prophecy-title = 牢牢抓住他
 ach-prophecy-text = 聆听普罗透斯的一则预言。
 ach-all_challenges-title = 奥林匹斯黔驴技穷
 ach-all_challenges-text = 在一局中完成你起点的全部挑战。
+
+# Crash reports and play statistics
+settings-tab-privacy = 隐私
+consent-title = 帮助改进 Sea Keeper？
+consent-intro = 如果你愿意，游戏可以在崩溃时发送报告，并发送少量关于游戏进程的匿名信息，例如每个层级多久出现。绝不包括你的名字、文件或你输入的任何内容。
+consent-crash = 发送崩溃报告
+consent-crash-desc = 出了什么问题、游戏版本、你的系统和显卡。这有助于修复我无法测试的硬件上的崩溃。
+consent-analytics = 分享匿名游戏统计
+consent-analytics-desc = 你选择的起点、每个层级何时出现、你使用哪些神力、你在哪里停下。使用与你无关的随机 ID。
+consent-yes = 是
+consent-no = 否
+consent-note = 无论你怎么选，崩溃日志都会保存在这台电脑上，供提交错误报告使用。你随时可以在“设置”的“隐私”中更改。
+consent-no-thanks = 不用了
+consent-continue = 继续
+privacy-intro = 除非你在这里开启，否则不会发送任何内容。
+privacy-crash = 发送崩溃报告
+privacy-crash-desc = 游戏崩溃时：出了什么问题、游戏版本、你的系统和显卡。副本总会保存在这台电脑上。
+privacy-analytics = 分享匿名游戏统计
+privacy-analytics-desc = 你选择的起点、每个层级何时出现、你使用哪些神力、你在哪里停止游戏。随随机 ID 发送，绝不包括你的名字或文件。
+privacy-not-set-up = 此版本的游戏不提供此功能
+privacy-open-folder = 打开崩溃日志文件夹
+privacy-reset-id = 生成新的随机 ID
+privacy-crash-where = 崩溃日志保存在：
+crash-notice = Sea Keeper 上次意外关闭。崩溃日志已保存到 { $path }。请将它附在错误报告中。
