@@ -207,9 +207,11 @@ pub struct Sim {
 pub(crate) struct FeedBuffers {
     pub demand: Vec<f64>,
     pub det_demand: Vec<f64>,
-    /// (predator cell, predator, food, source cell, amount)
-    pub asks: Vec<(usize, usize, Food, usize, f64)>,
+    pub asks: Vec<Ask>,
 }
+
+/// One predator's ask on one food: (predator cell, predator, food, source cell, amount).
+pub(crate) type Ask = (usize, usize, Food, usize, f64);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Food {
@@ -656,18 +658,26 @@ impl Sim {
 
     /// Rebuild the suitability cache from the current environment.
     pub(crate) fn rebuild_suitability(&mut self) {
+        use rayon::prelude::*;
         let mut v = std::mem::take(&mut self.suit);
-        v.clear();
         let n = self.world.n_species;
-        for cell in 0..self.world.n_cells() {
-            if !self.world.cells[cell].exists {
-                v.extend(std::iter::repeat_n(false, n));
-                continue;
-            }
-            for s in 0..n {
-                v.push(self.compute_suitable(cell, s));
-            }
-        }
+        v.clear();
+        v.resize(self.world.n_cells() * n, false);
+        // Each cell's row is independent, so rows are filled in parallel.
+        let this = &*self;
+        v.par_chunks_mut(n.max(1) * 64)
+            .enumerate()
+            .for_each(|(chunk, rows)| {
+                for (k, row) in rows.chunks_mut(n.max(1)).enumerate() {
+                    let cell = chunk * 64 + k;
+                    if !this.world.cells[cell].exists {
+                        continue;
+                    }
+                    for (s, out) in row.iter_mut().enumerate() {
+                        *out = this.compute_suitable(cell, s);
+                    }
+                }
+            });
         self.suit = v;
     }
 

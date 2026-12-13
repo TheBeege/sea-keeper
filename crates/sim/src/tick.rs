@@ -409,61 +409,92 @@ impl Sim {
         // (predator cell, predator, food, source cell, amount)
         let mut asks = std::mem::take(&mut self.feed.asks);
         asks.clear();
-        let mut sources: Vec<(Food, usize, f64, f64)> = Vec::with_capacity(16); // food, cell, avail, pref
         let pop = &self.world.pop;
-        for cell in 0..ncells {
-            if !self.world.cells[cell].exists {
-                continue;
-            }
-            let above = if cell % SLOTS > 0 && cell % SLOTS < SEAFLOOR {
-                Some(cell - 1)
-            } else {
-                None
-            };
-            for &i in &consumers {
-                let b_i = pop[cell * n + i];
-                if b_i <= 0.0 {
-                    continue;
-                }
-                let def = &self.data.species[i];
-                let migr = def.movement == Movement::Migrator;
-                sources.clear();
-                for &(food, pref) in &self.diets[i] {
-                    match food {
-                        Food::Species(j) => {
-                            sources.push((food, cell, pop[cell * n + j], pref));
-                            if migr
-                                && let Some(a) = above
-                                && self.world.cells[a].exists
-                            {
-                                sources.push((food, a, pop[a * n + j] * wc.migrator_reach, pref));
+        // Predators in a cell only eat in that cell or the one above it, which is in the same
+        // column. So blocks of whole columns are independent and run in parallel; each block
+        // keeps its asks in cell order and the blocks are joined in order, so the result is
+        // the same as a serial pass.
+        const BLOCK_COLS: usize = 32;
+        let det_stride = BLOCK_COLS * SLOTS;
+        let this = &*self;
+        let parts: Vec<Vec<crate::engine::Ask>> = {
+            use rayon::prelude::*;
+            demand
+                .par_chunks_mut(det_stride * n)
+                .zip(det_demand.par_chunks_mut(det_stride))
+                .enumerate()
+                .map(|(block, (demand, det_demand))| {
+                    let base = block * det_stride;
+                    let mut asks = Vec::new();
+                    let mut sources: Vec<(Food, usize, f64, f64)> = Vec::with_capacity(16); // food, cell, avail, pref
+                    for cell in base..(base + det_stride).min(ncells) {
+                        if !this.world.cells[cell].exists {
+                            continue;
+                        }
+                        let above = if cell % SLOTS > 0 && cell % SLOTS < SEAFLOOR {
+                            Some(cell - 1)
+                        } else {
+                            None
+                        };
+                        for &i in &consumers {
+                            let b_i = pop[cell * n + i];
+                            if b_i <= 0.0 {
+                                continue;
+                            }
+                            let def = &this.data.species[i];
+                            let migr = def.movement == Movement::Migrator;
+                            sources.clear();
+                            for &(food, pref) in &this.diets[i] {
+                                match food {
+                                    Food::Species(j) => {
+                                        sources.push((food, cell, pop[cell * n + j], pref));
+                                        if migr
+                                            && let Some(a) = above
+                                            && this.world.cells[a].exists
+                                        {
+                                            sources.push((
+                                                food,
+                                                a,
+                                                pop[a * n + j] * wc.migrator_reach,
+                                                pref,
+                                            ));
+                                        }
+                                    }
+                                    Food::Detritus => sources.push((
+                                        food,
+                                        cell,
+                                        this.world.cells[cell].detritus,
+                                        pref,
+                                    )),
+                                    Food::Sulfide => {}
+                                }
+                            }
+                            let denom = 1.0
+                                + def.handling
+                                    * sources
+                                        .iter()
+                                        .map(|(_, _, a, p)| def.attack * p * a)
+                                        .sum::<f64>();
+                            for &(food, src, avail, pref) in &sources {
+                                let eaten = def.attack * pref * avail / denom * b_i;
+                                if eaten <= 0.0 {
+                                    continue;
+                                }
+                                match food {
+                                    Food::Species(j) => demand[(src - base) * n + j] += eaten,
+                                    Food::Detritus => det_demand[src - base] += eaten,
+                                    Food::Sulfide => {}
+                                }
+                                asks.push((cell, i, food, src, eaten));
                             }
                         }
-                        Food::Detritus => {
-                            sources.push((food, cell, self.world.cells[cell].detritus, pref))
-                        }
-                        Food::Sulfide => {}
                     }
-                }
-                let denom = 1.0
-                    + def.handling
-                        * sources
-                            .iter()
-                            .map(|(_, _, a, p)| def.attack * p * a)
-                            .sum::<f64>();
-                for &(food, src, avail, pref) in &sources {
-                    let eaten = def.attack * pref * avail / denom * b_i;
-                    if eaten <= 0.0 {
-                        continue;
-                    }
-                    match food {
-                        Food::Species(j) => demand[src * n + j] += eaten,
-                        Food::Detritus => det_demand[src] += eaten,
-                        Food::Sulfide => {}
-                    }
-                    asks.push((cell, i, food, src, eaten));
-                }
-            }
+                    asks
+                })
+                .collect()
+        };
+        for p in parts {
+            asks.extend(p);
         }
 
         // Turn each touched demand into the share of it that is granted, still from the
