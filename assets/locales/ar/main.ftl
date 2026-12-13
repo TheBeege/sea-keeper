@@ -1001,3 +1001,7 @@ caption-life-seal = الفقمات تنبح
 caption-life-dolphin = الدلافين تصفّر
 caption-life-sperm = طقطقات حوت العنبر
 caption-life-orca = الحيتان القاتلة تنادي
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = أصبح شريط القوى مضغوطًا
+powerbar-tiles-text = لم تعد قواك تتسع كبطاقات، فصارت كل قوة مربعًا صغيرًا. مرّر المؤشر فوق مربع أو انقر عليه لترى اسمه وكلفته ومفتاحه.

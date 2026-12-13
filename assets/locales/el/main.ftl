@@ -415,6 +415,8 @@ action-deeper = Πιο βαθιά προβολή
 action-quicksave = Γρήγορη αποθήκευση
 action-quickload = Γρήγορη φόρτωση
 action-mute = Σίγαση
+action-hide-hud = Απόκρυψη της διεπαφής
+hud-hidden-hint = Η διεπαφή είναι κρυμμένη. Κάνε κλικ ή πάτα ένα πλήκτρο για να επιστρέψει.
 key-space = Διάστημα
 
 ## New powers: names, help, errors, feed lines
@@ -1049,3 +1051,7 @@ settings-graphics-unlimited = Χωρίς όριο
 settings-graphics-fps = { $fps } fps
 settings-graphics-background = Εξοικονόμηση ενέργειας στο παρασκήνιο
 settings-graphics-note = Οι χαμηλότερες ρυθμίσεις βοηθούν τους πιο αργούς υπολογιστές. Κάτω από 100%, η θάλασσα σχεδιάζεται με λιγότερα pixel και τεντώνεται για να χωρέσει, ενώ το κείμενο μένει καθαρό.
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = Η μπάρα δυνάμεων έγινε πιο μικρή
+powerbar-tiles-text = Οι δυνάμεις σου δεν χωρούν πια ως κάρτες, οπότε η καθεμία είναι τώρα ένα πλακίδιο. Πέρασε τον δείκτη ή πάτησε ένα πλακίδιο για να δεις όνομα, κόστος και πλήκτρο.

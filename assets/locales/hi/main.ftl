@@ -984,3 +984,7 @@ caption-life-seal = सील भौंकती हैं
 caption-life-dolphin = डॉल्फ़िन सीटी बजाती हैं
 caption-life-sperm = स्पर्म व्हेल की क्लिक
 caption-life-orca = ओर्का पुकारती हैं
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = शक्ति पट्टी अब छोटी हो गई है
+powerbar-tiles-text = आपकी शक्तियाँ अब कार्ड के रूप में नहीं समातीं, इसलिए हर शक्ति अब एक टाइल है। किसी टाइल पर कर्सर ले जाइए या टैप कीजिए, उसका नाम, कीमत और कुंजी दिख जाएगी।

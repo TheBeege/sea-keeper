@@ -981,3 +981,7 @@ caption-life-seal = 물범이 짖습니다
 caption-life-dolphin = 돌고래가 휘파람을 붑니다
 caption-life-sperm = 향유고래의 딸깍 소리
 caption-life-orca = 범고래가 웁니다
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = 권능 막대가 작아졌습니다
+powerbar-tiles-text = 권능이 너무 많아 카드로는 다 들어가지 않으므로 이제 타일로 표시됩니다. 타일에 마우스를 올리거나 탭하면 이름, 비용, 단축키를 볼 수 있습니다.

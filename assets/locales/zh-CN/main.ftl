@@ -981,3 +981,7 @@ caption-life-seal = 海豹在吠叫
 caption-life-dolphin = 海豚吹着口哨
 caption-life-sperm = 抹香鲸的咔嗒声
 caption-life-orca = 虎鲸在呼唤
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = 神力栏已变得紧凑
+powerbar-tiles-text = 神力太多，卡片放不下了，现在每个神力显示为一个图块。悬停或轻点图块即可查看名称、消耗和按键。

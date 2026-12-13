@@ -3,6 +3,8 @@
 //! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
+//! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
+//!   to check the power bar. `SEA_KEEPER_AIM=i` aims power i (its index in `Power::ALL`).
 //! - `SEA_KEEPER_CAM=x,y,z,yaw,pitch,distance` points the camera.
 //! - `SEA_KEEPER_SHOT=a.png` saves a screenshot after a few seconds and quits. Several shots:
 //!   `a.png@x,y,z,yaw,pitch,dist;b.png@...` moves the camera before each; `@+x,...` is
@@ -75,6 +77,7 @@ fn prepare(
     mut slice: ResMut<crate::view::DepthSlice>,
     mut settings_screen: ResMut<crate::settings::SettingsScreen>,
     mut captions: ResMut<crate::access::Captions>,
+    mut targeting: ResMut<crate::ui::Targeting>,
 ) {
     // `SETTINGS=access` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
@@ -148,6 +151,19 @@ fn prepare(
         let ticks = n * s.ticks_per_season();
         s.run(ticks);
         let _ = s.drain_events();
+    }
+    if let Ok(v) = crate::appenv::var("UNLOCK_ALL") {
+        let n = v.parse::<usize>().unwrap_or(usize::MAX);
+        for (i, u) in s.unlocked.iter_mut().enumerate() {
+            *u = i < n;
+        }
+        s.glory = 900.0;
+    }
+    if let Some(i) = crate::appenv::var("AIM")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    {
+        targeting.0 = sim::Power::ALL.get(i).copied();
     }
     if let Some(m) = crate::appenv::var("SPEED")
         .ok()

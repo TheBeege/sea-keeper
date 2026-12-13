@@ -9,6 +9,7 @@ use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::{Feed, FeedLine, LogKind, SimRes, Speed};
 use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use sim::{Power, Season, SpeciesState};
 
@@ -26,6 +27,9 @@ impl Plugin for HudPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PowerFx>()
             .init_resource::<Toasts>()
+            .init_resource::<ShownBarLook>()
+            .init_resource::<BarSeen>()
+            .add_systems(OnEnter(AppState::Playing), reset_bar_seen)
             .add_systems(OnEnter(AppState::Playing), (spawn_hud, glide_home))
             .add_systems(
                 Update,
@@ -39,6 +43,8 @@ impl Plugin for HudPlugin {
                 (
                     update_status,
                     update_powers,
+                    choose_bar_look,
+                    power_plate,
                     aim_tooltip,
                     layers_menu,
                     legend,
@@ -95,11 +101,11 @@ pub fn power_icon(p: Power) -> Icon {
         Power::StirCurrents => Icon::Stir,
         Power::SeedWaters => Icon::Seed,
         Power::RaiseSeabed => Icon::Raise,
-        Power::HalcyonDays => Icon::Winter,
+        Power::HalcyonDays => Icon::Halcyon,
         Power::SpringTide => Icon::Spring,
         Power::SerpentineVent => Icon::Vents,
-        Power::ShrugShelf => Icon::Scavenger,
-        Power::AeolusWinds => Icon::Stir,
+        Power::ShrugShelf => Icon::Shelf,
+        Power::AeolusWinds => Icon::Aeolus,
         Power::TritonsConch => Icon::Conch,
         Power::Proteus => Icon::Trident,
     }
@@ -213,6 +219,47 @@ struct CutawayText;
 struct PowerCost(Power);
 #[derive(Component)]
 struct PowerTile(Power);
+/// On a tile, the cost is just the number ("15"); recharging shows an hourglass and seasons.
+#[derive(Component)]
+struct PowerCostShort;
+/// A tile's hourglass, shown while its power recharges.
+#[derive(Component)]
+struct PowerWait(Power);
+/// The three looks of the power bar, roomiest first.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
+enum BarLook {
+    /// Wide cards with name and cost, while they fit on one row (the early game).
+    Cards,
+    /// Tiles with the name under the icon, on wide screens.
+    Named,
+    /// Icon tiles; the name plate names them.
+    Icons,
+}
+
+impl BarLook {
+    const ALL: [BarLook; 3] = [BarLook::Cards, BarLook::Named, BarLook::Icons];
+    fn gap(self) -> f32 {
+        if self == BarLook::Cards { 10.0 } else { 6.0 }
+    }
+    fn pad(self) -> f32 {
+        if self == BarLook::Cards { 10.0 } else { 7.0 }
+    }
+}
+
+/// Space between the bottom of the screen and the name plate: the tile row and a gap.
+const PLATE_GAP: f32 = TILE_H + 2.0 * 7.0 + 2.0 + 8.0;
+const TILE_H: f32 = 66.0;
+
+#[derive(Component)]
+struct PowerPlate;
+#[derive(Component)]
+struct PlateIcon;
+#[derive(Component)]
+struct PlateName;
+#[derive(Component)]
+struct PlateStatus;
+#[derive(Component)]
+struct PlateKey;
 #[derive(Component)]
 struct AimTip;
 #[derive(Component)]
@@ -459,40 +506,97 @@ fn spawn_hud(
         });
     // The chips and groups block the world; the gaps between them don't.
     // (BlocksWorld goes on each chip via the query below.)
-    // Power bar, centred at the bottom.
+    // Power bar, centred at the bottom. It comes in three looks, all laid out but only one
+    // shown: full cards, named tiles and icon tiles. `choose_bar_look` shows the roomiest
+    // one that fits on one row (locked powers stay hidden, see `update_powers`).
+    for look in BarLook::ALL {
+        commands
+            .spawn((
+                HudRoot,
+                Node {
+                    position_type: PositionType::Absolute,
+                    bottom: px(SIDE),
+                    width: percent(100),
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+            ))
+            .with_children(|row| {
+                row.spawn((
+                    look,
+                    BlocksWorld,
+                    // `choose_bar_look` shows one. (The rows' roots belong to `hide.rs`.)
+                    if look == BarLook::Cards {
+                        Visibility::Inherited
+                    } else {
+                        Visibility::Hidden
+                    },
+                    Node {
+                        flex_shrink: 0.0,
+                        column_gap: px(look.gap()),
+                        padding: UiRect::all(px(look.pad())),
+                        border: UiRect::all(px(1)),
+                        border_radius: BorderRadius::all(px(16)),
+                        ..default()
+                    },
+                    BackgroundColor(PANEL),
+                    BorderColor::all(LINE),
+                ))
+                .with_children(|bar| {
+                    for p in Power::ALL {
+                        match look {
+                            BarLook::Cards => power_card(bar, p, &icons, &settings),
+                            BarLook::Named => power_tile(bar, p, &icons, &settings, true),
+                            BarLook::Icons => power_tile(bar, p, &icons, &settings, false),
+                        }
+                    }
+                });
+            });
+    }
+    // The name plate above the tiles: the power under the cursor, else the one being aimed.
     commands
         .spawn((
             HudRoot,
             Node {
                 position_type: PositionType::Absolute,
-                bottom: px(SIDE),
+                bottom: px(SIDE + PLATE_GAP),
                 width: percent(100),
                 justify_content: JustifyContent::Center,
                 ..default()
             },
+            Pickable::IGNORE,
         ))
         .with_children(|row| {
             row.spawn((
-                BlocksWorld,
+                PowerPlate,
+                GlobalZIndex(32),
+                Pickable::IGNORE,
                 Node {
-                    // Up to six cards a row; locked powers stay hidden (see `update_powers`).
-                    max_width: px(6.0 * 196.0 + 5.0 * 10.0 + 22.0),
-                    flex_wrap: FlexWrap::Wrap,
-                    justify_content: JustifyContent::Center,
                     column_gap: px(10),
-                    row_gap: px(10),
-                    padding: UiRect::all(px(10)),
+                    align_items: AlignItems::Center,
+                    padding: UiRect::axes(px(14), px(7)),
                     border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(16)),
+                    border_radius: BorderRadius::all(px(12)),
+                    display: Display::None,
                     ..default()
                 },
-                BackgroundColor(PANEL),
-                BorderColor::all(LINE),
+                BackgroundColor(PANEL_SOLID),
+                BorderColor::all(alpha(GOLD, 0.5)),
             ))
-            .with_children(|bar| {
-                for p in Power::ALL {
-                    power_card(bar, p, &icons, &settings);
-                }
+            .with_children(|pl| {
+                pl.spawn((PlateIcon, icons.node(Icon::Trident, 18.0, GOLD)));
+                pl.spawn((PlateName, text("", 14.0, INK)));
+                pl.spawn((PlateStatus, text("", 12.0, GOLD_SOFT)));
+                pl.spawn((
+                    Node {
+                        padding: UiRect::axes(px(4), px(0)),
+                        border: UiRect::all(px(1)),
+                        border_radius: BorderRadius::all(px(4)),
+                        ..default()
+                    },
+                    BorderColor::all(LINE_STRONG),
+                    children![(PlateKey, text("", 10.0, QUIET))],
+                ));
             });
         });
     // Aim / hover tooltip, layers menu, legend and toast slots (filled by their systems).
@@ -634,6 +738,96 @@ fn power_card(bar: &mut ChildSpawnerCommands, p: Power, icons: &Icons, settings:
             children![text(
                 settings.bindings.label(Action::power(p.index())),
                 10.0,
+                QUIET
+            )],
+        ));
+    });
+}
+
+/// A square power tile: the icon in its circle, the name under it when `named`, the cost
+/// (or recharge) and the key in the corner.
+fn power_tile(
+    bar: &mut ChildSpawnerCommands,
+    p: Power,
+    icons: &Icons,
+    settings: &Settings,
+    named: bool,
+) {
+    let look = ButtonLook {
+        active: alpha(GOLD, 0.14),
+        border_active: GOLD,
+        ..ButtonLook::CARD
+    };
+    let circle = if named { 30.0 } else { 38.0 };
+    bar.spawn(button_base(
+        UiAction::Power(p),
+        look,
+        Node {
+            min_width: px(62),
+            height: px(TILE_H),
+            flex_shrink: 0.0,
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::axes(px(if named { 10.0 } else { 4.0 }), px(4)),
+            row_gap: px(if named { 2.0 } else { 4.0 }),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            border_radius: BorderRadius::all(px(12)),
+            ..default()
+        },
+    ))
+    .with_children(|b| {
+        b.spawn((
+            PowerTile(p),
+            Node {
+                width: px(circle),
+                height: px(circle),
+                flex_shrink: 0.0,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(px(circle / 2.0)),
+                ..default()
+            },
+            BackgroundColor(alpha(power_color(p), 0.18)),
+            BorderColor::all(Color::NONE),
+            children![icons.node(
+                power_icon(p),
+                if named { 16.0 } else { 20.0 },
+                power_color(p)
+            )],
+        ));
+        if named {
+            b.spawn((
+                text(power_name(p), 11.0, INK),
+                TextLayout {
+                    justify: Justify::Center,
+                    linebreak: LineBreak::NoWrap,
+                },
+            ));
+        }
+        b.spawn(Node {
+            column_gap: px(3),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn((PowerWait(p), icons.node(Icon::Wait, 10.0, QUIET)));
+            c.spawn((PowerCost(p), PowerCostShort, text("", 11.0, GOLD_SOFT)));
+        });
+        b.spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                top: px(3),
+                right: px(4),
+                padding: UiRect::axes(px(3), px(0)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(3)),
+                ..default()
+            },
+            BorderColor::all(LINE_STRONG),
+            children![text(
+                settings.bindings.label(Action::power(p.index())),
+                9.0,
                 QUIET
             )],
         ));
@@ -804,11 +998,52 @@ fn update_status(
     }
 }
 
+/// What a power's card says under its name, and in which colour: its cost, the Glory it still
+/// needs, or how long until it is back.
+fn power_status(s: &sim::Sim, p: Power) -> (String, Color) {
+    let cost = s.power_cost(p);
+    let cd = s.cooldowns[p.index()];
+    if cd > 0 {
+        let seasons = (cd as u64).div_ceil(s.ticks_per_season().max(1));
+        (
+            tf("power-recharging", &targs! { "seasons" => seasons as i64 }),
+            QUIET,
+        )
+    } else if s.glory < cost {
+        (
+            tf("power-needs", &targs! { "cost" => cost.round() as i64 }),
+            RED,
+        )
+    } else {
+        (
+            tf("power-cost", &targs! { "cost" => cost.round() as i64 }),
+            GOLD_SOFT,
+        )
+    }
+}
+
+/// A tile's short status: the cost as a bare number, or the seasons left (next to an
+/// hourglass).
+fn power_status_short(s: &sim::Sim, p: Power) -> (String, Color, bool) {
+    let cost = s.power_cost(p);
+    let cd = s.cooldowns[p.index()];
+    if cd > 0 {
+        let seasons = (cd as u64).div_ceil(s.ticks_per_season().max(1));
+        (seasons.to_string(), QUIET, true)
+    } else if s.glory < cost {
+        (format!("{}", cost.round() as i64), RED, false)
+    } else {
+        (format!("{}", cost.round() as i64), GOLD_SOFT, false)
+    }
+}
+
+#[allow(clippy::type_complexity)]
 fn update_powers(
     sim: Res<SimRes>,
-    mut costs: Query<(&PowerCost, &mut Text, &mut TextColor)>,
+    mut costs: Query<(&PowerCost, Has<PowerCostShort>, &mut Text, &mut TextColor)>,
     mut tiles: Query<(&PowerTile, &mut BackgroundColor, &mut BorderColor)>,
     mut cards: Query<(&UiAction, &mut Node)>,
+    mut waits: Query<(&PowerWait, &mut Node), Without<UiAction>>,
 ) {
     let s = &sim.0;
     for (action, mut node) in &mut cards {
@@ -822,31 +1057,26 @@ fn update_powers(
             node.display = display;
         }
     }
-    let tps = s.ticks_per_season().max(1);
-    for (pc, mut t, mut color) in &mut costs {
-        let p = pc.0;
-        let cost = s.power_cost(p);
-        let cd = s.cooldowns[p.index()];
-        let (txt, c) = if cd > 0 {
-            let seasons = (cd as u64).div_ceil(tps);
-            (
-                tf("power-recharging", &targs! { "seasons" => seasons as i64 }),
-                QUIET,
-            )
-        } else if s.glory < cost {
-            (
-                tf("power-needs", &targs! { "cost" => cost.round() as i64 }),
-                RED,
-            )
+    for (pc, short, mut t, mut color) in &mut costs {
+        let (txt, c) = if short {
+            let (txt, c, _) = power_status_short(s, pc.0);
+            (txt, c)
         } else {
-            (
-                tf("power-cost", &targs! { "cost" => cost.round() as i64 }),
-                GOLD_SOFT,
-            )
+            power_status(s, pc.0)
         };
         set_text(&mut t, txt);
         if color.0 != c {
             color.0 = c;
+        }
+    }
+    for (w, mut node) in &mut waits {
+        let display = if s.cooldowns[w.0.index()] > 0 {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
         }
     }
     for (pt, mut bg, mut border) in &mut tiles {
@@ -1343,5 +1573,205 @@ fn compact_top_bar(
         if node.display != d {
             node.display = d;
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Power bar look and name plate
+// ---------------------------------------------------------------------------------------
+
+/// The power bar look on screen now (the name plate only shows with the tile looks).
+#[derive(Resource, Clone, Copy, PartialEq, Eq, Debug)]
+struct ShownBarLook(BarLook);
+
+impl Default for ShownBarLook {
+    fn default() -> Self {
+        ShownBarLook(BarLook::Cards)
+    }
+}
+
+/// Which look to show: the roomiest one whose row fits in `room` (interface px).
+/// `widths` are the measured rows, in `BarLook::ALL` order.
+fn pick_bar_look(widths: [f32; 3], room: f32) -> BarLook {
+    BarLook::ALL
+        .into_iter()
+        .zip(widths)
+        .find(|&(_, w)| w <= room)
+        .map(|(look, _)| look)
+        .unwrap_or(BarLook::Icons)
+}
+
+/// What `choose_bar_look` last saw, to tell an unlock from a resize. Reset when a game starts.
+#[derive(Resource, Default)]
+struct BarSeen {
+    look: Option<BarLook>,
+    unlocked: usize,
+    /// When the number of unlocked powers last went up.
+    grew_at: Option<f32>,
+}
+
+fn reset_bar_seen(mut seen: ResMut<BarSeen>) {
+    *seen = BarSeen::default();
+}
+
+/// Should switching bars tell the player? Only when a power unlocked a moment ago pushed the
+/// cards off one row (the new card is measured a frame after it unlocks), not when the
+/// window shrank or the interface grew.
+fn bar_change_toast(before: Option<BarLook>, look: BarLook, since_unlock: Option<f32>) -> bool {
+    before == Some(BarLook::Cards)
+        && look != BarLook::Cards
+        && since_unlock.is_some_and(|t| t < 1.0)
+}
+
+/// Every look of the bar is laid out (hidden ones too), so their widths can be measured;
+/// show the roomiest that fits on one row.
+#[allow(clippy::too_many_arguments)]
+fn choose_bar_look(
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    scale: Res<UiScale>,
+    sim: Res<SimRes>,
+    mut bars: Query<(&BarLook, &ComputedNode, &mut Visibility)>,
+    mut shown: ResMut<ShownBarLook>,
+    mut seen: ResMut<BarSeen>,
+    mut feed: ResMut<Feed>,
+    time: Res<Time>,
+) {
+    let Ok(w) = windows.single() else { return };
+    let room = w.width() / scale.0.max(0.01) - 2.0 * SIDE;
+    let mut widths = [0.0; 3];
+    for (look, node, _) in &bars {
+        let i = BarLook::ALL.iter().position(|l| l == look).unwrap_or(0);
+        widths[i] = node.size().x * node.inverse_scale_factor;
+    }
+    let look = pick_bar_look(widths, room);
+    for (bar, _, mut vis) in &mut bars {
+        let want = if *bar == look {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
+        if *vis != want {
+            *vis = want;
+        }
+    }
+    if shown.0 != look {
+        shown.0 = look;
+    }
+    let unlocked = Power::ALL
+        .into_iter()
+        .filter(|p| sim.0.is_unlocked(*p))
+        .count();
+    let now = time.elapsed_secs();
+    // One or two powers at once is play; more is a save being loaded.
+    if seen.look.is_some() && unlocked > seen.unlocked {
+        seen.grew_at = (unlocked - seen.unlocked <= 2).then_some(now);
+    }
+    seen.unlocked = unlocked;
+    if seen.look != Some(look) {
+        if bar_change_toast(seen.look, look, seen.grew_at.map(|t| now - t)) {
+            feed.add(FeedLine {
+                kind: LogKind::Note,
+                title: t("powerbar-tiles-title"),
+                text: t("powerbar-tiles-text"),
+                col: None,
+                species: None,
+                when: None,
+                toast: true,
+            });
+        }
+        seen.look = Some(look);
+    }
+}
+
+/// The plate above the tiles names the power under the cursor, else the one being aimed
+/// (a controller's bumpers aim too), with its cost or recharge and its key.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn power_plate(
+    sim: Res<SimRes>,
+    shown: Res<ShownBarLook>,
+    targeting: Res<Targeting>,
+    settings: Res<Settings>,
+    icons: Res<Icons>,
+    buttons: Query<(&UiAction, &Hovered, &InheritedVisibility)>,
+    mut plate: Query<&mut Node, With<PowerPlate>>,
+    mut icon: Query<&mut ImageNode, With<PlateIcon>>,
+    mut texts: Query<
+        (&mut Text, &mut TextColor, Has<PlateName>, Has<PlateStatus>),
+        Or<(With<PlateName>, With<PlateStatus>, With<PlateKey>)>,
+    >,
+) {
+    let Ok(mut node) = plate.single_mut() else {
+        return;
+    };
+    let hovered = buttons.iter().find_map(|(a, h, v)| match a {
+        UiAction::Power(p) if h.get() && v.get() => Some(*p),
+        _ => None,
+    });
+    let power = if shown.0 == BarLook::Cards {
+        None
+    } else {
+        hovered.or(targeting.0)
+    };
+    let display = if power.is_some() {
+        Display::Flex
+    } else {
+        Display::None
+    };
+    if node.display != display {
+        node.display = display;
+    }
+    let Some(p) = power else { return };
+    if let Ok(mut img) = icon.single_mut() {
+        let want = icons.get(power_icon(p));
+        if img.image != want {
+            img.image = want;
+        }
+        img.color = power_color(p);
+    }
+    let (status, status_color) = power_status(&sim.0, p);
+    for (mut t, mut color, is_name, is_status) in &mut texts {
+        let (want, c) = if is_name {
+            (power_name(p), INK)
+        } else if is_status {
+            (status.clone(), status_color)
+        } else {
+            (settings.bindings.label(Action::power(p.index())), QUIET)
+        };
+        set_text(&mut t, want);
+        if color.0 != c {
+            color.0 = c;
+        }
+    }
+}
+
+#[cfg(test)]
+mod bar_tests {
+    use super::*;
+
+    #[test]
+    fn roomiest_look_that_fits() {
+        let w = [1100.0, 900.0, 700.0];
+        assert_eq!(pick_bar_look(w, 1200.0), BarLook::Cards);
+        assert_eq!(pick_bar_look(w, 1000.0), BarLook::Named);
+        assert_eq!(pick_bar_look(w, 800.0), BarLook::Icons);
+        // Nothing fits: the smallest look still shows.
+        assert_eq!(pick_bar_look(w, 500.0), BarLook::Icons);
+    }
+
+    #[test]
+    fn toast_only_when_an_unlock_pushes_cards_off() {
+        let cards = Some(BarLook::Cards);
+        assert!(bar_change_toast(cards, BarLook::Named, Some(0.02)));
+        assert!(bar_change_toast(cards, BarLook::Icons, Some(0.0)));
+        // Window made smaller long after the last unlock, or no unlock this game.
+        assert!(!bar_change_toast(cards, BarLook::Icons, Some(30.0)));
+        assert!(!bar_change_toast(cards, BarLook::Icons, None));
+        // A game just started or loaded, or already on tiles.
+        assert!(!bar_change_toast(None, BarLook::Icons, Some(0.0)));
+        assert!(!bar_change_toast(
+            Some(BarLook::Named),
+            BarLook::Icons,
+            Some(0.0)
+        ));
     }
 }

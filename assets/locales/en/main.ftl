@@ -710,3 +710,7 @@ caption-life-seal = Seals bark
 caption-life-dolphin = Dolphins whistle
 caption-life-sperm = Sperm whale clicks
 caption-life-orca = Orcas call
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = The power bar is now compact
+powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Hover or tap a tile to see its name, cost and key.

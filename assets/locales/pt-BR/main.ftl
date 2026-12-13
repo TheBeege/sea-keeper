@@ -1035,3 +1035,7 @@ caption-life-seal = As focas latem
 caption-life-dolphin = Os golfinhos assobiam
 caption-life-sperm = Cliques de cachalote
 caption-life-orca = As orcas chamam
+
+# Power bar switching to tiles once the cards no longer fit on one row
+powerbar-tiles-title = A barra de poderes agora é compacta
+powerbar-tiles-text = Seus poderes não cabem mais como cartas, então cada um virou um bloco. Passe o cursor ou toque em um para ver o nome, o custo e a tecla.
