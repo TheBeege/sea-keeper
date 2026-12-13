@@ -6,135 +6,130 @@ files or balance.
 
 ## [Unreleased]
 
-- Controller support. The left stick moves an on-screen cursor that works everywhere the
-  mouse does (menus, drawer, codex, settings, aiming powers), A clicks, B goes back, Start
-  opens the menu, the right stick pans the camera or scrolls a panel, and the triggers zoom.
-  The D-pad turns and tilts, LB/RB step through your powers, and X, Y, Back, L3 and R3 center
-  on the zone, open the drawer, pause, cycle overlays and change speed. Settings > Controls
-  has a new Controller view to rebind any action to a button, set the cursor speed and swap
-  the sticks.
-- New keys you can bind: tilt the camera (T/G), step through powers (, and .), change speed
-  (=), open the drawer (Tab) and the codex (K). Any key can now be cleared with the x next to
-  it. A new default key that you already use for something else starts unbound instead of
-  doubling up.
-- Credits and about. A link under the title screen's buttons opens a page with the game's
-  version, its creator, Bryan "Beege" Berry, and its MIT license, plus credits for the NOAA
-  SanctSound hydrophone recordings, the Noto fonts and the bubble sound model, and every
-  open-source Rust crate the game is built on, grouped by license. The full license texts ship
-  in `assets/credits/THIRD_PARTY_LICENSES.md`; `tools/gen_credits.sh` (cargo-about) rebuilds
-  both after a dependency changes, and a test fails if the list falls out of date.
-- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
-  labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
-  native speaker's review.
-- Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
-  (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
-  ambient volume carries over.
-- A new Graphics settings page: a Low, Medium or High quality preset, render resolution
-  (50-100%, drawn smaller and stretched while text stays sharp), smooth edges (MSAA), glow,
-  marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
-  a frame rate limit, and a lower frame rate while the game is in the background. Everything
-  applies at once. High is the game's existing look and stays the default.
-- Photo mode. Press P or the new camera button in the top bar: the sea pauses, the interface
-  hides and the camera flies free (WASD, R/F, right-drag to look, wheel to glide, Shift for
-  speed). Click the sea to focus. A panel sets the filter (eight looks), depth of field, focus,
-  water clarity, brightness, field of view, tilt and cutaway; H hides it. Take photo saves a PNG
-  to `Pictures/Sea Keeper`, and Open folder shows it. F12 saves a screenshot at any time. Both
-  keys can be rebound in Settings.
-- Gods hold grudges. Every prank fills the victim's grudge meter, shown on the top bar's
-  new Olympus group. A full meter means the god plots a meddle: Triton warns you (and Proteus
-  sees it coming), the target is marked on the map, and a season later it lands on the
-  pranksters' home. Meddles are harmless and often backfire: Zeus's lightning fertilizes the
-  water, Hades drags scraps down to the seafloor scavengers, Helios warms and Demeter chills
-  the surface, Selene stirs a spring tide, and Hephaestus's hammer can crack open a new vent.
-  Tap a god for its offering panel: 25 Glory calms it and calls the meddle off.
-- New challenges (Psst, Peace offering, Prank war) and achievements (Repeat offenders, The
-  whole Book of Pranks, Nobody is safe, Payback, Peace offering).
-- Fixed: clicking any button on the title screen crashed the game.
-- Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
-  layers, the log's event colours and species states; captions for sounds and animal calls;
-  reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
-  high-contrast interface.
-- Crash logs: if the game ever crashes, it saves a plain-text report (what went wrong, the
-  game's version, your system and graphics card) in a `crashes` folder next to your saves, and
-  tells you where it is on the next launch so you can attach it to a bug report. Settings has
-  a new Privacy page with a button that opens the folder.
-- Optional crash reports and anonymous play statistics. The first time you start the game it
-  asks whether to send crash reports and a few anonymous facts about how games go (which start
-  you pick, when each tier arrives, which powers you use, where you stop). Both start off and
-  nothing is sent unless you turn them on; you can change your mind on the Privacy page.
-  No names, files, world names or anything you type are ever sent.
-- Updates: the game now checks for a new version when it starts and shows a card on the
-  title screen when there is one. Download it from there, and when it's ready choose Install
-  and restart: the Windows installer, macOS app, Linux packages and archives each update in
-  their own way, and every download is checked against its SHA-256 before anything is
-  installed. Nothing downloads or installs until you say so. Turn checks off, or check now,
-  in Settings > General, which also shows the version you have. Because 0.2.0 had no
-  updater, getting 0.3.0 itself is still a manual download; updates after that come to you.
-- Each release now lists `SHA256SUMS` for every download.
-- World stats and history: a new screen (the chart button in the top bar, the in-game menu
-  or the codex) with graphs of each tier's biomass over the years, each tier's species, Glory
-  in hand and Glory earned per season, with a crosshair that reads off every value. Beside
-  them, a timeline of the world's story: every first arrival and settling, new tiers,
-  collapses and species dying out, returns, challenges, new powers, endgames, the first
-  whale fall, heat waves and vents going cold. Click an entry to see that species or zone.
-  The history is saved with the world (saves are now version 11; version 10 saves still load
-  and start their history from that point). It is sampled once a season and thins itself
-  out on very long games, so saves stay small.
-- Worlds and saves. The title screen now has New game (name your sea, then choose where life
-  begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
-  saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave
-  (F5/F9) and any number of saves made from the new in-game menu (Esc or the top bar's menu
-  button), which also has Settings and Save and quit to title. Your old autosave and
-  quicksave move into a world automatically.
-- Autosave runs on a timer you choose in Settings (off, or every 1, 2, 5, 10, 15 or 30
-  minutes of play; 5 by default) instead of every season, and writes on the simulation
-  thread so big maps don't stutter. If you had turned autosave off, it stays off.
-- Key moments: when something big happens for the first time (the first arrival or first
-  settling in a new tier, your first whale, an animal an endgame needs, your first whale fall,
-  a challenge done, a new power), the game pauses and the camera flies there, with a card saying
-  what happened. Each kind can be turned on or off, along with the camera flight, on the new
-  Key moments page in Settings. "Every new species" is there too, off by default.
-- Achievements: 33 of them, earned across every world you play (getting started, each tier
-  of the food chain, each start, the naturalist counts, thriving seas, the four endgames and
-  a handful of moments like the sea bunny or a whale fall). A toast and a log line mark each
-  one; the Achievements screen opens from the main menu and the codex. They are saved in
-  their own `achievements.ron` next to the settings, apart from world saves, with stable ids
-  ready to mirror to Steam later.
-- Olympus drops by. Zeus, Hades, Helios, Selene, Demeter and Hephaestus visit the sea when
-  something they care about happens (storms, whale falls, summer, the full moon, winter, a
-  cracking seafloor). If one of your settled creatures lives nearby, it schemes behind the
-  god; tap it to give the okay, Poseidon whispers "psst", and the prank plays for a little
-  Glory. Fourteen pranks, each built on a true animal fact, collected in a new Book of
-  Pranks tab in the codex that carries over between games. Ask Proteus also foretells
-  visitors. Placeholder art for now. Saves from earlier versions can't be loaded.
-- The installed app and its files are now called Sea Keeper too (you are still Poseidon in
-  the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
-  Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.
-  Installing replaces an older Poseidon install: the MSI upgrades it in place, and the `.deb`
-  and `.rpm` replace the `poseidon` package.
-- Settings and saves move from the old `poseidon` folder to a `sea-keeper` folder the first
-  time you start the game, so nothing is lost. `SEA_KEEPER_*` environment variables replace
-  `POSEIDON_*`; the old names still work.
+## [0.3.0] - 2026-12-13
+
+The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,
+and whale falls. The gods visit and play pranks back, there are achievements, photo mode,
+controller support, world stats and an eighth language. From this version on, **the game
+updates itself**: 0.3.0 is the last one you need to download by hand.
+
+**Saves from 0.2.0 can't be loaded in 0.3.0.** Settings and keys carry over.
+
+The software is now called Sea Keeper everywhere (you are still Poseidon in the game): the
+Windows installer, `Sea Keeper.app`, the Linux menu entry, and the `sea-keeper` command.
+Installing replaces an older Poseidon install, and your settings move to a new `sea-keeper`
+folder the first time you start the game.
+
+### The top of the food chain
+- 16 tier 5 and 6 species: giant squid, northern elephant seals, swordfish, mahi-mahi and
+  California sea lions; then sperm whales, Cuvier's beaked whales, blue and humpback whales,
+  common and bottlenose dolphins, shortfin makos, blue sharks, great whites, tiger sharks and
+  orcas. Each has its own model and swimming style (whales and dolphins beat their flukes up
+  and down) and a true, silly codex fact. Whales, seals and deep squid dive to feed.
+- Big animals wait their turn: a tier 5 or 6 species only comes once a species of the tier
+  below has settled somewhere.
+- Four endgames, each won by having certain apex animals settled at once: Abyssal hunter,
+  Ocean giant, Coastal ruler and, hardest, Wolves of the sea. Winning one pays Glory with a
+  word from Zeus, and the game carries on. The codex tracks all four.
+- Whale falls: whales that die sink and feed the seafloor for years, from scavengers to a
+  bone reef.
+- A new start, the whale fall, unlocks once a whale has settled in any game. It opens on a
+  carcass on the abyssal plain with six new species, from bone-eating Osedax worms to the
+  sleeper shark.
+- Laurels: every endgame you've ever won adds starting Glory to new games.
+- The sea bunny (*Jorunna parva*) and the reef sponges it eats join the reef, in white,
+  yellow, orange and a rare green.
+- From tier 4 up, the codex shows each animal in every branch tab of its route.
+
+### Powers and balance
 - Seven new powers that unlock as the sea fills up: Halcyon days (winter storm shield),
   Spring tide (new or full moon only), Serpentine vent (weak but never dies), Shrug the shelf
   (an undersea mudslide that feeds the deep), Aeolus's winds (pick which half of the map
   upwells for a year), Triton's conch (reef song that draws founders twice as fast) and Ask
   Proteus (foretells next season). Raise the seabed now unlocks at tier 3.
+- Each start has its own challenges, so kelp, reef, seep and open ocean players no longer get
+  stuck behind vent goals. Met challenges count even before they're shown.
+- Playing well now matters: tier 3 comes sooner when you tend your sea and later when you
+  don't. Vent life no longer collapses every few years.
+- New challenges: Big game (any tier 5), Leviathan (any tier 6), Psst, Peace offering and
+  Prank war.
 - A moon phase clock in the top bar; Zeus's weather is rolled a season ahead.
-- The animals the whole game builds toward: 16 tier 5 and 6 species. Giant squid, northern
-  elephant seals, swordfish, mahi-mahi and California sea lions; then sperm whales, Cuvier's
-  beaked whales, blue and humpback whales, common and bottlenose dolphins, shortfin makos,
-  blue sharks, great whites, tiger sharks and orcas. Each has its own model and swimming
-  style (whales and dolphins beat their flukes up and down), a true and silly codex fact, and
-  translations in all seven languages.
-- Big animals wait their turn: a tier 5 or 6 species only comes once a species of the tier
-  below has settled somewhere. Whales, seals and deep squid dive to feed in deeper water.
-- From tier 4 up, the codex shows each animal in every branch tab of its route.
-- New sounds from NOAA hydrophones: dolphin whistles, sperm whale clicks, orca calls and
-  (sped up 8x, as real ones are mostly too low to hear) blue whale calls. Sea lions and
-  elephant seals bark. Whale songs now wait until whales actually live in your sea.
-- Two new challenges: Big game (any tier 5) and Leviathan (any tier 6).
-- Saves from earlier versions can't be loaded (save version 6).
+
+### Olympus drops by
+- Zeus, Hades, Helios, Selene, Demeter and Hephaestus visit when something they care about
+  happens. A settled creature nearby may scheme behind the god; give the okay and the prank
+  plays for a little Glory. Fourteen pranks, each built on a true animal fact, collect in a
+  new Book of Pranks in the codex. Ask Proteus also foretells visitors.
+- Gods hold grudges. Each prank fills the victim's meter on the new Olympus group in the top
+  bar. A full meter means a meddle a season later on the pranksters' home: harmless, and often
+  helpful (Zeus's lightning fertilizes the water, Hephaestus's hammer can crack open a new
+  vent). Tap a god and offer 25 Glory to call it off.
+
+### Worlds, saves and achievements
+- The title screen has New game (name your sea, then choose where life begins), Continue and
+  Worlds and saves (load, rename and delete). Each world keeps its newest three autosaves, a
+  quicksave (F5/F9) and any saves you make from the new in-game menu (Esc).
+- Autosave runs on a timer you choose (off, or every 1 to 30 minutes; 5 by default) and no
+  longer stutters on big maps.
+- 33 achievements, earned across every world, with a toast when you get one and their own
+  screen from the main menu and the codex.
+- Key moments: the first time something big happens (a new tier, your first whale, a whale
+  fall, a challenge, a new power), the game pauses and the camera flies there. Each kind can
+  be turned off in Settings.
+- World stats and history: graphs of each tier's biomass, species and Glory over the years,
+  beside a timeline of the world's story. Click an entry to jump to that species or zone.
+
+### Photo mode
+- Press P or the camera button: the sea pauses, the interface hides and the camera flies
+  free. Eight filters, depth of field, water clarity, field of view and more. Photos save to
+  `Pictures/Sea Keeper`. F12 takes a screenshot at any time.
+- Hide the HUD any time with the eye button or H.
+
+### The map and the interface
+- A Sunlight map layer that shows how much light reaches each depth, and weather-map colours
+  (blue to red) for every layer.
+- Text is a little bigger everywhere.
+- The power bar stays on one row: once the cards stop fitting, it switches to tiles with
+  a name plate above them.
+- The interface fits small screens: the title screen scrolls, the top bar drops labels before
+  buttons, and Triton's log folds away like the drawer.
+
+### Controls
+- Controller support. The left stick moves a cursor that works everywhere the mouse does,
+  A clicks, B goes back, Start opens the menu, the right stick pans or scrolls and the
+  triggers zoom. Rebind any button in Settings > Controls.
+- New keys you can bind: tilt the camera (T/G), step through powers (, and .), change speed
+  (=), open the drawer (Tab) and the codex (K). Any key can be cleared.
+
+### Settings and accessibility
+- Accessibility: a colour-blind safe palette, captions for sounds and animal calls, reduced
+  motion and a high-contrast interface.
+- Audio channels: Master, Ambient sea, Sea life and Sound effects, plus mute in the
+  background.
+- A Graphics page with Low, Medium and High presets, render resolution, smooth edges, glow,
+  marine snow, light shafts, draw distance, haze and a frame rate limit.
+- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. It awaits a
+  native speaker's review.
+- Credits and about, from the title screen: the game's version, its creator, the NOAA
+  hydrophone recordings, the fonts and every open-source library it's built on.
+
+### Sound
+- New NOAA hydrophone recordings: dolphin whistles, sperm whale clicks, orca calls and blue
+  whale calls (sped up 8x so you can hear them). Sea lions and elephant seals bark. Whale songs
+  wait until whales actually live in your sea.
+
+### Updates, crashes and privacy
+- The game checks for new versions at start and offers them on the title screen. Nothing
+  downloads or installs until you say so, and every download is checked against its SHA-256.
+  Turn checks off in Settings > General.
+- If the game crashes it saves a plain-text report in a `crashes` folder next to your saves
+  and tells you where on the next launch.
+- Optional crash reports and anonymous play statistics. The game asks once; both start off
+  and nothing is sent unless you turn them on. Change your mind on the Privacy page.
+- Each release lists `SHA256SUMS` for every download.
+
+### Fixed
+- Clicking a button on the title screen could crash the game.
 
 ## [0.2.0] - 2026-12-13
 
