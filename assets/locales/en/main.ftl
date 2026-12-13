@@ -491,3 +491,10 @@ triumph-laurels = { $count } of { $total } endgames won in this sea. Each is a l
 triumph-continue = Keep ruling
 menu-laurels = Laurels: { $count } (+{ $glory } starting Glory)
 log-laurels = Your laurels: { $count }, worth +{ $glory } starting Glory.
+
+# Achievements
+ach-unlocked = Achievement unlocked
+ach-open = Achievements
+ach-title = Achievements
+ach-count = { $have } of { $total } earned, across all your worlds
+ach-hidden = Keep playing to find out.

@@ -1,6 +1,7 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::achievements::Achievements;
 use crate::profile::{Celebration, Profile};
 use crate::settings::{Action, Controls, Settings};
 use crate::triton;
@@ -295,6 +296,7 @@ fn start_new_game(
     size: Res<MapSize>,
     profile: Res<Profile>,
     mut party: ResMut<Celebration>,
+    mut ach: ResMut<Achievements>,
 ) {
     worker.reset();
     party.0 = None;
@@ -344,6 +346,10 @@ fn start_new_game(
             sim
         }
     };
+    // A save from before achievements existed may already have earned some.
+    for i in ach.observe(&sim, None) {
+        feed.add(achievement_line(&ach, i));
+    }
     commands.insert_resource(SimRes(sim));
     commands.remove_resource::<NewGame>();
     next.set(AppState::Playing);
@@ -392,6 +398,7 @@ fn run_ticks(
     settings: Res<Settings>,
     mut profile: ResMut<Profile>,
     mut party: ResMut<Celebration>,
+    mut ach: ResMut<Achievements>,
 ) {
     // Collect a finished batch first, even while paused.
     if worker.busy {
@@ -404,14 +411,30 @@ fn run_ticks(
                 sim.0 = *done.sim;
                 sim.0.pending = pending;
                 for ev in done.events {
-                    handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+                    handle_event(
+                        &sim,
+                        &ev,
+                        &mut feed,
+                        &mut sfx,
+                        &mut profile,
+                        &mut party,
+                        &mut ach,
+                    );
                 }
             }
         }
     }
     // Powers apply on the click, even while paused: pass on what they did.
     for ev in sim.0.drain_events() {
-        handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+        handle_event(
+            &sim,
+            &ev,
+            &mut feed,
+            &mut sfx,
+            &mut profile,
+            &mut party,
+            &mut ach,
+        );
     }
     if speed.multiplier <= 0.0 {
         return;
@@ -449,8 +472,13 @@ fn handle_event(
     sfx: &mut crate::audio::SfxQueue,
     profile: &mut Profile,
     party: &mut Celebration,
+    ach: &mut Achievements,
 ) {
     sfx.push_event(ev);
+    for i in ach.observe(&sim.0, Some(ev)) {
+        feed.add(achievement_line(ach, i));
+        sfx.push(crate::audio::Sfx::Goal);
+    }
     if let Some(line) = triton::describe(&sim.0, ev) {
         feed.add(line);
     }
@@ -470,6 +498,24 @@ fn handle_event(
     }
     if let sim::SimEvent::EndgameWon { endgame } = ev {
         party.0 = Some(*endgame);
+    }
+}
+
+/// The log entry (and toast) for an achievement just earned.
+fn achievement_line(ach: &Achievements, i: usize) -> FeedLine {
+    let def = &ach.defs[i];
+    FeedLine {
+        kind: LogKind::Olympus,
+        title: crate::i18n::t("ach-unlocked"),
+        text: format!(
+            "{}: {}",
+            crate::i18n::achievement_title(def),
+            crate::i18n::achievement_text(def)
+        ),
+        col: None,
+        species: None,
+        when: None,
+        toast: true,
     }
 }
 

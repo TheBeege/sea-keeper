@@ -1,0 +1,57 @@
+// Achievements: profile-wide, kept across every world. Ids are stable and shared with store
+// fronts (Steam later): never rename or reuse one. Text is English; translations are
+// ach-<id>-title and ach-<id>-text in assets/locales.
+// Kinds: Settled, GoalDone, AllGoals, PowerUsed, AllPowersUnlocked, Tier(t), StartTier(Start, t),
+// StartSpecies(Start, "id"), Species("id"), SpeciesEver(n) (0 = every species), SettledAtOnce(n),
+// Year(n), Endgame("id"), AllEndgames, WhaleFall, SeepWoken, ActiveVents(n), Comeback, Prophecy.
+// hidden: true shows "???" until earned.
+(
+    achievements: [
+        // Getting started
+        (id: "first_settler", title: "Something stuck", text: "Settle your first species.", kind: Settled),
+        (id: "first_challenge", title: "Olympus takes note", text: "Finish one of Olympus's challenges.", kind: GoalDone),
+        (id: "first_power", title: "Wet trident", text: "Use a power.", kind: PowerUsed),
+        (id: "all_powers", title: "Full arsenal", text: "Unlock every power in one game.", kind: AllPowersUnlocked),
+
+        // Climbing the food chain
+        (id: "tier_2", title: "Grazers", text: "Settle a tier 2 animal.", kind: Tier(2)),
+        (id: "tier_3", title: "Hunters", text: "Settle a tier 3 predator.", kind: Tier(3)),
+        (id: "tier_4", title: "Big fish", text: "Settle a tier 4 animal.", kind: Tier(4)),
+        (id: "tier_5", title: "Giants stir", text: "Settle a tier 5 animal.", kind: Tier(5)),
+        (id: "tier_6", title: "Top of the chain", text: "Settle a tier 6 animal.", kind: Tier(6)),
+
+        // Each start
+        (id: "vents_tier_3", title: "Fire below", text: "Reach tier 3 in a game started at the vents.", kind: StartTier(Vents, 3)),
+        (id: "seeps_tier_3", title: "Cold comfort", text: "Reach tier 3 in a game started at the cold seeps.", kind: StartTier(Seeps, 3)),
+        (id: "ocean_tier_3", title: "Blue yonder", text: "Reach tier 3 in a game started in the open ocean.", kind: StartTier(OpenOcean, 3)),
+        (id: "kelp_tier_3", title: "Forest keeper", text: "Reach tier 3 in a game started in the kelp forest.", kind: StartTier(Kelp, 3)),
+        (id: "reef_tier_3", title: "Reef builder", text: "Reach tier 3 in a game started on the coral reef.", kind: StartTier(Reef, 3)),
+        (id: "whalefall_osedax", title: "Bone eaters", text: "Settle Osedax worms in a game started on a whale fall.", kind: StartSpecies(WhaleFall, "osedax")),
+
+        // Naturalist
+        (id: "species_25", title: "Field notes", text: "Settle 25 different species across all your games.", kind: SpeciesEver(25)),
+        (id: "species_all", title: "Complete codex", text: "Settle every species at least once.", kind: SpeciesEver(0)),
+
+        // Thriving seas
+        (id: "settled_15", title: "Busy waters", text: "Have 15 species settled at once.", kind: SettledAtOnce(15)),
+        (id: "settled_30", title: "Teeming", text: "Have 30 species settled at once.", kind: SettledAtOnce(30)),
+        (id: "year_10", title: "A decade at sea", text: "Reach year 10 in one world.", kind: Year(10)),
+        (id: "year_50", title: "Half a century", text: "Reach year 50 in one world.", kind: Year(50)),
+
+        // Endgames
+        (id: "endgame_abyssal_hunter", title: "Lord of the deep", text: "Win the Abyssal hunter endgame.", kind: Endgame("abyssal_hunter")),
+        (id: "endgame_ocean_giant", title: "Lord of the open sea", text: "Win the Ocean giant endgame.", kind: Endgame("ocean_giant")),
+        (id: "endgame_coastal_ruler", title: "Lord of the coast", text: "Win the Coastal ruler endgame.", kind: Endgame("coastal_ruler")),
+        (id: "endgame_orca_capstone", title: "The orca's sea", text: "Win the Wolves of the sea endgame.", kind: Endgame("orca_capstone")),
+        (id: "all_laurels", title: "Crowned in laurels", text: "Win all four endgames.", kind: AllEndgames),
+
+        // Moments
+        (id: "sea_bunny", title: "Hop to it", text: "Settle the sea bunny.", kind: Species("sea_bunny")),
+        (id: "whale_fall_seen", title: "A gift from above", text: "See a whale carcass reach the seafloor.", kind: WhaleFall),
+        (id: "seep_woken", title: "Wake the seep", text: "Wake a cold seep with Earth-shake.", kind: SeepWoken),
+        (id: "vents_5", title: "Ring of fire", text: "Have five vents open at once.", kind: ActiveVents(5)),
+        (id: "comeback", title: "Second chance", text: "Have a species that died out come back and settle again.", kind: Comeback),
+        (id: "prophecy", title: "Hold him fast", text: "Hear a prophecy from Proteus.", kind: Prophecy),
+        (id: "all_challenges", title: "Olympus runs dry", text: "Finish every challenge for your start in one game.", kind: AllGoals),
+    ],
+)

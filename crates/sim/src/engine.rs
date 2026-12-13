@@ -73,6 +73,10 @@ pub enum SimEvent {
     Established {
         species: usize,
     },
+    /// A species that had died out has settled again (sent right after its `Established`).
+    Returned {
+        species: usize,
+    },
     FailedToEstablish {
         species: usize,
     },

@@ -104,6 +104,13 @@ const CALLS: [&str; 9] = [
 pub struct SfxQueue(Vec<Sfx>);
 
 impl SfxQueue {
+    /// Queue one cue (at most one of each per frame).
+    pub fn push(&mut self, cue: Sfx) {
+        if !self.0.contains(&cue) {
+            self.0.push(cue);
+        }
+    }
+
     pub fn push_event(&mut self, ev: &SimEvent) {
         let cue = match ev {
             SimEvent::Arrived { .. } => Sfx::Arrived,

@@ -279,10 +279,14 @@ impl Sim {
                     if total >= def.mvp {
                         let ok = seasons_ok + 1;
                         if ok >= def.establish_seasons {
+                            let returned = self.rules[s].recolonizing;
                             self.rules[s].state = SpeciesState::Established;
                             self.rules[s].recolonizing = false;
                             self.rules[s].collapsed = false;
                             self.events.push(SimEvent::Established { species: s });
+                            if returned {
+                                self.events.push(SimEvent::Returned { species: s });
+                            }
                         } else {
                             self.rules[s].state = SpeciesState::Establishing { seasons_ok: ok };
                         }
