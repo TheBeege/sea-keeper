@@ -76,16 +76,16 @@ impl Overlay {
             Species => None,
         }
     }
-    pub fn label(self) -> &'static str {
-        match self {
-            Overlay::None => "off",
-            Overlay::Nitrate => "nitrate",
-            Overlay::Iron => "iron",
-            Overlay::Silica => "silica",
-            Overlay::Sulfide => "sulfide",
-            Overlay::Temperature => "temperature",
-            Overlay::Species => "selected species",
-        }
+    pub fn label(self) -> String {
+        crate::i18n::t(match self {
+            Overlay::None => "overlay-off",
+            Overlay::Nitrate => "overlay-nitrate",
+            Overlay::Iron => "overlay-iron",
+            Overlay::Silica => "overlay-silica",
+            Overlay::Sulfide => "overlay-sulfide",
+            Overlay::Temperature => "overlay-temperature",
+            Overlay::Species => "overlay-species",
+        })
     }
 }
 

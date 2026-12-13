@@ -12,6 +12,9 @@ files or balance.
 - A sculpted seafloor replaces the block pillars, with rocky slopes, boulders and layered
   cliffs at the map edge. Sunlight caustics, light shafts, marine snow, and a blue fade
   with depth. Vents get smoking chimneys; seeps get methane-ice mounds.
+- Six new languages: Korean, Simplified Chinese, Spanish, Arabic (right to left), Brazilian
+  Portuguese and Hindi. Pick one on the main menu; the game starts in the system language.
+- Bundled Noto fonts, so accented Latin, Hangul, Chinese, Arabic and Devanagari all render.
 
 ## [0.1.0] - 2026-12-13
 

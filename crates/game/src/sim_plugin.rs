@@ -128,10 +128,7 @@ fn start_new_game(
     };
     let sim = match (loaded, req.0) {
         (Some(sim), _) => {
-            feed.push(
-                "Welcome back, Lord. The sea kept going without you, mostly.",
-                None,
-            );
+            feed.push(crate::i18n::t("welcome-back"), None);
             sim
         }
         (None, start) => {
@@ -245,8 +242,11 @@ fn save_keys(
         let path = save_path();
         let _ = std::fs::create_dir_all(save_dir());
         match std::fs::write(&path, sim.0.save()) {
-            Ok(()) => feed.push("Saved. Even gods like a checkpoint.", None),
-            Err(e) => feed.push(format!("Could not save: {e}"), None),
+            Ok(()) => feed.push(crate::i18n::t("save-done"), None),
+            Err(e) => feed.push(
+                crate::i18n::tf("save-failed", &crate::targs! { "error" => e.to_string() }),
+                None,
+            ),
         }
     }
     if keys.just_pressed(KeyCode::F9) {
@@ -254,11 +254,14 @@ fn save_keys(
             Ok(bytes) => match Sim::load(&bytes, data.0.clone()) {
                 Ok(loaded) => {
                     sim.0 = loaded;
-                    feed.push("Loaded. The sea remembers.", None);
+                    feed.push(crate::i18n::t("load-done"), None);
                 }
-                Err(e) => feed.push(format!("Could not load: {e}"), None),
+                Err(e) => feed.push(
+                    crate::i18n::tf("load-failed", &crate::targs! { "error" => e.to_string() }),
+                    None,
+                ),
             },
-            Err(_) => feed.push("No quicksave yet. Press F5 to save.", None),
+            Err(_) => feed.push(crate::i18n::t("load-none"), None),
         }
     }
 }

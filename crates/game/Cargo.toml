@@ -8,3 +8,10 @@ license.workspace = true
 bevy = "=0.20.1"
 sim = { path = "../sim" }
 dirs = "6"
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+sys-locale = "0.3"
+
+[dev-dependencies]
+fluent-syntax = "0.12"
+skrifa = "0.44"

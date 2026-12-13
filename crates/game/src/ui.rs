@@ -2,7 +2,9 @@
 
 use crate::AppState;
 use crate::camera::OrbitCam;
+use crate::i18n::{self, CurrentLang, Lang, font, t, tf};
 use crate::sim_plugin::{Feed, NewGame, SimRes, Speed};
+use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -46,6 +48,7 @@ pub struct Targeting(pub Option<Power>);
 enum UiAction {
     Start(Start),
     Continue,
+    Lang(Lang),
     CodexTab(Branch),
     Speed(f32),
     Pause,
@@ -80,6 +83,12 @@ impl Plugin for UiPlugin {
         app.init_resource::<Targeting>()
             .insert_resource(CodexFilter(Branch::Vents))
             .add_systems(OnEnter(AppState::Menu), spawn_menu)
+            .add_systems(
+                Update,
+                spawn_menu
+                    .run_if(in_state(AppState::Menu))
+                    .run_if(resource_changed::<CurrentLang>),
+            )
             .add_systems(OnExit(AppState::Menu), despawn::<MenuRoot>)
             .add_systems(OnEnter(AppState::Playing), spawn_hud)
             .add_systems(Update, button_colors)
@@ -107,18 +116,17 @@ fn despawn<T: Component>(mut commands: Commands, q: Query<Entity, With<T>>) {
     }
 }
 
-fn font(size: f32) -> TextFont {
-    TextFont {
-        font_size: FontSize::Px(size),
-        ..default()
-    }
-}
-
-fn button(action: UiAction, label: &str, width: f32) -> impl Bundle {
+fn button(action: UiAction, label: impl Into<String>, width: f32) -> impl Bundle {
     sized_button(action, label, width, 14.0, 30.0)
 }
 
-fn sized_button(action: UiAction, label: &str, width: f32, size: f32, min_h: f32) -> impl Bundle {
+fn sized_button(
+    action: UiAction,
+    label: impl Into<String>,
+    width: f32,
+    size: f32,
+    min_h: f32,
+) -> impl Bundle {
     (
         Button,
         Hovered::default(),
@@ -133,11 +141,20 @@ fn sized_button(action: UiAction, label: &str, width: f32, size: f32, min_h: f32
             ..default()
         },
         BackgroundColor(BTN),
-        children![(ButtonLabel, Text::new(label), font(size), TextColor(INK))],
+        children![(
+            ButtonLabel,
+            Text::new(label),
+            font(size),
+            TextLayout::justify(Justify::Center),
+            TextColor(INK)
+        )],
     )
 }
 
-fn spawn_menu(mut commands: Commands) {
+fn spawn_menu(mut commands: Commands, old: Query<Entity, With<MenuRoot>>) {
+    for e in &old {
+        commands.entity(e).despawn();
+    }
     commands.spawn((
         MenuRoot,
         Node {
@@ -159,14 +176,11 @@ fn spawn_menu(mut commands: Commands) {
             },
             BackgroundColor(BG),
             children![
-                (Text::new("POSEIDON"), font(48.0), TextColor(INK)),
+                (Text::new(t("menu-title")), font(48.0), TextColor(INK)),
                 (
-                    Text::new(
-                        "The sea is empty and Olympus is laughing. You can't command a single \
-                         fish, but you can shake the seafloor, stir the currents and seed the \
-                         water. Build the conditions, and life will come."
-                    ),
+                    Text::new(t("menu-intro")),
                     font(17.0),
+                    i18n::layout(),
                     TextColor(QUIET),
                 ),
                 (
@@ -175,19 +189,17 @@ fn spawn_menu(mut commands: Commands) {
                         ..default()
                     },
                     children![
-                        button(UiAction::Start(Start::Vents), "Vents", 112.0),
-                        button(UiAction::Start(Start::Seeps), "Cold seeps", 112.0),
-                        button(UiAction::Start(Start::OpenOcean), "Open ocean", 112.0),
-                        button(UiAction::Start(Start::Kelp), "Kelp forest", 112.0),
-                        button(UiAction::Start(Start::Reef), "Coral reef", 112.0),
+                        start_button(Start::Vents),
+                        start_button(Start::Seeps),
+                        start_button(Start::OpenOcean),
+                        start_button(Start::Kelp),
+                        start_button(Start::Reef),
                     ]
                 ),
                 (
-                    Text::new(
-                        "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
-                         1-4 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
-                    ),
+                    Text::new(t("menu-controls")),
                     font(13.0),
+                    i18n::layout(),
                     TextColor(QUIET),
                 ),
             ]
@@ -203,13 +215,37 @@ fn spawn_menu(mut commands: Commands) {
                 justify_content: JustifyContent::Center,
                 ..default()
             },
-            children![button(
-                UiAction::Continue,
-                "Continue where you left off",
-                300.0
-            )],
+            children![button(UiAction::Continue, t("menu-continue"), 300.0)],
         ));
     }
+    // Language picker, each language named in itself.
+    commands
+        .spawn((
+            MenuRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: px(24),
+                width: percent(100),
+                justify_content: JustifyContent::Center,
+                column_gap: px(8),
+                ..default()
+            },
+        ))
+        .with_children(|row| {
+            for l in Lang::ALL {
+                row.spawn(sized_button(
+                    UiAction::Lang(l),
+                    i18n::endonym(l),
+                    104.0,
+                    15.0,
+                    32.0,
+                ));
+            }
+        });
+}
+
+fn start_button(start: Start) -> impl Bundle {
+    button(UiAction::Start(start), i18n::start_label(start), 112.0)
 }
 
 fn spawn_hud(
@@ -260,12 +296,14 @@ fn spawn_hud(
             BackgroundColor(BG),
         ))
         .with_children(|p| {
+            p.spawn((Text::new(t("hud-challenges")), font(15.0), TextColor(INK)));
             p.spawn((
-                Text::new("Olympus's challenges"),
-                font(15.0),
-                TextColor(INK),
+                GoalsText,
+                Text::new(""),
+                font(12.0),
+                i18n::layout(),
+                TextColor(QUIET),
             ));
-            p.spawn((GoalsText, Text::new(""), font(12.0), TextColor(QUIET)));
         });
     // Top bar.
     commands.spawn((
@@ -287,20 +325,37 @@ fn spawn_hud(
                 TopText,
                 Text::new(""),
                 font(15.0),
+                i18n::layout(),
                 TextColor(INK),
                 Node {
                     flex_grow: 1.0,
                     ..default()
                 }
             ),
-            button(UiAction::Pause, "Pause", 70.0),
-            button(UiAction::Speed(1.0), "1x", 44.0),
-            button(UiAction::Speed(3.0), "3x", 44.0),
-            button(UiAction::Speed(10.0), "10x", 50.0),
-            button(UiAction::Speed(30.0), "30x", 50.0),
-            button(UiAction::Overlay, "Overlay", 90.0),
-            button(UiAction::SliceUp, "Shallower", 100.0),
-            button(UiAction::SliceDown, "Deeper", 80.0),
+            button(UiAction::Pause, t("btn-pause"), 70.0),
+            button(
+                UiAction::Speed(1.0),
+                tf("speed-mult", &targs! { "mult" => 1 }),
+                44.0
+            ),
+            button(
+                UiAction::Speed(3.0),
+                tf("speed-mult", &targs! { "mult" => 3 }),
+                44.0
+            ),
+            button(
+                UiAction::Speed(10.0),
+                tf("speed-mult", &targs! { "mult" => 10 }),
+                50.0
+            ),
+            button(
+                UiAction::Speed(30.0),
+                tf("speed-mult", &targs! { "mult" => 30 }),
+                50.0
+            ),
+            button(UiAction::Overlay, t("btn-overlay"), 90.0),
+            button(UiAction::SliceUp, t("btn-shallower"), 100.0),
+            button(UiAction::SliceDown, t("btn-deeper"), 80.0),
         ],
     ));
     // Power bar.
@@ -345,7 +400,7 @@ fn spawn_hud(
         ))
         .id();
     commands.entity(panel).with_children(|p| {
-        p.spawn((Text::new("Triton's feed"), font(15.0), TextColor(INK)));
+        p.spawn((Text::new(t("hud-feed")), font(15.0), TextColor(INK)));
         p.spawn(Node {
             height: px(170),
             flex_shrink: 0.0,
@@ -353,7 +408,13 @@ fn spawn_hud(
             ..default()
         })
         .with_children(|c| {
-            c.spawn((FeedText, Text::new(""), font(13.0), TextColor(QUIET)));
+            c.spawn((
+                FeedText,
+                Text::new(""),
+                font(13.0),
+                i18n::layout(),
+                TextColor(QUIET),
+            ));
         });
         p.spawn(Node {
             height: px(170),
@@ -362,7 +423,13 @@ fn spawn_hud(
             ..default()
         })
         .with_children(|c| {
-            c.spawn((InfoText, Text::new(""), font(13.0), TextColor(INK)));
+            c.spawn((
+                InfoText,
+                Text::new(""),
+                font(13.0),
+                i18n::layout(),
+                TextColor(INK),
+            ));
         });
         p.spawn((
             ChartBox,
@@ -392,16 +459,15 @@ fn spawn_hud(
             ..default()
         })
         .with_children(|c| {
-            c.spawn((Text::new("Codex"), font(15.0), TextColor(INK)));
+            c.spawn((Text::new(t("hud-codex")), font(15.0), TextColor(INK)));
             for b in Branch::ALL {
-                let label = match b {
-                    Branch::Vents => "Vents",
-                    Branch::Seeps => "Seeps",
-                    Branch::OpenOcean => "Open ocean",
-                    Branch::Kelp => "Kelp",
-                    Branch::Reef => "Reef",
-                };
-                c.spawn(sized_button(UiAction::CodexTab(b), label, 62.0, 11.0, 22.0));
+                c.spawn(sized_button(
+                    UiAction::CodexTab(b),
+                    i18n::branch_tab(b),
+                    62.0,
+                    11.0,
+                    22.0,
+                ));
             }
         });
         p.spawn(Node {
@@ -454,6 +520,7 @@ fn on_activate(
     mut selection: ResMut<Selection>,
     mut overlay: ResMut<Overlay>,
     mut slice: ResMut<DepthSlice>,
+    mut lang: ResMut<CurrentLang>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
@@ -470,6 +537,11 @@ fn on_activate(
             }));
         }
         UiAction::Continue => commands.insert_resource(NewGame(None)),
+        UiAction::Lang(l) => {
+            if lang.0 != l {
+                i18n::choose_language(l, &mut lang);
+            }
+        }
         UiAction::CodexTab(b) => commands.insert_resource(CodexFilter(b)),
         UiAction::Speed(m) => speed.set(m),
         UiAction::Pause => speed.toggle_pause(),
@@ -538,44 +610,32 @@ fn world_click(
                     targeting.0 = None;
                 }
             }
-            Err(e) => feed.push(format!("Triton: Can't do that, lord. {e}."), None),
+            Err(e) => feed.push(
+                tf("cant-do", &targs! { "reason" => i18n::command_error(&e) }),
+                None,
+            ),
         },
         None => selection.col = Some(col),
     }
 }
 
 /// What a power does, shown while aiming it or hovering its button.
-fn power_help(p: Power) -> &'static str {
-    match p {
-        Power::EarthShake => {
-            "Earth-shake: raise the seafloor and crack open a hydrothermal vent, or seal one by \
-             aiming at it. Vents feed chemosynthetic life for decades, then fade. Real vents \
-             cluster along mid-ocean ridges, so try near the ridge. Shake a pale mound on the \
-             western slope instead to wake a cold seep: slow methane that never runs out."
-        }
-        Power::StirCurrents => {
-            "Stir the currents: boost upwelling in a 5x5 patch for two seasons. Cold, rich deep \
-             water rises to the light, and plankton follow. On the shallow coast it feeds the kelp."
-        }
-        Power::SeedWaters => {
-            "Seed the waters: sprinkle iron and silica, like volcanic ash or desert dust, on a 3x3 \
-             patch. Diatoms need both, and iron is the missing ingredient in much of the real ocean."
-        }
-        Power::RaiseSeabed => {
-            "Raise the seabed: lift the seafloor to half its depth (neighbors by a quarter). \
-             Expensive, but it makes new shallows where kelp, coral and otters can move in. \
-             Shallow banks are some of the richest fishing grounds on Earth."
-        }
-    }
+fn power_help(p: Power) -> String {
+    t(match p {
+        Power::EarthShake => "power-help-earth-shake",
+        Power::StirCurrents => "power-help-stir-currents",
+        Power::SeedWaters => "power-help-seed-waters",
+        Power::RaiseSeabed => "power-help-raise-seabed",
+    })
 }
 
-fn power_name(p: Power) -> &'static str {
-    match p {
-        Power::EarthShake => "Earth-shake",
-        Power::StirCurrents => "Stir the currents",
-        Power::SeedWaters => "Seed the waters",
-        Power::RaiseSeabed => "Raise the seabed",
-    }
+fn power_name(p: Power) -> String {
+    t(match p {
+        Power::EarthShake => "power-earth-shake",
+        Power::StirCurrents => "power-stir-currents",
+        Power::SeedWaters => "power-seed-waters",
+        Power::RaiseSeabed => "power-raise-seabed",
+    })
 }
 
 fn update_top(
@@ -588,31 +648,37 @@ fn update_top(
 ) {
     let s = &sim.0;
     let speed_txt = if speed.multiplier == 0.0 {
-        "PAUSED".to_string()
+        t("top-paused")
     } else {
-        format!("{}x", speed.multiplier)
+        tf("speed-mult", &targs! { "mult" => speed.multiplier as f64 })
     };
-    let band = ["surface", "twilight", "midnight", "abyss"][slice.0.min(3)];
-    let aim = match targeting.0 {
-        Some(p) => format!(
-            "   |   Aiming {}: click a column (Esc cancels)",
-            power_name(p)
-        ),
-        None => String::new(),
-    };
+    let band = t([
+        "view-surface",
+        "view-twilight",
+        "view-midnight",
+        "view-abyss",
+    ][slice.0.min(3)]);
+    let mut text = tf(
+        "top-status",
+        &targs! {
+            "glory" => s.glory.floor() as i64,
+            "season" => i18n::season(s.season()),
+            "year" => s.year() as i64,
+            "speed" => speed_txt,
+            "overlay" => overlay.label(),
+            "band" => band,
+            "settled" => s.established_count() as i64,
+            "total" => s.data.species.len() as i64,
+        },
+    );
+    if let Some(p) = targeting.0 {
+        text.push_str("   |   ");
+        text.push_str(&tf("top-aiming", &targs! { "power" => power_name(p) }));
+    }
     for mut t in &mut q {
-        **t = format!(
-            "Glory {:.0}   |   {:?}, year {}   |   {}   |   Overlay: {}   |   View from: {}   |   Established {}/{}{}",
-            s.glory,
-            s.season(),
-            s.year(),
-            speed_txt,
-            overlay.label(),
-            band,
-            s.established_count(),
-            s.data.species.len(),
-            aim
-        );
+        if **t != text {
+            **t = text.clone();
+        }
     }
 }
 
@@ -626,17 +692,20 @@ fn update_powers(
         let UiAction::Power(p) = action else { continue };
         let cd = s.cooldowns[p.index()];
         let key = p.index() + 1;
+        let args = targs! {
+            "key" => key as i64,
+            "name" => power_name(*p),
+            "cost" => s.power_cost(*p).round() as i64,
+            "weeks" => cd as i64,
+        };
         let txt = if cd > 0 {
-            format!(
-                "{key} {} ({:.0})\nready in {cd} weeks",
-                power_name(*p),
-                s.power_cost(*p)
-            )
+            tf("power-button-cooldown", &args)
         } else {
-            format!("{key} {} ({:.0} Glory)", power_name(*p), s.power_cost(*p))
+            tf("power-button", &args)
         };
         if let Some(&child) = children.first()
             && let Ok(mut t) = labels.get_mut(child)
+            && **t != txt
         {
             **t = txt;
         }
@@ -650,13 +719,20 @@ fn update_goals(sim: Res<SimRes>, mut q: Query<&mut Text, With<GoalsText>>) {
     let s = &sim.0;
     let active = s.active_goals();
     let text = if active.is_empty() {
-        "All challenges done. Olympus is out of ideas, and frankly a bit jealous.".to_string()
+        t("goals-all-done")
     } else {
         active
             .iter()
             .map(|&g| {
                 let d = &s.data.goals[g];
-                format!("* {} (+{:.0}): {}", d.title, d.reward, d.text)
+                tf(
+                    "goal-line",
+                    &targs! {
+                        "title" => i18n::goal_title(d),
+                        "reward" => d.reward.round() as i64,
+                        "text" => i18n::goal_text(d),
+                    },
+                )
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -684,14 +760,14 @@ fn update_feed(feed: Res<Feed>, mut q: Query<&mut Text, With<FeedText>>) {
     }
 }
 
-fn state_label(state: SpeciesState) -> &'static str {
-    match state {
-        SpeciesState::Locked => "locked",
-        SpeciesState::Eligible => "could arrive",
-        SpeciesState::Establishing { .. } => "settling in",
-        SpeciesState::Established => "established",
-        SpeciesState::Cooldown { .. } => "left, may return",
-    }
+fn state_label(state: SpeciesState) -> String {
+    t(match state {
+        SpeciesState::Locked => "state-locked",
+        SpeciesState::Eligible => "state-eligible",
+        SpeciesState::Establishing { .. } => "state-establishing",
+        SpeciesState::Established => "state-established",
+        SpeciesState::Cooldown { .. } => "state-cooldown",
+    })
 }
 
 fn update_codex(
@@ -719,7 +795,10 @@ fn update_codex(
             SpeciesState::Cooldown { .. } => "x",
             SpeciesState::Locked => ".",
         };
-        let txt = format!("{mark} T{} {}", def.tier, def.name);
+        let txt = tf(
+            "codex-entry",
+            &targs! { "mark" => mark, "tier" => def.tier as i64, "name" => i18n::species_name(def) },
+        );
         if let Some(&child) = children.first()
             && let Ok(mut t) = labels.get_mut(child)
             && **t != txt
@@ -748,7 +827,7 @@ fn update_info(
         _ => None,
     });
     if let Some(p) = hovered_power.or(targeting.0) {
-        out.push_str(power_help(p));
+        out.push_str(&power_help(p));
         out.push_str("\n\n");
     }
     let mut history: Vec<f64> = Vec::new();
@@ -760,24 +839,24 @@ fn update_info(
             .iter()
             .map(|d| {
                 s.species_index(&d.food)
-                    .map(|j| s.data.species[j].name.clone())
+                    .map(|j| i18n::species_name(&s.data.species[j]))
                     .unwrap_or_else(|| d.food.clone())
             })
             .collect();
-        let eaten_by: Vec<&str> = s
+        let eaten_by: Vec<String> = s
             .data
             .species
             .iter()
             .filter(|o| o.diet.iter().any(|d| d.food == def.id))
-            .map(|o| o.name.as_str())
+            .map(i18n::species_name)
             .collect();
         let food = match def.role {
-            Role::Producer => format!(
-                "{:?} plus nutrients",
-                def.energy.unwrap_or(sim::Energy::Light)
+            Role::Producer => tf(
+                "food-producer",
+                &targs! { "energy" => i18n::energy(def.energy.unwrap_or(sim::Energy::Light)) },
             ),
-            Role::SymbiontHost => "sulfide, through bacteria living inside it".into(),
-            Role::Consumer => diet.join(", "),
+            Role::SymbiontHost => t("food-symbiont"),
+            Role::Consumer => i18n::list(&diet),
         };
         let progress = match r.state {
             SpeciesState::Eligible => {
@@ -786,69 +865,106 @@ fn update_info(
                 let needed = s.data.world.attraction_multiple
                     * s.data.world.tier_attraction_multiple[tier]
                     * s.founder_needs(sp);
-                format!(
-                    "Scouts: {} of {} good seasons. Best patch has {:.0}% of the food they want.\n",
-                    r.attraction_count,
-                    s.attraction_needed(sp),
-                    if supply.is_finite() {
-                        (supply / needed.max(1e-9) * 100.0).min(999.0)
-                    } else {
-                        100.0
-                    }
-                )
+                let percent = if supply.is_finite() {
+                    (supply / needed.max(1e-9) * 100.0).min(999.0)
+                } else {
+                    100.0
+                };
+                tf(
+                    "info-scouts",
+                    &targs! {
+                        "count" => r.attraction_count as i64,
+                        "needed" => s.attraction_needed(sp) as i64,
+                        "percent" => percent.round() as i64,
+                    },
+                ) + "\n"
             }
-            SpeciesState::Establishing { seasons_ok } => format!(
-                "Settling in: {} of {} seasons above {:.0}.\n",
-                seasons_ok, def.establish_seasons, def.mvp
-            ),
+            SpeciesState::Establishing { seasons_ok } => {
+                tf(
+                    "info-settling",
+                    &targs! {
+                        "count" => seasons_ok as i64,
+                        "needed" => def.establish_seasons as i64,
+                        "mvp" => def.mvp.round() as i64,
+                    },
+                ) + "\n"
+            }
             _ => String::new(),
         };
-        out.push_str(&format!(
-            "{} (tier {}, {}): {}\nBiomass {:.1} (needs {:.0} to stay)\n{}Eats: {}\nEaten by: {}\nLives in: {:?}, {:.0} to {:.0} C{}\nActually true: {}\n",
-            def.name,
-            def.tier,
-            def.branch.label(),
-            state_label(r.state),
-            s.world.total(sp),
-            def.mvp,
-            progress,
-            food,
-            if eaten_by.is_empty() { "nobody yet".into() } else { eaten_by.join(", ") },
-            def.bands,
-            def.temp_range.0,
-            def.temp_range.1,
-            match def.needs_vent_within {
-                Some(0) => ", on a vent".to_string(),
-                Some(r) => format!(", within {r} zones of a vent"),
-                None => String::new(),
-            },
-            def.fact
-        ));
+        let bands: Vec<String> = def.bands.iter().map(|b| i18n::band(*b)).collect();
+        let vent = match def.needs_vent_within {
+            Some(0) => t("info-on-vent"),
+            Some(r) => tf("info-near-vent", &targs! { "zones" => r as i64 }),
+            None => String::new(),
+        };
+        let lines = [
+            tf(
+                "info-species-header",
+                &targs! {
+                    "name" => i18n::species_name(def),
+                    "tier" => def.tier as i64,
+                    "branch" => i18n::branch(def.branch),
+                    "state" => state_label(r.state),
+                },
+            ),
+            tf(
+                "info-biomass",
+                &targs! {
+                    "biomass" => format!("{:.1}", s.world.total(sp)),
+                    "mvp" => def.mvp.round() as i64,
+                },
+            ),
+            progress + &tf("info-eats", &targs! { "food" => food }),
+            tf(
+                "info-eaten-by",
+                &targs! {
+                    "eaters" => if eaten_by.is_empty() {
+                        t("info-nobody-yet")
+                    } else {
+                        i18n::list(&eaten_by)
+                    },
+                },
+            ),
+            tf(
+                "info-lives-in",
+                &targs! {
+                    "bands" => i18n::list(&bands),
+                    "low" => def.temp_range.0.round() as i64,
+                    "high" => def.temp_range.1.round() as i64,
+                },
+            ) + &vent,
+            tf("info-fact", &targs! { "fact" => i18n::species_fact(def) }),
+        ];
+        for line in lines {
+            out.push_str(&line);
+            out.push('\n');
+        }
         history = r.history.clone();
     }
     let col = pointer.hovered_col.or(selection.col);
     if let Some(col) = col {
         let w = &s.world;
         let depth = w.columns[col].depth;
-        out.push_str(&format!(
-            "\nZone {:?}, depth {:.0} m{}\n",
-            w.col_xy(col),
-            depth,
-            if w.vents.iter().any(|v| v.col == col && v.active) {
-                ", ACTIVE VENT"
-            } else {
-                ""
-            }
+        let (x, y) = w.col_xy(col);
+        out.push('\n');
+        out.push_str(&tf(
+            "zone-header",
+            &targs! { "x" => x as i64, "y" => y as i64, "depth" => depth.round() as i64 },
         ));
+        if w.vents.iter().any(|v| v.col == col && v.active) {
+            out.push_str(&t("zone-active-vent"));
+        }
+        out.push('\n');
         for slot in 0..SLOTS {
             let cell = World::cell_index(col, slot);
             let env = &w.cells[cell];
             if !env.exists {
                 continue;
             }
-            let mut pops: Vec<(f64, &str)> = (0..w.n_species)
-                .map(|sp| (w.pop(cell, sp), s.data.species[sp].name.as_str()))
+            let mut pops: Vec<(f64, String)> = (0..w.n_species)
+                .map(|sp| (w.pop(cell, sp), sp))
                 .filter(|p| p.0 > 0.05)
+                .map(|(b, sp)| (b, i18n::species_name(&s.data.species[sp])))
                 .collect();
             pops.sort_by(|a, b| b.0.total_cmp(&a.0));
             let life: Vec<String> = pops
@@ -861,20 +977,20 @@ fn update_info(
             } else {
                 String::new()
             };
-            out.push_str(&format!(
-                "{:?}: {:.0} C, N {:.1}, Fe {:.2}, Si {:.1}, H2S {:.1}{methane}. {}\n",
-                Band::from_index(slot),
-                env.temperature,
-                env.nitrate,
-                env.iron,
-                env.silica,
-                env.sulfide,
-                if life.is_empty() {
-                    "empty".into()
-                } else {
-                    life.join(", ")
-                }
+            out.push_str(&tf(
+                "zone-layer",
+                &targs! {
+                    "band" => i18n::band(Band::from_index(slot)),
+                    "temp" => env.temperature.round() as i64,
+                    "n" => format!("{:.1}", env.nitrate),
+                    "fe" => format!("{:.2}", env.iron),
+                    "si" => format!("{:.1}", env.silica),
+                    "h2s" => format!("{:.1}", env.sulfide),
+                    "methane" => methane,
+                    "life" => if life.is_empty() { t("zone-empty") } else { i18n::list(&life) },
+                },
             ));
+            out.push('\n');
         }
         if keys.just_pressed(KeyCode::KeyC) {
             let c = col_center(w, col);
@@ -882,7 +998,7 @@ fn update_info(
         }
     }
     if out.is_empty() {
-        out = "Hover a zone to inspect it, or pick a species below.\n\nCodex marks: # settled, + settling in, ? could arrive, x left (may return), . locked.".into();
+        out = t("info-help");
     }
     for mut t in &mut text {
         if **t != out {
