@@ -402,19 +402,19 @@ TARGET = {"arrived": -24, "settled": -21, "left": -24, "goal": -17, "rumble": -1
 
 # ---------------------------------------------------------------- the cues
 
-ARRIVED = [("G4", "C5"), ("E4", "A4"), ("A4", "D5"), ("B4", "E5")]  # up a fourth, same register
+ARRIVED = [("A4", "D5")]  # up a fourth; Beege's pick
 
 
 def arrived(v):
     """A newcomer: two plucks rising a fourth, and a bubble. Plain and quiet; it plays a lot."""
     a, b = ARRIVED[v]
-    ev = [(0.0, lyre(a, 0.7, 0.99, 0.45, seed=v), 0.45),
-          (0.085, lyre(b, 0.8, 0.991, 0.5, seed=v + 9), 0.55),
+    ev = [(0.0, lyre(a, 0.7, 0.99, 0.45, seed=2), 0.45),
+          (0.085, lyre(b, 0.8, 0.991, 0.5, seed=11), 0.55),
           (0.1, tuned_bubble(hz(b) * 2, 0.14, amp=0.15), 0.6)]
     return room(seq(ev, 0.9), 0.5, 0.1)
 
 
-SETTLED = [("A3", "E4", "A4"), ("G3", "D4", "G4"), ("D4", "A4", "D5"), ("C4", "G4", "C5")]  # fifth + octave
+SETTLED = [("A3", "E4", "A4")]  # fifth and octave; Beege's pick
 
 
 def settled(v):
@@ -428,24 +428,51 @@ def settled(v):
     return room(seq(ev, 1.1), 0.6, 0.12)
 
 
-LEFT = [("G4", "F4", "E4"), ("D5", "C5", "B4"), ("A4", "G4", "F4", "E4"), ("C5", "B4", "A4")]
+def droop(x, cents, start, length):
+    """Let a ringing note sag in pitch, like a string going slack: the sound of a sigh."""
+    n = len(x)
+    rate = np.ones(n)
+    i0 = int(SR * start)
+    m = min(n - i0, int(SR * length))
+    rate[i0:i0 + m] = 2 ** (-cents / 1200 * np.linspace(0, 1, m))
+    rate[i0 + m:] = rate[i0 + m - 1] if m > 0 else 1
+    pos = np.cumsum(rate)
+    pos = pos[pos < n - 1]
+    return np.interp(pos, np.arange(n), x)
+
+
+LEFT = [("G4", "F4", "E4", "A3"), ("C5", "B4", "A4", "D4"), ("A4", "G4", "F4", "E4"), ("D5", "C5", "B4", "E4")]
 
 
 def left(v):
-    """A species gives up: a slow falling phrase on damped strings that lands on the
-    mode's semitone cadence and lets the last note ring out, while a few bubbles sink."""
+    """A species gives up. Sad on purpose: slow, low, minor. Damped lyre notes fall and
+    slow down like a sigh, the last one sags flat as it rings, a soft low string sounds a
+    minor chord underneath, Pan's pipes breathe one falling minor third, and a few
+    bubbles sink."""
     notes = LEFT[v]
+    melody, bass = notes[:3], notes[3]
     ev = []
     at = 0.0
-    for i, nn in enumerate(notes):
-        last = i == len(notes) - 1
-        ev.append((at, lyre(nn, 1.4 if last else 0.6, 0.994 if last else 0.986, 0.3, seed=v * 5 + i), 0.45 + 0.05 * i))
-        at += 0.17 + 0.05 * i  # slowing down, like a sigh
+    for i, nn in enumerate(melody):
+        last = i == len(melody) - 1
+        note = lyre(nn, 1.8 if last else 0.7, 0.995 if last else 0.986, 0.25, seed=v * 5 + i) * (0.9 - 0.12 * i)
+        if last:
+            note = droop(note, 45, 0.3, 1.2)
+        ev.append((at, note, 0.45 + 0.05 * i))
+        at += 0.24 + 0.08 * i  # slowing down
+    # A low minor third under the landing note colours it minor.
+    low = hz(bass) if hz(bass) < hz(melody[-1]) else hz(bass) / 2
+    ev.append((at - 0.32, lyre(low, 1.8, 0.995, 0.2, seed=90 + v) * 0.45, 0.5))
+    ev.append((at - 0.3, lyre(low * 32 / 27, 1.6, 0.995, 0.2, seed=91 + v) * 0.3, 0.5))
+    # The sigh: a breathy falling minor third on Pan's pipes, very soft.
+    sigh_hi = hz(melody[0])
+    ev.append((at + 0.05, syrinx(sigh_hi, 0.45, breath=0.5, seed=95) * 0.18, 0.5))
+    ev.append((at + 0.45, droop(syrinx(sigh_hi * 27 / 32, 0.9, breath=0.5, seed=96), 30, 0.2, 0.6) * 0.16, 0.5))
     for j in range(3):
-        ev.append((0.2 + 0.25 * j, tuned_bubble(hz(notes[0]) * (1 - 0.1 * j), 0.25, rise=-0.3, amp=0.1), 0.4 + 0.1 * j))
-    y = seq(ev, at + 1.3)
-    y = np.stack([band(y[:, 0], None, 2200), band(y[:, 1], None, 2200)], axis=1)
-    return room(y, 0.8, 0.14)
+        ev.append((0.25 + 0.35 * j, tuned_bubble(hz(melody[0]) * (1 - 0.12 * j), 0.3, rise=-0.35, amp=0.08), 0.4 + 0.1 * j))
+    y = seq(ev, at + 1.7)
+    y = np.stack([band(y[:, 0], None, 2000), band(y[:, 1], None, 2000)], axis=1)
+    return room(y, 1.0, 0.16)
 
 
 def goal():
@@ -502,12 +529,31 @@ def rumble(v):
             place(rocks, knock * r.uniform(0.1, 0.6) * np.exp(-at * 0.8), at)
     mono = (norm(boom, 1) * 0.75 + norm(drum, 1) * 0.7 + growl * 0.55 + norm(rocks, 1) * 0.3
             + norm(crack, 1) * 0.35)
+    if v == 1:
+        # The other take: a small foreshock, a breath of quiet, then the main shock lower
+        # and slower, with the drum and rocks rolling longer.
+        fore = np.zeros(n)
+        place(fore, norm(tympanon(95, 0.5, seed=777), 1) * 0.5, 0.0)
+        place(fore, norm(crack, 1)[: int(SR * 0.1)] * 0.25, 0.0)
+        main = resample(mono, 0.82)[: n - int(SR * 0.55)]
+        mono = fore
+        place(mono, main, 0.55)
     y = stereo(mono)
     # Decorrelate the rocks between the ears so the slide feels wide.
     y[:, 1] = mono - norm(rocks, 1) * 0.3 + np.roll(norm(rocks, 1), 911) * 0.3
     y += bubbles(sec, 90, 2.0, 9.0, start=0.4, spread=2.0, rise=0.05, seed=220 + v) * 0.35
     y = room(y, 1.4, 0.18, bright=2500)
     return saturate(y / np.max(np.abs(y)), 2.2)  # glue it and push it louder
+
+
+def pink(n, seed):
+    """Pink noise: airy and full, the stuff of a good swoosh."""
+    r = np.random.default_rng(seed)
+    X = np.fft.rfft(r.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    X[1:] /= np.sqrt(f[1:])
+    X[0] = 0
+    return np.fft.irfft(X, n)
 
 
 def swirl(v):
@@ -522,13 +568,14 @@ def swirl(v):
     y = np.zeros((n, 2))
     for k, (st, ln) in enumerate(turns):
         m = int(SR * ln)
-        noise = brown(m, 300 + 10 * v + k)
+        noise = pink(m, 300 + 10 * v + k)
         X, length = stft(noise)
         freqs = np.fft.rfftfreq(2048, 1 / SR)
         frames = X.shape[0]
-        centre = 350 * 2 ** (1.8 * np.sin(np.pi * np.linspace(0, 1, frames)))
-        G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 0.55) ** 2)
-        swish = norm(istft(X * G, length), 1) * np.sin(np.pi * np.linspace(0, 1, m)) ** 1.5 * (0.7 + 0.15 * k)
+        # A wide band of air that sweeps from a low rush up to a bright hiss and back.
+        centre = 300 * 2 ** (3.3 * np.sin(np.pi * np.linspace(0, 1, frames)))
+        G = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1)[None, :] / centre[:, None]) / 1.1) ** 2)
+        swish = norm(istft(X * G, length), 1) * np.sin(np.pi * np.linspace(0, 1, m)) ** 1.2 * (0.9 + 0.1 * k)
         ang = d * 2 * np.pi * np.linspace(0, 1, m)  # once round the listener
         pan = 0.5 + 0.45 * np.sin(ang)
         place(y[:, 0], swish * np.sqrt(1 - pan), st)
@@ -539,13 +586,13 @@ def swirl(v):
         step = ln / len(run)
         for i, nn in enumerate(run):
             p = 0.5 + 0.4 * np.sin(d * 2 * np.pi * i / len(run))
-            sig = lyre(nn, 0.6, 0.99, 0.5, seed=330 + 20 * k + i) * 0.22
+            sig = lyre(nn, 0.6, 0.99, 0.5, seed=330 + 20 * k + i) * 0.11
             place(y[:, 0], sig * np.sqrt(1 - p), st + i * step)
             place(y[:, 1], sig * np.sqrt(p), st + i * step)
     # Whirlpool: a gurgle whose pitch spins up as the vortex tightens.
     f = 90 * 2 ** (1.5 * np.clip(tt / 1.6, 0, 1))
     whirl = band(np.random.default_rng(340 + v).standard_normal(n), 60, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(f / 10) / SR))
-    whirl = norm(whirl, 1) * env(n, 0.4, 0.6) * 0.25
+    whirl = norm(whirl, 1) * env(n, 0.4, 0.6) * 0.18
     y += stereo(whirl)
     y += bubbles(sec, 20, 1.5, 4.0, start=1.2, spread=0.7, seed=350 + v) * 0.2
     return room(y, 0.7, 0.12)
@@ -563,6 +610,16 @@ def syrinx(note, dur=0.5, breath=0.25, seed=0):
     air = band(r.standard_normal(len(tt)), f * 0.8, f * 3.5) * breath
     chiff = band(r.standard_normal(len(tt)), 2000, 8000) * np.exp(-tt / 0.02) * 0.3
     return (tone + air + chiff) * env(len(tt), 0.03, min(0.2, dur / 2))
+
+
+def droplet(f0, amp=1.0):
+    """A water drop hitting the surface: the trapped air pocket rings and its pitch
+    shoots upward as it closes (the 'plip' of a dripping tap)."""
+    dur = 0.09
+    tt = t(dur)
+    f = f0 * (1 + 1.4 * (1 - np.exp(-tt / 0.012)))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return amp * np.sin(ph) * np.exp(-tt / 0.02) * env(len(tt), 0.0015, 0.01)
 
 
 def sparkle(v):
@@ -583,8 +640,11 @@ def sparkle(v):
         ping = band(ping, hz(nn) * 0.7, None) * 0.4
         p = r.uniform(0.2, 0.8)
         ev.append((at, ping, p))
-        ev.append((at + 0.03, tuned_bubble(nn, 0.12, amp=0.12), p))
+        ev.append((at - 0.01, droplet(hz(nn) * 0.9, amp=0.35), p))  # the seed lands with a plip
+        ev.append((at + 0.03, tuned_bubble(nn, 0.12, amp=0.1), p))
         at += r.uniform(0.07, 0.1)
+    for _ in range(10):  # a light patter of stray drops around the seeds
+        ev.append((r.uniform(0.3, at + 0.3), droplet(r.uniform(900, 2400), amp=r.uniform(0.12, 0.3)), r.uniform(0.1, 0.9)))
     ev.append((at + 0.05, lyre("E3", 1.2, 0.995, 0.4, seed=430) * 0.4, 0.45))
     ev.append((at + 0.08, lyre("B3", 1.2, 0.995, 0.4, seed=431) * 0.35, 0.55))
     y = seq(ev, sec)
@@ -752,10 +812,8 @@ def call(src, a, b):
 
 def build(out):
     jobs = [("ambient", lambda: ambient(), "ambient"), ("goal", goal, "goal")]
-    for v in range(len(ARRIVED)):
-        jobs.append((f"arrived_{v + 1}", lambda v=v: arrived(v), "arrived"))
-    for v in range(len(SETTLED)):
-        jobs.append((f"settled_{v + 1}", lambda v=v: settled(v), "settled"))
+    jobs.append(("arrived", lambda: arrived(0), "arrived"))
+    jobs.append(("settled", lambda: settled(0), "settled"))
     for v in range(len(LEFT)):
         jobs.append((f"left_{v + 1}", lambda v=v: left(v), "left"))
     for v in range(2):

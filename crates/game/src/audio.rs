@@ -3,7 +3,7 @@
 //! and short cues for what the sim reports. Built by `tools/gen_audio.py` (sources in `assets/audio/CREDITS.md`).
 //! Volumes and mute come from the player's settings; the mute key (M by default) toggles mute.
 //!
-//! Cues pick one of several variations and get a small random pitch nudge, rest a moment
+//! Most cues pick one of several variations and get a small random pitch nudge, rest a moment
 //! after playing, and give way to a bigger cue in the same frame, so a busy reef at high
 //! speed doesn't turn into a slot machine.
 
@@ -38,18 +38,8 @@ impl Sfx {
 
     fn files(self) -> &'static [&'static str] {
         match self {
-            Sfx::Arrived => &[
-                "audio/arrived_1.ogg",
-                "audio/arrived_2.ogg",
-                "audio/arrived_3.ogg",
-                "audio/arrived_4.ogg",
-            ],
-            Sfx::Settled => &[
-                "audio/settled_1.ogg",
-                "audio/settled_2.ogg",
-                "audio/settled_3.ogg",
-                "audio/settled_4.ogg",
-            ],
+            Sfx::Arrived => &["audio/arrived.ogg"],
+            Sfx::Settled => &["audio/settled.ogg"],
             Sfx::Left => &[
                 "audio/left_1.ogg",
                 "audio/left_2.ogg",
@@ -84,7 +74,8 @@ impl Sfx {
     /// How far (as a playback-speed ratio) the pitch may wander either way.
     fn pitch_spread(self) -> f32 {
         match self {
-            Sfx::Goal => 0.0, // a melody; keep it in tune
+            // Beege picked these exact takes; play them as they are.
+            Sfx::Goal | Sfx::Arrived | Sfx::Settled => 0.0,
             Sfx::Rumble => 0.08,
             _ => 0.03,
         }
