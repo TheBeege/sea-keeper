@@ -509,4 +509,7 @@ pub struct GameData {
     /// Endgames, whale falls and laurels (`endgames.ron`).
     #[serde(default)]
     pub endgames: crate::endgame::EndgamesFile,
+    /// Profile-wide achievements (`achievements.ron`).
+    #[serde(default)]
+    pub achievements: Vec<crate::achievements::AchievementDef>,
 }

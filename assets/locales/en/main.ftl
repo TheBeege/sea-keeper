@@ -103,6 +103,9 @@ hover-click = Click to see this zone
 legend-where = Showing the { $band } layer
 legend-low = low
 legend-high = high
+legend-dark = dark
+legend-full-sun = full sun
+legend-light-note = Log scale. Algae need about 1% of surface sunlight.
 ## Seasons
 
 season-spring = Spring
@@ -130,6 +133,7 @@ layer-iron = Iron (Fe)
 layer-silica = Silica (Si)
 layer-sulfide = Sulfide (H2S)
 layer-temperature = Temperature
+layer-light = Sunlight
 layer-species = Where the picked species lives
 
 ## Powers
@@ -240,6 +244,8 @@ zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species
 zone-temp = { $temp } °C
+zone-light = { $percent }% light
+zone-light-dark = no light
 zone-water = Water
 zone-life = Life
 zone-biomass = biomass
@@ -553,3 +559,35 @@ game-menu-quit = Save and quit to title
 game-menu-quit-unsaved = Quit to title
 game-menu-quit-anyway = Quit without saving
 game-menu-load = Load a save
+## Key moments: the game pauses and the camera flies to big firsts.
+settings-tab-moments = Key moments
+settings-moments-intro = When something big happens for the first time, the game pauses and the camera flies there, so you never miss it.
+settings-moments-enabled = Pause on key moments
+settings-moments-zoom = Fly the camera there
+settings-moments-new-tier = First arrival in a new tier
+settings-moments-tier-settled = First species of a tier settles
+settings-moments-first-whale = Your first whale
+settings-moments-apex = An animal an endgame needs arrives
+settings-moments-whale-fall = Your first whale fall
+settings-moments-challenge = A challenge is done
+settings-moments-power = A new power is ready
+settings-moments-every-species = Every new species (busy)
+moment-badge = Key moment · paused
+moment-tier = Tier { $tier }
+moment-new-tier = A new tier arrives
+moment-tier-settled = Tier { $tier } takes hold
+moment-first-whale = Your first whale!
+moment-apex = A champion for Olympus
+moment-whale-fall = Your first whale fall
+moment-challenge = Olympus takes notice
+moment-power = A new power stirs
+moment-species = A new species
+moment-carry-on = Carry on
+moment-settings = Key moment settings
+
+# Achievements
+ach-unlocked = Achievement unlocked
+ach-open = Achievements
+ach-title = Achievements
+ach-count = { $have } of { $total } earned, across all your worlds
+ach-hidden = Keep playing to find out.

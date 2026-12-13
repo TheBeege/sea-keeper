@@ -1,6 +1,8 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::achievements::Achievements;
+use crate::moments::{ActiveMoment, MomentSettings, Moments};
 use crate::profile::{Celebration, Profile};
 use crate::saves::{SaveKind, Store, WorldMeta};
 use crate::settings::{Action, Controls, Settings};
@@ -34,6 +36,8 @@ struct Job {
     ticks: u32,
     /// Write an autosave into this world after the batch.
     autosave: Option<(Store, String)>,
+    /// Stop the batch on a tick with a key moment, so the game pauses right on it.
+    moments: Option<(Moments, MomentSettings)>,
 }
 
 struct Done {
@@ -61,9 +65,21 @@ impl SimWorker {
                     };
                     sim.pending.extend(job.commands);
                     let mut events = Vec::new();
+                    let mut moments = job.moments;
                     for _ in 0..job.ticks {
                         sim.step();
-                        events.extend(sim.drain_events());
+                        let fresh = sim.drain_events();
+                        // Check every event, so later ones are noted as seen too.
+                        let mut stop = false;
+                        if let Some((m, prefs)) = moments.as_mut() {
+                            for ev in &fresh {
+                                stop |= m.check(sim, ev, prefs).is_some();
+                            }
+                        }
+                        events.extend(fresh);
+                        if stop {
+                            break;
+                        }
                     }
                     // Saving here keeps the frame smooth on big maps.
                     let saved = job.autosave.map(|(store, world)| {
@@ -347,6 +363,7 @@ fn start_new_game(
     mut active: ResMut<ActiveWorld>,
     mut clock: ResMut<AutosaveClock>,
     mut notice: ResMut<MenuNotice>,
+    mut ach: ResMut<Achievements>,
 ) {
     commands.remove_resource::<NewGame>();
     let store = Store::open();
@@ -434,6 +451,10 @@ fn start_new_game(
     party.0 = None;
     clock.0 = 0.0;
     notice.0 = None;
+    // A save from before achievements existed may already have earned some.
+    for i in ach.observe(&sim, None) {
+        feed.add(achievement_line(&ach, i));
+    }
     commands.insert_resource(SimRes(sim));
     next.set(AppState::Playing);
 }
@@ -498,9 +519,29 @@ fn run_ticks(
     settings: Res<Settings>,
     mut profile: ResMut<Profile>,
     mut party: ResMut<Celebration>,
-    active: Res<ActiveWorld>,
+    world: Res<ActiveWorld>,
     mut clock: ResMut<AutosaveClock>,
+    mut ach: ResMut<Achievements>,
+    mut moments: ResMut<Moments>,
+    mut active: ResMut<ActiveMoment>,
+    mut cam: ResMut<crate::camera::OrbitCam>,
 ) {
+    let was_active = active.0.is_some();
+    let prefs = &settings.moments;
+    let mut on_event = |sim: &SimRes, ev: &sim::SimEvent, feed: &mut Feed| {
+        let moment = moments.check(&sim.0, ev, prefs);
+        handle_event(
+            sim,
+            ev,
+            moment,
+            feed,
+            &mut sfx,
+            &mut profile,
+            &mut party,
+            &mut ach,
+            &mut active,
+        );
+    };
     // Collect a finished batch first, even while paused.
     if worker.busy {
         let got = worker.done.get_mut().ok().and_then(|rx| rx.try_recv().ok());
@@ -512,7 +553,7 @@ fn run_ticks(
                 sim.0 = *done.sim;
                 sim.0.pending = pending;
                 for ev in done.events {
-                    handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+                    on_event(&sim, &ev, &mut feed);
                 }
             }
             if let Some(Err(e)) = done.saved {
@@ -525,7 +566,16 @@ fn run_ticks(
     }
     // Powers apply on the click, even while paused: pass on what they did.
     for ev in sim.0.drain_events() {
-        handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+        on_event(&sim, &ev, &mut feed);
+    }
+    // A key moment: stop right there and look.
+    if !was_active && let Some((m, _)) = active.0 {
+        speed.multiplier = 0.0;
+        speed.acc = 0.0;
+        if prefs.zoom {
+            crate::moments::frame(&mut cam, &sim, &m);
+        }
+        return;
     }
     if speed.multiplier <= 0.0 {
         return;
@@ -545,36 +595,55 @@ fn run_ticks(
     }
     let reset = std::mem::take(&mut worker.needs_reset).then(|| Box::new(sim.0.snapshot()));
     let interval = settings.autosave_minutes as f32 * 60.0;
-    let autosave = match &active.0 {
+    let autosave = match &world.0 {
         Some((world, _)) if interval > 0.0 && clock.0 >= interval => {
             clock.0 = 0.0;
             Some((Store::open(), world.clone()))
         }
         _ => None,
     };
+    if reset.is_some() {
+        moments.sync(&sim.0);
+    }
     let job = Job {
         epoch: worker.epoch,
         reset,
         commands: std::mem::take(&mut sim.0.pending),
         ticks,
         autosave,
+        moments: prefs.enabled.then(|| (moments.clone(), prefs.clone())),
     };
     if worker.jobs.send(job).is_ok() {
         worker.busy = true;
     }
 }
 
-/// Pass one of the sim's events to the log, the sound effects and the profile.
+/// Pass one of the sim's events to the log, the sound effects and the profile. A key moment
+/// (the first one in a batch) goes on the moment card instead of a toast.
+#[allow(clippy::too_many_arguments)]
 fn handle_event(
     sim: &SimRes,
     ev: &sim::SimEvent,
+    moment: Option<crate::moments::Moment>,
     feed: &mut Feed,
     sfx: &mut crate::audio::SfxQueue,
     profile: &mut Profile,
     party: &mut Celebration,
+    ach: &mut Achievements,
+    active: &mut ActiveMoment,
 ) {
     sfx.push_event(ev);
-    if let Some(line) = triton::describe(&sim.0, ev) {
+    for i in ach.observe(&sim.0, Some(ev)) {
+        feed.add(achievement_line(ach, i));
+        sfx.push(crate::audio::Sfx::Goal);
+    }
+    if let Some(mut line) = triton::describe(&sim.0, ev) {
+        if let Some(m) = moment
+            && active.0.is_none()
+        {
+            line.toast = false;
+            active.0 = Some((m, line.clone()));
+        }
         feed.add(line);
     }
     if profile.note(&sim.0, ev) {
@@ -593,6 +662,24 @@ fn handle_event(
     }
     if let sim::SimEvent::EndgameWon { endgame } = ev {
         party.0 = Some(*endgame);
+    }
+}
+
+/// The log entry (and toast) for an achievement just earned.
+fn achievement_line(ach: &Achievements, i: usize) -> FeedLine {
+    let def = &ach.defs[i];
+    FeedLine {
+        kind: LogKind::Olympus,
+        title: crate::i18n::t("ach-unlocked"),
+        text: format!(
+            "{}: {}",
+            crate::i18n::achievement_title(def),
+            crate::i18n::achievement_text(def)
+        ),
+        col: None,
+        species: None,
+        when: None,
+        toast: true,
     }
 }
 

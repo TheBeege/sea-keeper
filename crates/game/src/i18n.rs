@@ -249,6 +249,14 @@ pub fn goal_done(g: &GoalDef) -> String {
     data_text(&format!("goal-{}-done", g.id), &g.done_line)
 }
 
+pub fn achievement_title(a: &sim::achievements::AchievementDef) -> String {
+    data_text(&format!("ach-{}-title", a.id), &a.title)
+}
+
+pub fn achievement_text(a: &sim::achievements::AchievementDef) -> String {
+    data_text(&format!("ach-{}-text", a.id), &a.text)
+}
+
 pub fn endgame_title(e: &EndgameDef) -> String {
     data_text(&format!("endgame-{}-title", e.id), &e.title)
 }
@@ -518,6 +526,11 @@ mod tests {
                     wanted.insert(format!("endgame-{}-{part}", e.id));
                 }
             }
+            for a in &data.achievements {
+                for part in ["title", "text"] {
+                    wanted.insert(format!("ach-{}-{part}", a.id));
+                }
+            }
             for id in wanted.difference(&ids) {
                 problems.push(format!("{}: missing {id}", lang.code()));
             }
@@ -586,6 +599,11 @@ mod tests {
                 data.goals
                     .iter()
                     .flat_map(|g| [g.title.clone(), g.text.clone(), g.done_line.clone()]),
+            )
+            .chain(
+                data.achievements
+                    .iter()
+                    .flat_map(|a| [a.title.clone(), a.text.clone()]),
             )
             .map(|t| ("data".to_string(), t))
             .collect();

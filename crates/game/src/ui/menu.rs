@@ -774,26 +774,29 @@ fn title_page(
             ..default()
         })
         .with_children(|row| {
+            let look = ButtonLook {
+                normal: PANEL,
+                ..ButtonLook::OUTLINE
+            };
+            let node = || Node {
+                flex_grow: 1.0,
+                flex_basis: px(0),
+                ..row_node(46.0)
+            };
+            row.spawn(button_base(UiAction::OpenAchievements, look, node()))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+                    b.spawn(text(t("ach-open"), 15.0, INK));
+                });
             for (icon, label_text) in [
                 (Icon::Gear, t("settings-open")),
                 (Icon::Globe, i18n::endonym(lang.0).to_string()),
             ] {
-                row.spawn(button_base(
-                    SettingsAction::Open,
-                    ButtonLook {
-                        normal: PANEL,
-                        ..ButtonLook::OUTLINE
-                    },
-                    Node {
-                        flex_grow: 1.0,
-                        flex_basis: px(0),
-                        ..row_node(46.0)
-                    },
-                ))
-                .with_children(|b| {
-                    b.spawn(icons.node(icon, 18.0, INK));
-                    b.spawn(text(label_text, 15.0, INK));
-                });
+                row.spawn(button_base(SettingsAction::Open, look, node()))
+                    .with_children(|b| {
+                        b.spawn(icons.node(icon, 18.0, INK));
+                        b.spawn(text(label_text, 15.0, INK));
+                    });
             }
         });
     });
