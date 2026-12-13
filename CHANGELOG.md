@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+- Photo mode. Press P or the new camera button in the top bar: the sea pauses, the interface
+  hides and the camera flies free (WASD, R/F, right-drag to look, wheel to glide, Shift for
+  speed). Click the sea to focus. A panel sets the filter (eight looks), depth of field, focus,
+  water clarity, brightness, field of view, tilt and cutaway; H hides it. Take photo saves a PNG
+  to `Pictures/Sea Keeper`, and Open folder shows it. F12 saves a screenshot at any time. Both
+  keys can be rebound in Settings.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

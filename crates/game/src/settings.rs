@@ -73,10 +73,12 @@ pub enum Action {
     QuickSave,
     QuickLoad,
     Mute,
+    PhotoMode,
+    TakePhoto,
 }
 
 impl Action {
-    pub const ALL: [Action; 31] = [
+    pub const ALL: [Action; 33] = [
         Action::PanForward,
         Action::PanBack,
         Action::PanLeft,
@@ -108,6 +110,8 @@ impl Action {
         Action::QuickSave,
         Action::QuickLoad,
         Action::Mute,
+        Action::PhotoMode,
+        Action::TakePhoto,
     ];
 
     pub fn default_key(self) -> KeyCode {
@@ -143,6 +147,8 @@ impl Action {
             Action::QuickSave => KeyCode::F5,
             Action::QuickLoad => KeyCode::F9,
             Action::Mute => KeyCode::KeyM,
+            Action::PhotoMode => KeyCode::KeyP,
+            Action::TakePhoto => KeyCode::F12,
         }
     }
 
@@ -179,6 +185,8 @@ impl Action {
             Action::QuickSave => "action-quicksave",
             Action::QuickLoad => "action-quickload",
             Action::Mute => "action-mute",
+            Action::PhotoMode => "action-photo-mode",
+            Action::TakePhoto => "action-take-photo",
         }
     }
 
@@ -649,12 +657,13 @@ pub struct Controls<'w> {
     mouse: Res<'w, ButtonInput<MouseButton>>,
     settings: Res<'w, Settings>,
     screen: Res<'w, SettingsScreen>,
+    photo: Option<Res<'w, crate::photo::PhotoMode>>,
 }
 
 impl Controls<'_> {
-    /// False while the settings screen is open.
+    /// False while the settings screen is open or photo mode is on.
     pub fn active(&self) -> bool {
-        !self.screen.open
+        !self.screen.open && !self.photo.as_ref().is_some_and(|p| p.on)
     }
 
     pub fn pressed(&self, a: Action) -> bool {
@@ -817,7 +826,7 @@ pub fn settings_button(action: SettingsAction, label: String, width: f32) -> imp
     crate::ui::sized_button(action, label, width, 14.0, 30.0)
 }
 
-/// Esc, innermost first: cancel a key capture, close this screen, stop typing a name, leave a
+/// Esc, innermost first: cancel a key capture, leave photo mode, close this screen, stop typing a name, leave a
 /// title-screen page, close the codex or layers menu, cancel aiming, close the in-game menu.
 /// Otherwise it opens the in-game menu in a game, or this screen on the title.
 #[allow(clippy::too_many_arguments)]
@@ -829,6 +838,7 @@ fn escape_key(
     mut game_menu: ResMut<crate::ui::GameMenu>,
     mut title: ResMut<crate::ui::MenuState>,
     state: Res<State<AppState>>,
+    mut photo: Option<ResMut<crate::photo::PhotoMode>>,
 ) {
     if !keys.just_pressed(KeyCode::Escape) {
         return;
@@ -836,6 +846,8 @@ fn escape_key(
     let playing = *state.get() == AppState::Playing;
     if screen.capturing.is_some() {
         screen.capturing = None;
+    } else if let Some(photo) = photo.as_mut().filter(|p| p.on) {
+        photo.want_exit = true;
     } else if screen.open {
         screen.open = false;
     } else if !playing && title.editing.is_some() {

@@ -15,6 +15,7 @@ mod devshot;
 mod i18n;
 mod light;
 mod moments;
+mod photo;
 mod profile;
 mod saves;
 mod settings;
@@ -60,6 +61,7 @@ fn main() {
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
+            photo::PhotoPlugin,
             audio::AudioFxPlugin,
             settings::SettingsPlugin,
             devshot::DevShotPlugin,

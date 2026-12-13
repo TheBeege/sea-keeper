@@ -45,7 +45,13 @@ impl Plugin for CameraPlugin {
         app.init_resource::<OrbitCam>()
             .add_systems(Startup, spawn_camera)
             .add_systems(OnEnter(AppState::Playing), focus_start)
-            .add_systems(Update, (orbit_controls, apply_camera).chain());
+            .add_systems(
+                Update,
+                (orbit_controls, apply_camera)
+                    .chain()
+                    // Photo mode flies the camera itself.
+                    .run_if(|p: Option<Res<crate::photo::PhotoMode>>| !p.is_some_and(|p| p.on)),
+            );
     }
 }
 
