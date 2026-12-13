@@ -60,6 +60,7 @@ pub enum Icon {
     Autumn,
     Winter,
     Fish,
+    SeaBunny,
     Pause,
     Play,
     Layers,
@@ -108,6 +109,7 @@ impl Icon {
             Autumn => "icons/autumn.png",
             Winter => "icons/winter.png",
             Fish => "icons/fish.png",
+            SeaBunny => "icons/sea-bunny.png",
             Pause => "icons/pause.png",
             Play => "icons/play.png",
             Layers => "icons/layers.png",
@@ -141,7 +143,7 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 41] = {
+pub const ALL_ICONS: [Icon; 42] = {
     use Icon::*;
     [
         Trident,
@@ -158,6 +160,7 @@ pub const ALL_ICONS: [Icon; 41] = {
         Autumn,
         Winter,
         Fish,
+        SeaBunny,
         Pause,
         Play,
         Layers,
@@ -485,6 +488,14 @@ impl Kind {
             Kind::Scavenger => "type-scavenger",
             Kind::Predator => "type-predator",
         })
+    }
+}
+
+/// The icon for a species: its kind's icon, unless it has a portrait of its own.
+pub fn species_icon(sim: &sim::Sim, sp: usize) -> Icon {
+    match sim.data.species[sp].id.as_str() {
+        "sea_bunny" => Icon::SeaBunny,
+        _ => Kind::of(sim, sp).icon(),
     }
 }
 

@@ -268,6 +268,18 @@ sp(id="sea_cucumber", name="Sea cucumber", branch="Reef", tier=2, role="Consumer
    bands=LIGHT, temp_range=(18.0,32.0), movement=("Sessile",0.05), mass=500.0, breed=["Summer"], off=0.3,
    mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
    fact="Some sea cucumbers defend themselves by squirting out sticky threads, or even their own guts, and then grow them back.")
+sp(id="reef_sponge", name="Reef sponge", branch="Reef", tier=2, role="Consumer",
+   diet=[("detritus",1.0),("turf_algae",0.3),("prochlorococcus",0.4)],
+   attack=0.1, handling=3.0, efficiency=0.25, mortality=0.006, crowding=0.0008,
+   bands=LIGHT, temp_range=(14.0,32.0), movement=("Sessile",0.02), mass=800.0, breed=["Summer"], off=0.3,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
+   fact="Sponges are animals with no muscles, nerves or organs. They pump seawater through tiny pores, strain out bacteria and crumbs, and many lace their bodies with foul-tasting chemicals so almost nothing eats them.")
+sp(id="sea_bunny", name="Sea bunny", branch="Reef", tier=3, role="Consumer",
+   diet=[("reef_sponge",1.0)],
+   attack=0.1, handling=4.0, efficiency=0.25, mortality=0.008, crowding=0.002,
+   bands=LIGHT, temp_range=(14.0,31.0), movement=("Sessile",0.04), mass=0.5, breed=ALL, off=1.0,
+   mvp=3.0, founder=6.0, est=4, glory=1.5, max_depth=REEF_DEPTH,
+   fact="Jorunna parva is a sea slug under 2.5 cm long. Its bunny ears are rhinophores that smell the water, its fur is a pile of tiny rod-studded knobs called caryophyllidia, and its fluffy tail is a ring of gills around its bottom. It borrows toxins from the sponges it eats, so this bunny is not a snack.")
 sp(id="giant_triton", name="Giant triton", branch="Reef", tier=3, role="Consumer",
    diet=[("crown_of_thorns",1.0),("sea_cucumber",0.7)],
    attack=0.08, handling=5.0, efficiency=0.2, mortality=0.003, crowding=0.0005,
