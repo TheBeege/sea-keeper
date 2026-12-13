@@ -90,15 +90,25 @@ const STOPS: [(f32, [f32; 3]); 6] = [
 ];
 
 /// Colour for a value on the 0 to 1 scale.
+/// In the colour-blind-safe palette this is a viridis ramp instead.
 pub fn forecast_color(t: f32) -> Color {
+    let stops = if crate::access::colour_safe() {
+        &crate::access::VIRIDIS
+    } else {
+        &STOPS
+    };
+    ramp_color(stops, t)
+}
+
+fn ramp_color(stops: &[(f32, [f32; 3]); 6], t: f32) -> Color {
     let t = t.clamp(0.0, 1.0);
-    let i = STOPS
+    let i = stops
         .iter()
         .rposition(|s| s.0 <= t)
         .unwrap_or(0)
-        .min(STOPS.len() - 2);
-    let (t0, a) = STOPS[i];
-    let (t1, b) = STOPS[i + 1];
+        .min(stops.len() - 2);
+    let (t0, a) = stops[i];
+    let (t1, b) = stops[i + 1];
     let f = (t - t0) / (t1 - t0);
     Color::srgb(
         a[0] + (b[0] - a[0]) * f,
