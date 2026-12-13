@@ -524,3 +524,10 @@ moment-power = A new power stirs
 moment-species = A new species
 moment-carry-on = Carry on
 moment-settings = Key moment settings
+
+# Achievements
+ach-unlocked = Achievement unlocked
+ach-open = Achievements
+ach-title = Achievements
+ach-count = { $have } of { $total } earned, across all your worlds
+ach-hidden = Keep playing to find out.

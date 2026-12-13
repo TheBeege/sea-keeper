@@ -268,6 +268,18 @@ fn spawn_menu(
                 });
             }
             row.spawn(button_base(
+                UiAction::OpenAchievements,
+                ButtonLook {
+                    normal: PANEL,
+                    ..ButtonLook::OUTLINE
+                },
+                row_node(48.0),
+            ))
+            .with_children(|b| {
+                b.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+                b.spawn(text(t("ach-open"), 15.0, INK));
+            });
+            row.spawn(button_base(
                 SettingsAction::Open,
                 ButtonLook {
                     normal: PANEL,

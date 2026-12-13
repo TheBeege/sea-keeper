@@ -50,6 +50,8 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             Some(*species),
             true,
         ),
+        // The achievement toast covers it; the settle line already went out.
+        SimEvent::Returned { .. } => return None,
         SimEvent::FailedToEstablish { species } => (
             LogKind::Trouble,
             sp("log-failed", *species),

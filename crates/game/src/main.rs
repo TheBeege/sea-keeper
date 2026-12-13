@@ -6,6 +6,7 @@
 // No console window behind the game on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod achievements;
 mod appenv;
 mod art;
 mod audio;
@@ -54,6 +55,7 @@ fn main() {
             sim_plugin::SimPlugin,
             moments::MomentsPlugin,
             profile::ProfilePlugin,
+            achievements::AchievementsPlugin,
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,

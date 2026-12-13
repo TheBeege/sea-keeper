@@ -11,6 +11,13 @@ files or balance.
   a challenge done, a new power), the game pauses and the camera flies there, with a card saying
   what happened. Each kind can be turned on or off, along with the camera flight, on the new
   Key moments page in Settings. "Every new species" is there too, off by default.
+
+- Achievements: 33 of them, earned across every world you play (getting started, each tier
+  of the food chain, each start, the naturalist counts, thriving seas, the four endgames and
+  a handful of moments like the sea bunny or a whale fall). A toast and a log line mark each
+  one; the Achievements screen opens from the main menu and the codex. They are saved in
+  their own `achievements.ron` next to the settings, apart from world saves, with stable ids
+  ready to mirror to Steam later.
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.

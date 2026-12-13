@@ -8,6 +8,7 @@
 
 pub mod theme;
 
+pub mod achievements;
 mod codex;
 mod drawer;
 mod guide;
@@ -115,6 +116,8 @@ pub enum UiAction {
     GuideSkip,
     /// Dismiss the endgame screen.
     CloseTriumph,
+    OpenAchievements,
+    CloseAchievements,
     /// Resume after a key moment.
     CarryOn,
     /// Open the key moment settings.
@@ -144,6 +147,7 @@ impl Plugin for UiPlugin {
                 drawer::DrawerPlugin,
                 codex::CodexPlugin,
                 triumph::TriumphPlugin,
+                achievements::AchievementsUiPlugin,
                 moment::MomentCardPlugin,
             ));
     }
@@ -333,6 +337,7 @@ fn on_activate(
     mut cam: ResMut<OrbitCam>,
     sim: Option<Res<SimRes>>,
     mut party: ResMut<crate::profile::Celebration>,
+    mut ach_open: ResMut<achievements::AchievementsOpen>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
@@ -375,6 +380,8 @@ fn on_activate(
         }
         UiAction::CloseCodex => ui.codex_open = false,
         UiAction::CloseTriumph => party.0 = None,
+        UiAction::OpenAchievements => ach_open.0 = true,
+        UiAction::CloseAchievements => ach_open.0 = false,
         // Handled by the moment card.
         UiAction::CarryOn | UiAction::MomentSettings => {}
         UiAction::CodexBranch(b) => ui.codex_branch = b,
