@@ -1,0 +1,420 @@
+# Poseidon: العربية (Arabic)
+
+language-name = العربية
+
+## Main menu
+
+menu-title = بوسيدون
+menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
+menu-controls =
+    السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
+    ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
+    { $slice } شريحة العمق  |  { $saveload } حفظ/تحميل  |  { $mute } كتم الصوت
+menu-continue = تابع من حيث توقفت
+
+## Starting branches
+
+start-vents = المنافس الحرارية
+start-seeps = النزّ البارد
+start-open = المحيط المفتوح
+start-kelp = غابة عشب البحر
+start-reef = الشعاب المرجانية
+
+## Codex tabs
+
+tab-vents = المنافس
+tab-seeps = النزّ
+tab-open = المحيط
+tab-kelp = عشب البحر
+tab-reef = الشعاب
+
+## Branch names inside sentences
+
+branch-vents = المنافس الحرارية
+branch-seeps = النزّ البارد
+branch-open = المحيط المفتوح
+branch-kelp = غابة عشب البحر
+branch-reef = الشعاب المرجانية
+
+## HUD
+
+hud-challenges = تحديات أوليمبوس
+hud-feed = أخبار تريتون
+hud-codex = الموسوعة
+btn-pause = إيقاف
+btn-overlay = الطبقات
+btn-shallower = أضحل
+btn-deeper = أعمق
+speed-mult = ×{ $mult }
+top-paused = متوقف مؤقتًا
+top-status = المجد { $glory }   |   { $season }، السنة { $year }   |   { $speed }   |   الطبقة: { $overlay }   |   المشهد من: { $band }   |   المستوطنة { $settled }/{ $total }
+top-aiming = تصويب { $power }: انقر على عمود (Esc للإلغاء)
+
+## Seasons
+
+season-spring = الربيع
+season-summer = الصيف
+season-autumn = الخريف
+season-winter = الشتاء
+
+## Depth bands
+
+band-sunlit = المنطقة المضيئة
+band-twilight = منطقة الشفق
+band-midnight = منطقة منتصف الليل
+band-abyss = اللُّجّة
+band-seafloor = قاع البحر
+view-surface = السطح
+view-twilight = منطقة الشفق
+view-midnight = منطقة منتصف الليل
+view-abyss = اللُّجّة
+
+## Overlays
+
+overlay-off = لا شيء
+overlay-nitrate = النترات
+overlay-iron = الحديد
+overlay-silica = السيليكا
+overlay-sulfide = الكبريتيد
+overlay-temperature = الحرارة
+overlay-species = النوع المختار
+
+## Powers
+
+power-earth-shake = زلزلة الأرض
+power-stir-currents = تحريك التيارات
+power-seed-waters = بذر المياه
+power-raise-seabed = رفع القاع
+power-button = { $key } { $name } ({ $cost } مجد)
+power-button-cooldown =
+    { $key } { $name } ({ $cost })
+    { $weeks ->
+        [one] جاهزة بعد أسبوع
+        [two] جاهزة بعد أسبوعين
+        [few] جاهزة بعد { $weeks } أسابيع
+        [many] جاهزة بعد { $weeks } أسبوعًا
+       *[other] جاهزة بعد { $weeks } أسبوع
+    }
+power-help-earth-shake = زلزلة الأرض: ترفع قاع البحر وتفتح منفسًا حراريًا مائيًا، أو تسدّ منفسًا إذا صوّبت نحوه. تغذّي المنافس حياةً كيميائية التخليق عقودًا ثم تخبو. تتجمع المنافس الحقيقية على امتداد حيود منتصف المحيط، فجرّب قرب الحيد. وإن زلزلت تلًّا شاحبًا على المنحدر الغربي أيقظت نزًّا باردًا: ميثانًا بطيئًا لا ينضب.
+power-help-stir-currents = تحريك التيارات: تقوّي صعود المياه العميقة في رقعة 5x5 لمدة فصلين. يصعد الماء العميق البارد الغني نحو الضوء، وتتبعه العوالق. وعلى الساحل الضحل يغذّي عشب البحر.
+power-help-seed-waters = بذر المياه: تنثر الحديد والسيليكا، مثل الرماد البركاني أو غبار الصحراء، على رقعة 3x3. تحتاج الدياتومات إلى الاثنين، والحديد هو المكوّن الناقص في كثير من المحيط الحقيقي.
+power-help-raise-seabed = رفع القاع: ترفع قاع البحر إلى نصف عمقه (والجوار بمقدار الربع). باهظة الثمن، لكنها تصنع ضحاضح جديدة يستوطنها عشب البحر والمرجان وثعالب البحر. الضفاف الضحلة من أغنى مصايد الأسماك على الأرض.
+
+## Why a power failed
+
+cant-do = تريتون: لا أستطيع ذلك يا مولاي. { $reason }.
+err-not-enough-glory = المجد لا يكفي ({ $have } من { $need })
+err-cooldown =
+    { $ticks ->
+        [one] ما زالت تُشحن (بقي أسبوع)
+        [two] ما زالت تُشحن (بقي أسبوعان)
+        [few] ما زالت تُشحن (بقيت { $ticks } أسابيع)
+        [many] ما زالت تُشحن (بقي { $ticks } أسبوعًا)
+       *[other] ما زالت تُشحن (بقي { $ticks } أسبوع)
+    }
+err-out-of-bounds = هذا العمود خارج الخريطة
+err-no-sunlit-water = لا ينجح البذر إلا حيث يوجد ماء يصله ضوء الشمس
+err-already-shallow = القاع هنا مرتفع بالفعل إلى أقصى ما يرفعه بوسيدون
+
+## Olympus's challenges
+
+goals-all-done = أُنجزت كل التحديات. نفدت أفكار أوليمبوس، وهو بصراحة يشعر ببعض الغيرة.
+goal-line = * { $title } (+{ $reward }): { $text }
+
+## Codex and species page
+
+state-locked = مقفل
+state-eligible = قد يصل
+state-establishing = يستقر
+state-established = مستوطن
+state-cooldown = رحل، وقد يعود
+codex-entry = { $mark } T{ $tier } { $name }
+info-species-header = { $name } (المستوى { $tier }، { $branch }): { $state }
+info-biomass = الكتلة الحيوية { $biomass } (يحتاج { $mvp } ليبقى)
+info-scouts = الكشّافة: { $count } من { $needed } فصول جيدة. أفضل رقعة فيها { $percent }% من الغذاء الذي يريدونه.
+info-settling = يستقر: { $count } من { $needed } فصول فوق { $mvp }.
+info-eats = يأكل: { $food }
+info-eaten-by = يأكله: { $eaters }
+info-nobody-yet = لا أحد بعد
+info-lives-in = يعيش في: { $bands }، من { $low } إلى { $high } °م
+info-on-vent = ، على منفس
+info-near-vent =
+    { $zones ->
+        [one] ، في حدود منطقة واحدة من منفس
+        [two] ، في حدود منطقتين من منفس
+        [few] ، في حدود { $zones } مناطق من منفس
+        [many] ، في حدود { $zones } منطقة من منفس
+       *[other] ، في حدود { $zones } منطقة من منفس
+    }
+info-fact = حقيقة فعلًا: { $fact }
+list-sep = ،{" "}
+food-producer = { $energy } مع المغذيات
+food-symbiont = الكبريتيد، عبر بكتيريا تعيش داخله
+energy-light = الضوء
+energy-sulfide = الكبريتيد
+energy-methane = الميثان
+
+## Zone inspector
+
+zone-header = المنطقة ({ $x }، { $y })، العمق { $depth } م
+zone-active-vent = ، منفس نشط
+zone-layer = { $band }: { $temp } °م، N { $n }، Fe { $fe }، Si { $si }، H2S { $h2s }{ $methane }. { $life }
+zone-empty = فارغة
+info-help =
+    مرّر المؤشر فوق منطقة لتفحصها، أو اختر نوعًا من الأسفل.
+
+    علامات الموسوعة: # مستوطن، + يستقر، ? قد يصل، x رحل (قد يعود)، . مقفل.
+
+## Saves
+
+save-done = تم الحفظ. حتى الآلهة تحب نقاط الحفظ.
+save-failed = تعذّر الحفظ: { $error }
+load-done = تم التحميل. البحر يتذكّر.
+load-failed = تعذّر التحميل: { $error }
+load-none = لا يوجد حفظ سريع بعد. اضغط { $key } للحفظ.
+welcome-back = أهلًا بعودتك يا مولاي. استمر البحر من دونك، في الغالب.
+
+## Triton's feed
+
+opening-vents = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. على الأقل المنفس على الحيد دافئ، وقد سكنته البكتيريا.
+opening-seeps = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. هناك على المنحدر يتسرّب الغاز الطبيعي من الطين، والميكروبات تأكله. بطيء، ثابت، ورائحته كالبيض الفاسد. إنه البيت!
+opening-open = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. قليل من ضوء الشمس، وبضع دياتومات. إنها بداية.
+opening-kelp = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. لكن الساحل بارد صخري، وقد ثبت عشب البحر. احذر قنافذ البحر.
+opening-reef = تريتون: مولاي، البحر خاوٍ وأوليمبوس يضحك. في الجنوب الماء دافئ صافٍ، وقد استقر المرجان. احذر موجات الحر، ونجوم البحر الطموحة.
+feed-season = { $season }، السنة { $year }. { $flavor }
+flavor-spring = عادت بيرسيفوني. توقّع ازدهار العوالق.
+flavor-summer = الصيف. هيليوس في كامل قوته، والماء السطحي يسكن.
+flavor-autumn = بيرسيفوني تنزل من جديد. يبدأ الماء يختلط مرة أخرى.
+flavor-winter = الشتاء. ديميتر غاضبة، والعواصف تقلّب الأعماق.
+feed-arrived = تريتون ينفخ في المحارة: شوهد { $species }! أطعمها حتى تستقر.
+feed-established = استقر { $species } كأنه في بيته. أوليمبوس معجب قليلًا.
+feed-failed = استسلم { $species } ورحل. كان ينقصه شيء: الغذاء أو الدفء أو المكان.
+feed-collapsed = { $species } ينهار. زيوس يضحك حتى أسقط صاعقته.
+feed-recolonizing = فقدنا آخر فرد من { $species }. قد يعود إذا عاد الغذاء.
+feed-vent-opened = تهتز الأرض، ويبدأ منفس جديد ينفث الكبريتيد. جميل.
+feed-seep-woken = يرتجف المنحدر ويتشقق الطين. يبدأ الغاز الطبيعي بالتسرّب، ببطء، كما سيفعل آلاف السنين. صبرًا يا مولاي.
+feed-vent-sealed = سددتَ منفسًا. سكانه ليسوا سعداء.
+feed-vent-waning = مولاي، منفس يلهث. أنزلزل منفسًا جديدًا بالقرب منه؟
+feed-vent-died = برد أحد المنافس. ديدانه الأنبوبية لن تصمد طويلًا.
+feed-storm = أخوك يرمي البرق على عوالقنا مرة أخرى. (عاصفة تقلّب الماء.)
+feed-heatwave = هيليوس يتباهى. موجة حر بحرية هذا الصيف، والأنشوفة تتصبّب عرقًا.
+feed-goal-done = أُنجز التحدي: { $title } (+{ $reward } مجد). { $line }
+feed-stir = تضطرب التيارات. تصعد المغذيات العميقة نحو الضوء.
+feed-seed = يتساقط الحديد والسيليكا كالمطر. الدياتومات ترسل شكرها.
+feed-raise = يرتفع القاع. في مكان ما، سمكة مفلطحة حائرة تجد نفسها فجأة تحت الشمس.
+
+## Species
+
+species-sulfur_bacteria = بكتيريا مؤكسدة للكبريت
+species-sulfur_bacteria-fact = بكتيريا مثل Beggiatoa تكوّن حُصُرًا بيضاء على صخور المنافس، وتستمد طاقتها من كبريتيد الهيدروجين بدلًا من ضوء الشمس.
+species-vent_archaea = عتائق محبة للحرارة
+species-vent_archaea-fact = تزدهر بعض ميكروبات المنافس فوق 100 °م. وقد نما أحدها، Methanopyrus kandleri، عند 122 °م في المختبر.
+species-giant_tubeworm = الدودة الأنبوبية العملاقة
+species-giant_tubeworm-fact = ليس لدودة Riftia pachyptila فم ولا أمعاء. البكتيريا التي تعيش داخل جسمها تحوّل مواد المنفس الكيميائية إلى غذاء لها.
+species-vent_mussel = بلح بحر المنافس
+species-vent_mussel-fact = يحتفظ بلح البحر Bathymodiolus ببكتيريا في خياشيمه تغذيه، ويظل قادرًا على ترشيح الطعام من الماء أيضًا.
+species-vent_shrimp = روبيان المنافس
+species-vent_shrimp-fact = يحتشد روبيان Rimicaris على المداخن. يكاد يكون أعمى في البلوغ، لكنه يحسّ بالوهج الخافت للأشعة تحت الحمراء من المنافس الساخنة.
+species-pompeii_worm = دودة بومبي
+species-pompeii_worm-fact = تعيش Alvinella pompejana في أنابيب على جدران المداخن الساخنة، وهي من أشد الحيوانات المعروفة تحمّلًا للحرارة. يغطي ظهرها فرو من البكتيريا.
+species-vent_limpet = بطلينوس المنافس
+species-vent_limpet-fact = يكشط بطلينوس المنافس أغشية البكتيريا عن الصخور، وقد يفرش الأسطح حول المنفس فرشًا.
+species-yeti_crab = سلطعون اليتي
+species-yeti_crab-fact = يزرع سلطعون اليتي Kiwa البكتيريا على أذرعه المشعرة ويلوّح بها في ماء المنفس ليزرع طعامه بنفسه.
+species-vent_crab = سلطعون المنافس
+species-vent_crab-fact = سلطعون Bythograea هو المفترس الأعلى في كثير من منافس المحيط الهادئ، يقضم الريش الأحمر للديدان الأنبوبية.
+species-vent_eelpout = سمكة الحنكليس المنفسية
+species-vent_eelpout-fact = سُمّيت سمكة Thermarces cerberus باسم سربيروس، الكلب ذي الرؤوس الثلاثة الذي يحرس عالم هاديس السفلي.
+species-vent_octopus = أخطبوط المنافس
+species-vent_octopus-fact = Vulcanoctopus hydrothermalis أخطبوط صغير شاحب يكاد يكون أعمى، يصطاد في حقول المنافس على مرتفع شرق المحيط الهادئ.
+species-squat_lobster = الكركند القرفصائي
+species-squat_lobster-fact = يقتات الكركند القرفصائي Munidopsis على البقايا حول المنافس وعبر قاع البحر العميق، ويأكل كل ما يهبط إليه.
+species-methane_archaea = عتائق آكلة للميثان
+species-methane_archaea-fact = تتعاون عتائق ANME مع بكتيريا مختزلة للكبريتات في كتل دقيقة تحوّل الميثان إلى كبريتيد. وفي طين القاع تأكل معظم الميثان قبل أن يفلت.
+species-seep_tubeworm = دودة النزّ الأنبوبية
+species-seep_tubeworm-fact = تنمو ديدان Lamellibrachia في نزّ خليج المكسيك ببطء شديد حتى يُعتقد أن أكبرها تجاوز 250 عامًا. تسحب جذورها المدفونة الكبريتيد من الطين.
+species-seep_mussel = بلح بحر النزّ
+species-seep_mussel-fact = يحتفظ بلح البحر Bathymodiolus childressi ببكتيريا آكلة للميثان في خياشيمه. أي إنه يعمل بالغاز الطبيعي فعليًا.
+species-seep_clam = المحار الأبيض العملاق
+species-seep_clam-fact = يغرس محار Vesicomyidae قدمه في الطين ليمتص الكبريتيد لبكتيريا خياشيمه. وعلى خلاف معظم المحار، دمه أحمر بالهيموغلوبين.
+species-ice_worm = دودة الجليد
+species-ice_worm-fact = اكتُشفت ديدان الجليد عام 1997 وهي تحفر في أكوام جليد الميثان على قاع خليج المكسيك، حيث ترعى الميكروبات.
+species-hagfish = الجريث المخاطي
+species-hagfish-fact = أمسك الجريث المخاطي فيُطلق مخاطًا ينتفخ إلى نحو 10,000 ضعف حجمه في أقل من نصف ثانية. ثم يعقد نفسه عقدة ليمسح جسمه.
+species-seep_sea_star = نجم بحر النزّ
+species-seep_sea_star-fact = تأكل نجوم البحر بلح البحر بفتح صدفته شقًّا صغيرًا، ثم تدفع معدتها إلى داخلها وتهضمه في صدفته.
+species-diatoms = الدياتومات
+species-diatoms-fact = تبني الدياتومات أصدافًا زجاجية من السيليكا، وتنتج مجتمعةً نحو خُمس الأكسجين المنتج على الأرض كل عام.
+species-coccolithophores = الكوكوليثات
+species-coccolithophores-fact = تتدرّع الكوكوليثات بصفائح من الطباشير. ومنحدرات دوفر البيضاء مصنوعة في معظمها من بقاياها القديمة.
+species-dinoflagellates = السوطيات الدوّارة
+species-dinoflagellates-fact = تتوهج بعض السوطيات الدوّارة بالأزرق حين تُزعج، وهذا ما يجعل الأمواج تتلألأ ليلًا.
+species-prochlorococcus = بروكلوروكوكس
+species-prochlorococcus-fact = Prochlorococcus أصغر كائن ضوئي التخليق وأكثرها عددًا على الأرض، بنحو 3×10²⁷ خلية.
+species-copepods = مجدافيات الأرجل
+species-copepods-fact = مجدافيات الأرجل قشريات دقيقة بحجم حبة الأرز، وقد تكون أكثر الحيوانات عددًا على الأرض.
+species-krill = الكريل
+species-krill-fact = قد يكون كريل القطب الجنوبي أكبر نوع حيواني بري من حيث الوزن الإجمالي: مئات ملايين الأطنان.
+species-salps = السالبيات
+species-salps-fact = تتبرعم السالبيات سلاسل طويلة من المستنسخات، فيمكن لسربها أن ينفجر عبر مساحات شاسعة من المحيط في أسابيع.
+species-anchovy = الأنشوفة
+species-anchovy-fact = تدعم الأنشوفة البيروفية واحدة من أكبر مصايد النوع الواحد على الأرض.
+species-sardine = السردين
+species-sardine-fact = في كل شتاء تصعد مليارات السردين على امتداد الساحل الشرقي لجنوب أفريقيا في «هجرة السردين»، تطاردها الدلافين وأسماك القرش والطيور البحرية.
+species-lanternfish = سمك الفانوس
+species-lanternfish-fact = يقوم سمك الفانوس بأكبر هجرة يومية على الأرض، إذ يصعد مئات الأمتار ليتغذى ليلًا ويغوص نهارًا.
+species-moon_jelly = قنديل القمر
+species-moon_jelly-fact = ليس لقنديل القمر دماغ ولا قلب ولا دم، ومع ذلك يزدهر في البحار التي استُنزفت أسماكها.
+species-humboldt_squid = حبار همبولت
+species-humboldt_squid-fact = يومض جلد حبار همبولت بالأحمر والأبيض بأنماط سريعة، ولهذا يسميه الصيادون المكسيكيون diablos rojos، أي الشياطين الحمر.
+species-bluefin_tuna = التونة زرقاء الزعانف
+species-bluefin_tuna-fact = تُبقي التونة زرقاء الزعانف عضلات السباحة أدفأ من الماء حولها، وهي حيلة نادرة بين الأسماك تتيح لها الصيد في البحار الباردة.
+species-leatherback = السلحفاة جلدية الظهر
+species-leatherback-fact = تعيش السلحفاة جلدية الظهر على قناديل البحر تقريبًا وحدها، وتستطيع الغوص أعمق من 1,000 متر لتجدها.
+species-grenadier = سمك الغرينادير
+species-grenadier-fact = سمك الغرينادير، ويسمى أيضًا ذيل الجرذ، من أكثر الأسماك وفرة في قاع البحر العميق، ويجد طعامه جزئيًا بالشم.
+species-giant_kelp = عشب البحر العملاق
+species-giant_kelp-fact = يمكن أن ينمو عشب البحر العملاق نحو 60 سنتيمترًا في يوم واحد، وهو من أسرع معدلات النمو بين الكائنات الحية.
+species-sea_lettuce = خس البحر
+species-sea_lettuce-fact = خس البحر طحلب أخضر رقيق كالمناديل الورقية: صفائحه بسمك خليتين فقط.
+species-purple_urchin = قنفذ البحر الأرجواني
+species-purple_urchin-fact = حين لا تكون هناك مفترسات، يمكن لقنافذ البحر الأرجوانية أن تجزّ غابة عشب البحر حتى الصخر العاري، فتصنع «قفار القنافذ» التي قد تدوم عقودًا.
+species-red_abalone = أذن البحر الحمراء
+species-red_abalone-fact = تبطّن أذن البحر أصدافها بعرق اللؤلؤ، المبني من بلاطات مجهرية من الطباشير مرصوصة كالطوب والملاط.
+species-sea_otter = ثعلب البحر
+species-sea_otter-fact = لثعلب البحر أكثف فراء بين الحيوانات، حتى نحو مليون شعرة في البوصة المربعة، لأنه بلا طبقة دهن.
+species-sheephead = سمكة رأس الكبش الكاليفورنية
+species-sheephead-fact = تولد أسماك رأس الكبش الكاليفورنية كلها إناثًا. ثم تتحول أكبر الإناث إلى ذكور، بألوان جديدة أيضًا.
+species-harbor_seal = فقمة الموانئ
+species-harbor_seal-fact = حين تغوص فقمة الموانئ يمكن أن ينخفض نبض قلبها إلى نحو عُشر معدله في الراحة لتوفير الأكسجين.
+species-reef_coral = المرجان الباني للشعاب
+species-reef_coral-fact = مرجان الشعاب حيوانات تزرع الطحالب داخل خلاياها. وفي ماء أدفأ من اللازم بدرجة أو درجتين تطرد الطحالب وتبيضّ، وهذا هو ابيضاض المرجان.
+species-turf_algae = طحالب العشب
+species-turf_algae-fact = طحالب العشب مروج قصيرة سريعة النمو. إن لم يرعها شيء خنقت المرجان الصغير.
+species-parrotfish = سمك الببغاء
+species-parrotfish-fact = يكشط سمك الببغاء الطحالب عن المرجان بأسنان كالمنقار ويطحن الصخر معها. والكبير منه قد يُخرج مئات الكيلوغرامات من الرمل الأبيض الناعم في السنة.
+species-crown_of_thorns = نجم البحر تاج الشوك
+species-crown_of_thorns-fact = يأكل نجم البحر تاج الشوك المرجان بدفع معدته خارج فمه وهضم النسيج الحي في مكانه.
+species-sea_cucumber = خيار البحر
+species-sea_cucumber-fact = يدافع بعض خيار البحر عن نفسه بقذف خيوط لزجة، بل وأحشائه، ثم يعيد إنباتها.
+species-giant_triton = البوق العملاق
+species-giant_triton-fact = البوق العملاق من الحيوانات القليلة التي تأكل نجم البحر تاج الشوك، وقد نفخ الناس في صدفته كالبوق منذ آلاف السنين.
+species-humphead_wrasse = سمكة نابليون
+species-humphead_wrasse-fact = قد يبلغ طول سمكة نابليون نحو مترين، وهي من الأسماك القليلة التي تأكل نجم البحر تاج الشوك السام.
+species-reef_shark = قرش الشعاب أسود الطرف
+species-reef_shark-fact = يصطاد قرش الشعاب أسود الطرف في بحيرات ضحلة جدًا حتى إن زعانفه الظهرية سوداء الأطراف كثيرًا ما تبرز فوق الماء.
+
+## Olympus's challenges
+
+goal-first_life-title = ليكن مخاط
+goal-first_life-text = اجعل أي نوع يستقر نهائيًا.
+goal-first_life-done = حياة! تقنيًا. يقول زيوس إن البكتيريا لا تُحسب. زيوس مخطئ: هي التي اخترعت التخليق الضوئي والتخليق الكيميائي.
+goal-try_powers-title = إحماء العضلات
+goal-try_powers-text = استخدم زلزلة الأرض وتحريك التيارات وبذر المياه مرة لكل منها.
+goal-try_powers-done = اهتز القاع، واضطربت التيارات، وتلألأ الماء. أمفيتريت تطلب منك أن تمسح رمحك الثلاثي.
+goal-second_vent-title = شقّ القشرة
+goal-second_vent-text = اجعل منفسين مفتوحين في الوقت نفسه.
+goal-second_vent-done = منفسان. حقول المنافس الحقيقية تتجمع على امتداد الحيود، فسيشعر الجيران كأنهم في بيتهم.
+goal-grazers-title = شيء يأكل شيئًا
+goal-grazers-text = وطّن أي نوع من المستوى 2.
+goal-grazers-done = سلسلة غذائية من حلقتين. يسميها هاديس «زوجًا غذائيًا».
+goal-tubeworms-title = الريش الأحمر
+goal-tubeworms-text = وطّن الديدان الأنبوبية العملاقة.
+goal-tubeworms-done = الديدان الأنبوبية بلا فم ولا أمعاء. تترك البكتيريا داخلها تأكل عنها. ملكية جدًا.
+goal-five-title = بحر متواضع
+goal-five-text = اجعل خمسة أنواع مستوطنة في آن واحد.
+goal-five-done = خمسة أنواع. توقف أوليمبوس عن الضحك وبدأ يضيّق عينيه.
+goal-krill-title = الكريل وصل
+goal-krill-text = وطّن الكريل.
+goal-krill-done = وصل الكريل. في مكان ما يشعر حوت بأمل غامض.
+goal-both-title = عالمان
+goal-both-text = وطّن ثلاثة أنواع عند المنافس وثلاثة في المحيط المفتوح.
+goal-both-done = ضوء الشمس والكبريتيد، كلاهما يعمل لك. هيليوس منزعج لأنه نصف الحكاية فقط.
+goal-three_vents-title = حلقة النار
+goal-three_vents-text = اجعل ثلاثة منافس مفتوحة في آن واحد.
+goal-three_vents-done = ثلاثة منافس. هيفيستوس يريد أن يعرف من يستخدم كيره.
+goal-faces-title = شيء له وجه
+goal-faces-text = وطّن أي نوع من المستوى 3.
+goal-faces-done = مفترس! توقف زيوس عن إرسال البرق وبدأ يرسل رسائل.
+goal-otters-title = ثعالب البحر، من فضلك
+goal-otters-text = وطّن ثعالب البحر على ساحل عشب البحر.
+goal-otters-done = تأكل ثعالب البحر القنافذ، فتكف القنافذ عن أكل عشب البحر، فيعود عشب البحر. يسميها علماء البيئة «سلسلة غذائية متتالية». وتسميها ثعالب البحر الغداء.
+goal-lanternfish-title = المناوبة الليلية
+goal-lanternfish-text = وطّن سمك الفانوس.
+goal-lanternfish-done = يصعد سمك الفانوس كل ليلة بالمليارات. وقد ظنه مشغّلو السونار ذات مرة قاع البحر.
+goal-ten-title = بحر حقيقي
+goal-ten-text = اجعل عشرة أنواع مستوطنة في آن واحد.
+goal-ten-done = عشرة أنواع. ديميتر تسأل إن كنت تقبل متدربين.
+goal-raise-title = تنسيق الحدائق
+goal-raise-text = ارفع القاع في مكان ما. الضحاضح الجديدة بيوت جديدة لعشب البحر والمرجان.
+goal-raise-done = في الأساطير اقتلعتَ قطعة من جزيرة كوس لترميها على عملاق، فصارت جزيرة نيسيروس. الضفة الضحلة ألطف مع الجيران. والضفاف الحقيقية، مثل ضفة جورج، بؤر صيد غنية.
+goal-triton-title = سميّي
+goal-triton-text = وطّن البوق العملاق على الشعاب.
+goal-triton-done = أبواق عملاقة! تأكل نجوم البحر تاج الشوك، وأصدافها تصنع بوقًا رائعًا. وأنا أعلم بذلك يا مولاي.
+goal-three_gardens-title = خمس حدائق
+goal-three_gardens-text = وطّن ثلاثة أنواع في كلٍّ من المنافس والنزّ والمحيط المفتوح وعشب البحر والشعاب.
+goal-three_gardens-done = المنافس والنزّ والمياه المفتوحة وعشب البحر والشعاب، كلها لك. بدأت أمفيتريت تسميه «محيطنا».
+goal-fifteen-title = يعجّ بالحياة
+goal-fifteen-text = اجعل خمسة عشر نوعًا مستوطنة في آن واحد.
+goal-fifteen-done = خمسة عشر نوعًا. توقف أوليمبوس رسميًا عن الضحك.
+
+## Settings screen
+
+settings-title = الإعدادات
+settings-open = الإعدادات
+settings-done = تم
+settings-reset-tab = إعادة ضبط هذه الصفحة
+settings-on = تشغيل
+settings-off = إيقاف
+settings-tab-general = عام
+settings-tab-audio = الصوت
+settings-tab-display = العرض
+settings-tab-controls = التحكم
+settings-general-language = اللغة
+settings-general-autosave = حفظ تلقائي كل موسم
+settings-general-where = تُحفظ الإعدادات في:
+settings-audio-master = مستوى الصوت العام
+settings-audio-music = صوت البحر المحيط
+settings-audio-effects = المؤثرات الصوتية
+settings-audio-mute = كتم كل الأصوات
+settings-display-mode = وضع النافذة
+settings-display-windowed = نافذة
+settings-display-borderless = ملء الشاشة بلا حدود
+settings-display-fullscreen = ملء الشاشة
+settings-display-resolution = حجم النافذة
+settings-display-resolution-note = يُطبَّق حجم النافذة في وضع النافذة فقط.
+settings-display-vsync = المزامنة الرأسية
+settings-display-ui-scale = حجم الواجهة
+settings-camera-rotate = سرعة دوران الكاميرا
+settings-camera-zoom = سرعة تكبير الكاميرا
+settings-camera-pan = سرعة تحريك الكاميرا
+settings-camera-invert = عكس السحب الرأسي
+settings-controls-press = اضغط مفتاحًا...
+settings-controls-help =
+    انقر على مفتاح ثم اضغط المفتاح الجديد (Esc للإلغاء). إذا كان المفتاح مستخدمًا يتبادلان مكانيهما.
+    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح الإعدادات.
+action-pan-forward = تحريك للأمام
+action-pan-back = تحريك للخلف
+action-pan-left = تحريك لليسار
+action-pan-right = تحريك لليمين
+action-rise = رفع الكاميرا
+action-sink = خفض الكاميرا
+action-turn-left = التفاف لليسار
+action-turn-right = التفاف لليمين
+action-center = التمركز على المنطقة
+action-power-1 = هزّ الأرض
+action-power-2 = تحريك التيارات
+action-power-3 = تخصيب المياه
+action-power-4 = رفع قاع البحر
+action-pause = إيقاف مؤقت
+action-speed-1 = السرعة ⁦1x⁩
+action-speed-3 = السرعة ⁦3x⁩
+action-speed-10 = السرعة ⁦10x⁩
+action-speed-30 = السرعة ⁦30x⁩
+action-overlay = تبديل الطبقة
+action-shallower = عرض أقل عمقًا
+action-deeper = عرض أعمق
+action-quicksave = حفظ سريع
+action-quickload = تحميل سريع
+action-mute = كتم الصوت
+key-space = Space

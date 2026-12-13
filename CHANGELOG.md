@@ -6,6 +6,10 @@ files or balance.
 
 ## [Unreleased]
 
+- Six new languages: Korean, Simplified Chinese, Spanish, Arabic (right to left), Brazilian
+  Portuguese and Hindi. Pick one on the main menu; the game starts in the system language.
+- Bundled Noto fonts, so accented Latin, Hangul, Chinese, Arabic and Devanagari all render.
+
 ## [0.1.0] - 2026-12-13
 
 First playable build.

@@ -4,12 +4,13 @@
 //! Open the screen from the menu, the top bar's Settings button, or Esc (when not aiming a
 //! power). While it is open the sim pauses and gameplay keys are ignored.
 //!
-//! Every string the screen shows goes through [`text`], keyed by message ids like
-//! `settings-audio-master`, so localization only has to swap that one function.
+//! Every string the screen shows is a Fluent message (ids `settings-*`, `action-*`,
+//! `key-space`) looked up through [`text`]. The General page hosts the language picker.
 
 use crate::AppState;
+use crate::i18n::{self, CurrentLang, Lang, font};
 use crate::sim_plugin::Speed;
-use crate::ui::{BTN, BTN_ACTIVE, BTN_HOVER, BTN_PRESS, INK, QUIET, Targeting, font};
+use crate::ui::{BTN, BTN_ACTIVE, BTN_HOVER, BTN_PRESS, INK, QUIET, Targeting};
 use bevy::ecs::system::SystemParam;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -27,72 +28,10 @@ use std::path::PathBuf;
 // Text
 // ---------------------------------------------------------------------------------------
 
-/// The text for a message id. Everything on the settings screen goes through here, so
-/// localization only needs to replace this body with its own lookup.
+/// The text for a message id, in the current language (see `assets/locales/*/main.ftl`,
+/// section "Settings screen").
 pub fn text(id: &str) -> String {
-    let s = match id {
-        "settings-title" => "Settings",
-        "settings-open" => "Settings",
-        "settings-done" => "Done",
-        "settings-reset-tab" => "Reset this page",
-        "settings-on" => "On",
-        "settings-off" => "Off",
-        "settings-tab-general" => "General",
-        "settings-tab-audio" => "Audio",
-        "settings-tab-display" => "Display",
-        "settings-tab-controls" => "Controls",
-        "settings-general-language" => "Language",
-        "settings-general-language-default" => "English",
-        "settings-general-autosave" => "Autosave every season",
-        "settings-general-where" => "Settings are saved to:",
-        "settings-audio-master" => "Master volume",
-        "settings-audio-music" => "Ambient sea",
-        "settings-audio-effects" => "Sound effects",
-        "settings-audio-mute" => "Mute everything",
-        "settings-display-mode" => "Window mode",
-        "settings-display-windowed" => "Windowed",
-        "settings-display-borderless" => "Borderless fullscreen",
-        "settings-display-fullscreen" => "Fullscreen",
-        "settings-display-resolution" => "Window size",
-        "settings-display-resolution-note" => "Window size applies in windowed mode.",
-        "settings-display-vsync" => "Vertical sync",
-        "settings-display-ui-scale" => "Interface size",
-        "settings-camera-rotate" => "Camera turn speed",
-        "settings-camera-zoom" => "Camera zoom speed",
-        "settings-camera-pan" => "Camera pan speed",
-        "settings-camera-invert" => "Invert vertical drag",
-        "settings-controls-press" => "Press a key...",
-        "settings-controls-help" => {
-            "Click a key, then press the new one (Esc cancels). A key already in use swaps places.\n\
-             Fixed: right-drag rotate, wheel zoom, middle-drag pan, Shift+click keeps aiming, Esc cancels or opens settings."
-        }
-        "action-pan-forward" => "Pan forward",
-        "action-pan-back" => "Pan back",
-        "action-pan-left" => "Pan left",
-        "action-pan-right" => "Pan right",
-        "action-rise" => "Camera up",
-        "action-sink" => "Camera down",
-        "action-turn-left" => "Turn left",
-        "action-turn-right" => "Turn right",
-        "action-center" => "Center on zone",
-        "action-power-1" => "Earth-shake",
-        "action-power-2" => "Stir the currents",
-        "action-power-3" => "Seed the waters",
-        "action-power-4" => "Raise the seabed",
-        "action-pause" => "Pause",
-        "action-speed-1" => "Speed 1x",
-        "action-speed-3" => "Speed 3x",
-        "action-speed-10" => "Speed 10x",
-        "action-speed-30" => "Speed 30x",
-        "action-overlay" => "Cycle overlay",
-        "action-shallower" => "View shallower",
-        "action-deeper" => "View deeper",
-        "action-quicksave" => "Quicksave",
-        "action-quickload" => "Quickload",
-        "action-mute" => "Mute",
-        other => other,
-    };
-    s.to_string()
+    crate::i18n::t(id)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -325,6 +264,9 @@ const KEYS: &[(KeyCode, &str)] = &[
 
 /// Short on-screen label for a key ("W", "F5", "Space").
 pub fn key_label(key: KeyCode) -> String {
+    if key == KeyCode::Space {
+        return text("key-space");
+    }
     KEYS.iter()
         .find(|(k, _)| *k == key)
         .map(|(_, l)| l.to_string())
@@ -607,37 +549,38 @@ pub fn settings_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("settings.ron"))
 }
 
-/// The menu's one-line controls reminder, using the current bindings.
+/// Several keys as one label: "1-4" or "8/9/0/-" style, from the current bindings.
+fn keys_label(b: &Bindings, actions: &[Action], sep: &str) -> String {
+    actions
+        .iter()
+        .map(|a| b.label(*a))
+        .collect::<Vec<_>>()
+        .join(sep)
+}
+
+/// The menu's controls reminder, using the current bindings.
 pub fn controls_hint(s: &Settings) -> String {
     let b = &s.bindings;
-    let l = |a| b.label(a);
-    format!(
-        "Right-drag rotate  |  wheel zoom  |  {}{}{}{} pan  |  {}/{} up/down  |  {}/{} turn\n\
-         {}/{}/{}/{} powers  |  Esc cancel/settings  |  {} pause  |  {}/{}/{}/{} speed  |  {} overlay  |  {} {} depth slice  |  {}/{} save/load  |  {} mute",
-        l(Action::PanForward),
-        l(Action::PanLeft),
-        l(Action::PanBack),
-        l(Action::PanRight),
-        l(Action::Rise),
-        l(Action::Sink),
-        l(Action::TurnLeft),
-        l(Action::TurnRight),
-        l(Action::Power1),
-        l(Action::Power2),
-        l(Action::Power3),
-        l(Action::Power4),
-        l(Action::Pause),
-        l(Action::Speed1),
-        l(Action::Speed3),
-        l(Action::Speed10),
-        l(Action::Speed30),
-        l(Action::Overlay),
-        l(Action::Shallower),
-        l(Action::Deeper),
-        l(Action::QuickSave),
-        l(Action::QuickLoad),
-        l(Action::Mute),
-    )
+    let powers = [
+        Action::Power1,
+        Action::Power2,
+        Action::Power3,
+        Action::Power4,
+    ];
+    let default_powers = powers.iter().all(|a| b.key(*a) == a.default_key());
+    let args = crate::targs! {
+        "pan" => keys_label(b, &[Action::PanForward, Action::PanLeft, Action::PanBack, Action::PanRight], ""),
+        "updown" => keys_label(b, &[Action::Rise, Action::Sink], "/"),
+        "turn" => keys_label(b, &[Action::TurnLeft, Action::TurnRight], "/"),
+        "powers" => if default_powers { "1-4".to_string() } else { keys_label(b, &powers, "/") },
+        "pause" => b.label(Action::Pause),
+        "speed" => keys_label(b, &[Action::Speed1, Action::Speed3, Action::Speed10, Action::Speed30], "/"),
+        "overlay" => b.label(Action::Overlay),
+        "slice" => keys_label(b, &[Action::Shallower, Action::Deeper], " "),
+        "saveload" => keys_label(b, &[Action::QuickSave, Action::QuickLoad], "/"),
+        "mute" => b.label(Action::Mute),
+    };
+    i18n::tf("menu-controls", &args)
 }
 
 // ---------------------------------------------------------------------------------------
@@ -723,8 +666,7 @@ pub struct SettingsScreen {
     paused_sim: bool,
 }
 
-/// Where the language picker goes on the General page. Localization spawns its picker
-/// as a child of the entity with this component (it is rebuilt each time the page is).
+/// The row holding the language picker on the General page (rebuilt with the page).
 #[derive(Component)]
 pub struct LanguageSlot;
 
@@ -770,6 +712,7 @@ pub enum SettingsAction {
     Toggle(Flag),
     Cycle(Choice, i8),
     Rebind(Action),
+    Lang(Lang),
 }
 
 pub struct SettingsPlugin;
@@ -873,6 +816,7 @@ fn on_settings_activate(
     actions: Query<&SettingsAction>,
     mut screen: ResMut<SettingsScreen>,
     mut settings: ResMut<Settings>,
+    mut lang: ResMut<CurrentLang>,
     monitors: Query<&Monitor, With<PrimaryMonitor>>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
@@ -976,6 +920,11 @@ fn on_settings_activate(
             };
             settings.resolution = list[next];
         }
+        SettingsAction::Lang(l) => {
+            if lang.0 != l {
+                i18n::choose_language(l, &mut lang, &mut settings);
+            }
+        }
         SettingsAction::Rebind(a) => {
             screen.capturing = if screen.capturing == Some(a) {
                 None
@@ -988,6 +937,7 @@ fn on_settings_activate(
 
 fn settings_button_colors(
     screen: Res<SettingsScreen>,
+    lang: Res<CurrentLang>,
     mut q: Query<
         (
             &Hovered,
@@ -1002,6 +952,7 @@ fn settings_button_colors(
         let active = match action {
             SettingsAction::Tab(t) => screen.tab == *t,
             SettingsAction::Rebind(a) => screen.capturing == Some(*a),
+            SettingsAction::Lang(l) => lang.0 == *l,
             _ => false,
         };
         let c = if pressed {
@@ -1112,9 +1063,10 @@ fn rebuild_screen(
     mut commands: Commands,
     screen: Res<SettingsScreen>,
     settings: Res<Settings>,
+    lang: Res<CurrentLang>,
     roots: Query<Entity, With<SettingsRoot>>,
 ) {
-    if !screen.is_changed() && !settings.is_changed() {
+    if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() {
         return;
     }
     for e in &roots {
@@ -1259,7 +1211,6 @@ fn rebuild_screen(
 fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
     b.spawn(row()).with_children(|r| {
         r.spawn(label("settings-general-language"));
-        // Localization fills this with its language picker.
         r.spawn((
             LanguageSlot,
             Node {
@@ -1269,13 +1220,19 @@ fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
                 width: px(PANEL_W - LABEL_W - 60.0),
                 ..default()
             },
-            // Placeholder until the picker exists; replace the slot's children.
-            children![(
-                Text::new(text("settings-general-language-default")),
-                font(15.0),
-                TextColor(QUIET),
-            )],
-        ));
+        ))
+        .with_children(|slot| {
+            // Each language named in itself.
+            for l in Lang::ALL {
+                slot.spawn(crate::ui::sized_button(
+                    SettingsAction::Lang(l),
+                    i18n::endonym(l),
+                    104.0,
+                    14.0,
+                    28.0,
+                ));
+            }
+        });
     });
     toggle_row(b, "settings-general-autosave", Flag::Autosave, s.autosave);
     b.spawn((

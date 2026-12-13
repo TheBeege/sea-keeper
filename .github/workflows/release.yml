@@ -1,10 +1,11 @@
 name: Release
 
-# Push a tag like v0.2.0 to build the game for every platform and publish a GitHub release.
-# The tag must match `version` in the root Cargo.toml (see "Releasing" in the README).
+# Publish a GitHub release with a tag like v0.2.0 (on the Releases page, or by pushing the
+# tag and drafting a release from it). This workflow then builds the game for every platform
+# and attaches the downloads. The tag must match `version` in the root Cargo.toml.
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -108,5 +109,6 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           body_path: notes.md
+          append_body: true
           files: dist/*
           fail_on_unmatched_files: true
