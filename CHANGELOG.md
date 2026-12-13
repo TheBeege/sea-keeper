@@ -6,6 +6,11 @@ files or balance.
 
 ## [Unreleased]
 
+- Installers: an MSI for Windows, a universal DMG for macOS, and .deb and .rpm packages for
+  Linux, alongside the existing archives. The game has an app icon and a Start menu / app menu
+  entry.
+- The game finds its assets wherever an installer puts them (`POSEIDON_ASSETS_DIR` overrides).
+
 ## [0.1.0] - 2026-12-13
 
 First playable build.

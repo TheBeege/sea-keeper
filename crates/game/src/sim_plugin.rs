@@ -80,29 +80,43 @@ impl Plugin for SimPlugin {
 
 /// The asset root (the folder holding `data/` and `audio/`), as Bevy's asset path.
 pub fn assets_root() -> String {
-    let dir = data_dir();
+    let dir = assets_dir();
     let dir = std::fs::canonicalize(&dir).unwrap_or(dir);
-    dir.parent()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "assets".into())
+    dir.to_string_lossy().into_owned()
 }
 
-/// Find `assets/data` next to the working directory, the executable, or the source tree.
+/// The game data folder, `<assets>/data`.
 pub fn data_dir() -> PathBuf {
-    let mut candidates = vec![PathBuf::from("assets/data")];
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-    {
-        candidates.push(dir.join("assets/data"));
+    assets_dir().join("data")
+}
+
+/// Find the `assets` folder. In order: `POSEIDON_ASSETS_DIR`, then the places the installers
+/// put it relative to the executable (next to it for the Windows MSI and the archives,
+/// `../Resources/assets` inside the macOS app, `../share/poseidon/assets` for the Linux
+/// packages), then the working directory and the source tree (for `cargo run`).
+pub fn assets_dir() -> PathBuf {
+    let mut candidates = Vec::new();
+    if let Some(dir) = std::env::var_os("POSEIDON_ASSETS_DIR") {
+        candidates.push(PathBuf::from(dir));
     }
+    if let Ok(exe) = std::env::current_exe() {
+        // Follow a symlink such as /usr/local/bin/poseidon to the real install.
+        let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("assets"));
+            candidates.push(dir.join("../Resources/assets"));
+            candidates.push(dir.join("../share/poseidon/assets"));
+        }
+    }
+    candidates.push(PathBuf::from("assets"));
     candidates.push(PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/data"
+        "/../../assets"
     )));
     candidates
         .into_iter()
-        .find(|p| p.join("species.mvp.ron").exists())
-        .unwrap_or_else(|| PathBuf::from("assets/data"))
+        .find(|p| p.join("data/species.mvp.ron").exists())
+        .unwrap_or_else(|| PathBuf::from("assets"))
 }
 
 fn load_data() -> GameData {
