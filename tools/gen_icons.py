@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Draw the UI icons in assets/icons as white-on-transparent PNGs.
+
+Every icon is a simple stroked line drawing on a 24x24 grid, written here as SVG path data. The game
+tints them (ImageNode color), so one white PNG serves every colour. Rerun after adding or changing
+an icon:
+
+    pip install cairosvg
+    python3 tools/gen_icons.py
+"""
+
+import pathlib
+
+import cairosvg
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "assets" / "icons"
+SIZE = 64
+
+# name: (path data, filled?)
+ICONS = {
+    # Branding and branches
+    "trident": ("M12 3v18M7 3v5a5 5 0 0 0 10 0V3M5 21h14", False),
+    "vents": ("M12 21c-4 0-6-2.5-6-5.5C6 12 9 10 9 6c2 1.5 3 3 3 5 1-1 1.5-2.5 1.5-4 2.5 2 4.5 5 4.5 8.5 0 3-2 5.5-6 5.5z", False),
+    "ocean": ("M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0", False),
+    "kelp": ("M12 21V9M12 13c-3 0-5-2-5-5 3 0 5 2 5 5zM12 10c3 0 5-2 5-5-3 0-5 2-5 5z", False),
+    "seeps": ("M12 20v-4M9 20v-2M15 20v-3M10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14.5 6.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M6.5 7.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0", False),
+    "reef": ("M12 21v-7M12 14l-4-4V6M12 14l4-4V5M8 10L5 8M16 10l3-1", False),
+    # Status
+    "glory": ("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z", True),
+    "spring": ("M12 21V11M12 11c-4 0-6-3-6-7 4 0 6 3 6 7zM12 14c3 0 5-2 5-5-3 0-5 2-5 5z", False),
+    "summer": ("M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5", False),
+    "autumn": ("M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7M9 15v-4M13 11V8", False),
+    "winter": ("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2", False),
+    "fish": ("M3 12c3-4 8-5 12-2l4-3v10l-4-3c-4 3-9 2-12-2zM8 11v.01", False),
+    # Controls
+    "pause": ("M8 5v14M16 5v14", False),
+    "play": ("M7 4l12 8-12 8z", True),
+    "layers": ("M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", False),
+    "cutaway": ("M4 6h16M4 12h10M4 18h6", False),
+    "codex": ("M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6", False),
+    "gear": ("M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", False),
+    "globe": ("M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9z", False),
+    "close": ("M6 6l12 12M18 6L6 18", False),
+    "chevron-right": ("M9 6l6 6-6 6", False),
+    "chevron-left": ("M15 6l-6 6 6 6", False),
+    "chevron-down": ("M6 9l6 6 6-6", False),
+    "arrow": ("M5 12h14M13 6l6 6-6 6", False),
+    "pin": ("M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM10 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0", False),
+    "conch": ("M4 16c0-6 5-11 12-11 2 0 4 1 4 3 0 5-6 10-12 10l-4 2zM9 12c2 0 4-1 5-3", False),
+    "warn": ("M12 4l9 16H3zM12 10v4M12 17v.01", False),
+    "check": ("M5 12l5 5 9-10", False),
+    # Powers
+    "earth-shake": ("M2 14l4-4 3 5 4-8 3 6 2-3 4 4", False),
+    "stir": ("M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6", False),
+    "seed": ("M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2", False),
+    "raise": ("M3 20l6-9 4 5 3-4 5 8zM12 3v5M9.5 5.5L12 3l2.5 2.5", False),
+    # Kinds of organism
+    "producer": ("M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7", False),
+    "chemo": ("M12 21c-4 0-6-2.5-6-5.5C6 12 9 10 9 6c2 1.5 3 3 3 5 1-1 1.5-2.5 1.5-4 2.5 2 4.5 5 4.5 8.5 0 3-2 5.5-6 5.5z", False),
+    "grazer": ("M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M9 10v.01M15 10v.01M9 15h6", False),
+    "predator": ("M4 18l4-10 4 6 4-6 4 10", False),
+    "symbiont": ("M3 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M10 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0", False),
+    "scavenger": ("M4 15h16M6 15l2-6h8l2 6M9 9V6M15 9V6", False),
+    "thermo": ("M14 14V5a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0z", False),
+}
+
+
+def svg(path, filled):
+    paint = 'fill="white" stroke="none"' if filled else \
+        'fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" '
+            f'viewBox="0 0 24 24"><path d="{path}" {paint}/></svg>')
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, (path, filled) in ICONS.items():
+        cairosvg.svg2png(bytestring=svg(path, filled).encode(), write_to=str(OUT / f"{name}.png"),
+                         output_width=SIZE, output_height=SIZE)
+    print(f"{len(ICONS)} icons in {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

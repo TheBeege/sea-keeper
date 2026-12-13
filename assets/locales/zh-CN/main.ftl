@@ -287,7 +287,7 @@ species-reef_shark-fact = 黑鳍礁鲨在极浅的潟湖里捕猎，黑色尖端
 ## Olympus's challenges
 
 goal-first_life-title = 要有黏液
-goal-first_life-text = 让任意一个物种永久定居。
+goal-first_life-text = 让第二个物种永久定居。
 goal-first_life-done = 生命！严格来说算是。宙斯说细菌不算数。宙斯错了：光合作用和化能合成都是细菌发明的。
 goal-try_powers-title = 小试身手
 goal-try_powers-text = 各使用一次撼动大地、搅动洋流和播撒海水。

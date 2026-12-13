@@ -298,7 +298,7 @@ species-reef_shark-fact = El tiburón de puntas negras caza en lagunas tan poco 
 ## Olympus's challenges
 
 goal-first_life-title = Hágase el moco
-goal-first_life-text = Consigue que cualquier especie se asiente para siempre.
+goal-first_life-text = Consigue que una segunda especie se asiente para siempre.
 goal-first_life-done = ¡Vida! Técnicamente. Zeus dice que las bacterias no cuentan. Zeus se equivoca: ellas inventaron la fotosíntesis y la quimiosíntesis.
 goal-try_powers-title = Calentando músculos
 goal-try_powers-text = Usa una vez cada uno: Terremoto, Agitar corrientes y Sembrar las aguas.

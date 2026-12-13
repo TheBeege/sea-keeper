@@ -298,7 +298,7 @@ species-reef_shark-fact = O tubarão-de-pontas-negras caça em lagoas tão rasas
 ## Olympus's challenges
 
 goal-first_life-title = Faça-se a gosma
-goal-first_life-text = Faça qualquer espécie se estabelecer de vez.
+goal-first_life-text = Faça uma segunda espécie se estabelecer de vez.
 goal-first_life-done = Vida! Tecnicamente. Zeus diz que bactéria não conta. Zeus está errado: elas inventaram a fotossíntese e a quimiossíntese.
 goal-try_powers-title = Alongando os músculos
 goal-try_powers-text = Use Terremoto, Agitar correntes e Semear as águas uma vez cada.

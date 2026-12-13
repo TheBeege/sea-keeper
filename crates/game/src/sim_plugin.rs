@@ -34,28 +34,75 @@ impl Default for Speed {
     }
 }
 
-/// Triton's messages, newest last.
+/// What kind of event a log entry is about; sets its colour, icon and filter.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum LogKind {
+    Life,
+    Earth,
+    Seasons,
+    Olympus,
+    Trouble,
+    /// Saves, loads and other notes from Triton.
+    Note,
+}
+
+/// Triton's log, newest last.
 #[derive(Resource, Default)]
 pub struct Feed {
     pub lines: Vec<FeedLine>,
+    /// Counts every entry ever pushed, so the UI can tell which ones are new.
+    pub pushed: u64,
 }
 
+#[derive(Clone, Debug)]
 pub struct FeedLine {
+    pub kind: LogKind,
+    /// Short headline; empty for plain notes.
+    pub title: String,
     pub text: String,
-    /// Column to jump to when clicked, if any.
-    #[allow(dead_code)]
+    /// Column to fly to from "Show me", if any.
     pub col: Option<usize>,
+    /// Species the entry is about, if any.
+    pub species: Option<usize>,
+    /// Season and year it happened.
+    pub when: Option<(sim::Season, u32)>,
+    /// Also worth a toast at the top of the screen.
+    pub toast: bool,
 }
 
 impl Feed {
-    pub fn push(&mut self, text: impl Into<String>, col: Option<usize>) {
-        self.lines.push(FeedLine {
-            text: text.into(),
-            col,
-        });
-        if self.lines.len() > 60 {
+    pub fn add(&mut self, line: FeedLine) {
+        self.lines.push(line);
+        self.pushed += 1;
+        if self.lines.len() > 80 {
             self.lines.remove(0);
         }
+    }
+
+    /// A plain note from Triton.
+    pub fn push(&mut self, text: impl Into<String>, col: Option<usize>) {
+        self.add(FeedLine {
+            kind: LogKind::Note,
+            title: String::new(),
+            text: text.into(),
+            col,
+            species: None,
+            when: None,
+            toast: false,
+        });
+    }
+
+    /// A note that also shows as a toast (used for refused powers).
+    pub fn warn(&mut self, title: impl Into<String>, text: impl Into<String>) {
+        self.add(FeedLine {
+            kind: LogKind::Trouble,
+            title: title.into(),
+            text: text.into(),
+            col: None,
+            species: None,
+            when: None,
+            toast: true,
+        });
     }
 }
 
@@ -152,7 +199,15 @@ fn start_new_game(
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
                 .unwrap_or(1);
-            feed.push(triton::opening_line(start), None);
+            feed.add(FeedLine {
+                kind: LogKind::Note,
+                title: crate::i18n::t("log-note"),
+                text: triton::opening_line(start),
+                col: None,
+                species: None,
+                when: None,
+                toast: false,
+            });
             Sim::new(data.0.clone(), seed, start)
         }
     };
@@ -201,6 +256,8 @@ fn run_ticks(
     mut sfx: ResMut<crate::audio::SfxQueue>,
     settings: Res<Settings>,
 ) {
+    // Powers apply on the click, even while paused, so always pass on what happened.
+    drain(&mut sim, &mut feed, &mut sfx);
     if speed.multiplier <= 0.0 {
         return;
     }
@@ -215,16 +272,20 @@ fn run_ticks(
             let _ = std::fs::create_dir_all(save_dir());
             let _ = std::fs::write(autosave_path(), sim.0.save());
         }
-        let events = sim.0.drain_events();
-        for ev in events {
-            sfx.push_event(&ev);
-            if let Some((text, col)) = triton::describe(&sim.0, &ev) {
-                feed.push(text, col);
-            }
-        }
+        drain(&mut sim, &mut feed, &mut sfx);
     }
     if steps >= 12 {
         speed.acc = 0.0;
+    }
+}
+
+/// Pass the sim's new events to the log and the sound effects.
+fn drain(sim: &mut SimRes, feed: &mut Feed, sfx: &mut crate::audio::SfxQueue) {
+    for ev in sim.0.drain_events() {
+        sfx.push_event(&ev);
+        if let Some(line) = triton::describe(&sim.0, &ev) {
+            feed.add(line);
+        }
     }
 }
 

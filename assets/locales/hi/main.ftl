@@ -287,7 +287,7 @@ species-reef_shark-fact = ब्लैकटिप रीफ़ शार्क 
 ## Olympus's challenges
 
 goal-first_life-title = कीचड़ हो जाए
-goal-first_life-text = किसी भी प्रजाति को हमेशा के लिए बसा दें।
+goal-first_life-text = किसी दूसरी प्रजाति को हमेशा के लिए बसा दें।
 goal-first_life-done = जीवन! तकनीकी रूप से। ज़्यूस कहते हैं बैक्टीरिया नहीं गिने जाते। ज़्यूस ग़लत हैं: प्रकाश-संश्लेषण और रसायन-संश्लेषण उन्हीं की ईजाद है।
 goal-try_powers-title = थोड़ी कसरत
 goal-try_powers-text = भूकंप, धाराएँ मथें और पानी में बीज, तीनों एक-एक बार इस्तेमाल करें।

@@ -379,6 +379,15 @@ impl Sim {
         Ok(())
     }
 
+    /// Validate and apply a command right away, so the player sees the result on the click.
+    /// Goals are checked straight after, so a challenge it finishes pays out at once.
+    pub fn apply_now(&mut self, cmd: Command) -> Result<(), CommandError> {
+        self.check_command(&cmd)?;
+        self.apply_command(cmd);
+        self.check_goals();
+        Ok(())
+    }
+
     pub fn power_def(&self, power: Power) -> &PowerDef {
         match power {
             Power::EarthShake => &self.data.powers.earth_shake,

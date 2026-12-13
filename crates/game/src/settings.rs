@@ -416,6 +416,8 @@ pub struct Settings {
     /// `None` means follow the system language.
     pub language: Option<String>,
     pub bindings: Bindings,
+    /// Finished or skipped Triton's tutorial; new games then start without it.
+    pub tutorial_done: bool,
 }
 
 impl Default for Settings {
@@ -436,6 +438,7 @@ impl Default for Settings {
             autosave: true,
             language: None,
             bindings: Bindings::default(),
+            tutorial_done: false,
         }
     }
 }
@@ -945,7 +948,7 @@ fn settings_button_colors(
             &SettingsAction,
             &mut BackgroundColor,
         ),
-        With<Button>,
+        (With<Button>, Without<crate::ui::theme::ButtonLook>),
     >,
 ) {
     for (hovered, pressed, action, mut bg) in &mut q {

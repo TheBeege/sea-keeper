@@ -287,7 +287,7 @@ species-reef_shark-fact = 흑기흉상어는 아주 얕은 석호에서 사냥�
 ## Olympus's challenges
 
 goal-first_life-title = 점액이 있으라
-goal-first_life-text = 아무 종이나 하나를 완전히 정착시키세요.
+goal-first_life-text = 두 번째 종을 완전히 정착시키세요.
 goal-first_life-done = 생명이다! 엄밀히 말하면요. 제우스는 세균은 안 친다고 합니다. 제우스가 틀렸습니다. 광합성도 화학합성도 세균이 발명했으니까요.
 goal-try_powers-title = 몸 좀 풀어 볼까
 goal-try_powers-text = 대지 흔들기, 해류 휘젓기, 바다에 씨 뿌리기를 한 번씩 쓰세요.

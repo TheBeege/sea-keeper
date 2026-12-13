@@ -99,17 +99,9 @@ fn orbit_controls(
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
-    windows: Query<&Window>,
-    ui_scale: Res<UiScale>,
+    ui_hover: Res<crate::ui::UiHover>,
 ) {
-    let over_ui = windows
-        .iter()
-        .next()
-        .and_then(|w| {
-            w.cursor_position()
-                .map(|p| crate::ui::cursor_over_ui(p, w, ui_scale.0))
-        })
-        .unwrap_or(false);
+    let over_ui = ui_hover.0;
     let dt = time.delta_secs();
     let s = controls.settings();
     let (turn, zoom, pan_mult) = (s.camera_rotate, s.camera_zoom, s.camera_pan);

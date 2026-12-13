@@ -307,7 +307,7 @@ species-reef_shark-fact = يصطاد قرش الشعاب أسود الطرف ف�
 ## Olympus's challenges
 
 goal-first_life-title = ليكن مخاط
-goal-first_life-text = اجعل أي نوع يستقر نهائيًا.
+goal-first_life-text = اجعل نوعًا ثانيًا يستقر نهائيًا.
 goal-first_life-done = حياة! تقنيًا. يقول زيوس إن البكتيريا لا تُحسب. زيوس مخطئ: هي التي اخترعت التخليق الضوئي والتخليق الكيميائي.
 goal-try_powers-title = إحماء العضلات
 goal-try_powers-text = استخدم زلزلة الأرض وتحريك التيارات وبذر المياه مرة لكل منها.
