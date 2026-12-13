@@ -5,10 +5,15 @@
 //! the water behind the god and schemes (bobbing and peeking) under a bubble the player taps
 //! to give the okay. Poseidon then leans in with a "psst", the prank's line pops up in a
 //! speech bubble, and the god shoots off into the sky.
+//!
+//! Grudges: the top bar's Olympus chip shows each god with its grudge meter. Tapping a god (or
+//! a meddle being plotted) opens the offering panel above the powers. A plotted meddle marks
+//! its target on the map; when it lands the god appears there with a line and a burst.
 
 use crate::AppState;
-use crate::i18n::{self, t};
+use crate::i18n::{self, t, tf};
 use crate::sim_plugin::{SimRes, SimWorker};
+use crate::targs;
 use crate::ui::theme::{self, *};
 use crate::ui::{HudRoot, despawn_all};
 use crate::view::{COL, Palette, col_center};
@@ -20,15 +25,26 @@ pub struct GodsPlugin;
 impl Plugin for GodsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Stage>()
+            .init_resource::<OlympusFocus>()
             .add_systems(OnEnter(AppState::Playing), reset_stage)
             .add_systems(OnExit(AppState::Playing), despawn_all::<Prop>)
             .add_systems(
                 Update,
-                (sync_visit, sync_schemer, play_show, place_labels)
+                (
+                    sync_visit,
+                    sync_schemer,
+                    sync_plot,
+                    play_show,
+                    fill_chip,
+                    update_chip,
+                    offer_panel,
+                    place_labels,
+                )
                     .chain()
                     .run_if(in_state(AppState::Playing)),
             )
-            .add_observer(on_okay);
+            .add_observer(on_okay)
+            .add_observer(on_olympus_activate);
     }
 }
 
@@ -60,7 +76,55 @@ struct Stage {
     schemer_entities: Vec<Entity>,
     /// A prank playing out after the okay.
     show: Option<Show>,
+    /// The plotted meddle being marked: (god, zone) and its entities.
+    plot: Option<(usize, usize)>,
+    plot_entities: Vec<Entity>,
+    /// Meddles already shown, so a new one plays once. None until the first look.
+    meddles_seen: Option<u32>,
+    /// A meddle playing out: seconds left and its entities.
+    meddle_show: Option<(f32, Vec<Entity>)>,
 }
+
+/// The god whose offering panel is open.
+#[derive(Resource, Default)]
+struct OlympusFocus {
+    god: Option<usize>,
+    /// What the open panel was built from, to rebuild only on change.
+    built: Option<PanelKey>,
+}
+
+#[derive(Clone, PartialEq)]
+struct PanelKey {
+    god: usize,
+    plotting: bool,
+    can_offer: bool,
+    afford: bool,
+    /// Grudge in 5% steps, or the meddle's ticks left.
+    level: u32,
+    lang: i18n::Lang,
+}
+
+/// The top bar's Olympus group; filled with one `GodButton` per god.
+#[derive(Component)]
+pub struct OlympusChip;
+
+#[derive(Component)]
+struct GodButton(usize);
+
+#[derive(Component)]
+struct GodMeter(usize);
+
+#[derive(Component)]
+struct GodRing(usize);
+
+#[derive(Component)]
+struct OfferButton(usize);
+
+#[derive(Component)]
+struct CloseOffer;
+
+#[derive(Component)]
+struct OfferPanel;
 
 struct Show {
     prank: usize,
@@ -107,8 +171,9 @@ struct Pinned {
 #[derive(Component)]
 pub struct OkayButton;
 
-fn reset_stage(mut stage: ResMut<Stage>) {
+fn reset_stage(mut stage: ResMut<Stage>, mut focus: ResMut<OlympusFocus>) {
     *stage = Stage::default();
+    *focus = OlympusFocus::default();
 }
 
 fn despawn(commands: &mut Commands, list: &mut Vec<Entity>) {
@@ -186,7 +251,7 @@ fn portrait(icons: &Icons, icon: Icon, color: Color, name: String, size: f32) ->
 fn bubble(s: String, color: Color) -> impl Bundle {
     (
         Node {
-            max_width: px(260),
+            max_width: px(440),
             padding: UiRect::axes(px(12), px(7)),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(14)),
@@ -531,18 +596,20 @@ fn play_show(
     }
 }
 
-/// Keep pinned UI over its point in the world, hidden when behind the camera.
+/// Keep pinned UI over its point in the world, hidden when behind the camera or in photo mode.
 fn place_labels(
     cam: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     scale: Res<UiScale>,
     mut q: Query<(&Pinned, &mut Node, &mut Visibility)>,
+    photo: Option<Res<crate::photo::PhotoMode>>,
 ) {
+    let photo_on = photo.is_some_and(|p| p.on);
     let Some((camera, cam_t)) = cam.iter().next() else {
         return;
     };
     for (pin, mut node, mut vis) in &mut q {
         match camera.world_to_viewport(cam_t, pin.at) {
-            Ok(p) => {
+            Ok(p) if !photo_on => {
                 let k = scale.0.max(0.01);
                 node.left = px(p.x / k + pin.offset.x);
                 node.top = px(p.y / k + pin.offset.y);
@@ -550,11 +617,448 @@ fn place_labels(
                     *vis = Visibility::Inherited;
                 }
             }
-            Err(_) => {
+            _ => {
                 if *vis != Visibility::Hidden {
                     *vis = Visibility::Hidden;
                 }
             }
+        }
+    }
+}
+
+/// Mark the target of a plotted meddle: a thin pulsing column and a label.
+#[allow(clippy::too_many_arguments)]
+fn sync_plot(
+    mut commands: Commands,
+    sim: Res<SimRes>,
+    icons: Res<Icons>,
+    time: Res<Time>,
+    mut stage: ResMut<Stage>,
+    mut focus: ResMut<OlympusFocus>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let s = &sim.0;
+    let now_t = time.elapsed_secs();
+    // A meddle that landed since the last look plays its show.
+    let seen = *stage.meddles_seen.get_or_insert(s.olympus.meddles);
+    if s.olympus.meddles > seen {
+        stage.meddles_seen = Some(s.olympus.meddles);
+        if let Some((god, col)) = stage.plot {
+            let mut old = std::mem::take(&mut stage.meddle_show)
+                .map(|m| m.1)
+                .unwrap_or_default();
+            despawn(&mut commands, &mut old);
+            let id = &s.data.gods.gods[god].id;
+            let (icon, color) = god_look(id);
+            let top = god_point(&s.world, col);
+            let mut list = Vec::new();
+            let mesh = meshes.add(Sphere::new(0.7));
+            let mat = unlit(&mut materials, color, 0.6);
+            let base = col_center(&s.world, col) + Vec3::Y * 2.0;
+            for i in 0..18 {
+                let a = i as f32 * 2.1;
+                let dir = Vec3::new(a.cos(), 0.6 + 0.4 * (i as f32 * 0.9).sin(), a.sin());
+                list.push(
+                    commands
+                        .spawn((
+                            Prop {
+                                kind: PropKind::Puff(dir),
+                                base,
+                                born: now_t,
+                            },
+                            Mesh3d(mesh.clone()),
+                            MeshMaterial3d(mat.clone()),
+                            Transform::from_translation(base),
+                        ))
+                        .id(),
+                );
+            }
+            list.push(
+                commands
+                    .spawn(pinned_root(top, Vec2::new(-40.0, -120.0)))
+                    .with_children(|p| {
+                        p.spawn(portrait(&icons, icon, color, i18n::god_name(s, god), 64.0));
+                    })
+                    .id(),
+            );
+            list.push(
+                commands
+                    .spawn(pinned_root(top, Vec2::new(40.0, -110.0)))
+                    .with_children(|p| {
+                        p.spawn(bubble(t(&format!("meddle-line-{id}")), color));
+                    })
+                    .id(),
+            );
+            stage.meddle_show = Some((PUNCHLINE, list));
+        }
+    }
+    if let Some((left, _)) = &mut stage.meddle_show {
+        *left -= time.delta_secs();
+        if *left <= 0.0 {
+            let mut list = stage.meddle_show.take().map(|m| m.1).unwrap_or_default();
+            despawn(&mut commands, &mut list);
+        }
+    }
+
+    let now = s.plotted_meddle().map(|(g, c, _)| (g, c));
+    if now == stage.plot {
+        return;
+    }
+    let mut old = std::mem::take(&mut stage.plot_entities);
+    despawn(&mut commands, &mut old);
+    // A plot that ended (landed or calmed) closes the panel it opened.
+    if let Some((g, _)) = stage.plot
+        && focus.god == Some(g)
+    {
+        focus.god = None;
+    }
+    stage.plot = now;
+    let Some((god, col)) = now else { return };
+    // A new plot opens the offering panel on the plotting god.
+    focus.god = Some(god);
+    let (icon, color) = god_look(&s.data.gods.gods[god].id);
+    let base = col_center(&s.world, col);
+    let height = 14.0;
+    let ring = commands
+        .spawn((
+            Prop {
+                kind: PropKind::Glow,
+                base,
+                born: now_t,
+            },
+            Mesh3d(meshes.add(Cylinder::new(COL * 0.5, height))),
+            MeshMaterial3d(unlit(&mut materials, color, 0.14)),
+            Transform::from_translation(base + Vec3::Y * height * 0.5),
+        ))
+        .id();
+    let label = commands
+        .spawn(pinned_root(
+            base + Vec3::Y * height,
+            Vec2::new(-60.0, -40.0),
+        ))
+        .with_children(|p| {
+            p.spawn((
+                Node {
+                    column_gap: px(6),
+                    align_items: AlignItems::Center,
+                    padding: UiRect::axes(px(10), px(4)),
+                    border: UiRect::all(px(1)),
+                    border_radius: BorderRadius::all(px(99)),
+                    ..default()
+                },
+                BackgroundColor(PANEL_SOLID),
+                BorderColor::all(color),
+            ))
+            .with_children(|r| {
+                r.spawn(icons.node(icon, 16.0, color));
+                r.spawn(text(
+                    tf(
+                        "meddle-brewing",
+                        &targs! { "god" => i18n::god_name(s, god) },
+                    ),
+                    13.0,
+                    INK,
+                ));
+            });
+        })
+        .id();
+    stage.plot_entities = vec![ring, label];
+}
+
+/// Put one portrait button per god into the top bar's Olympus group.
+fn fill_chip(
+    mut commands: Commands,
+    sim: Res<SimRes>,
+    icons: Res<Icons>,
+    chips: Query<(Entity, Option<&Children>), With<OlympusChip>>,
+) {
+    let n = sim.0.data.gods.gods.len();
+    for (chip, kids) in &chips {
+        if kids.map(|k| k.len()).unwrap_or(0) == n {
+            continue;
+        }
+        commands.entity(chip).despawn_related::<Children>();
+        commands.entity(chip).with_children(|c| {
+            for g in 0..n {
+                let (icon, color) = god_look(&sim.0.data.gods.gods[g].id);
+                c.spawn(button_base(
+                    GodButton(g),
+                    ButtonLook::GHOST,
+                    Node {
+                        width: px(25),
+                        height: px(44),
+                        flex_direction: FlexDirection::Column,
+                        align_items: AlignItems::Center,
+                        justify_content: JustifyContent::Center,
+                        row_gap: px(3),
+                        border_radius: BorderRadius::all(px(10)),
+                        ..default()
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        GodRing(g),
+                        Node {
+                            width: px(21),
+                            height: px(21),
+                            align_items: AlignItems::Center,
+                            justify_content: JustifyContent::Center,
+                            border: UiRect::all(px(1)),
+                            border_radius: BorderRadius::all(px(21)),
+                            ..default()
+                        },
+                        BackgroundColor(theme::alpha(color, 0.2)),
+                        BorderColor::all(theme::alpha(color, 0.6)),
+                        children![icons.node(icon, 12.0, color)],
+                    ));
+                    b.spawn((
+                        Node {
+                            width: px(18),
+                            height: px(4),
+                            border_radius: BorderRadius::all(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(theme::alpha(LINE_STRONG, 0.35)),
+                    ))
+                    .with_children(|m| {
+                        m.spawn((
+                            GodMeter(g),
+                            Node {
+                                width: percent(0),
+                                height: percent(100),
+                                border_radius: BorderRadius::all(px(2)),
+                                ..default()
+                            },
+                            BackgroundColor(GOLD),
+                        ));
+                    });
+                });
+            }
+        });
+    }
+}
+
+/// Grudge meters fill toward red; the plotting god's ring glows.
+fn update_chip(
+    sim: Res<SimRes>,
+    time: Res<Time>,
+    mut meters: Query<(&GodMeter, &mut Node, &mut BackgroundColor), Without<GodRing>>,
+    mut rings: Query<(&GodRing, &mut BorderColor, &mut BackgroundColor), Without<GodMeter>>,
+) {
+    let s = &sim.0;
+    let plotting = s.plotted_meddle().map(|p| p.0);
+    for (m, mut node, mut bg) in &mut meters {
+        let k = if plotting == Some(m.0) {
+            1.0
+        } else {
+            s.grudge(m.0) as f32
+        };
+        node.width = percent(k * 100.0);
+        let c = if k >= 0.999 { RED } else { GOLD.mix(&RED, k) };
+        *bg = BackgroundColor(c);
+    }
+    let pulse = 0.5 + 0.5 * (time.elapsed_secs() * 4.0).sin();
+    for (r, mut border, mut bg) in &mut rings {
+        let (_, color) = god_look(&s.data.gods.gods[r.0].id);
+        let calm = s.grudge(r.0) <= 0.0 && plotting != Some(r.0);
+        let (b, f) = if plotting == Some(r.0) {
+            (
+                RED.mix(&color, pulse),
+                theme::alpha(RED, 0.25 + 0.2 * pulse),
+            )
+        } else if calm {
+            (theme::alpha(color, 0.35), theme::alpha(color, 0.1))
+        } else {
+            (color, theme::alpha(color, 0.25))
+        };
+        *border = BorderColor::all(b);
+        *bg = BackgroundColor(f);
+    }
+}
+
+/// The offering panel above the powers, for the focused god.
+fn offer_panel(
+    mut commands: Commands,
+    sim: Res<SimRes>,
+    icons: Res<Icons>,
+    lang: Res<i18n::CurrentLang>,
+    mut focus: ResMut<OlympusFocus>,
+    panels: Query<Entity, With<OfferPanel>>,
+) {
+    let s = &sim.0;
+    let key = focus
+        .god
+        .filter(|&g| g < s.data.gods.gods.len())
+        .map(|god| {
+            let plot = s.plotted_meddle().filter(|p| p.0 == god);
+            PanelKey {
+                god,
+                plotting: plot.is_some(),
+                can_offer: s.can_offer(god),
+                afford: s.glory >= s.offering_cost(),
+                level: plot
+                    .map(|p| p.2)
+                    .unwrap_or((s.grudge(god) * 20.0).round() as u32),
+                lang: lang.0,
+            }
+        });
+    if key == focus.built && (key.is_none() || !panels.is_empty()) {
+        return;
+    }
+    for e in &panels {
+        commands.entity(e).despawn();
+    }
+    focus.built = key.clone();
+    let Some(k) = key else { return };
+    let god = k.god;
+    let id = s.data.gods.gods[god].id.clone();
+    let (icon, color) = god_look(&id);
+    let name = i18n::god_name(s, god);
+    let args = targs! {
+        "god" => name.clone(),
+        "pct" => (s.grudge(god) * 100.0).round() as i64,
+        "glory" => s.offering_cost().round() as i64,
+    };
+    let (title, title_color, fill) = if k.plotting {
+        let warn = s.data.gods.warn_ticks.max(1) as f32;
+        let left = s.plotted_meddle().map(|p| p.2).unwrap_or(0) as f32;
+        (tf("olympus-plotting", &args), RED, left / warn)
+    } else if k.can_offer {
+        (tf("olympus-grudge", &args), GOLD_SOFT, s.grudge(god) as f32)
+    } else {
+        (tf("olympus-calm", &args), color, 0.0)
+    };
+    let body = t(&format!("meddle-desc-{id}"));
+    commands
+        .spawn((
+            HudRoot,
+            OfferPanel,
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                bottom: px(108),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+        ))
+        .with_children(|row| {
+            row.spawn((
+                BlocksWorld,
+                Node {
+                    max_width: px(640),
+                    padding: UiRect::axes(px(16), px(12)),
+                    column_gap: px(14),
+                    align_items: AlignItems::Center,
+                    border: UiRect::all(px(1)),
+                    border_radius: BorderRadius::all(px(16)),
+                    ..default()
+                },
+                BackgroundColor(PANEL_SOLID),
+                BorderColor::all(if k.plotting { RED } else { LINE_STRONG }),
+            ))
+            .with_children(|p| {
+                p.spawn(portrait(&icons, icon, color, name.clone(), 44.0));
+                p.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(5),
+                    flex_shrink: 1.0,
+                    ..default()
+                })
+                .with_children(|c| {
+                    c.spawn(heading(title, 15.0, title_color));
+                    c.spawn(text(body, 13.0, BODY));
+                    c.spawn((
+                        Node {
+                            width: px(220),
+                            height: px(5),
+                            border_radius: BorderRadius::all(px(3)),
+                            ..default()
+                        },
+                        BackgroundColor(theme::alpha(LINE_STRONG, 0.35)),
+                    ))
+                    .with_children(|b| {
+                        b.spawn((
+                            Node {
+                                width: percent(fill * 100.0),
+                                height: percent(100),
+                                border_radius: BorderRadius::all(px(3)),
+                                ..default()
+                            },
+                            BackgroundColor(if k.plotting { RED } else { GOLD }),
+                        ));
+                    });
+                });
+                if k.can_offer {
+                    let look = if k.afford {
+                        ButtonLook::PRIMARY
+                    } else {
+                        ButtonLook::OUTLINE
+                    };
+                    let ink = if k.afford { ON_ACCENT } else { QUIET };
+                    p.spawn(button_base(
+                        OfferButton(god),
+                        look,
+                        Node {
+                            flex_shrink: 0.0,
+                            ..row_node(40.0)
+                        },
+                    ))
+                    .with_children(|b| {
+                        b.spawn(icons.node(Icon::Glory, 16.0, ink));
+                        let label = if k.afford {
+                            tf("olympus-offer", &args)
+                        } else {
+                            tf("olympus-offer-short", &args)
+                        };
+                        b.spawn(text(label, 14.0, ink));
+                    });
+                }
+                p.spawn(button_base(
+                    CloseOffer,
+                    ButtonLook::GHOST,
+                    Node {
+                        width: px(32),
+                        flex_shrink: 0.0,
+                        padding: UiRect::ZERO,
+                        ..row_node(32.0)
+                    },
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Close, 14.0, QUIET));
+                });
+            });
+        });
+}
+
+/// Taps on the Olympus chip and the offering panel.
+#[allow(clippy::too_many_arguments)]
+fn on_olympus_activate(
+    ev: On<Activate>,
+    gods: Query<&GodButton>,
+    offers: Query<&OfferButton>,
+    closes: Query<(), With<CloseOffer>>,
+    mut focus: ResMut<OlympusFocus>,
+    sim: Option<ResMut<SimRes>>,
+    worker: Option<ResMut<SimWorker>>,
+) {
+    if let Ok(g) = gods.get(ev.entity) {
+        focus.god = if focus.god == Some(g.0) {
+            None
+        } else {
+            Some(g.0)
+        };
+    } else if closes.get(ev.entity).is_ok() {
+        focus.god = None;
+    } else if let Ok(o) = offers.get(ev.entity) {
+        let (Some(mut sim), Some(mut worker)) = (sim, worker) else {
+            return;
+        };
+        if sim.0.make_offering(o.0).is_ok() {
+            // Changed here, not on the sim thread: send this state with the next batch.
+            worker.reset();
+            focus.built = None;
         }
     }
 }

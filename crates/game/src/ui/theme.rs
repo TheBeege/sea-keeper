@@ -88,6 +88,10 @@ pub enum Icon {
     Stir,
     Seed,
     Raise,
+    Halcyon,
+    Aeolus,
+    Shelf,
+    Wait,
     Producer,
     Chemo,
     Grazer,
@@ -102,6 +106,7 @@ pub enum Icon {
     Edit,
     Folder,
     Exit,
+    Camera,
 }
 
 impl Icon {
@@ -149,6 +154,10 @@ impl Icon {
             Stir => "icons/stir.png",
             Seed => "icons/seed.png",
             Raise => "icons/raise.png",
+            Halcyon => "icons/halcyon.png",
+            Aeolus => "icons/aeolus.png",
+            Shelf => "icons/shelf.png",
+            Wait => "icons/wait.png",
             Producer => "icons/producer.png",
             Chemo => "icons/chemo.png",
             Grazer => "icons/grazer.png",
@@ -163,13 +172,14 @@ impl Icon {
             Edit => "icons/edit.png",
             Folder => "icons/folder.png",
             Exit => "icons/exit.png",
+            Camera => "icons/camera.png",
         }
     }
 }
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 55] = {
+pub const ALL_ICONS: [Icon; 60] = {
     use Icon::*;
     [
         Bolt,
@@ -213,6 +223,10 @@ pub const ALL_ICONS: [Icon; 55] = {
         Stir,
         Seed,
         Raise,
+        Halcyon,
+        Aeolus,
+        Shelf,
+        Wait,
         Producer,
         Chemo,
         Grazer,
@@ -227,6 +241,7 @@ pub const ALL_ICONS: [Icon; 55] = {
         Edit,
         Folder,
         Exit,
+        Camera,
     ]
 };
 
