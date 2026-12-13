@@ -373,6 +373,18 @@ fn zone_view(
                     11.0,
                     QUIET,
                 ));
+                let light = crate::light::cell_light(s, col, slot);
+                hdr.spawn(row()).with_children(|r| {
+                    r.spawn(icons.node(Icon::Summer, 13.0, GOLD));
+                    r.spawn(text(
+                        match crate::light::percent_text(light) {
+                            Some(pct) => tf("zone-light", &targs! { "percent" => pct }),
+                            None => t("zone-light-dark"),
+                        },
+                        12.0,
+                        BODY,
+                    ));
+                });
                 hdr.spawn(row()).with_children(|r| {
                     r.spawn(icons.node(Icon::Thermo, 13.0, PINK));
                     r.spawn(text(

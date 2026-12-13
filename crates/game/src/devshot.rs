@@ -12,6 +12,8 @@
 //! - `POSEIDON_HIDE_UI=1` hides the HUD.
 //! - `POSEIDON_TRIUMPH=n` shows endgame n's win screen.
 //! - `POSEIDON_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
+//! - `POSEIDON_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
+//! - `POSEIDON_SLICE=n` hides the n shallowest bands (0 to 3).
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -53,6 +55,7 @@ impl Plugin for DevShotPlugin {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn prepare(
     mut sim: ResMut<SimRes>,
     mut speed: ResMut<Speed>,
@@ -60,7 +63,27 @@ fn prepare(
     mut start: ResMut<StartFocus>,
     mut worker: ResMut<SimWorker>,
     mut party: ResMut<crate::profile::Celebration>,
+    mut overlay: ResMut<crate::view::Overlay>,
+    mut slice: ResMut<crate::view::DepthSlice>,
 ) {
+    if let Ok(name) = std::env::var("POSEIDON_OVERLAY") {
+        use crate::view::Overlay;
+        *overlay = match name.as_str() {
+            "nitrate" => Overlay::Nitrate,
+            "iron" => Overlay::Iron,
+            "silica" => Overlay::Silica,
+            "sulfide" => Overlay::Sulfide,
+            "temperature" => Overlay::Temperature,
+            "light" => Overlay::Light,
+            _ => Overlay::None,
+        };
+    }
+    if let Some(n) = std::env::var("POSEIDON_SLICE")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+    {
+        slice.0 = n.min(3);
+    }
     if let Some(n) = std::env::var("POSEIDON_TRIUMPH")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())

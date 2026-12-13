@@ -11,6 +11,7 @@ mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod light;
 mod profile;
 mod settings;
 mod sim_plugin;
