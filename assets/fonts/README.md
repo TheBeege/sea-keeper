@@ -8,7 +8,7 @@ can type any name (Korean and Chinese through an IME). About 17 MB together, mos
 
 | File | Covers |
 | --- | --- |
-| NotoSans-Regular.ttf | Latin (English, Spanish, Portuguese), punctuation, numbers |
+| NotoSans-Regular.ttf | Latin (English, Spanish, Portuguese), Greek, punctuation, numbers |
 | NotoSansArabic-Regular.ttf | Arabic |
 | NotoSansDevanagari-Regular.ttf | Devanagari (Hindi) |
 | NotoSansKR-Regular.ttf | Hangul (Korean) |

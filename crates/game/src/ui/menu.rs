@@ -3,7 +3,7 @@
 //! saves (every world, its saves, load, rename, delete), and Credits and about (see `credits`).
 
 use super::theme::*;
-use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch};
+use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch, hscroll};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::profile::Profile;
@@ -14,7 +14,7 @@ use crate::targs;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
-use bevy::ui_widgets::Activate;
+use bevy::ui_widgets::{Activate, ScrollArea};
 use bevy::window::{Ime, PrimaryWindow};
 use sim::Start;
 
@@ -246,10 +246,15 @@ fn on_menu_activate(
     mut guide: ResMut<Guide>,
     settings: Res<Settings>,
     mut notice: ResMut<MenuNotice>,
+    drag: Res<hscroll::HScrollDrag>,
 ) {
     let Ok(action) = actions.get(ev.entity).copied() else {
         return;
     };
+    // The press began a drag of the branch cards, not a click on one.
+    if drag.moved {
+        return;
+    }
     // A delete needs a second click on the same button; anything else calls it off.
     let confirmed = state.confirm == Some(action);
     if state.confirm.is_some() {
@@ -557,13 +562,20 @@ fn spawn_menu(
         .spawn((
             MenuRoot,
             BlocksWorld,
+            // Scrolls when the screen is too short for it (the interface also shrinks to fit
+            // small screens, see `settings::fit_scale`).
+            ScrollArea,
             Node {
                 width: percent(100),
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
-                padding: UiRect::new(px(48), px(48), px(32), px(24)),
+                padding: UiRect::new(px(24), px(24), px(20), px(20)),
                 row_gap: px(14),
+                overflow: Overflow::scroll_y(),
+                // Without this the widest row (the branch cards) sets the screen's minimum
+                // width, and on a narrow screen the page runs off both sides.
+                min_width: px(0),
                 ..default()
             },
             BackgroundColor(Color::srgb(0.027, 0.067, 0.122)),
@@ -903,53 +915,55 @@ fn new_game_page(
     state: &MenuState,
 ) {
     page_header(r, icons, t("menu-new-game"));
-    // The world's name.
+    // The world's name and the map size share a row, so the cards keep their height on a
+    // short screen without the page scrolling.
     r.spawn(Node {
-        column_gap: px(14),
-        align_items: AlignItems::Center,
-        margin: UiRect::top(px(6)),
-        ..default()
-    })
-    .with_children(|row| {
-        row.spawn(label(t("world-name"), QUIET));
-        name_field(
-            row,
-            icons,
-            MenuAction::EditName,
-            Editing::NewName,
-            state.editing == Some(Editing::NewName),
-            420.0,
-        );
-    });
-    r.spawn((
-        label(t("menu-choose"), QUIET),
-        Node {
-            margin: UiRect::top(px(6)),
-            ..default()
-        },
-    ));
-    // One card per starting branch.
-    r.spawn(Node {
-        column_gap: px(16),
-        justify_content: JustifyContent::Center,
+        column_gap: px(40),
+        row_gap: px(12),
         flex_wrap: FlexWrap::Wrap,
-        row_gap: px(16),
+        justify_content: JustifyContent::Center,
+        align_items: AlignItems::FlexStart,
+        width: percent(100),
         max_width: px(1400),
-        margin: UiRect::top(px(8)),
+        flex_shrink: 0.0,
         ..default()
     })
-    .with_children(|row| {
+    .with_children(|top| {
+        top.spawn(Node {
+            column_gap: px(14),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|row| {
+            row.spawn(label(t("world-name"), QUIET));
+            name_field(
+                row,
+                icons,
+                MenuAction::EditName,
+                Editing::NewName,
+                state.editing == Some(Editing::NewName),
+                420.0,
+            );
+        });
+        map_size_picker(top);
+    });
+    r.spawn(label(t("menu-choose"), QUIET));
+    // One card per starting branch, in one row that scrolls sideways on a narrow screen.
+    let row = hscroll::spawn(r, 1400.0, 16.0);
+    r.commands().entity(row).with_children(|row| {
         for b in &BRANCHES {
             let locked = b.start == Start::WhaleFall && !profile.whale_fall;
             branch_card(row, b, icons, locked);
         }
     });
-    // Map size for a new game, with what it asks of the computer.
+}
+
+/// Map size for a new game, with what it asks of the computer.
+fn map_size_picker(r: &mut ChildSpawnerCommands) {
     r.spawn(Node {
         flex_direction: FlexDirection::Column,
         align_items: AlignItems::Center,
-        row_gap: px(8),
-        margin: UiRect::top(px(6)),
+        row_gap: px(6),
         ..default()
     })
     .with_children(|col| {
@@ -990,6 +1004,10 @@ fn new_game_page(
             MapSpecs,
             text("", 12.0, QUIET),
             TextLayout::justify(Justify::Center),
+            Node {
+                max_width: px(540),
+                ..default()
+            },
         ));
     });
 }
@@ -1392,6 +1410,7 @@ fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons,
     };
     let node = Node {
         width: px(212),
+        flex_shrink: 0.0,
         min_height: px(300),
         flex_direction: FlexDirection::Column,
         row_gap: px(12),

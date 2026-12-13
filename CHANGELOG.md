@@ -12,6 +12,9 @@ files or balance.
   open-source Rust crate the game is built on, grouped by license. The full license texts ship
   in `assets/credits/THIRD_PARTY_LICENSES.md`; `tools/gen_credits.sh` (cargo-about) rebuilds
   both after a dependency changes, and a test fails if the list falls out of date.
+- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
+  labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
+  native speaker's review.
 - Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
   (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
   ambient volume carries over.
