@@ -24,6 +24,7 @@ mod profile;
 mod saves;
 mod settings;
 mod sim_plugin;
+mod telemetry;
 mod triton;
 mod ui;
 mod update;
@@ -52,6 +53,8 @@ pub fn main() {
     }
     mobile::prepare();
     let settings = settings::Settings::load();
+    // First, so a crash anywhere after this leaves a report.
+    telemetry::crash::install(settings.privacy.crash_reports);
     let window = settings.window();
     App::new()
         .insert_resource(settings)
@@ -63,6 +66,10 @@ pub fn main() {
                 })
                 .set(AssetPlugin {
                     file_path: sim_plugin::assets_root(),
+                    ..default()
+                })
+                .set(bevy::log::LogPlugin {
+                    custom_layer: telemetry::crash::log_layer,
                     ..default()
                 }),
         )
@@ -85,6 +92,7 @@ pub fn main() {
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
         ))
+        .add_plugins(telemetry::TelemetryPlugin)
         .add_plugins(update::UpdatePlugin)
         .run();
 }

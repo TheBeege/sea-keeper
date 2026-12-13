@@ -486,6 +486,8 @@ pub struct Settings {
     pub graphics: crate::graphics::Graphics,
     /// Colour-blind palette, captions, reduced motion, high contrast.
     pub access: crate::access::AccessSettings,
+    /// Crash reports and play statistics: off until the player says yes.
+    pub privacy: crate::telemetry::Privacy,
 }
 
 impl Default for Settings {
@@ -514,6 +516,7 @@ impl Default for Settings {
             check_updates: true,
             graphics: crate::graphics::Graphics::default(),
             access: crate::access::AccessSettings::default(),
+            privacy: crate::telemetry::Privacy::default(),
         }
     }
 }
@@ -745,10 +748,11 @@ pub enum Tab {
     Controls,
     Moments,
     Access,
+    Privacy,
 }
 
 impl Tab {
-    const ALL: [Tab; 7] = [
+    const ALL: [Tab; 8] = [
         Tab::General,
         Tab::Audio,
         Tab::Display,
@@ -756,6 +760,7 @@ impl Tab {
         Tab::Controls,
         Tab::Moments,
         Tab::Access,
+        Tab::Privacy,
     ];
 
     fn text_id(self) -> &'static str {
@@ -767,6 +772,7 @@ impl Tab {
             Tab::Controls => "settings-tab-controls",
             Tab::Moments => "settings-tab-moments",
             Tab::Access => "settings-tab-access",
+            Tab::Privacy => "settings-tab-privacy",
         }
     }
 }
@@ -819,6 +825,8 @@ pub enum Flag {
     Captions,
     ReduceMotion,
     HighContrast,
+    CrashReports,
+    Analytics,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -842,6 +850,10 @@ pub enum SettingsAction {
     Lang(Lang),
     /// A graphics page control (see `crate::graphics`).
     Graphics(crate::graphics::GraphicsAction),
+    /// Show the crash reports folder in the file manager (handled in `telemetry`).
+    OpenCrashFolder,
+    /// Make a new anonymous statistics id (handled in `telemetry`).
+    ResetAnalyticsId,
 }
 
 pub struct SettingsPlugin;
@@ -1025,6 +1037,10 @@ fn on_settings_activate(
                 }
                 Tab::Moments => s.moments = d.moments,
                 Tab::Access => s.access = d.access,
+                Tab::Privacy => {
+                    s.privacy.crash_reports = false;
+                    s.privacy.analytics = false;
+                }
             }
             screen.capturing = None;
         }
@@ -1057,6 +1073,15 @@ fn on_settings_activate(
                 Flag::Captions => &mut settings.access.captions,
                 Flag::ReduceMotion => &mut settings.access.reduce_motion,
                 Flag::HighContrast => &mut settings.access.high_contrast,
+                // Answering here counts as answering the first-launch question.
+                Flag::CrashReports => {
+                    settings.privacy.crash_asked = true;
+                    &mut settings.privacy.crash_reports
+                }
+                Flag::Analytics => {
+                    settings.privacy.analytics_asked = true;
+                    &mut settings.privacy.analytics
+                }
             };
             *v = !*v;
         }
@@ -1135,6 +1160,7 @@ fn on_settings_activate(
                 Some(a)
             };
         }
+        SettingsAction::OpenCrashFolder | SettingsAction::ResetAnalyticsId => {}
     }
 }
 
@@ -1174,10 +1200,10 @@ fn settings_button_colors(
     }
 }
 
-const PANEL_W: f32 = 760.0;
-const LABEL_W: f32 = 260.0;
+pub(crate) const PANEL_W: f32 = 760.0;
+pub(crate) const LABEL_W: f32 = 260.0;
 
-fn label(id: &str) -> impl Bundle {
+pub(crate) fn label(id: &str) -> impl Bundle {
     (
         Text::new(text(id)),
         font(15.0),
@@ -1189,7 +1215,7 @@ fn label(id: &str) -> impl Bundle {
     )
 }
 
-fn row() -> Node {
+pub(crate) fn row() -> Node {
     Node {
         align_items: AlignItems::Center,
         column_gap: px(8),
@@ -1298,7 +1324,7 @@ fn choice_row(p: &mut ChildSpawnerCommands, id: &str, choice: Choice, shown: Str
     });
 }
 
-fn toggle_row(p: &mut ChildSpawnerCommands, id: &str, flag: Flag, on: bool) {
+pub(crate) fn toggle_row(p: &mut ChildSpawnerCommands, id: &str, flag: Flag, on: bool) {
     p.spawn(row()).with_children(|r| {
         r.spawn(label(id));
         let state = text(if on { "settings-on" } else { "settings-off" });
@@ -1334,6 +1360,7 @@ fn rebuild_screen(
     lang: Res<CurrentLang>,
     updates: Option<Res<crate::update::Updates>>,
     roots: Query<Entity, With<SettingsRoot>>,
+    telemetry: Res<crate::telemetry::Telemetry>,
 ) {
     if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() {
         return;
@@ -1463,6 +1490,7 @@ fn rebuild_screen(
                     Tab::Controls => controls_page(b, s, screen.capturing),
                     Tab::Moments => moments_page(b, s),
                     Tab::Access => access_page(b, s),
+                    Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
                 });
                 panel
                     .spawn(Node {

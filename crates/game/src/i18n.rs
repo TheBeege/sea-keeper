@@ -613,6 +613,7 @@ mod tests {
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
             "fps" => 60,
+            "path" => "/tmp/crash.txt",
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);

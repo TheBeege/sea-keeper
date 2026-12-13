@@ -90,6 +90,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - name: Build
         run: cargo build --release --locked -p sea-keeper --target ${{ matrix.target }}
+        # Crash and statistics services, from the repository's Actions variables (or secrets). Unset means
+        # the game never asks and never sends. Pull request builds never get them.
+        env:
+          SEA_KEEPER_CRASH_DSN: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_CRASH_DSN || secrets.SEA_KEEPER_CRASH_DSN) || '' }}
+          SEA_KEEPER_ANALYTICS_KEY: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_KEY || secrets.SEA_KEEPER_ANALYTICS_KEY) || '' }}
+          SEA_KEEPER_ANALYTICS_HOST: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_HOST || secrets.SEA_KEEPER_ANALYTICS_HOST) || '' }}
       - name: Archive
         shell: bash
         run: |

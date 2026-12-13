@@ -121,6 +121,13 @@ load, rename or delete. Saves live in `saves/worlds/<world>/` in your data folde
 `autosave.bin` or `quicksave.bin` from before worlds existed is moved into a world the first
 time the game starts.
 
+## Crash logs and privacy
+
+If the game crashes, it saves a crash log in a `crashes` folder next to your saves; please
+attach it to a bug report. Sending crash reports and anonymous play statistics is optional and
+off until you say yes; see [docs/crash-reports-and-analytics.md](docs/crash-reports-and-analytics.md)
+for exactly what is sent and how a build is set up to send it.
+
 ## Stats and history
 
 The chart button in the top bar (also in the in-game menu and the codex) opens the world's
