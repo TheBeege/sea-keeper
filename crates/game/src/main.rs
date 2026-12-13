@@ -21,6 +21,7 @@ mod settings;
 mod sim_plugin;
 mod triton;
 mod ui;
+mod update;
 mod view;
 
 use bevy::prelude::*;
@@ -34,6 +35,14 @@ pub enum AppState {
 }
 
 fn main() {
+    // A copy of the game that finishes installing an update (see update::install).
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|a| a == update::install::HELPER_ARG)
+    {
+        std::process::exit(update::install::run_helper(&args[1..]));
+    }
     let settings = settings::Settings::load();
     let window = settings.window();
     App::new()
@@ -62,6 +71,7 @@ fn main() {
             ui::UiPlugin,
             audio::AudioFxPlugin,
             settings::SettingsPlugin,
+            update::UpdatePlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
         ))

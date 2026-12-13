@@ -6,6 +6,14 @@ files or balance.
 
 ## [Unreleased]
 
+- Updates: the game now checks for a new version when it starts and shows a card on the
+  title screen when there is one. Download it from there, and when it's ready choose Install
+  and restart: the Windows installer, macOS app, Linux packages and archives each update in
+  their own way, and every download is checked against its SHA-256 before anything is
+  installed. Nothing downloads or installs until you say so. Turn checks off, or check now,
+  in Settings > General, which also shows the version you have. Because 0.2.0 had no
+  updater, getting 0.3.0 itself is still a manual download; updates after that come to you.
+- Each release now lists `SHA256SUMS` for every download.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

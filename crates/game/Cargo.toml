@@ -16,6 +16,16 @@ fluent-bundle = "0.16"
 unic-langid = "0.9"
 sys-locale = "0.3"
 fastrand = "2"
+# Update checks and downloads (the `updater` feature). Store builds such as Steam leave it out.
+ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
+sha2 = { version = "0.11", optional = true }
+serde_json = "1"
+
+[features]
+default = ["updater"]
+# Check GitHub for new releases, download them and install them (see src/update).
+# Build with --no-default-features for stores that update the game themselves.
+updater = ["dep:ureq", "dep:sha2"]
 
 # Linux packages, built by the release workflow with cargo-deb and cargo-generate-rpm.
 # The game finds its assets at ../share/sea-keeper/assets relative to /usr/bin/sea-keeper.
@@ -37,6 +47,7 @@ replaces = "poseidon"
 assets = [
     ["target/release/sea-keeper", "usr/bin/", "755"],
     ["../../assets/**/*", "usr/share/sea-keeper/assets/", "644"],
+    ["../../packaging/linux/install-kind.deb", "usr/share/sea-keeper/assets/install-kind", "644"],
     ["../../packaging/linux/sea-keeper.desktop", "usr/share/applications/", "644"],
     ["../../packaging/icons/sea-keeper.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
     ["../../README.md", "usr/share/doc/sea-keeper/", "644"],
@@ -49,6 +60,7 @@ summary = "An ocean ecosystem game: shape the sea, and life will come."
 assets = [
     { source = "target/release/sea-keeper", dest = "/usr/bin/sea-keeper", mode = "755" },
     { source = "../../assets/**/*", dest = "/usr/share/sea-keeper/assets/", mode = "644" },
+    { source = "../../packaging/linux/install-kind.rpm", dest = "/usr/share/sea-keeper/assets/install-kind", mode = "644" },
     { source = "../../packaging/linux/sea-keeper.desktop", dest = "/usr/share/applications/sea-keeper.desktop", mode = "644" },
     { source = "../../packaging/icons/sea-keeper.png", dest = "/usr/share/icons/hicolor/512x512/apps/sea-keeper.png", mode = "644" },
     { source = "../../LICENSE", dest = "/usr/share/licenses/sea-keeper/LICENSE", mode = "644", doc = true },
