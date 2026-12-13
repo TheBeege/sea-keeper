@@ -19,11 +19,20 @@
 //!   manifest (its files sit next to it). `SEA_KEEPER_INSTALL_KIND` overrides the file.
 
 // Without the updater feature most of this is never reached.
-#![cfg_attr(not(feature = "updater"), allow(dead_code))]
+#![cfg_attr(
+    not(all(
+        feature = "updater",
+        not(any(target_os = "android", target_os = "ios"))
+    )),
+    allow(dead_code)
+)]
 
 pub mod install;
 pub mod manifest;
-#[cfg(feature = "updater")]
+#[cfg(all(
+    feature = "updater",
+    not(any(target_os = "android", target_os = "ios"))
+))]
 mod net;
 
 use crate::AppState;
@@ -141,8 +150,10 @@ pub struct Updates {
 
 /// Updates are possible at all in this build and install.
 fn available(kind: InstallKind) -> bool {
-    cfg!(feature = "updater")
-        && kind != InstallKind::Store
+    cfg!(all(
+        feature = "updater",
+        not(any(target_os = "android", target_os = "ios"))
+    )) && kind != InstallKind::Store
         && crate::appenv::var_os("NO_UPDATES").is_none_or(|v| v.is_empty() || v == "0")
 }
 
@@ -283,7 +294,10 @@ impl Updates {
     }
 }
 
-#[cfg(feature = "updater")]
+#[cfg(all(
+    feature = "updater",
+    not(any(target_os = "android", target_os = "ios"))
+))]
 fn check_now(url: &str, key: Option<&str>) -> Status {
     use net::NetError;
     match net::fetch_manifest(url) {
@@ -311,12 +325,18 @@ fn check_now(url: &str, key: Option<&str>) -> Status {
     }
 }
 
-#[cfg(not(feature = "updater"))]
+#[cfg(not(all(
+    feature = "updater",
+    not(any(target_os = "android", target_os = "ios"))
+)))]
 fn check_now(_url: &str, _key: Option<&str>) -> Status {
     Status::Off(Off::Elsewhere)
 }
 
-#[cfg(feature = "updater")]
+#[cfg(all(
+    feature = "updater",
+    not(any(target_os = "android", target_os = "ios"))
+))]
 fn download_now(
     offer: Offer,
     url: &str,
@@ -341,7 +361,10 @@ fn download_now(
     }
 }
 
-#[cfg(not(feature = "updater"))]
+#[cfg(not(all(
+    feature = "updater",
+    not(any(target_os = "android", target_os = "ios"))
+)))]
 fn download_now(
     _offer: Offer,
     _url: &str,

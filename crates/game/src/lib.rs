@@ -1,0 +1,89 @@
+//! Sea Keeper: shape the sea, and life will come.
+//!
+//! The Bevy app. The ecosystem itself lives in the `sim` crate; this crate drives it
+//! on a timer, sends it player commands, and draws it.
+//!
+//! The game is a library so phones can load it: Android loads it as a shared library and iOS
+//! links it into an app. On desktop, `main.rs` just calls [`main`].
+
+mod access;
+mod achievements;
+mod appenv;
+mod art;
+mod audio;
+mod camera;
+mod devshot;
+mod gods;
+mod graphics;
+mod i18n;
+mod light;
+mod mobile;
+mod moments;
+mod profile;
+mod saves;
+mod settings;
+mod sim_plugin;
+mod triton;
+mod ui;
+mod update;
+mod view;
+
+use bevy::prelude::*;
+
+/// Top-level app state.
+#[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum AppState {
+    #[default]
+    Menu,
+    Playing,
+}
+
+/// Start the game. On Android `#[bevy_main]` also generates the `android_main` entry point.
+#[bevy_main]
+pub fn main() {
+    // A copy of the game that finishes installing an update (see update::install).
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args
+        .first()
+        .is_some_and(|a| a == update::install::HELPER_ARG)
+    {
+        std::process::exit(update::install::run_helper(&args[1..]));
+    }
+    mobile::prepare();
+    let settings = settings::Settings::load();
+    let window = settings.window();
+    App::new()
+        .insert_resource(settings)
+        .add_plugins(
+            DefaultPlugins
+                .set(WindowPlugin {
+                    primary_window: Some(window),
+                    ..default()
+                })
+                .set(AssetPlugin {
+                    file_path: sim_plugin::assets_root(),
+                    ..default()
+                }),
+        )
+        .init_state::<AppState>()
+        .insert_resource(ClearColor(Color::srgb(0.02, 0.06, 0.12)))
+        .add_plugins((
+            i18n::I18nPlugin,
+            sim_plugin::SimPlugin,
+            moments::MomentsPlugin,
+            profile::ProfilePlugin,
+            achievements::AchievementsPlugin,
+            camera::CameraPlugin,
+            graphics::GraphicsPlugin,
+            view::ViewPlugin,
+            ui::UiPlugin,
+            audio::AudioFxPlugin,
+            gods::GodsPlugin,
+            settings::SettingsPlugin,
+            access::AccessPlugin,
+            devshot::DevShotPlugin,
+            devshot::BenchPlugin,
+        ))
+        .add_plugins(update::UpdatePlugin)
+        .run();
+}

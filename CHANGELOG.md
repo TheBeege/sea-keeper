@@ -6,6 +6,17 @@ files or balance.
 
 ## [Unreleased]
 
+- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
+  labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
+  native speaker's review.
+- Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
+  (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
+  ambient volume carries over.
+- A new Graphics settings page: a Low, Medium or High quality preset, render resolution
+  (50-100%, drawn smaller and stretched while text stays sharp), smooth edges (MSAA), glow,
+  marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
+  a frame rate limit, and a lower frame rate while the game is in the background. Everything
+  applies at once. High is the game's existing look and stays the default.
 - Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
