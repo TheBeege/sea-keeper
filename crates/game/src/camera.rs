@@ -50,6 +50,14 @@ impl Plugin for CameraPlugin {
     }
 }
 
+/// The soft glow on vents, lanternfish and krill (off on the Low graphics preset).
+pub fn bloom() -> Bloom {
+    Bloom {
+        intensity: 0.12,
+        ..Bloom::NATURAL
+    }
+}
+
 fn spawn_camera(mut commands: Commands) {
     commands.spawn((
         MainCamera,
@@ -62,10 +70,7 @@ fn spawn_camera(mut commands: Commands) {
         }),
         // HDR and a soft bloom so vent mouths, lanternfish and krill glow.
         Hdr,
-        Bloom {
-            intensity: 0.12,
-            ..Bloom::NATURAL
-        },
+        bloom(),
         DistanceFog {
             color: Color::srgb(0.03, 0.11, 0.19),
             falloff: FogFalloff::Linear {

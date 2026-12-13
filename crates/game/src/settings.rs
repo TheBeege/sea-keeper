@@ -497,10 +497,16 @@ const RESOLUTIONS: [(u32, u32); 7] = [
 #[serde(default)]
 pub struct Settings {
     pub master_volume: f32,
-    /// The ambient sea loop.
-    pub music_volume: f32,
+    /// The sea's own hum and the distant calls. Files from before 0.4 called it
+    /// `music_volume`.
+    #[serde(alias = "music_volume")]
+    pub ambience_volume: f32,
+    /// The life layers: the loops and voices of settled species.
+    pub life_volume: f32,
     pub effects_volume: f32,
     pub muted: bool,
+    /// Silence the game while another window has focus.
+    pub mute_in_background: bool,
     pub display_mode: DisplayMode,
     /// Windowed size, logical pixels.
     pub resolution: (u32, u32),
@@ -527,6 +533,8 @@ pub struct Settings {
     pub tutorial_done: bool,
     /// Which key moments pause the game and fly the camera there.
     pub moments: MomentSettings,
+    /// Quality preset, render scale, frame cap and the expensive effects.
+    pub graphics: crate::graphics::Graphics,
     /// Colour-blind palette, captions, reduced motion, high contrast.
     pub access: crate::access::AccessSettings,
 }
@@ -535,9 +543,11 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             master_volume: 0.8,
-            music_volume: 0.75,
+            ambience_volume: 0.75,
+            life_volume: 1.0,
             effects_volume: 1.0,
             muted: false,
+            mute_in_background: false,
             display_mode: DisplayMode::Windowed,
             resolution: (1600, 900),
             vsync: true,
@@ -553,6 +563,7 @@ impl Default for Settings {
             controller: crate::gamepad::PadSettings::default(),
             tutorial_done: false,
             moments: MomentSettings::default(),
+            graphics: crate::graphics::Graphics::default(),
             access: crate::access::AccessSettings::default(),
         }
     }
@@ -576,7 +587,8 @@ impl Settings {
             }
         };
         self.master_volume = unit(self.master_volume);
-        self.music_volume = unit(self.music_volume);
+        self.ambience_volume = unit(self.ambience_volume);
+        self.life_volume = unit(self.life_volume);
         self.effects_volume = unit(self.effects_volume);
         self.ui_scale = if self.ui_scale.is_finite() {
             self.ui_scale.clamp(0.75, 1.5)
@@ -588,6 +600,7 @@ impl Settings {
             self.autosave_minutes = 0;
         }
         self.autosave_minutes = self.autosave_minutes.min(240);
+        self.graphics = self.graphics.sanitized();
         self.camera_rotate = mult(self.camera_rotate);
         self.camera_zoom = mult(self.camera_zoom);
         self.camera_pan = mult(self.camera_pan);
@@ -599,21 +612,26 @@ impl Settings {
         self
     }
 
-    /// Volume for the ambient loop (0..1), counting master and mute.
-    pub fn music_level(&self) -> f32 {
-        if self.muted {
-            0.0
-        } else {
-            self.master_volume * self.music_volume
-        }
+    /// Volume for the ambient bed and distant calls (0..1), counting master and mute.
+    pub fn ambience_level(&self) -> f32 {
+        self.level(self.ambience_volume)
+    }
+
+    /// Volume for the life layers' loops and voices (0..1), counting master and mute.
+    pub fn life_level(&self) -> f32 {
+        self.level(self.life_volume)
     }
 
     /// Volume for one-shot cues (0..1), counting master and mute.
     pub fn effects_level(&self) -> f32 {
+        self.level(self.effects_volume)
+    }
+
+    fn level(&self, channel: f32) -> f32 {
         if self.muted {
             0.0
         } else {
-            self.master_volume * self.effects_volume
+            self.master_volume * channel
         }
     }
 
@@ -777,16 +795,18 @@ pub enum Tab {
     General,
     Audio,
     Display,
+    Graphics,
     Controls,
     Moments,
     Access,
 }
 
 impl Tab {
-    const ALL: [Tab; 6] = [
+    const ALL: [Tab; 7] = [
         Tab::General,
         Tab::Audio,
         Tab::Display,
+        Tab::Graphics,
         Tab::Controls,
         Tab::Moments,
         Tab::Access,
@@ -797,6 +817,7 @@ impl Tab {
             Tab::General => "settings-tab-general",
             Tab::Audio => "settings-tab-audio",
             Tab::Display => "settings-tab-display",
+            Tab::Graphics => "settings-tab-graphics",
             Tab::Controls => "settings-tab-controls",
             Tab::Moments => "settings-tab-moments",
             Tab::Access => "settings-tab-access",
@@ -831,7 +852,8 @@ pub struct ControlsHint;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Slider {
     Master,
-    Music,
+    Ambience,
+    Life,
     Effects,
     UiScale,
     Rotate,
@@ -843,6 +865,7 @@ pub enum Slider {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Flag {
     Muted,
+    MuteInBackground,
     Vsync,
     Invert,
     SwapSticks,
@@ -878,6 +901,8 @@ pub enum SettingsAction {
     /// Show keys (false) or controller buttons (true) on the Controls page.
     PadView(bool),
     Lang(Lang),
+    /// A graphics page control (see `crate::graphics`).
+    Graphics(crate::graphics::GraphicsAction),
 }
 
 pub struct SettingsPlugin;
@@ -1046,9 +1071,11 @@ fn on_settings_activate(
                 Tab::General => s.autosave_minutes = d.autosave_minutes,
                 Tab::Audio => {
                     s.master_volume = d.master_volume;
-                    s.music_volume = d.music_volume;
+                    s.ambience_volume = d.ambience_volume;
+                    s.life_volume = d.life_volume;
                     s.effects_volume = d.effects_volume;
                     s.muted = d.muted;
+                    s.mute_in_background = d.mute_in_background;
                 }
                 Tab::Display => {
                     s.display_mode = d.display_mode;
@@ -1057,6 +1084,7 @@ fn on_settings_activate(
                     s.ui_scale = d.ui_scale;
                 }
                 Tab::Controls if screen.pad_view => s.controller = d.controller,
+                Tab::Graphics => s.graphics = d.graphics,
                 Tab::Controls => {
                     s.bindings = d.bindings;
                     s.camera_rotate = d.camera_rotate;
@@ -1074,7 +1102,8 @@ fn on_settings_activate(
             let s = &mut *settings;
             let (v, step, lo, hi) = match slider {
                 Slider::Master => (&mut s.master_volume, 0.05, 0.0, 1.0),
-                Slider::Music => (&mut s.music_volume, 0.05, 0.0, 1.0),
+                Slider::Ambience => (&mut s.ambience_volume, 0.05, 0.0, 1.0),
+                Slider::Life => (&mut s.life_volume, 0.05, 0.0, 1.0),
                 Slider::Effects => (&mut s.effects_volume, 0.05, 0.0, 1.0),
                 Slider::UiScale => (&mut s.ui_scale, 0.05, 0.75, 1.5),
                 Slider::Rotate => (&mut s.camera_rotate, 0.25, 0.25, 3.0),
@@ -1088,6 +1117,7 @@ fn on_settings_activate(
         SettingsAction::Toggle(flag) => {
             let v = match flag {
                 Flag::Muted => &mut settings.muted,
+                Flag::MuteInBackground => &mut settings.mute_in_background,
                 Flag::Vsync => &mut settings.vsync,
                 Flag::Invert => &mut settings.invert_vertical,
                 Flag::SwapSticks => &mut settings.controller.swap_sticks,
@@ -1179,6 +1209,7 @@ fn on_settings_activate(
             screen.pad_view = v;
             screen.capturing = None;
         }
+        SettingsAction::Graphics(g) => g.apply(&mut settings.graphics),
         SettingsAction::Rebind(a) => {
             screen.capturing = if screen.capturing == Some(a) {
                 None
@@ -1264,6 +1295,58 @@ fn value_text(s: String) -> impl Bundle {
     )
 }
 
+/// A quiet explanatory line under a page's rows.
+pub(crate) fn note(p: &mut ChildSpawnerCommands, id: &str) {
+    p.spawn((
+        Text::new(text(id)),
+        font(13.0),
+        TextColor(QUIET),
+        Node {
+            margin: UiRect::top(px(8)),
+            max_width: px(PANEL_W - 48.0),
+            ..default()
+        },
+    ));
+}
+
+/// A labelled value with step buttons either side ("-" / "+" or "<" / ">").
+pub(crate) fn stepper_row(
+    p: &mut ChildSpawnerCommands,
+    id: &str,
+    back: SettingsAction,
+    forward: SettingsAction,
+    arrows: (&str, &str),
+    shown: String,
+) {
+    p.spawn(row()).with_children(|r| {
+        r.spawn(label(id));
+        r.spawn(settings_button(back, arrows.0.into(), 36.0));
+        r.spawn(value_text(shown));
+        r.spawn(settings_button(forward, arrows.1.into(), 36.0));
+    });
+}
+
+/// A labelled On/Off button.
+pub(crate) fn switch_row(p: &mut ChildSpawnerCommands, id: &str, action: SettingsAction, on: bool) {
+    p.spawn(row()).with_children(|r| {
+        r.spawn(label(id));
+        let state = text(if on { "settings-on" } else { "settings-off" });
+        r.spawn(settings_button(action, state, 120.0));
+    });
+}
+
+/// A thin rule between groups of rows.
+pub(crate) fn divider(p: &mut ChildSpawnerCommands) {
+    p.spawn((
+        Node {
+            height: px(1),
+            margin: UiRect::vertical(px(6)),
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.55, 0.78, 1.0, 0.12)),
+    ));
+}
+
 fn slider_row(p: &mut ChildSpawnerCommands, id: &str, slider: Slider, shown: String) {
     p.spawn(row()).with_children(|r| {
         r.spawn(label(id));
@@ -1318,7 +1401,7 @@ pub fn autosave_text(minutes: u32) -> String {
     }
 }
 
-fn percent_text(v: f32) -> String {
+pub(crate) fn percent_text(v: f32) -> String {
     format!("{:.0}%", v * 100.0)
 }
 
@@ -1406,7 +1489,7 @@ fn rebuild_screen(
                             tabs.spawn(settings_button(
                                 SettingsAction::Tab(t),
                                 text(t.text_id()),
-                                130.0,
+                                112.0,
                             ));
                         }
                     });
@@ -1427,9 +1510,15 @@ fn rebuild_screen(
                         );
                         slider_row(
                             b,
-                            "settings-audio-music",
-                            Slider::Music,
-                            percent_text(s.music_volume),
+                            "settings-audio-ambience",
+                            Slider::Ambience,
+                            percent_text(s.ambience_volume),
+                        );
+                        slider_row(
+                            b,
+                            "settings-audio-life",
+                            Slider::Life,
+                            percent_text(s.life_volume),
                         );
                         slider_row(
                             b,
@@ -1438,6 +1527,13 @@ fn rebuild_screen(
                             percent_text(s.effects_volume),
                         );
                         toggle_row(b, "settings-audio-mute", Flag::Muted, s.muted);
+                        toggle_row(
+                            b,
+                            "settings-audio-background",
+                            Flag::MuteInBackground,
+                            s.mute_in_background,
+                        );
+                        note(b, "settings-audio-note");
                     }
                     Tab::Display => {
                         choice_row(
@@ -1459,16 +1555,9 @@ fn rebuild_screen(
                             Slider::UiScale,
                             percent_text(s.ui_scale),
                         );
-                        b.spawn((
-                            Text::new(text("settings-display-resolution-note")),
-                            font(13.0),
-                            TextColor(QUIET),
-                            Node {
-                                margin: UiRect::top(px(8)),
-                                ..default()
-                            },
-                        ));
+                        note(b, "settings-display-resolution-note");
                     }
+                    Tab::Graphics => crate::graphics::graphics_page(b, s),
                     Tab::Controls => controls_page(b, s, &screen, pad_name.clone(), scroll),
                     Tab::Moments => moments_page(b, s),
                     Tab::Access => access_page(b, s),
@@ -1999,5 +2088,27 @@ mod tests {
         for p in crate::access::Palette::ALL {
             assert_ne!(text(p.text_id()), p.text_id());
         }
+    }
+
+    #[test]
+    fn old_music_volume_becomes_ambience() {
+        let s = Settings::from_ron("(music_volume: 0.3)").expect("parses");
+        assert_eq!(s.ambience_volume, 0.3);
+        assert_eq!(s.life_volume, 1.0);
+        assert!(!s.to_ron().contains("music_volume"));
+    }
+
+    #[test]
+    fn channel_levels_count_master_and_mute() {
+        let mut s = Settings {
+            master_volume: 0.5,
+            ambience_volume: 0.4,
+            life_volume: 0.8,
+            ..Default::default()
+        };
+        assert!((s.ambience_level() - 0.2).abs() < 1e-6);
+        assert!((s.life_level() - 0.4).abs() < 1e-6);
+        s.muted = true;
+        assert_eq!(s.life_level(), 0.0);
     }
 }

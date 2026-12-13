@@ -17,6 +17,14 @@ files or balance.
   (=), open the drawer (Tab) and the codex (K). Any key can now be cleared with the x next to
   it. A new default key that you already use for something else starts unbound instead of
   doubling up.
+- Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
+  (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
+  ambient volume carries over.
+- A new Graphics settings page: a Low, Medium or High quality preset, render resolution
+  (50-100%, drawn smaller and stretched while text stays sharp), smooth edges (MSAA), glow,
+  marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
+  a frame rate limit, and a lower frame rate while the game is in the background. Everything
+  applies at once. High is the game's existing look and stays the default.
 - Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a

@@ -15,6 +15,7 @@ mod camera;
 mod devshot;
 mod gamepad;
 mod gods;
+mod graphics;
 mod i18n;
 mod light;
 mod moments;
@@ -61,12 +62,16 @@ fn main() {
             profile::ProfilePlugin,
             achievements::AchievementsPlugin,
             camera::CameraPlugin,
+            graphics::GraphicsPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
             gods::GodsPlugin,
             settings::SettingsPlugin,
             access::AccessPlugin,
+        ))
+        // A second group: a plugin tuple holds at most 15.
+        .add_plugins((
             gamepad::GamepadPlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
