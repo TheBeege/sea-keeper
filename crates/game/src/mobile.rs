@@ -26,9 +26,15 @@ fn set_dir(name: &str, dir: &std::path::Path) {
 #[cfg(target_os = "android")]
 mod android {
     use crate::i18n::Lang;
-    use bevy::log::{error, info};
     use std::ffi::CString;
     use std::path::{Path, PathBuf};
+
+    // Bevy's logger isn't running yet, so these go to stderr, which Android's log shows under
+    // the RustStdoutStderr tag.
+    macro_rules! info {
+        ($($t:tt)*) => { eprintln!("sea_keeper::mobile: {}", format!($($t)*)) };
+    }
+    use info as error;
 
     pub fn prepare() {
         let Some(app) = bevy::android::ANDROID_APP.get() else {

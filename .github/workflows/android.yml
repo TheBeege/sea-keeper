@@ -80,12 +80,15 @@ jobs:
             adb install -r app-debug.apk
             adb logcat -c
             adb shell am start -W -n com.thebeege.seakeeper/.MainActivity
-            sleep 90
+            sleep 45
             adb exec-out screencap -p > boot.png
             adb logcat -d > logcat.txt
             adb shell pidof com.thebeege.seakeeper > pid.txt || true
             echo "Game process: $(cat pid.txt)"
-            grep -E "RustStdoutStderr|sea_keeper|bevy|wgpu|panicked|FATAL" logcat.txt | tail -150 || true
+            adb shell dumpsys activity activities | grep -iE "seakeeper|mResumedActivity|topResumed" | head -20 || true
+            grep -E "RustStdoutStderr|sea_keeper|ActivityManager|ActivityTaskManager|AndroidRuntime|DEBUG|panicked|FATAL|ANR" logcat.txt | tail -200 || true
+            # The screenshot, inline, so it can be read from the job log as well as the artifact.
+            echo "BOOT_PNG_BASE64_BEGIN"; base64 -w 0 boot.png; echo; echo "BOOT_PNG_BASE64_END"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
