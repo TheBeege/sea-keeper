@@ -555,3 +555,76 @@ guide-scout-title = Mira quién podría venir
 guide-scout = Abre el códice, o haz clic en una especie del panel lateral, para ver qué comida necesita antes de mudarse.
 guide-done-title = El mar es tuyo
 guide-done = Sigue el próximo desafío, arriba a la izquierda. El registro de Tritón te cuenta lo que pasó, y Muéstramelo te lleva allí.
+## Poderes nuevos: nombres, ayuda, errores, avisos
+
+power-halcyon-days = Días alciónicos
+power-spring-tide = Marea viva
+power-serpentine-vent = Fumarola serpentina
+power-shrug-shelf = Sacudir la plataforma
+power-aeolus-winds = Vientos de Eolo
+power-tritons-conch = Caracola de Tritón
+power-proteus = Consultar a Proteo
+power-help-halcyon-days = Días alciónicos (solo en invierno): sin tormentas en una zona de 7x7 durante una estación. En el mito, Eolo calmaba los vientos 14 días alrededor del solsticio de invierno para que su hija Alcíone, convertida en martín pescador, anidara sobre el mar. Úsalo para proteger las algas y a los recién llegados frágiles.
+power-help-spring-tide = Marea viva (solo con luna nueva o llena): mezcla de marea fuerte en la plataforma poco profunda de una zona de 7x7 durante dos semanas, y un poco en aguas profundas. Con luna nueva y llena, el sol y la luna tiran en línea, y la marea solar, cerca de la mitad de la lunar, se suma. Mira la luna en la barra superior.
+power-help-serpentine-vent = Fumarola serpentina: abre una fumarola fría y alcalina sin magma, donde el agua de mar reacciona con roca del manto. Da un tercio de lo que da una fumarola negra, pero nunca muere. El campo real de Lost City lleva más de 120 000 años activo, y su chimenea más grande se llama Poseidón.
+power-help-shrug-shelf = Sacudir la plataforma: apunta al borde de la plataforma para lanzar un alud de lodo submarino cuesta abajo. Casi todo el detrito de ahí, y la mitad de la vida del fondo, cae a la columna vecina más profunda como comida para carroñeros. En 1929 uno frente a Terranova corrió a 60-100 km/h y cortó 12 cables transatlánticos.
+power-help-aeolus-winds = Vientos de Eolo: haz clic en la mitad del mapa que debe aflorar. Durante un año el viento empuja el agua superficial mar adentro, y agua profunda y rica sube a reemplazarla, como frente a California y Perú. La otra mitad recibe menos.
+power-help-tritons-conch = Caracola de Tritón: Tritón toca el sonido de un arrecife sano sobre una zona de 5x5 durante dos estaciones. Ahí, los fundadores cuentan las buenas estaciones el doble de rápido. Poner grabaciones de arrecifes sanos sobre arrecifes dañados de verdad duplicó los peces que llegaron.
+power-help-proteus = Consultar a Proteo: el viejo del mar, que pastorea las focas de Poseidón, debe decir la verdad si lo sujetas mientras cambia de forma. Predice las tormentas y olas de calor de la próxima estación, las fumarolas a punto de morir y qué fundadores están a una buena estación de llegar.
+err-locked = Ese poder aún no está desbloqueado
+err-wrong-season = Eso solo funciona en { $season }
+err-needs-spring-tide = Eso solo funciona con luna nueva o llena
+err-no-slope = No hay agua más profunda al lado para que se deslice el lodo
+err-vent-here = Ya hay una fumarola aquí
+moon-new = Luna nueva (marea viva)
+moon-waxing = Luna creciente
+moon-full = Luna llena (marea viva)
+moon-waning = Luna menguante
+feed-halcyon = El viento amaina. En algún lugar un martín pescador hace su nido en alta mar, que no es como funcionan los martines pescadores, pero es un mito.
+feed-spring-tide = El sol y la luna tiran juntos. La marea inunda la plataforma y la revuelve de arriba abajo.
+feed-shrug = El borde de la plataforma cede. Un río de lodo baja atronando por la ladera y los carroñeros de abajo ponen la mesa.
+feed-aeolus = Eolo abre su odre de vientos. Una costa aflorará todo el año; la otra se enfurruñará.
+feed-conch = Tritón sopla la caracola. Suena a camarones pistola y peces gruñones, que para una larva significa hogar.
+unlock-line-raise = Ahora el propio lecho marino es tuyo para alzarlo.
+unlock-line-halcyon = A Eolo le impresiona que usaras tres poderes sin romper nada. Te presta mares de invierno en calma.
+unlock-line-spring-tide = Selene ha notado cuánto revuelves. Alineará la luna para ti.
+unlock-line-serpentine = Aprendiste la forma lenta de hacer una fumarola: echa agua de mar sobre roca del manto y espera.
+unlock-line-shrug = Algo allá abajo quiere lodo. Puedes complacerlo.
+unlock-line-aeolus = Diez especies asentadas. Eolo te prestará el viento dominante, de año en año.
+unlock-line-conch = Tritón encontró una caracola nueva. Las conchas de tritón gigante son las mejores, y además esos caracoles comen estrellas corona de espinas.
+unlock-line-proteus = Proteo decidió que tu mar merece vigilarse. Sujétalo fuerte y te dirá el futuro.
+feed-prophecy = Proteo, tras ser león, serpiente y leopardo: "{ $lines }"
+prophecy-no-storms = No habrá tormentas la próxima estación.
+prophecy-storms =
+    { $count ->
+        [one] Una tormenta la próxima estación.
+       *[other] { $count } tormentas la próxima estación.
+    }
+prophecy-heatwave = Se acerca una ola de calor.
+prophecy-vents =
+    { $count ->
+        [one] Una fumarola morirá antes de dos estaciones.
+       *[other] { $count } fumarolas morirán antes de dos estaciones.
+    }
+prophecy-arrivals = Casi aquí: { $species }.
+action-power-5 = Días alciónicos
+action-power-6 = Marea viva
+action-power-7 = Fumarola serpentina
+action-power-8 = Sacudir la plataforma
+action-power-9 = Vientos de Eolo
+action-power-10 = Caracola de Tritón
+action-power-11 = Consultar a Proteo
+aim-look-halcyon-days = Busca: algas o recién llegados que una tormenta de invierno destrozaría.
+aim-look-spring-tide = Busca: agua somera de plataforma, con luna nueva o llena.
+aim-look-serpentine-vent = Busca: cualquier fondo profundo sin fumarola. Es débil, así que ponla cerca de algo que la necesite.
+aim-look-shrug-shelf = Busca: el borde donde la plataforma cae a aguas profundas.
+aim-look-aeolus-winds = Busca: la mitad del mapa que quieres rica todo el año.
+aim-look-tritons-conch = Busca: la zona donde quieres que lleguen fundadores.
+aim-look-proteus = Busca: donde sea. Él ve todo el mar.
+log-halcyon = Días alciónicos
+log-spring-tide = Marea viva
+log-shrug = La plataforma se deslizó
+log-aeolus = Soplan los vientos de Eolo
+log-conch = Caracola de Tritón
+log-power-unlocked = Poder nuevo: { $name }
+log-prophecy = Proteo habla

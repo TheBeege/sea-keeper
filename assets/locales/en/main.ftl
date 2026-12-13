@@ -395,3 +395,77 @@ action-quicksave = Quicksave
 action-quickload = Quickload
 action-mute = Mute
 key-space = Space
+
+## New powers: names, help, errors, feed lines
+
+power-halcyon-days = Halcyon days
+power-spring-tide = Spring tide
+power-serpentine-vent = Serpentine vent
+power-shrug-shelf = Shrug the shelf
+power-aeolus-winds = Aeolus's winds
+power-tritons-conch = Triton's conch
+power-proteus = Ask Proteus
+power-help-halcyon-days = Halcyon days (winter only): no storms in a 7x7 patch for a season. In the myth, Aeolus calmed the winds for 14 days around the winter solstice so his daughter Alcyone, turned into a kingfisher, could nest on the sea. Use it to shelter kelp and fragile newcomers.
+power-help-spring-tide = Spring tide (new or full moon only): strong tidal mixing on the shallow shelf in a 7x7 patch for two weeks, and a little in deep water. At new and full moon the sun and moon pull in line, and the sun's tide, about half the moon's, adds to it. Watch the moon in the top bar.
+power-help-serpentine-vent = Serpentine vent: open a cool, alkaline vent with no magma, where seawater reacts with mantle rock. It gives about a third of a black smoker's output, but it never dies. The real Lost City field has been venting for over 120,000 years, and its biggest chimney is named Poseidon.
+power-help-shrug-shelf = Shrug the shelf: aim at a shelf edge to send an undersea mudslide downslope. Most of the detritus there, and half the seafloor life, pours into the deepest neighbor as food for scavengers. In 1929 one off Newfoundland ran at 60 to 100 km/h and snapped 12 transatlantic cables.
+power-help-aeolus-winds = Aeolus's winds: click the half of the map that should upwell. For a year the wind pushes surface water offshore there, and deep, rich water rises to replace it, as off California and Peru. The other half gets less.
+power-help-tritons-conch = Triton's conch: Triton plays the sound of a healthy reef over a 5x5 patch for two seasons. Founders count good seasons there twice as fast. Playing reef recordings over damaged reefs really did double the number of fish that arrived.
+power-help-proteus = Ask Proteus: the old man of the sea, who herds Poseidon's seals, must tell the truth if you hold on through his shape-shifting. He foretells next season's storms and heat waves, vents about to die, and which founders are one good season away.
+err-locked = That power isn't unlocked yet
+err-wrong-season = That only works in { $season }
+err-needs-spring-tide = That only works at new or full moon
+err-no-slope = There's no deeper water next door for the mud to slide into
+err-vent-here = There is already a vent here
+moon-new = New moon (spring tide)
+moon-waxing = Waxing moon
+moon-full = Full moon (spring tide)
+moon-waning = Waning moon
+feed-halcyon = The wind drops. Somewhere a kingfisher builds a nest on the open sea, which is not how kingfishers work, but it is a myth.
+feed-spring-tide = The sun and moon pull together. The tide floods the shelf and churns it from top to bottom.
+feed-shrug = The shelf edge gives way. A river of mud thunders downslope, and the scavengers below set the table.
+feed-aeolus = Aeolus opens his bag of winds. One coast will upwell all year; the other will sulk.
+feed-conch = Triton blows the conch. It sounds like snapping shrimp and grumbling fish, which to a larva means home.
+unlock-line-raise = The seabed itself is yours to lift now.
+unlock-line-halcyon = Aeolus is impressed you used three powers without breaking anything. He lends you calm winter seas.
+unlock-line-spring-tide = Selene has noticed how much you stir. She will line up the moon for you.
+unlock-line-serpentine = You've learned the slow way to make a vent: add seawater to mantle rock and wait.
+unlock-line-shrug = Something down deep wants mud. You can oblige.
+unlock-line-aeolus = Ten species settled. Aeolus will lend you the prevailing wind, a year at a time.
+unlock-line-conch = Triton found a new conch. Giant triton shells make the best ones, and the snails eat crown-of-thorns starfish too.
+unlock-line-proteus = Proteus has decided your sea is worth watching. Hold on tight and he'll tell you the future.
+feed-prophecy = Proteus, after being a lion, a snake and a leopard: "{ $lines }"
+prophecy-no-storms = No storms next season.
+prophecy-storms =
+    { $count ->
+        [one] A storm next season.
+       *[other] { $count } storms next season.
+    }
+prophecy-heatwave = A heat wave is coming.
+prophecy-vents =
+    { $count ->
+        [one] One vent will die within two seasons.
+       *[other] { $count } vents will die within two seasons.
+    }
+prophecy-arrivals = Almost here: { $species }.
+action-power-5 = Halcyon days
+action-power-6 = Spring tide
+action-power-7 = Serpentine vent
+action-power-8 = Shrug the shelf
+action-power-9 = Aeolus's winds
+action-power-10 = Triton's conch
+action-power-11 = Ask Proteus
+aim-look-halcyon-days = Look for: kelp or newcomers that a winter storm would wreck.
+aim-look-spring-tide = Look for: shallow shelf water, at new or full moon.
+aim-look-serpentine-vent = Look for: any deep seafloor without a vent. It is weak, so build near something that needs it.
+aim-look-shrug-shelf = Look for: the edge where shallow shelf drops into deep water.
+aim-look-aeolus-winds = Look for: the half of the map you want rich all year.
+aim-look-tritons-conch = Look for: the patch where you want founders to arrive.
+aim-look-proteus = Look for: anywhere. He sees the whole sea.
+log-halcyon = Halcyon days
+log-spring-tide = Spring tide
+log-shrug = The shelf slid
+log-aeolus = Aeolus's winds blow
+log-conch = Triton's conch
+log-power-unlocked = New power: { $name }
+log-prophecy = Proteus speaks

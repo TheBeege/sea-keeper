@@ -138,5 +138,6 @@ impl Sim {
                 self.events.push(SimEvent::GoalCompleted { goal: g });
             }
         }
+        self.check_unlocks();
     }
 }

@@ -1,4 +1,7 @@
 // Costs in Glory; cooldowns and durations in ticks (13 ticks = 1 season).
+// unlock: Start, Goal("goal id"), Tier(n), Species("id"), Used("PowerName", times), or Any([...]).
+// Unlocks are permanent.
+// sky: Any, Season(Winter) etc., or SpringTide (new or full moon only).
 (
     // magnitude = meters the seafloor rises around the new vent.
     earth_shake: (cost: 40.0, cooldown_ticks: 26, radius: 1, magnitude: 200.0, duration_ticks: 0),
@@ -8,6 +11,28 @@
     seed_waters: (cost: 10.0, cooldown_ticks: 4, radius: 1, magnitude: 5.0, duration_ticks: 0),
     // magnitude = fraction of the depth removed at the center (neighbors get half).
     // Costly on purpose: the late-game Glory sink that builds new shallows.
-    raise_seabed: (cost: 150.0, cooldown_ticks: 26, radius: 1, magnitude: 0.5, duration_ticks: 0),
+    raise_seabed: (unlock: Tier(3), cost: 150.0, cooldown_ticks: 26, radius: 1, magnitude: 0.5, duration_ticks: 0),
     raise_seabed_min_depth: 8.0,
+
+    // No storms in a 7x7 patch for a season and a bit. Winter only, like the myth's 14 calm days
+    // around the solstice. Aeolus grants it once Poseidon has tried his three first powers.
+    halcyon_days: (unlock: Goal("try_powers"), sky: Season(Winter), cost: 20.0, cooldown_ticks: 52, radius: 3, magnitude: 0.0, duration_ticks: 16),
+    // magnitude = upwelling bonus on the shelf for `duration_ticks`; deep columns get
+    // `spring_tide_deep_share` of it. New or full moon only. Selene notices a god who keeps
+    // stirring the sea.
+    spring_tide: (unlock: Used("StirCurrents", 8), sky: SpringTide, cost: 25.0, cooldown_ticks: 13, radius: 3, magnitude: 1.5, duration_ticks: 2),
+    spring_tide_deep_share: 0.25,
+    // magnitude = vent output (a black smoker starts at 1.0). Never dies.
+    serpentine_vent: (unlock: Tier(2), cost: 60.0, cooldown_ticks: 52, radius: 0, magnitude: 0.35, duration_ticks: 0),
+    // magnitude = share of the column's detritus that slides to the deeper neighbor.
+    // Unlocks with the first deep scavenger that would eat the mud, or at tier 3.
+    shrug_shelf: (unlock: Any([Species("hagfish"), Species("grenadier"), Species("sea_cucumber"), Tier(3)]), cost: 30.0, cooldown_ticks: 26, radius: 0, magnitude: 0.8, duration_ticks: 0),
+    shrug_bury_share: 0.5,
+    // magnitude = upwelling bonus on the chosen half of the map (the other half loses half
+    // as much), for a year.
+    aeolus_winds: (unlock: Goal("ten"), cost: 80.0, cooldown_ticks: 52, radius: 0, magnitude: 0.6, duration_ticks: 52),
+    // Reef song in a 5x5 patch for two seasons: founders count surplus seasons twice as fast.
+    tritons_conch: (unlock: Any([Species("giant_triton"), Tier(4)]), cost: 25.0, cooldown_ticks: 26, radius: 2, magnitude: 0.0, duration_ticks: 26),
+    // Foretells next season's storms and heat, dying vents and arrivals.
+    proteus: (unlock: Any([Species("harbor_seal"), Tier(4)]), cost: 15.0, cooldown_ticks: 13, radius: 0, magnitude: 0.0, duration_ticks: 0),
 )

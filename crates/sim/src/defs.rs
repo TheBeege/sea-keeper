@@ -314,6 +314,14 @@ pub struct WorldConfig {
     /// sediments, archaea and sulfate-reducing bacteria turn methane into sulfide together.
     #[serde(default)]
     pub methane_to_sulfide: f64,
+    /// Ticks in one lunar cycle (new, waxing, full, waning). A tick is about a week and a
+    /// real lunar month is 29.5 days, so 4.
+    #[serde(default = "four")]
+    pub lunar_ticks: u32,
+}
+
+fn four() -> u32 {
+    4
 }
 
 fn one() -> f64 {
@@ -336,9 +344,45 @@ pub struct SeasonsConfig {
     pub surface_temp_offset: [f64; 4],
 }
 
+/// What it takes to unlock a power.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub enum Unlock {
+    /// Available from the first second.
+    #[default]
+    Start,
+    /// This Olympus challenge (by goal id) is done.
+    Goal(String),
+    /// Any species of this tier has been established.
+    Tier(u8),
+    /// This species has been established.
+    Species(String),
+    /// This power (by name, e.g. "StirCurrents") used at least this many times.
+    Used(String, u32),
+    /// Any one of these.
+    Any(Vec<Unlock>),
+}
+
+/// When in the sky's calendar a power can be used.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Sky {
+    /// Any time.
+    #[default]
+    Any,
+    /// Only in this season.
+    Season(Season),
+    /// Only at new or full moon, when the sun and moon line up.
+    SpringTide,
+}
+
 /// One power's tuning.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct PowerDef {
+    /// How the power is unlocked. Once unlocked it stays unlocked.
+    #[serde(default)]
+    pub unlock: Unlock,
+    /// When it can be used.
+    #[serde(default)]
+    pub sky: Sky,
     pub cost: f64,
     /// Cooldown in ticks.
     pub cooldown_ticks: u32,
@@ -356,6 +400,26 @@ pub struct PowersConfig {
     pub seed_waters: PowerDef,
     #[serde(default)]
     pub raise_seabed: PowerDef,
+    #[serde(default)]
+    pub halcyon_days: PowerDef,
+    #[serde(default)]
+    pub spring_tide: PowerDef,
+    #[serde(default)]
+    pub serpentine_vent: PowerDef,
+    #[serde(default)]
+    pub shrug_shelf: PowerDef,
+    #[serde(default)]
+    pub aeolus_winds: PowerDef,
+    #[serde(default)]
+    pub tritons_conch: PowerDef,
+    #[serde(default)]
+    pub proteus: PowerDef,
+    /// Share of the seafloor life on the slipping shelf that the mudslide buries.
+    #[serde(default)]
+    pub shrug_bury_share: f64,
+    /// A spring tide stirs shelf columns fully, deep columns by this share.
+    #[serde(default)]
+    pub spring_tide_deep_share: f64,
     /// Raise the seabed never lifts a column shallower than this (meters).
     #[serde(default = "default_raise_min")]
     pub raise_seabed_min_depth: f64,

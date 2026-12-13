@@ -18,6 +18,16 @@ fn data_loads_and_validates() {
 }
 
 #[test]
+fn unlocks_naming_unknown_things_are_rejected() {
+    let mut d = data();
+    d.powers.proteus.unlock = Unlock::Any(vec![Unlock::Species("selkie".into())]);
+    assert!(matches!(
+        data::validate(&d),
+        Err(data::DataError::BadUnlock { .. })
+    ));
+}
+
+#[test]
 fn unknown_food_is_rejected() {
     let mut d = data();
     d.species[4].diet[0].food = "unicorn".into();
@@ -150,7 +160,7 @@ fn earth_shake_opens_and_seals_a_vent() {
         }),
         Err(CommandError::OnCooldown { .. })
     ));
-    s.cooldowns = [0; 4];
+    s.cooldowns = vec![0; sim::Power::COUNT];
     s.queue(Command {
         power: Power::EarthShake,
         col,
@@ -352,6 +362,15 @@ fn raise_seabed_makes_shallows_until_the_floor() {
     let col = (0..s.world.columns.len())
         .find(|&c| s.world.columns[c].depth > 1000.0)
         .unwrap();
+    s.glory = 1000.0;
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::RaiseSeabed,
+            col
+        }),
+        Err(CommandError::Locked)
+    ));
+    s.unlocked = vec![true; Power::COUNT];
     let before = s.world.columns[col].depth;
     s.glory = 1000.0;
     s.queue(Command {
@@ -373,7 +392,7 @@ fn raise_seabed_makes_shallows_until_the_floor() {
     // Keep raising: it stops at the floor and then refuses.
     let floor = s.data.powers.raise_seabed_min_depth;
     for _ in 0..20 {
-        s.cooldowns = [0; 4];
+        s.cooldowns = vec![0; sim::Power::COUNT];
         s.glory = 1000.0;
         if s.queue(Command {
             power: Power::RaiseSeabed,
@@ -391,7 +410,7 @@ fn raise_seabed_makes_shallows_until_the_floor() {
         !s.world.cells[World::cell_index(col, 2)].exists,
         "midnight band is gone"
     );
-    s.cooldowns = [0; 4];
+    s.cooldowns = vec![0; sim::Power::COUNT];
     assert!(matches!(
         s.check_command(&Command {
             power: Power::RaiseSeabed,
@@ -456,4 +475,267 @@ fn earth_shake_wakes_a_dormant_seep() {
     assert!(s.drain_events().contains(&SimEvent::SeepWoken { col }));
     s.run(2);
     assert!(s.world.cells[World::cell_index(col, SEAFLOOR)].methane > 0.0);
+}
+
+/// A sim with every power unlocked and plenty of Glory.
+fn unlocked_sim(start: Start) -> Sim {
+    let mut s = Sim::new(data(), 11, start);
+    s.unlocked = vec![true; Power::COUNT];
+    s.glory = 10_000.0;
+    s
+}
+
+fn deep_col(s: &Sim) -> usize {
+    (0..s.world.columns.len())
+        .find(|&c| s.world.columns[c].depth > 2000.0)
+        .unwrap()
+}
+
+#[test]
+fn only_the_basic_powers_are_open_at_the_start() {
+    let mut s = Sim::new(data(), 5, Start::Kelp);
+    for p in Power::ALL {
+        assert_eq!(s.is_unlocked(p), Power::BASIC.contains(&p), "{p:?}");
+    }
+    // Using the three first powers completes "Flex a little", and Aeolus grants Halcyon days.
+    s.glory = 1000.0;
+    let col = deep_col(&s);
+    for p in Power::BASIC {
+        s.queue(Command { power: p, col }).unwrap();
+    }
+    s.step();
+    s.step();
+    assert!(s.is_unlocked(Power::HalcyonDays));
+    assert!(s.drain_events().contains(&SimEvent::PowerUnlocked {
+        power: Power::HalcyonDays
+    }));
+    assert!(!s.is_unlocked(Power::Proteus));
+}
+
+#[test]
+fn tier_and_species_keys_unlock_powers() {
+    let mut s = Sim::new(data(), 5, Start::Kelp);
+    let seal = s.species_index("harbor_seal").unwrap();
+    s.rules[seal].state = SpeciesState::Established;
+    s.step();
+    // Proteus is the seal's species key; a seal is also tier 4, so the tier keys open too.
+    assert!(s.is_unlocked(Power::Proteus));
+    assert!(s.is_unlocked(Power::RaiseSeabed));
+    assert!(
+        !s.is_unlocked(Power::SpringTide),
+        "needs Stir the currents used 8 times"
+    );
+    s.power_uses[Power::StirCurrents.index()] = 8;
+    s.step();
+    assert!(s.is_unlocked(Power::SpringTide));
+}
+
+#[test]
+fn halcyon_days_only_in_winter_and_it_stops_storms() {
+    let mut s = unlocked_sim(Start::Kelp);
+    let col = deep_col(&s);
+    assert_eq!(s.season(), Season::Spring);
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::HalcyonDays,
+            col
+        }),
+        Err(CommandError::WrongSeason(Season::Winter))
+    ));
+    s.tick = 3 * s.ticks_per_season();
+    s.world.columns[col].storm_ticks = 4;
+    s.queue(Command {
+        power: Power::HalcyonDays,
+        col,
+    })
+    .unwrap();
+    s.apply_pending_for_test();
+    assert_eq!(s.world.columns[col].storm_ticks, 0);
+    assert!(s.world.columns[col].calm_ticks > 0);
+    // Force a storm everywhere at the season's end: the calm patch is spared.
+    s.forecast = Some(Weather {
+        storms: vec![true; 1000],
+        heatwave: false,
+    });
+    s.run(s.ticks_per_season());
+    assert_eq!(s.world.columns[col].storm_ticks, 0);
+    assert!(s.world.columns.iter().any(|c| c.storm_ticks > 0));
+}
+
+#[test]
+fn spring_tide_needs_new_or_full_moon_and_mixes_the_shelf() {
+    let mut s = unlocked_sim(Start::Kelp);
+    let shelf = (0..s.world.columns.len())
+        .find(|&c| {
+            s.world.cells[World::cell_index(c, 0)].exists
+                && !s.world.cells[World::cell_index(c, 1)].exists
+        })
+        .unwrap();
+    s.tick = 1;
+    assert_eq!(s.moon_phase(), MoonPhase::Waxing);
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::SpringTide,
+            col: shelf
+        }),
+        Err(CommandError::NeedsSpringTide)
+    ));
+    s.tick = 2;
+    assert_eq!(s.moon_phase(), MoonPhase::Full);
+    let before = {
+        let mut t = s.clone();
+        t.step();
+        t.world.columns[shelf].upwelling
+    };
+    s.queue(Command {
+        power: Power::SpringTide,
+        col: shelf,
+    })
+    .unwrap();
+    s.step();
+    assert!(s.world.columns[shelf].upwelling > before + 0.5);
+}
+
+#[test]
+fn serpentine_vents_never_die() {
+    let mut s = unlocked_sim(Start::Seeps);
+    let col = deep_col(&s);
+    s.queue(Command {
+        power: Power::SerpentineVent,
+        col,
+    })
+    .unwrap();
+    s.apply_pending_for_test();
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::SerpentineVent,
+            col
+        }),
+        Err(CommandError::OnCooldown { .. } | CommandError::VentHere)
+    ));
+    s.run(s.ticks_per_season() * 4 * 50 + 1);
+    let v = s.world.vents.iter().find(|v| v.col == col).unwrap();
+    assert!(v.active && v.serpentine);
+    assert!((v.output - s.data.powers.serpentine_vent.magnitude).abs() < 1e-9);
+    assert!(s.stats.col_sulfide[col] > 0.0);
+}
+
+#[test]
+fn shrugging_the_shelf_sends_mud_downslope() {
+    let mut s = unlocked_sim(Start::Kelp);
+    let col = (0..s.world.columns.len())
+        .find(|&c| {
+            s.world.columns[c].depth < 300.0
+                && s.world
+                    .within(c, 1)
+                    .iter()
+                    .any(|&(k, _)| s.world.columns[k].depth > s.world.columns[c].depth + 100.0)
+        })
+        .expect("a shelf edge");
+    let flat = (0..s.world.columns.len())
+        .find(|&c| {
+            s.world
+                .within(c, 1)
+                .iter()
+                .all(|&(k, _)| s.world.columns[k].depth <= s.world.columns[c].depth + 100.0)
+        })
+        .unwrap();
+    assert!(matches!(
+        s.check_command(&Command {
+            power: Power::ShrugShelf,
+            col: flat
+        }),
+        Err(CommandError::NoSlope)
+    ));
+    s.world.cells[World::cell_index(col, SEAFLOOR)].detritus = 100.0;
+    let deep_detritus = |s: &Sim| -> f64 {
+        s.world
+            .within(col, 1)
+            .iter()
+            .filter(|&&(k, _)| k != col)
+            .map(|&(k, _)| s.world.cells[World::cell_index(k, SEAFLOOR)].detritus)
+            .sum()
+    };
+    let before = deep_detritus(&s);
+    s.queue(Command {
+        power: Power::ShrugShelf,
+        col,
+    })
+    .unwrap();
+    s.apply_pending_for_test();
+    assert!(s.world.cells[World::cell_index(col, SEAFLOOR)].detritus < 25.0);
+    assert!(deep_detritus(&s) >= before + 80.0);
+}
+
+#[test]
+fn aeolus_winds_upwell_one_half_of_the_map() {
+    let mut s = unlocked_sim(Start::OpenOcean);
+    let w = s.world.width;
+    let west = s.world.col_index(1, 3);
+    let east = s.world.col_index(w - 2, 3);
+    let mut calm = s.clone();
+    s.queue(Command {
+        power: Power::AeolusWinds,
+        col: west,
+    })
+    .unwrap();
+    s.step();
+    calm.step();
+    assert!(s.world.columns[west].upwelling > calm.world.columns[west].upwelling);
+    assert!(s.world.columns[east].upwelling <= calm.world.columns[east].upwelling);
+    s.run(s.ticks_per_season() * 4);
+    assert!(s.wind.is_none());
+}
+
+#[test]
+fn conch_song_speeds_up_attraction() {
+    let mut s = unlocked_sim(Start::OpenOcean);
+    s.run(s.ticks_per_season() * 4);
+    let mut sung = s.clone();
+    // Sing everywhere so whichever patch is best is covered.
+    for c in &mut sung.world.columns {
+        c.song_ticks = 1000;
+    }
+    s.run(s.ticks_per_season());
+    sung.run(s.ticks_per_season());
+    let count = |s: &Sim| -> u32 {
+        s.rules
+            .iter()
+            .map(|r| match r.state {
+                SpeciesState::Eligible => r.attraction_count,
+                _ => 10,
+            })
+            .sum()
+    };
+    assert!(count(&sung) > count(&s));
+}
+
+#[test]
+fn proteus_foretells_the_next_seasons_storms() {
+    let mut s = unlocked_sim(Start::Kelp);
+    let col = deep_col(&s);
+    s.run(s.ticks_per_season() + 2);
+    s.drain_events();
+    s.queue(Command {
+        power: Power::Proteus,
+        col,
+    })
+    .unwrap();
+    s.step();
+    let prophecy = s
+        .drain_events()
+        .into_iter()
+        .find_map(|e| match e {
+            SimEvent::Prophecy(p) => Some(p),
+            _ => None,
+        })
+        .expect("Proteus speaks");
+    let left = s.ticks_per_season() - s.tick % s.ticks_per_season();
+    s.run(left);
+    let storm = s.drain_events().into_iter().find_map(|e| match e {
+        SimEvent::Storm { col } => Some(col),
+        _ => None,
+    });
+    // Triton reports the first storm block; Proteus named them all.
+    assert_eq!(storm, prophecy.storms.first().copied());
 }

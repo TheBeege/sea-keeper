@@ -22,6 +22,17 @@ pub struct Column {
     pub stir_ticks: u32,
     /// Storm effect from Zeus.
     pub storm_ticks: u32,
+    /// Halcyon days: no storms here while this counts down.
+    #[serde(default)]
+    pub calm_ticks: u32,
+    /// Spring tide mixing bonus and how long it lasts.
+    #[serde(default)]
+    pub tide_bonus: f64,
+    #[serde(default)]
+    pub tide_ticks: u32,
+    /// Triton's conch is playing reef song here: founders find the place faster.
+    #[serde(default)]
+    pub song_ticks: u32,
     /// Current upwelling (computed each tick).
     pub upwelling: f64,
     /// Water clarity, 0 to 1 (computed each tick).
@@ -56,6 +67,9 @@ pub struct Vent {
     pub active: bool,
     /// Set once the waning warning has been sent.
     pub warned: bool,
+    /// A serpentine vent (like Lost City): cooler, weaker, and it never dies.
+    #[serde(default)]
+    pub serpentine: bool,
 }
 
 impl Vent {
@@ -270,6 +284,10 @@ impl World {
                     stir_bonus: 0.0,
                     stir_ticks: 0,
                     storm_ticks: 0,
+                    calm_ticks: 0,
+                    tide_bonus: 0.0,
+                    tide_ticks: 0,
+                    song_ticks: 0,
                     upwelling: cfg.upwelling_base,
                     clarity: 1.0,
                 });

@@ -107,26 +107,86 @@ pub enum SimEvent {
         power: Power,
         col: usize,
     },
+    /// A new power is ready to use.
+    PowerUnlocked {
+        power: Power,
+    },
+    /// Proteus, held fast, tells what the next season brings.
+    Prophecy(Prophecy),
     GoalCompleted {
         goal: usize,
     },
 }
 
-/// Poseidon's powers: the three MVP powers plus the costly late-game Raise the seabed.
+/// What Proteus foresees for the coming season.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Prophecy {
+    /// Center zones of the storm blocks Zeus will hit.
+    pub storms: Vec<usize>,
+    pub heatwave: bool,
+    /// Vents that will die within two seasons.
+    pub dying_vents: Vec<usize>,
+    /// Species whose founders are one good season away.
+    pub arrivals: Vec<usize>,
+}
+
+/// The weather Zeus has in store for one season, rolled a season ahead so Proteus can see it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Weather {
+    /// One entry per 12 x 12-zone storm block, row by row.
+    pub storms: Vec<bool>,
+    pub heatwave: bool,
+}
+
+/// Aeolus's prevailing wind: upwelling along one half of the map, less on the other.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Wind {
+    /// The upwelling coast is the western half (x < width / 2) when true.
+    pub west: bool,
+    pub strength: f64,
+    pub ticks: u32,
+}
+
+/// The moon's phase, one step per tick through the lunar cycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MoonPhase {
+    New,
+    Waxing,
+    Full,
+    Waning,
+}
+
+/// Poseidon's powers. The first three are there from the start; the rest unlock as the sea
+/// fills up (see `unlock` in `powers.ron`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Power {
     EarthShake,
     StirCurrents,
     SeedWaters,
     RaiseSeabed,
+    HalcyonDays,
+    SpringTide,
+    SerpentineVent,
+    ShrugShelf,
+    AeolusWinds,
+    TritonsConch,
+    Proteus,
 }
 
 impl Power {
-    pub const ALL: [Power; 4] = [
+    pub const COUNT: usize = 11;
+    pub const ALL: [Power; Power::COUNT] = [
         Power::EarthShake,
         Power::StirCurrents,
         Power::SeedWaters,
         Power::RaiseSeabed,
+        Power::HalcyonDays,
+        Power::SpringTide,
+        Power::SerpentineVent,
+        Power::ShrugShelf,
+        Power::AeolusWinds,
+        Power::TritonsConch,
+        Power::Proteus,
     ];
     /// The starting powers that the "try every power" challenge asks for.
     pub const BASIC: [Power; 3] = [Power::EarthShake, Power::StirCurrents, Power::SeedWaters];
@@ -154,6 +214,16 @@ pub enum CommandError {
     NoSunlitWater,
     #[error("the seabed here is already as high as Poseidon will raise it")]
     AlreadyShallow,
+    #[error("that power is still locked")]
+    Locked,
+    #[error("that power only works in {0:?}")]
+    WrongSeason(Season),
+    #[error("that power only works at new or full moon")]
+    NeedsSpringTide,
+    #[error("there is no deeper water next to this spot for the mud to slide into")]
+    NoSlope,
+    #[error("there is already a vent here")]
+    VentHere,
 }
 
 /// Which branch the player starts on.
@@ -176,14 +246,22 @@ pub struct Sim {
     pub world: World,
     pub rules: Vec<SpeciesRules>,
     pub glory: f64,
-    pub cooldowns: [u32; 4],
+    pub cooldowns: Vec<u32>,
     pub heatwave: bool,
     pub stats: SeasonStats,
     pub local: LocalHistory,
     /// Which goals are done, by index into `data.goals`.
     pub goals_done: Vec<bool>,
-    /// Which powers have been used at least once.
-    pub powers_used: [bool; 4],
+    /// Which powers have been used at least once, by `Power::index`.
+    pub powers_used: Vec<bool>,
+    /// How many times each power has been used, by `Power::index`.
+    pub power_uses: Vec<u32>,
+    /// Which powers are unlocked, by `Power::index`.
+    pub unlocked: Vec<bool>,
+    /// Zeus's weather for the next season, rolled one season ahead.
+    pub forecast: Option<Weather>,
+    /// Aeolus's prevailing wind, while it blows.
+    pub wind: Option<Wind>,
     pub rng: ChaCha8Rng,
     #[serde(skip)]
     pub pending: Vec<Command>,
@@ -220,7 +298,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 5;
+pub const SAVE_VERSION: u32 = 6;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -264,12 +342,16 @@ impl Sim {
             world,
             rules,
             glory: data.world.starting_glory,
-            cooldowns: [0; 4],
+            cooldowns: vec![0; Power::COUNT],
             heatwave: false,
             stats: SeasonStats::default(),
             local: LocalHistory::default(),
             goals_done: Vec::new(),
-            powers_used: [false; 4],
+            powers_used: vec![false; Power::COUNT],
+            power_uses: vec![0; Power::COUNT],
+            unlocked: vec![false; Power::COUNT],
+            forecast: None,
+            wind: None,
             rng,
             pending: Vec::new(),
             events: Vec::new(),
@@ -314,6 +396,7 @@ impl Sim {
                 sim.seed_established("turf_algae");
             }
         }
+        sim.check_unlocks();
         sim.events.clear();
         sim
     }
@@ -375,6 +458,7 @@ impl Sim {
             lifespan,
             active: true,
             warned: false,
+            serpentine: false,
         });
         self.world.recompute_vent_distance();
     }
@@ -389,6 +473,108 @@ impl Sim {
 
     pub fn year(&self) -> u32 {
         (self.tick / (self.ticks_per_season() * 4)) as u32 + 1
+    }
+
+    /// The moon's phase this tick.
+    pub fn moon_phase(&self) -> MoonPhase {
+        let l = self.data.world.lunar_ticks.max(1) as u64;
+        match (self.tick % l) * 4 / l {
+            0 => MoonPhase::New,
+            1 => MoonPhase::Waxing,
+            2 => MoonPhase::Full,
+            _ => MoonPhase::Waning,
+        }
+    }
+
+    /// New or full moon: sun and moon pull together and the tides run highest.
+    pub fn is_spring_tide(&self) -> bool {
+        matches!(self.moon_phase(), MoonPhase::New | MoonPhase::Full)
+    }
+
+    pub fn is_unlocked(&self, power: Power) -> bool {
+        self.unlocked.get(power.index()).copied().unwrap_or(false)
+    }
+
+    fn unlock_met(&self, u: &Unlock) -> bool {
+        let est = |s: usize| self.rules[s].state == SpeciesState::Established;
+        match u {
+            Unlock::Start => true,
+            Unlock::Goal(id) => self
+                .data
+                .goals
+                .iter()
+                .position(|g| &g.id == id)
+                .is_some_and(|g| self.goals_done.get(g).copied().unwrap_or(false)),
+            Unlock::Tier(t) => {
+                (0..self.data.species.len()).any(|s| est(s) && self.data.species[s].tier >= *t)
+            }
+            Unlock::Species(id) => self.species_index(id).is_some_and(est),
+            Unlock::Used(name, n) => Power::ALL
+                .iter()
+                .find(|p| format!("{p:?}") == *name)
+                .is_some_and(|p| self.power_uses.get(p.index()).copied().unwrap_or(0) >= *n),
+            Unlock::Any(list) => list.iter().any(|u| self.unlock_met(u)),
+        }
+    }
+
+    /// Unlock every power whose condition now holds. Unlocks are permanent.
+    pub(crate) fn check_unlocks(&mut self) {
+        if self.unlocked.len() != Power::COUNT {
+            self.unlocked.resize(Power::COUNT, false);
+        }
+        for p in Power::ALL {
+            if !self.unlocked[p.index()] && self.unlock_met(&self.power_def(p).unlock) {
+                self.unlocked[p.index()] = true;
+                self.events.push(SimEvent::PowerUnlocked { power: p });
+            }
+        }
+    }
+
+    /// Roll Zeus's weather for a season.
+    pub(crate) fn roll_weather(&mut self, season: Season) -> Weather {
+        let ev = &self.data.events;
+        let (hc, sc) = (ev.heatwave_chance, ev.storm_chance);
+        let heatwave = season == Season::Summer && self.rng.random_bool(hc);
+        let (w, h) = (self.world.width, self.world.height);
+        let blocks = w.div_ceil(crate::rules::STORM_BLOCK) * h.div_ceil(crate::rules::STORM_BLOCK);
+        let storms = (0..blocks).map(|_| self.rng.random_bool(sc)).collect();
+        Weather { storms, heatwave }
+    }
+
+    /// What Proteus would say right now.
+    pub fn prophecy(&self) -> Prophecy {
+        let weather = self.forecast.clone().unwrap_or_default();
+        let (w, h) = (self.world.width, self.world.height);
+        let (bw, bh) = (
+            w.div_ceil(crate::rules::STORM_BLOCK),
+            h.div_ceil(crate::rules::STORM_BLOCK),
+        );
+        let soon = 2 * self.data.world.ticks_per_season;
+        Prophecy {
+            storms: (0..weather.storms.len())
+                .filter(|&b| weather.storms[b])
+                .map(|b| {
+                    let (bx, by) = (b % bw, b / bw);
+                    let (x0, y0) = (bx * w / bw, by * h / bh);
+                    let (x1, y1) = ((bx + 1) * w / bw, (by + 1) * h / bh);
+                    self.world.col_index((x0 + x1) / 2, (y0 + y1) / 2)
+                })
+                .collect(),
+            heatwave: weather.heatwave,
+            dying_vents: self
+                .world
+                .vents
+                .iter()
+                .filter(|v| v.active && !v.serpentine && v.remaining_ticks() <= soon)
+                .map(|v| v.col)
+                .collect(),
+            arrivals: (0..self.data.species.len())
+                .filter(|&s| {
+                    self.rules[s].state == SpeciesState::Eligible
+                        && self.rules[s].attraction_count + 1 >= self.attraction_needed(s)
+                })
+                .collect(),
+        }
     }
 
     /// Validate and queue a command. It applies at the start of the next tick.
@@ -408,19 +594,41 @@ impl Sim {
     }
 
     pub fn power_def(&self, power: Power) -> &PowerDef {
-        match power {
-            Power::EarthShake => &self.data.powers.earth_shake,
-            Power::StirCurrents => &self.data.powers.stir_currents,
-            Power::SeedWaters => &self.data.powers.seed_waters,
-            Power::RaiseSeabed => &self.data.powers.raise_seabed,
-        }
+        crate::data::power_def(&self.data.powers, power)
+    }
+
+    /// The deepest column next to `col` that is at least 100 m deeper, if any.
+    fn slope_below(&self, col: usize) -> Option<usize> {
+        let depth = self.world.columns[col].depth;
+        self.world
+            .within(col, 1)
+            .into_iter()
+            .map(|(c, _)| c)
+            .filter(|&c| self.world.columns[c].depth > depth + 100.0)
+            .max_by(|&a, &b| {
+                self.world.columns[a]
+                    .depth
+                    .total_cmp(&self.world.columns[b].depth)
+            })
     }
 
     pub fn check_command(&self, cmd: &Command) -> Result<(), CommandError> {
         if cmd.col >= self.world.columns.len() {
             return Err(CommandError::OutOfBounds);
         }
+        if !self.is_unlocked(cmd.power) {
+            return Err(CommandError::Locked);
+        }
         let def = self.power_def(cmd.power);
+        match def.sky {
+            Sky::Any => {}
+            Sky::Season(s) if self.season() != s => return Err(CommandError::WrongSeason(s)),
+            Sky::Season(_) => {}
+            Sky::SpringTide if !self.is_spring_tide() => {
+                return Err(CommandError::NeedsSpringTide);
+            }
+            Sky::SpringTide => {}
+        }
         let cd = self.cooldowns[cmd.power.index()];
         if cd > 0 {
             return Err(CommandError::OnCooldown { ticks: cd });
@@ -440,6 +648,18 @@ impl Sim {
         {
             return Err(CommandError::AlreadyShallow);
         }
+        if cmd.power == Power::ShrugShelf && self.slope_below(cmd.col).is_none() {
+            return Err(CommandError::NoSlope);
+        }
+        if cmd.power == Power::SerpentineVent
+            && self
+                .world
+                .vents
+                .iter()
+                .any(|v| v.active && v.col == cmd.col)
+        {
+            return Err(CommandError::VentHere);
+        }
         Ok(())
     }
 
@@ -455,6 +675,9 @@ impl Sim {
             col: cmd.col,
         });
         self.powers_used[cmd.power.index()] = true;
+        if let Some(n) = self.power_uses.get_mut(cmd.power.index()) {
+            *n += 1;
+        }
         match cmd.power {
             Power::EarthShake => {
                 if let Some(v) = self
@@ -519,6 +742,81 @@ impl Sim {
                     self.world.refresh_existence(c);
                 }
                 self.world.recompute_vent_distance();
+            }
+            Power::HalcyonDays => {
+                // Aeolus calms the winds so Alcyone can nest on the sea.
+                for (c, _) in self.world.within(cmd.col, def.radius) {
+                    let col = &mut self.world.columns[c];
+                    col.calm_ticks = def.duration_ticks;
+                    col.storm_ticks = 0;
+                }
+            }
+            Power::SpringTide => {
+                // Tides mix shallow shelf water hardest; the open ocean barely notices.
+                let deep_share = self.data.powers.spring_tide_deep_share;
+                for (c, _) in self.world.within(cmd.col, def.radius) {
+                    let shelf = !self.world.cells[World::cell_index(c, 1)].exists;
+                    let col = &mut self.world.columns[c];
+                    col.tide_bonus = def.magnitude * if shelf { 1.0 } else { deep_share };
+                    col.tide_ticks = def.duration_ticks;
+                }
+            }
+            Power::SerpentineVent => {
+                // Seawater meets mantle rock and makes hydrogen and warm alkaline water, with
+                // no magma at all. Lost City has been venting for over 120,000 years.
+                self.world.vents.push(Vent {
+                    col: cmd.col,
+                    output: def.magnitude,
+                    age: 0,
+                    lifespan: u32::MAX,
+                    active: true,
+                    warned: false,
+                    serpentine: true,
+                });
+                self.world.recompute_vent_distance();
+                self.events.push(SimEvent::VentOpened { col: cmd.col });
+            }
+            Power::ShrugShelf => {
+                // A turbidity current: shelf mud and everything on it pours downslope.
+                if let Some(below) = self.slope_below(cmd.col) {
+                    let bury = self.data.powers.shrug_bury_share;
+                    let n = self.world.n_species;
+                    let floor = World::cell_index(cmd.col, SEAFLOOR);
+                    let mut moved = 0.0;
+                    for slot in 0..crate::world::SLOTS {
+                        let cell = World::cell_index(cmd.col, slot);
+                        let d = self.world.cells[cell].detritus * def.magnitude;
+                        self.world.cells[cell].detritus -= d;
+                        moved += d;
+                    }
+                    for s in 0..n {
+                        let p = self.world.pop_mut(floor, s);
+                        let buried = *p * bury;
+                        *p -= buried;
+                        moved += buried;
+                    }
+                    self.world.cells[World::cell_index(below, SEAFLOOR)].detritus += moved;
+                }
+            }
+            Power::AeolusWinds => {
+                let (x, _) = self.world.col_xy(cmd.col);
+                self.wind = Some(Wind {
+                    west: x < self.world.width / 2,
+                    strength: def.magnitude,
+                    ticks: def.duration_ticks,
+                });
+            }
+            Power::TritonsConch => {
+                for (c, _) in self.world.within(cmd.col, def.radius) {
+                    self.world.columns[c].song_ticks = def.duration_ticks;
+                }
+            }
+            Power::Proteus => {
+                if self.forecast.is_none() {
+                    let next = Season::from_index(self.season().index() + 1);
+                    self.forecast = Some(self.roll_weather(next));
+                }
+                self.events.push(SimEvent::Prophecy(self.prophecy()));
             }
         }
     }

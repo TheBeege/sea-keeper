@@ -6,6 +6,14 @@ files or balance.
 
 ## [Unreleased]
 
+- Seven new powers that unlock as the sea fills up: Halcyon days (winter storm shield),
+  Spring tide (new or full moon only), Serpentine vent (weak but never dies), Shrug the shelf
+  (an undersea mudslide that feeds the deep), Aeolus's winds (pick which half of the map
+  upwells for a year), Triton's conch (reef song that draws founders twice as fast) and Ask
+  Proteus (foretells next season). Raise the seabed now unlocks at tier 3.
+- A moon phase clock in the top bar; Zeus's weather is rolled a season ahead.
+- Saves from earlier versions can't be loaded (save version 6).
+
 ## [0.2.0] - 2026-12-13
 
 The game is now called **Sea Keeper**. You are still Poseidon, and the installed app and its
