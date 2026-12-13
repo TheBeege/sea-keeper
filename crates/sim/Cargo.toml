@@ -12,6 +12,7 @@ rand_chacha = { workspace = true, features = ["serde"] }
 thiserror.workspace = true
 postcard = { version = "1", features = ["use-std"] }
 zstd = "0.13"
+rayon = "1"
 
 [dev-dependencies]
 proptest = "1"

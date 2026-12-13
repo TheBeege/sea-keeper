@@ -1,7 +1,12 @@
 use sim::*;
 
+/// Game data on the classic 24 x 24 map, which the tests' coordinates and numbers assume.
 fn data() -> GameData {
-    data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).expect("data loads")
+    let mut d = data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+        .expect("data loads");
+    d.world.width = 24;
+    d.world.height = 24;
+    d
 }
 
 #[test]

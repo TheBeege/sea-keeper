@@ -25,6 +25,18 @@ start-open = Open ocean
 start-kelp = Kelp forest
 start-reef = Coral reef
 
+## Map size (new-game menu)
+
+map-size = Map size
+map-size-classic = Classic
+map-size-medium = Medium
+map-size-large = Large
+map-size-huge = Huge
+map-specs = Recommended: { $cores }-core processor, { $ram } GB memory, { $gpu }.
+map-gpu-integrated = integrated graphics
+map-gpu-dedicated = GTX 1060, RX 580 or Apple M1 class graphics
+map-specs-note = Estimates. Bigger maps mostly need a faster processor.
+
 ## Codex tabs (short)
 
 tab-vents = Vents

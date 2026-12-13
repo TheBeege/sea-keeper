@@ -56,7 +56,7 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
         SimEvent::VentSealed { col } => return Some((t("feed-vent-sealed"), Some(*col))),
         SimEvent::VentWaning { col } => return Some((t("feed-vent-waning"), Some(*col))),
         SimEvent::VentDied { col } => return Some((t("feed-vent-died"), Some(*col))),
-        SimEvent::Storm { .. } => t("feed-storm"),
+        SimEvent::Storm { col } => return Some((t("feed-storm"), Some(*col))),
         SimEvent::HeatWave => t("feed-heatwave"),
         SimEvent::GoalCompleted { goal } => {
             let g = &sim.data.goals[*goal];

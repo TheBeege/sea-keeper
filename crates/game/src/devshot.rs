@@ -14,7 +14,7 @@
 
 use crate::AppState;
 use crate::camera::OrbitCam;
-use crate::sim_plugin::{NewGame, SimRes, Speed};
+use crate::sim_plugin::{NewGame, SimRes, SimWorker, Speed};
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use sim::Start;
@@ -56,7 +56,10 @@ fn prepare(
     mut speed: ResMut<Speed>,
     mut cam: ResMut<OrbitCam>,
     mut start: ResMut<StartFocus>,
+    mut worker: ResMut<SimWorker>,
 ) {
+    // The sim is edited below, so the worker must take the new state.
+    worker.reset();
     start.0 = cam.focus;
     let s = &mut sim.0;
     if std::env::var_os("POSEIDON_SHOWCASE").is_some() {
@@ -83,6 +86,12 @@ fn prepare(
         let ticks = n * s.ticks_per_season();
         s.run(ticks);
         let _ = s.drain_events();
+    }
+    if let Some(m) = std::env::var("POSEIDON_SPEED")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+    {
+        speed.set(m);
     }
     // Look at the zone where a species is most plentiful.
     if let Ok(id) = std::env::var("POSEIDON_FOCUS_SPECIES")
@@ -208,4 +217,101 @@ fn hide_ui(mut q: Query<&mut Visibility, (With<Node>, Without<ChildOf>)>) {
     for mut v in &mut q {
         *v = Visibility::Hidden;
     }
+}
+
+/// `POSEIDON_BENCH=n`: after 30 warm-up frames, time n frames of main-world CPU work, count
+/// what is drawn, print one `BENCH` line and quit. `POSEIDON_SPEED=m` sets the game speed.
+pub struct BenchPlugin;
+
+#[derive(Resource, Default)]
+struct Bench {
+    frame: u32,
+    start: Option<std::time::Instant>,
+    samples: Vec<f64>,
+    walls: Vec<f64>,
+    last_wall: Option<std::time::Instant>,
+}
+
+impl Plugin for BenchPlugin {
+    fn build(&self, app: &mut App) {
+        if std::env::var_os("POSEIDON_BENCH").is_none() {
+            return;
+        }
+        app.init_resource::<Bench>()
+            .add_systems(First, bench_begin)
+            .add_systems(Last, bench_end.run_if(in_state(AppState::Playing)));
+    }
+}
+
+fn bench_begin(mut b: ResMut<Bench>) {
+    let now = std::time::Instant::now();
+    b.start = Some(now);
+}
+
+fn bench_end(
+    mut b: ResMut<Bench>,
+    meshes: Res<Assets<Mesh>>,
+    all: Query<Entity>,
+    critters: Query<&Mesh3d, With<crate::view::Critter>>,
+    drawn: Query<(&Mesh3d, &ViewVisibility)>,
+    mut exit: MessageWriter<AppExit>,
+    sim: Res<SimRes>,
+) {
+    let now = std::time::Instant::now();
+    let warm = 30;
+    let frames: u32 = std::env::var("POSEIDON_BENCH")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(120);
+    b.frame += 1;
+    if b.frame > warm {
+        let cpu = (now - b.start.unwrap()).as_secs_f64() * 1000.0;
+        b.samples.push(cpu);
+        if let Some(l) = b.last_wall {
+            b.walls.push((now - l).as_secs_f64() * 1000.0);
+        }
+    }
+    b.last_wall = Some(now);
+    if b.frame < warm + frames {
+        return;
+    }
+    let tris = |m: &Mesh3d| {
+        meshes
+            .get(&m.0)
+            .map(|m| m.indices().map(|i| i.len()).unwrap_or(m.count_vertices()) / 3)
+            .unwrap_or(0)
+    };
+    let crit_tris: usize = critters.iter().map(tris).sum();
+    let (mut vis_n, mut vis_tris, mut all_tris) = (0, 0, 0);
+    for (m, v) in &drawn {
+        let t = tris(m);
+        all_tris += t;
+        if v.get() {
+            vis_n += 1;
+            vis_tris += t;
+        }
+    }
+    let mut s = b.samples.clone();
+    s.sort_by(f64::total_cmp);
+    let mut w = b.walls.clone();
+    w.sort_by(f64::total_cmp);
+    let mean = s.iter().sum::<f64>() / s.len() as f64;
+    let wm = w.iter().sum::<f64>() / w.len().max(1) as f64;
+    println!(
+        "BENCH map {}x{} tick={} entities={} critters={} critter_tris={} mesh_entities={} all_tris={} visible={} visible_tris={} main_cpu_ms mean={:.2} p95={:.2} wall_ms mean={:.2}",
+        sim.0.world.width,
+        sim.0.world.height,
+        sim.0.tick,
+        all.iter().count(),
+        critters.iter().count(),
+        crit_tris,
+        drawn.iter().count(),
+        all_tris,
+        vis_n,
+        vis_tris,
+        mean,
+        s[s.len() * 95 / 100],
+        wm
+    );
+    exit.write(AppExit::Success);
 }

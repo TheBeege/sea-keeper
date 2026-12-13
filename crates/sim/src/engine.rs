@@ -98,8 +98,9 @@ pub enum SimEvent {
     VentDied {
         col: usize,
     },
+    /// Storms broke out this season; `col` is the middle of the first one.
     Storm {
-        quarter: usize,
+        col: usize,
     },
     HeatWave,
     PowerUsed {
@@ -194,7 +195,23 @@ pub struct Sim {
     /// Cached habitat suitability, `cell * n_species + species`. Rebuilt every tick.
     #[serde(skip)]
     pub(crate) suit: Vec<bool>,
+    /// Reused per-tick buffer, so a big map doesn't allocate megabytes every tick.
+    #[serde(skip)]
+    pub(crate) scratch: Vec<f64>,
+    #[serde(skip)]
+    pub(crate) feed: FeedBuffers,
 }
+
+/// Buffers the feeding step keeps between ticks (all zero between uses).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FeedBuffers {
+    pub demand: Vec<f64>,
+    pub det_demand: Vec<f64>,
+    pub asks: Vec<Ask>,
+}
+
+/// One predator's ask on one food: (predator cell, predator, food, source cell, amount).
+pub(crate) type Ask = (usize, usize, Food, usize, f64);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Food {
@@ -258,6 +275,8 @@ impl Sim {
             events: Vec::new(),
             diets: Vec::new(),
             suit: Vec::new(),
+            scratch: Vec::new(),
+            feed: FeedBuffers::default(),
             data,
         };
         sim.resolve_diets();
@@ -518,6 +537,58 @@ impl Sim {
         self.check_goals();
     }
 
+    /// Advance one tick and report how long each phase took (benchmarks only).
+    #[doc(hidden)]
+    pub fn step_profiled(&mut self) -> [(&'static str, std::time::Duration); 9] {
+        use std::time::Instant;
+        let mut out = [("", std::time::Duration::ZERO); 9];
+        let mut t = Instant::now();
+        let mut lap = |i: usize, name: &'static str, t: &mut Instant| {
+            out[i] = (name, t.elapsed());
+            *t = Instant::now();
+        };
+        let cmds = std::mem::take(&mut self.pending);
+        for c in cmds {
+            self.apply_command(c);
+        }
+        for cd in &mut self.cooldowns {
+            *cd = cd.saturating_sub(1);
+        }
+        lap(0, "commands", &mut t);
+        self.environment_step();
+        lap(1, "environment", &mut t);
+        self.water_step();
+        lap(2, "water", &mut t);
+        self.producer_step();
+        lap(3, "producers", &mut t);
+        self.feeding_step();
+        lap(4, "feeding", &mut t);
+        self.mortality_step();
+        lap(5, "mortality", &mut t);
+        self.movement_step();
+        lap(6, "movement", &mut t);
+        self.cleanup_step();
+        self.tick += 1;
+        if self.tick.is_multiple_of(self.ticks_per_season()) {
+            self.season_end();
+        }
+        lap(7, "season_end", &mut t);
+        self.check_goals();
+        lap(8, "goals", &mut t);
+        out
+    }
+
+    /// A copy for display, without the per-tick work buffers (which can be tens of MB on a
+    /// big map and are rebuilt on the next step anyway).
+    pub fn snapshot(&mut self) -> Sim {
+        let scratch = std::mem::take(&mut self.scratch);
+        let feed = std::mem::take(&mut self.feed);
+        let copy = self.clone();
+        self.scratch = scratch;
+        self.feed = feed;
+        copy
+    }
+
     /// Apply queued commands immediately (tests and tools only).
     #[doc(hidden)]
     pub fn apply_pending_for_test(&mut self) {
@@ -587,14 +658,26 @@ impl Sim {
 
     /// Rebuild the suitability cache from the current environment.
     pub(crate) fn rebuild_suitability(&mut self) {
-        self.suit.clear();
+        use rayon::prelude::*;
+        let mut v = std::mem::take(&mut self.suit);
         let n = self.world.n_species;
-        let mut v = Vec::with_capacity(self.world.n_cells() * n);
-        for cell in 0..self.world.n_cells() {
-            for s in 0..n {
-                v.push(self.compute_suitable(cell, s));
-            }
-        }
+        v.clear();
+        v.resize(self.world.n_cells() * n, false);
+        // Each cell's row is independent, so rows are filled in parallel.
+        let this = &*self;
+        v.par_chunks_mut(n.max(1) * 64)
+            .enumerate()
+            .for_each(|(chunk, rows)| {
+                for (k, row) in rows.chunks_mut(n.max(1)).enumerate() {
+                    let cell = chunk * 64 + k;
+                    if !this.world.cells[cell].exists {
+                        continue;
+                    }
+                    for (s, out) in row.iter_mut().enumerate() {
+                        *out = this.compute_suitable(cell, s);
+                    }
+                }
+            });
         self.suit = v;
     }
 
