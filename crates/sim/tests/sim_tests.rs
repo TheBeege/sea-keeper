@@ -1636,9 +1636,9 @@ fn history_survives_a_save() {
 fn saves_from_before_history_still_load() {
     let mut s = Sim::new(data(), 9, Start::Vents);
     s.run(s.ticks_per_season() * 6);
-    // A version 9 save: the same fields with no history after them.
+    // A version 10 save: the same fields with no history after them.
     let ids: Vec<String> = s.data.species.iter().map(|d| d.id.clone()).collect();
-    let raw = postcard::to_allocvec(&(9u32, ids, &s)).unwrap();
+    let raw = postcard::to_allocvec(&(10u32, ids, &s)).unwrap();
     let bytes = zstd::encode_all(raw.as_slice(), 3).unwrap();
     let mut back = Sim::load(&bytes, data()).unwrap();
     assert_eq!(back.world, s.world);

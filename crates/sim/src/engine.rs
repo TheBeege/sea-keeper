@@ -367,11 +367,11 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 10;
+pub const SAVE_VERSION: u32 = 11;
 
-/// The oldest save version that still loads. Version 9 saves have no history; it starts
+/// The oldest save version that still loads. Version 10 saves have no history; it starts
 /// when they are loaded.
-pub const OLDEST_SAVE_VERSION: u32 = 9;
+pub const OLDEST_SAVE_VERSION: u32 = 10;
 
 #[derive(Serialize)]
 struct SaveFileOut<'a> {
@@ -389,9 +389,9 @@ struct SaveFile {
     history: crate::history::History,
 }
 
-/// A save from before history was kept (version 9).
+/// A save from before history was kept (version 10).
 #[derive(Deserialize)]
-struct SaveFileV9 {
+struct SaveFileV10 {
     version: u32,
     species_ids: Vec<String>,
     sim: Sim,
@@ -1071,9 +1071,9 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
-        let (species_ids, sim, history) = if version == 9 {
-            let f: SaveFileV9 = postcard::from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, 9);
+        let (species_ids, sim, history) = if version == 10 {
+            let f: SaveFileV10 = postcard::from_bytes(&raw).map_err(corrupt)?;
+            debug_assert_eq!(f.version, 10);
             (f.species_ids, f.sim, None)
         } else {
             let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
