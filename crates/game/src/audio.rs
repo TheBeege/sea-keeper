@@ -1,8 +1,10 @@
 //! Sound: an ambient sea loop plus short cues for what the sim reports.
-//! All sounds are synthesized by `tools/gen_audio.py`. M toggles mute.
+//! All sounds are synthesized by `tools/gen_audio.py`. Volumes and mute come from the
+//! player's settings; the mute key (M by default) toggles mute.
 
 use crate::AppState;
-use bevy::audio::Volume;
+use crate::settings::{Action, Settings, SettingsScreen};
+use bevy::audio::{AudioSinkPlayback, Volume};
 use bevy::prelude::*;
 use sim::{Power, SimEvent};
 
@@ -60,8 +62,13 @@ impl SfxQueue {
     }
 }
 
+/// `POSEIDON_MUTE` silences the game for this run without touching saved settings.
 #[derive(Resource)]
-pub struct Muted(pub bool);
+struct ForceMute(bool);
+
+/// Ambient loop and cue loudness before the player's volume settings.
+const AMBIENT_BASE: f32 = 0.6;
+const CUE_BASE: f32 = 0.8;
 
 #[derive(Component)]
 struct Ambient;
@@ -71,8 +78,9 @@ pub struct AudioFxPlugin;
 impl Plugin for AudioFxPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SfxQueue>()
-            .insert_resource(Muted(std::env::var_os("POSEIDON_MUTE").is_some()))
+            .insert_resource(ForceMute(std::env::var_os("POSEIDON_MUTE").is_some()))
             .add_systems(OnEnter(AppState::Playing), start_ambient)
+            .add_systems(Update, sync_ambient_volume)
             .add_systems(
                 Update,
                 (play_cues, mute_key).run_if(in_state(AppState::Playing)),
@@ -80,54 +88,73 @@ impl Plugin for AudioFxPlugin {
     }
 }
 
+fn music_level(settings: &Settings, force: &ForceMute) -> f32 {
+    if force.0 { 0.0 } else { settings.music_level() }
+}
+
 fn start_ambient(
     mut commands: Commands,
     assets: Res<AssetServer>,
-    muted: Res<Muted>,
+    settings: Res<Settings>,
+    force: Res<ForceMute>,
     existing: Query<(), With<Ambient>>,
 ) {
     if !existing.is_empty() {
         return;
     }
-    let mut settings = PlaybackSettings::LOOP.with_volume(Volume::Linear(0.6));
-    settings.muted = muted.0;
+    let level = music_level(&settings, &force);
     commands.spawn((
         Ambient,
         AudioPlayer::new(assets.load("audio/ambient.ogg")),
-        settings,
+        PlaybackSettings::LOOP.with_volume(Volume::Linear(AMBIENT_BASE * level)),
     ));
+}
+
+/// Follow volume and mute changes from the settings screen and the mute key.
+fn sync_ambient_volume(
+    settings: Res<Settings>,
+    force: Res<ForceMute>,
+    mut ambient: Query<&mut AudioSink, With<Ambient>>,
+) {
+    let level = music_level(&settings, &force);
+    for mut sink in &mut ambient {
+        let want = Volume::Linear(AMBIENT_BASE * level);
+        if sink.volume() != want {
+            sink.set_volume(want);
+        }
+    }
 }
 
 fn play_cues(
     mut commands: Commands,
     assets: Res<AssetServer>,
     mut queue: ResMut<SfxQueue>,
-    muted: Res<Muted>,
+    settings: Res<Settings>,
+    force: Res<ForceMute>,
 ) {
+    let level = if force.0 {
+        0.0
+    } else {
+        settings.effects_level()
+    };
     for cue in queue.0.drain(..) {
-        if muted.0 {
+        if level <= 0.0 {
             continue;
         }
         commands.spawn((
             AudioPlayer::new(assets.load(cue.file())),
-            PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.8)),
+            PlaybackSettings::DESPAWN.with_volume(Volume::Linear(CUE_BASE * level)),
         ));
     }
 }
 
 fn mute_key(
     keys: Res<ButtonInput<KeyCode>>,
-    mut muted: ResMut<Muted>,
-    mut ambient: Query<&mut AudioSink, With<Ambient>>,
+    screen: Res<SettingsScreen>,
+    mut settings: ResMut<Settings>,
 ) {
-    if keys.just_pressed(KeyCode::KeyM) {
-        muted.0 = !muted.0;
-        for mut sink in &mut ambient {
-            if muted.0 {
-                sink.mute();
-            } else {
-                sink.unmute();
-            }
-        }
+    // Not `Controls`: that reads Settings, and this system writes it.
+    if !screen.open && keys.just_pressed(settings.bindings.key(Action::Mute)) {
+        settings.muted = !settings.muted;
     }
 }

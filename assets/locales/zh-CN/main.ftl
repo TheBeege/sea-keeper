@@ -7,9 +7,9 @@ language-name = 简体中文
 menu-title = 波塞冬
 menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
 menu-controls =
-    右键拖动 旋转  |  滚轮 缩放  |  WASD 平移  |  R/F 上/下  |  Q/E 转向
-    1-4 神力  |  Esc 取消  |  空格 暂停  |  8/9/0/- 速度  |  O 叠加图层
-    {"[ ]"} 深度切片  |  F5/F9 存档/读档  |  M 静音
+    右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
+    { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
+    { $slice } 深度切片  |  { $saveload } 存档/读档  |  { $mute } 静音
 menu-continue = 继续上次的游戏
 
 ## Starting branches
@@ -163,7 +163,7 @@ save-done = 已存档。神也喜欢存档点。
 save-failed = 存档失败：{ $error }
 load-done = 已读档。大海记得一切。
 load-failed = 读档失败：{ $error }
-load-none = 还没有快速存档。按 F5 存档。
+load-none = 还没有快速存档。按 { $key } 存档。
 welcome-back = 欢迎回来，主上。没有您，大海也大致照常运转。
 
 ## Triton's feed
@@ -349,3 +349,64 @@ goal-three_gardens-done = 喷口、冷泉、远洋、海藻林和珊瑚礁，全
 goal-fifteen-title = 生机勃勃
 goal-fifteen-text = 同时让十五个物种定居。
 goal-fifteen-done = 十五个物种。奥林匹斯正式停止了嘲笑。
+
+## Settings screen
+
+settings-title = 设置
+settings-open = 设置
+settings-done = 完成
+settings-reset-tab = 重置本页
+settings-on = 开
+settings-off = 关
+settings-tab-general = 常规
+settings-tab-audio = 音频
+settings-tab-display = 显示
+settings-tab-controls = 操作
+settings-general-language = 语言
+settings-general-autosave = 每季自动存档
+settings-general-where = 设置保存位置：
+settings-audio-master = 主音量
+settings-audio-music = 海洋环境音
+settings-audio-effects = 音效
+settings-audio-mute = 全部静音
+settings-display-mode = 窗口模式
+settings-display-windowed = 窗口
+settings-display-borderless = 无边框全屏
+settings-display-fullscreen = 全屏
+settings-display-resolution = 窗口大小
+settings-display-resolution-note = 窗口大小仅在窗口模式下生效。
+settings-display-vsync = 垂直同步
+settings-display-ui-scale = 界面大小
+settings-camera-rotate = 镜头旋转速度
+settings-camera-zoom = 镜头缩放速度
+settings-camera-pan = 镜头平移速度
+settings-camera-invert = 反转垂直拖动
+settings-controls-press = 请按一个键……
+settings-controls-help =
+    点击一个按键，然后按下新的键（Esc 取消）。若该键已被占用，两者互换。
+    固定：右键拖动旋转，滚轮缩放，中键拖动平移，Shift+点击 持续瞄准，Esc 取消或打开设置。
+action-pan-forward = 向前平移
+action-pan-back = 向后平移
+action-pan-left = 向左平移
+action-pan-right = 向右平移
+action-rise = 镜头上升
+action-sink = 镜头下降
+action-turn-left = 向左转
+action-turn-right = 向右转
+action-center = 聚焦区域
+action-power-1 = 震动海床
+action-power-2 = 搅动洋流
+action-power-3 = 播撒养分
+action-power-4 = 抬升海床
+action-pause = 暂停
+action-speed-1 = 1 倍速
+action-speed-3 = 3 倍速
+action-speed-10 = 10 倍速
+action-speed-30 = 30 倍速
+action-overlay = 切换叠加图层
+action-shallower = 看浅一层
+action-deeper = 看深一层
+action-quicksave = 快速存档
+action-quickload = 快速读档
+action-mute = 静音
+key-space = 空格

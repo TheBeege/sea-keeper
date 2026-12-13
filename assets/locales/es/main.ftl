@@ -7,9 +7,9 @@ language-name = Español
 menu-title = POSEIDÓN
 menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
 menu-controls =
-    Arrastrar con clic derecho: girar  |  rueda: zoom  |  WASD: mover  |  R/F: subir/bajar  |  Q/E: girar
-    1-4 poderes  |  Esc cancelar  |  Espacio pausa  |  8/9/0/- velocidad  |  O capas
-    {"[ ]"} corte de profundidad  |  F5/F9 guardar/cargar  |  M silencio
+    Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
+    { $powers } poderes  |  Esc cancelar  |  { $pause } pausa  |  { $speed } velocidad  |  { $overlay } capas
+    { $slice } corte de profundidad  |  { $saveload } guardar/cargar  |  { $mute } silencio
 menu-continue = Continuar donde lo dejaste
 
 ## Starting branches
@@ -174,7 +174,7 @@ save-done = Guardado. Hasta a los dioses les gustan los puntos de control.
 save-failed = No se pudo guardar: { $error }
 load-done = Cargado. El mar recuerda.
 load-failed = No se pudo cargar: { $error }
-load-none = Todavía no hay guardado rápido. Pulsa F5 para guardar.
+load-none = Todavía no hay guardado rápido. Pulsa { $key } para guardar.
 welcome-back = Bienvenido de nuevo, Señor. El mar siguió adelante sin ti, más o menos.
 
 ## Triton's feed
@@ -360,3 +360,64 @@ goal-three_gardens-done = Fumarolas, filtraciones, mar abierto, kelp y arrecife,
 goal-fifteen-title = Rebosante
 goal-fifteen-text = Ten quince especies asentadas a la vez.
 goal-fifteen-done = Quince especies. El Olimpo ha dejado de reírse oficialmente.
+
+## Settings screen
+
+settings-title = Ajustes
+settings-open = Ajustes
+settings-done = Listo
+settings-reset-tab = Restablecer esta página
+settings-on = Sí
+settings-off = No
+settings-tab-general = General
+settings-tab-audio = Sonido
+settings-tab-display = Pantalla
+settings-tab-controls = Controles
+settings-general-language = Idioma
+settings-general-autosave = Autoguardado cada estación
+settings-general-where = Los ajustes se guardan en:
+settings-audio-master = Volumen general
+settings-audio-music = Mar ambiente
+settings-audio-effects = Efectos de sonido
+settings-audio-mute = Silenciar todo
+settings-display-mode = Modo de ventana
+settings-display-windowed = Ventana
+settings-display-borderless = Pantalla completa sin bordes
+settings-display-fullscreen = Pantalla completa
+settings-display-resolution = Tamaño de ventana
+settings-display-resolution-note = El tamaño de ventana solo se aplica en modo ventana.
+settings-display-vsync = Sincronización vertical
+settings-display-ui-scale = Tamaño de la interfaz
+settings-camera-rotate = Velocidad de giro de cámara
+settings-camera-zoom = Velocidad de zoom de cámara
+settings-camera-pan = Velocidad de desplazamiento de cámara
+settings-camera-invert = Invertir arrastre vertical
+settings-controls-press = Pulsa una tecla...
+settings-controls-help =
+    Haz clic en una tecla y pulsa la nueva (Esc cancela). Si la tecla ya está en uso, se intercambian.
+    Fijos: arrastrar con clic derecho gira, la rueda hace zoom, arrastrar con clic central mueve, Mayús+clic sigue apuntando, Esc cancela o abre los ajustes.
+action-pan-forward = Mover adelante
+action-pan-back = Mover atrás
+action-pan-left = Mover a la izquierda
+action-pan-right = Mover a la derecha
+action-rise = Subir cámara
+action-sink = Bajar cámara
+action-turn-left = Girar a la izquierda
+action-turn-right = Girar a la derecha
+action-center = Centrar en la zona
+action-power-1 = Sacudir la tierra
+action-power-2 = Agitar las corrientes
+action-power-3 = Sembrar las aguas
+action-power-4 = Elevar el fondo marino
+action-pause = Pausa
+action-speed-1 = Velocidad 1x
+action-speed-3 = Velocidad 3x
+action-speed-10 = Velocidad 10x
+action-speed-30 = Velocidad 30x
+action-overlay = Cambiar capa
+action-shallower = Ver menos profundo
+action-deeper = Ver más profundo
+action-quicksave = Guardado rápido
+action-quickload = Carga rápida
+action-mute = Silencio
+key-space = Espacio

@@ -7,9 +7,9 @@ language-name = 한국어
 menu-title = 포세이돈
 menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 물고기 한 마리에게도 명령할 수는 없지만, 해저를 흔들고, 해류를 휘젓고, 바다에 씨를 뿌릴 수는 있습니다. 조건을 만들어 주면 생명은 찾아옵니다.
 menu-controls =
-    오른쪽 드래그 회전  |  휠 확대/축소  |  WASD 이동  |  R/F 위/아래  |  Q/E 방향 전환
-    1-4 권능  |  Esc 취소  |  Space 일시정지  |  8/9/0/- 속도  |  O 오버레이
-    {"[ ]"} 수심 단면  |  F5/F9 저장/불러오기  |  M 음소거
+    오른쪽 드래그 회전  |  휠 확대/축소  |  { $pan } 이동  |  { $updown } 위/아래  |  { $turn } 방향 전환
+    { $powers } 권능  |  Esc 취소  |  { $pause } 일시정지  |  { $speed } 속도  |  { $overlay } 오버레이
+    { $slice } 수심 단면  |  { $saveload } 저장/불러오기  |  { $mute } 음소거
 menu-continue = 이어서 하기
 
 ## Starting branches
@@ -163,7 +163,7 @@ save-done = 저장했습니다. 신도 체크포인트는 좋아합니다.
 save-failed = 저장하지 못했습니다: { $error }
 load-done = 불러왔습니다. 바다는 기억합니다.
 load-failed = 불러오지 못했습니다: { $error }
-load-none = 아직 빠른 저장이 없습니다. F5를 눌러 저장하세요.
+load-none = 아직 빠른 저장이 없습니다. { $key }를 눌러 저장하세요.
 welcome-back = 돌아오셨군요, 주군. 바다는 주군 없이도 그럭저럭 흘러갔습니다.
 
 ## Triton's feed
@@ -349,3 +349,64 @@ goal-three_gardens-done = 열수구, 냉용수, 대양, 켈프, 산호초가 모
 goal-fifteen-title = 북적이는 바다
 goal-fifteen-text = 열다섯 종을 동시에 정착시키세요.
 goal-fifteen-done = 열다섯 종. 올림포스가 공식적으로 웃음을 멈췄습니다.
+
+## Settings screen
+
+settings-title = 설정
+settings-open = 설정
+settings-done = 완료
+settings-reset-tab = 이 페이지 초기화
+settings-on = 켜짐
+settings-off = 꺼짐
+settings-tab-general = 일반
+settings-tab-audio = 오디오
+settings-tab-display = 화면
+settings-tab-controls = 조작
+settings-general-language = 언어
+settings-general-autosave = 계절마다 자동 저장
+settings-general-where = 설정 저장 위치:
+settings-audio-master = 전체 음량
+settings-audio-music = 바다 배경음
+settings-audio-effects = 효과음
+settings-audio-mute = 모두 음소거
+settings-display-mode = 창 모드
+settings-display-windowed = 창 모드
+settings-display-borderless = 테두리 없는 전체 화면
+settings-display-fullscreen = 전체 화면
+settings-display-resolution = 창 크기
+settings-display-resolution-note = 창 크기는 창 모드에서만 적용됩니다.
+settings-display-vsync = 수직 동기화
+settings-display-ui-scale = 인터페이스 크기
+settings-camera-rotate = 카메라 회전 속도
+settings-camera-zoom = 카메라 확대/축소 속도
+settings-camera-pan = 카메라 이동 속도
+settings-camera-invert = 세로 드래그 반전
+settings-controls-press = 키를 누르세요...
+settings-controls-help =
+    키를 클릭한 다음 새 키를 누르세요 (Esc는 취소). 이미 쓰는 키라면 서로 바뀝니다.
+    고정: 오른쪽 드래그 회전, 휠 확대/축소, 가운데 드래그 이동, Shift+클릭 계속 조준, Esc 취소 또는 설정 열기.
+action-pan-forward = 앞으로 이동
+action-pan-back = 뒤로 이동
+action-pan-left = 왼쪽으로 이동
+action-pan-right = 오른쪽으로 이동
+action-rise = 카메라 위로
+action-sink = 카메라 아래로
+action-turn-left = 왼쪽으로 회전
+action-turn-right = 오른쪽으로 회전
+action-center = 구역으로 이동
+action-power-1 = 지진
+action-power-2 = 해류 휘젓기
+action-power-3 = 바다에 씨 뿌리기
+action-power-4 = 해저 융기
+action-pause = 일시정지
+action-speed-1 = 속도 1배
+action-speed-3 = 속도 3배
+action-speed-10 = 속도 10배
+action-speed-30 = 속도 30배
+action-overlay = 오버레이 전환
+action-shallower = 더 얕게 보기
+action-deeper = 더 깊게 보기
+action-quicksave = 빠른 저장
+action-quickload = 빠른 불러오기
+action-mute = 음소거
+key-space = Space

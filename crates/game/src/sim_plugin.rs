@@ -1,6 +1,7 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::settings::{Action, Controls, Settings};
 use crate::triton;
 use bevy::prelude::*;
 use sim::{GameData, Sim, Start};
@@ -29,6 +30,8 @@ struct Job {
     reset: Option<Box<Sim>>,
     commands: Vec<sim::Command>,
     ticks: u32,
+    /// Write the autosave at each new season (the player's setting).
+    autosave: bool,
 }
 
 struct Done {
@@ -56,7 +59,7 @@ impl SimWorker {
                     let mut events = Vec::new();
                     for _ in 0..job.ticks {
                         sim.step();
-                        if sim.tick.is_multiple_of(sim.ticks_per_season()) {
+                        if job.autosave && sim.tick.is_multiple_of(sim.ticks_per_season()) {
                             let _ = std::fs::create_dir_all(save_dir());
                             let _ = std::fs::write(autosave_path(), sim.save());
                         }
@@ -187,29 +190,43 @@ impl Plugin for SimPlugin {
 
 /// The asset root (the folder holding `data/` and `audio/`), as Bevy's asset path.
 pub fn assets_root() -> String {
-    let dir = data_dir();
+    let dir = assets_dir();
     let dir = std::fs::canonicalize(&dir).unwrap_or(dir);
-    dir.parent()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "assets".into())
+    dir.to_string_lossy().into_owned()
 }
 
-/// Find `assets/data` next to the working directory, the executable, or the source tree.
+/// The game data folder, `<assets>/data`.
 pub fn data_dir() -> PathBuf {
-    let mut candidates = vec![PathBuf::from("assets/data")];
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(dir) = exe.parent()
-    {
-        candidates.push(dir.join("assets/data"));
+    assets_dir().join("data")
+}
+
+/// Find the `assets` folder. In order: `POSEIDON_ASSETS_DIR`, then the places the installers
+/// put it relative to the executable (next to it for the Windows MSI and the archives,
+/// `../Resources/assets` inside the macOS app, `../share/poseidon/assets` for the Linux
+/// packages), then the working directory and the source tree (for `cargo run`).
+pub fn assets_dir() -> PathBuf {
+    let mut candidates = Vec::new();
+    if let Some(dir) = std::env::var_os("POSEIDON_ASSETS_DIR") {
+        candidates.push(PathBuf::from(dir));
     }
+    if let Ok(exe) = std::env::current_exe() {
+        // Follow a symlink such as /usr/local/bin/poseidon to the real install.
+        let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("assets"));
+            candidates.push(dir.join("../Resources/assets"));
+            candidates.push(dir.join("../share/poseidon/assets"));
+        }
+    }
+    candidates.push(PathBuf::from("assets"));
     candidates.push(PathBuf::from(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/data"
+        "/../../assets"
     )));
     candidates
         .into_iter()
-        .find(|p| p.join("species.mvp.ron").exists())
-        .unwrap_or_else(|| PathBuf::from("assets/data"))
+        .find(|p| p.join("data/species.mvp.ron").exists())
+        .unwrap_or_else(|| PathBuf::from("assets"))
 }
 
 fn load_data() -> GameData {
@@ -259,17 +276,17 @@ fn start_new_game(
     next.set(AppState::Playing);
 }
 
-fn speed_keys(keys: Res<ButtonInput<KeyCode>>, mut speed: ResMut<Speed>) {
-    if keys.just_pressed(KeyCode::Space) {
+fn speed_keys(controls: Controls, mut speed: ResMut<Speed>) {
+    if controls.just_pressed(Action::Pause) {
         speed.toggle_pause();
     }
-    for (key, m) in [
-        (KeyCode::Digit8, 1.0),
-        (KeyCode::Digit9, 3.0),
-        (KeyCode::Digit0, 10.0),
-        (KeyCode::Minus, 30.0),
+    for (action, m) in [
+        (Action::Speed1, 1.0),
+        (Action::Speed3, 3.0),
+        (Action::Speed10, 10.0),
+        (Action::Speed30, 30.0),
     ] {
-        if keys.just_pressed(key) {
+        if controls.just_pressed(action) {
             speed.set(m);
         }
     }
@@ -298,6 +315,7 @@ fn run_ticks(
     mut worker: ResMut<SimWorker>,
     mut feed: ResMut<Feed>,
     mut sfx: ResMut<crate::audio::SfxQueue>,
+    settings: Res<Settings>,
 ) {
     // Collect a finished batch first, even while paused.
     if worker.busy {
@@ -339,6 +357,7 @@ fn run_ticks(
         reset,
         commands: std::mem::take(&mut sim.0.pending),
         ticks,
+        autosave: settings.autosave,
     };
     if worker.jobs.send(job).is_ok() {
         worker.busy = true;
@@ -366,13 +385,13 @@ pub fn autosave_path() -> PathBuf {
 }
 
 fn save_keys(
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: Controls,
     mut sim: ResMut<SimRes>,
     data: Res<DataRes>,
     mut feed: ResMut<Feed>,
     mut worker: ResMut<SimWorker>,
 ) {
-    if keys.just_pressed(KeyCode::F5) {
+    if controls.just_pressed(Action::QuickSave) {
         let path = save_path();
         let _ = std::fs::create_dir_all(save_dir());
         match std::fs::write(&path, sim.0.save()) {
@@ -383,7 +402,7 @@ fn save_keys(
             ),
         }
     }
-    if keys.just_pressed(KeyCode::F9) {
+    if controls.just_pressed(Action::QuickLoad) {
         match std::fs::read(save_path()) {
             Ok(bytes) => match Sim::load(&bytes, data.0.clone()) {
                 Ok(loaded) => {
@@ -396,7 +415,13 @@ fn save_keys(
                     None,
                 ),
             },
-            Err(_) => feed.push(crate::i18n::t("load-none"), None),
+            Err(_) => feed.push(
+                crate::i18n::tf(
+                    "load-none",
+                    &crate::targs! { "key" => controls.settings().bindings.label(Action::QuickSave) },
+                ),
+                None,
+            ),
         }
     }
 }

@@ -24,6 +24,10 @@ files or balance.
 - Six new languages: Korean, Simplified Chinese, Spanish, Arabic (right to left), Brazilian
   Portuguese and Hindi. Pick one on the main menu; the game starts in the system language.
 - Bundled Noto fonts, so accented Latin, Hangul, Chinese, Arabic and Devanagari all render.
+- Installers: an MSI for Windows, a universal DMG for macOS, and .deb and .rpm packages for
+  Linux, alongside the existing archives. The game has an app icon and a Start menu / app menu
+  entry.
+- The game finds its assets wherever an installer puts them (`POSEIDON_ASSETS_DIR` overrides).
 
 ## [0.1.0] - 2026-12-13
 

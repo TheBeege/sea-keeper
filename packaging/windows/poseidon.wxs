@@ -1,0 +1,57 @@
+<!--
+  Windows installer for Poseidon, built with WiX Toolset v5 by the release workflow:
+
+    wix build packaging/windows/poseidon.wxs -arch x64 -ext WixToolset.UI.wixext
+      -d Version=0.2.0 -d StageDir=<folder with poseidon.exe and assets> -o poseidon.msi
+
+  Installs per machine to Program Files\Poseidon with a Start menu shortcut. A newer MSI
+  replaces an older one in place. Saves live in %APPDATA%\poseidon and are not touched.
+  Keep UpgradeCode the same forever, or upgrades will install side by side.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Poseidon"
+           Manufacturer="The Poseidon contributors"
+           Version="$(var.Version)"
+           UpgradeCode="ebbbd955-4093-4ec3-ba14-85453ca27943"
+           Scope="perMachine">
+    <SummaryInformation Description="Poseidon: shape the sea, and life will come." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="PoseidonIcon" SourceFile="$(sys.SOURCEFILEDIR)..\icons\poseidon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="PoseidonIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/TheBeege/sea-keeper" />
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Poseidon" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Poseidon">
+      <ComponentGroupRef Id="GameFiles" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="GameFiles" Directory="INSTALLFOLDER">
+      <Component>
+        <File Source="$(var.StageDir)\poseidon.exe" KeyPath="yes">
+          <Shortcut Name="Poseidon"
+                    Description="Shape the sea, and life will come"
+                    Directory="ProgramMenuFolder"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="PoseidonIcon"
+                    Advertise="yes" />
+        </File>
+      </Component>
+      <!-- Everything else in the staging folder (assets\, LICENSE, README, CHANGELOG). -->
+      <Files Include="$(var.StageDir)\**">
+        <Exclude Files="$(var.StageDir)\poseidon.exe" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

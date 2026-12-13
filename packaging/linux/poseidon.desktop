@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Poseidon
+GenericName=Ocean ecosystem game
+Comment=Shape the sea, and life will come
+Exec=poseidon
+Icon=poseidon
+Terminal=false
+Categories=Game;Simulation;
+Keywords=ocean;sea;ecosystem;simulation;

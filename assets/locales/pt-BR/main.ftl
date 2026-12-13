@@ -7,9 +7,9 @@ language-name = Português
 menu-title = POSEIDON
 menu-intro = O mar está vazio e o Olimpo está rindo. Você não pode dar ordens nem a um único peixe, mas pode sacudir o fundo do mar, agitar as correntes e semear as águas. Crie as condições, e a vida virá.
 menu-controls =
-    Arrastar com botão direito: girar  |  roda: zoom  |  WASD: mover  |  R/F: subir/descer  |  Q/E: virar
-    1-4 poderes  |  Esc cancelar  |  Espaço pausar  |  8/9/0/- velocidade  |  O camadas
-    {"[ ]"} corte de profundidade  |  F5/F9 salvar/carregar  |  M mudo
+    Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
+    { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
+    { $slice } corte de profundidade  |  { $saveload } salvar/carregar  |  { $mute } mudo
 menu-continue = Continuar de onde parou
 
 ## Starting branches
@@ -174,7 +174,7 @@ save-done = Salvo. Até deuses gostam de um checkpoint.
 save-failed = Não foi possível salvar: { $error }
 load-done = Carregado. O mar se lembra.
 load-failed = Não foi possível carregar: { $error }
-load-none = Ainda não há salvamento rápido. Aperte F5 para salvar.
+load-none = Ainda não há salvamento rápido. Aperte { $key } para salvar.
 welcome-back = Bem-vindo de volta, Senhor. O mar seguiu em frente sem você, mais ou menos.
 
 ## Triton's feed
@@ -360,3 +360,64 @@ goal-three_gardens-done = Fontes, exsudações, mar aberto, kelp e recife, tudo 
 goal-fifteen-title = Fervilhando
 goal-fifteen-text = Tenha quinze espécies estabelecidas ao mesmo tempo.
 goal-fifteen-done = Quinze espécies. O Olimpo parou oficialmente de rir.
+
+## Settings screen
+
+settings-title = Configurações
+settings-open = Configurações
+settings-done = Pronto
+settings-reset-tab = Redefinir esta página
+settings-on = Ligado
+settings-off = Desligado
+settings-tab-general = Geral
+settings-tab-audio = Áudio
+settings-tab-display = Tela
+settings-tab-controls = Controles
+settings-general-language = Idioma
+settings-general-autosave = Salvar automaticamente a cada estação
+settings-general-where = As configurações são salvas em:
+settings-audio-master = Volume geral
+settings-audio-music = Mar ambiente
+settings-audio-effects = Efeitos sonoros
+settings-audio-mute = Silenciar tudo
+settings-display-mode = Modo da janela
+settings-display-windowed = Janela
+settings-display-borderless = Tela cheia sem bordas
+settings-display-fullscreen = Tela cheia
+settings-display-resolution = Tamanho da janela
+settings-display-resolution-note = O tamanho da janela só vale no modo janela.
+settings-display-vsync = Sincronização vertical
+settings-display-ui-scale = Tamanho da interface
+settings-camera-rotate = Velocidade de giro da câmera
+settings-camera-zoom = Velocidade de zoom da câmera
+settings-camera-pan = Velocidade de movimento da câmera
+settings-camera-invert = Inverter arrasto vertical
+settings-controls-press = Aperte uma tecla...
+settings-controls-help =
+    Clique em uma tecla e aperte a nova (Esc cancela). Se a tecla já estiver em uso, as duas trocam de lugar.
+    Fixos: arrastar com botão direito gira, roda dá zoom, arrastar com botão do meio move, Shift+clique continua mirando, Esc cancela ou abre as configurações.
+action-pan-forward = Mover para frente
+action-pan-back = Mover para trás
+action-pan-left = Mover para a esquerda
+action-pan-right = Mover para a direita
+action-rise = Subir câmera
+action-sink = Descer câmera
+action-turn-left = Virar à esquerda
+action-turn-right = Virar à direita
+action-center = Centralizar na zona
+action-power-1 = Sacudir a terra
+action-power-2 = Agitar as correntes
+action-power-3 = Semear as águas
+action-power-4 = Erguer o leito marinho
+action-pause = Pausar
+action-speed-1 = Velocidade 1x
+action-speed-3 = Velocidade 3x
+action-speed-10 = Velocidade 10x
+action-speed-30 = Velocidade 30x
+action-overlay = Trocar camada
+action-shallower = Ver mais raso
+action-deeper = Ver mais fundo
+action-quicksave = Salvamento rápido
+action-quickload = Carregamento rápido
+action-mute = Mudo
+key-space = Espaço
