@@ -5,7 +5,8 @@
 // place: Event (where it happened), Warmest, Garden (most plant life), Pranksters (where this
 //        god's pranksters are most plentiful).
 // Prank Glory is paid in full the first time in a game, `repeat_share` of it after that.
-// Grudges: each prank adds `grudge_per_prank` to the victim's meter, which forgets
+// Grudges: a prank makes its victim swear revenge on the spot (`revenge_chance`, the meter
+// fills); otherwise it adds `grudge_per_prank` to the victim's meter, which forgets
 // `grudge_drain` per season. At `grudge_max` the god plots its meddle: announced
 // `warn_ticks` ahead, it lands within `meddle_radius` of where the god was last pranked.
 // An offering (`offering_cost` Glory) clears the meter and calls the meddle off.
@@ -19,6 +20,7 @@
     repeat_share: 0.5,
     grudge_per_prank: 1.0,
     grudge_max: 1.5,
+    revenge_chance: 0.3,
     grudge_drain: 0.05,
     warn_ticks: 13,
     meddle_radius: 1,

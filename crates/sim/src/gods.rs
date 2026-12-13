@@ -111,6 +111,9 @@ pub struct GodsFile {
     /// A meter this full means a meddle.
     #[serde(default = "two")]
     pub grudge_max: f64,
+    /// Chance a prank makes its victim swear revenge on the spot (fills the meter).
+    #[serde(default)]
+    pub revenge_chance: f64,
     /// Grudge forgotten per season.
     #[serde(default = "tenth")]
     pub grudge_drain: f64,
@@ -138,6 +141,7 @@ impl Default for GodsFile {
             grudge_per_prank: one(),
             grudge_max: two(),
             grudge_drain: tenth(),
+            revenge_chance: 0.0,
             warn_ticks: thirteen(),
             meddle_radius: one_i(),
             offering_cost: offering(),
@@ -443,7 +447,14 @@ impl Sim {
             def.glory * self.data.gods.repeat_share
         };
         self.glory += glory;
-        self.olympus.grudges[god] += self.data.gods.grudge_per_prank;
+        let gods = &self.data.gods;
+        let sworn = self.rng.random_bool(gods.revenge_chance.clamp(0.0, 1.0));
+        let g = &mut self.olympus.grudges[god];
+        *g = if sworn {
+            g.max(gods.grudge_max)
+        } else {
+            *g + gods.grudge_per_prank
+        };
         self.olympus.home[god] = Some(col);
         self.olympus.visit = None;
         self.olympus.quiet = self.data.gods.gap_ticks;

@@ -1382,7 +1382,8 @@ fn a_full_grudge_brings_a_warned_meddle() {
     let heph = s.god_index("hephaestus").unwrap();
     assert!(s.approve_prank());
     let one = s.data.gods.grudge_per_prank / s.data.gods.grudge_max;
-    assert!((s.grudge(heph) - one.min(1.0)).abs() < 0.05);
+    // Either the prank added its share, or Hephaestus swore revenge on the spot.
+    assert!(s.grudge(heph) >= one.min(1.0) - 0.05);
     assert!(s.can_offer(heph));
     // Second prank: the meter fills.
     s.olympus.grudges[heph] = s.data.gods.grudge_max;
@@ -1511,6 +1512,7 @@ fn prank_and_offering_challenges_count() {
 #[test]
 #[ignore]
 fn visit_rates() {
+    let (mut all_pranks, mut all_meddles) = (0, 0);
     for start in [
         Start::Vents,
         Start::OpenOcean,
@@ -1518,26 +1520,31 @@ fn visit_rates() {
         Start::Reef,
         Start::Seeps,
     ] {
-        let mut s = Sim::new(data(), 7, start);
-        let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
-        for _ in 0..(s.ticks_per_season() * 60) {
-            s.step();
-            for e in s.drain_events() {
-                match e {
-                    SimEvent::GodVisits { .. } => visits += 1,
-                    SimEvent::PrankReady { .. } => {
-                        ready += 1;
-                        first_ready.get_or_insert(s.tick / s.ticks_per_season());
-                        s.approve_prank();
+        for seed in 7..11 {
+            let mut s = Sim::new(data(), seed, start);
+            let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
+            for _ in 0..(s.ticks_per_season() * 60) {
+                s.step();
+                for e in s.drain_events() {
+                    match e {
+                        SimEvent::GodVisits { .. } => visits += 1,
+                        SimEvent::PrankReady { .. } => {
+                            ready += 1;
+                            first_ready.get_or_insert(s.tick / s.ticks_per_season());
+                            s.approve_prank();
+                        }
+                        SimEvent::Meddle { .. } => meddles += 1,
+                        _ => {}
                     }
-                    SimEvent::Meddle { .. } => meddles += 1,
-                    _ => {}
                 }
             }
+            all_pranks += ready;
+            all_meddles += meddles;
+            println!(
+                "{start:?} seed {seed}: {visits} visits, {ready} pranks, first in season \
+                 {first_ready:?}, {meddles} meddles"
+            );
         }
-        println!(
-            "{start:?}: {visits} visits, {ready} pranks, first in season {first_ready:?}, \
-             {meddles} meddles"
-        );
     }
+    println!("all: {all_pranks} pranks, {all_meddles} meddles");
 }
