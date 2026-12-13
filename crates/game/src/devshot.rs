@@ -12,6 +12,8 @@
 //! - `SEA_KEEPER_HIDE_UI=1` hides the HUD.
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
+//! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
+//!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
 //! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
 //! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
@@ -67,6 +69,7 @@ fn prepare(
     mut ach_open: ResMut<crate::ui::achievements::AchievementsOpen>,
     mut overlay: ResMut<crate::view::Overlay>,
     mut slice: ResMut<crate::view::DepthSlice>,
+    mut stats: ResMut<crate::ui::stats::StatsUi>,
 ) {
     if let Ok(name) = crate::appenv::var("OVERLAY") {
         use crate::view::Overlay;
@@ -85,6 +88,19 @@ fn prepare(
         .and_then(|v| v.parse::<usize>().ok())
     {
         slice.0 = n.min(3);
+    }
+    if let Ok(v) = crate::appenv::var("STATS") {
+        use crate::ui::stats::{StatsView, TimelineFilter};
+        stats.open = true;
+        if v == "glory" {
+            stats.view = StatsView::Glory;
+        }
+        if let Some(n) = v.strip_prefix("tier").and_then(|n| n.parse::<u8>().ok()) {
+            stats.tier = Some(n);
+        }
+        if v == "trouble" {
+            stats.filter = Some(TimelineFilter::Trouble);
+        }
     }
     if crate::appenv::var("ACHIEVEMENTS").is_ok() {
         ach_open.0 = true;

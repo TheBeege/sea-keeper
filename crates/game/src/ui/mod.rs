@@ -17,6 +17,7 @@ mod hud;
 mod log;
 mod menu;
 mod moment;
+pub mod stats;
 mod triumph;
 
 use crate::AppState;
@@ -152,6 +153,7 @@ impl Plugin for UiPlugin {
                 game_menu::GameMenuPlugin,
                 achievements::AchievementsUiPlugin,
                 moment::MomentCardPlugin,
+                stats::StatsPlugin,
             ));
     }
 }

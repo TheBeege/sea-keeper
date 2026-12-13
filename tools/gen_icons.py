@@ -62,6 +62,7 @@ ICONS = {
     "edit": ("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", False),
     "folder": ("M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", False),
     "exit": ("M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10", False),
+    "chart": ("M4 4v16h16M7 15l4-5 3 3 5-7", False),
     # Powers
     "earth-shake": ("M2 14l4-4 3 5 4-8 3 6 2-3 4 4", False),
     "stir": ("M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6", False),

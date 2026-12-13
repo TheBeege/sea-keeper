@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+- World stats and history: a new screen (the chart button in the top bar, the in-game menu
+  or the codex) with graphs of each tier's biomass over the years, each tier's species, Glory
+  in hand and Glory earned per season, with a crosshair that reads off every value. Beside
+  them, a timeline of the world's story: every first arrival and settling, new tiers,
+  collapses and species dying out, returns, challenges, new powers, endgames, the first
+  whale fall, heat waves and vents going cold. Click an entry to see that species or zone.
+  The history is saved with the world (saves are now version 9; version 8 saves still load
+  and start their history from that point). It is sampled once a season and thins itself
+  out on very long games, so saves stay small.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

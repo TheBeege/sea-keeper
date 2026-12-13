@@ -178,6 +178,15 @@ fn header(p: &mut ChildSpawnerCommands, icons: &Icons) {
             ..default()
         });
         h.spawn(button_base(
+            super::stats::StatsAction::Open,
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::Chart, 14.0, TEAL));
+            b.spawn(text(t("stats-open"), 13.0, INK));
+        });
+        h.spawn(button_base(
             UiAction::OpenAchievements,
             ButtonLook::OUTLINE,
             row_node(36.0),
