@@ -480,6 +480,8 @@ pub struct Settings {
     pub tutorial_done: bool,
     /// Which key moments pause the game and fly the camera there.
     pub moments: MomentSettings,
+    /// Look for a new version on start (see `update`).
+    pub check_updates: bool,
     /// Quality preset, render scale, frame cap and the expensive effects.
     pub graphics: crate::graphics::Graphics,
     /// Colour-blind palette, captions, reduced motion, high contrast.
@@ -509,6 +511,7 @@ impl Default for Settings {
             bindings: Bindings::default(),
             tutorial_done: false,
             moments: MomentSettings::default(),
+            check_updates: true,
             graphics: crate::graphics::Graphics::default(),
             access: crate::access::AccessSettings::default(),
         }
@@ -812,6 +815,7 @@ pub enum Flag {
     Moments,
     MomentZoom,
     Moment(MomentKind),
+    CheckUpdates,
     Captions,
     ReduceMotion,
     HighContrast,
@@ -989,7 +993,10 @@ fn on_settings_activate(
             let d = Settings::default();
             let s = &mut *settings;
             match screen.tab {
-                Tab::General => s.autosave_minutes = d.autosave_minutes,
+                Tab::General => {
+                    s.autosave_minutes = d.autosave_minutes;
+                    s.check_updates = d.check_updates;
+                }
                 Tab::Audio => {
                     s.master_volume = d.master_volume;
                     s.ambience_volume = d.ambience_volume;
@@ -1042,6 +1049,7 @@ fn on_settings_activate(
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
                 Flag::Moment(k) => settings.moments.field_mut(k),
+                Flag::CheckUpdates => &mut settings.check_updates,
                 Flag::Captions => &mut settings.access.captions,
                 Flag::ReduceMotion => &mut settings.access.reduce_motion,
                 Flag::HighContrast => &mut settings.access.high_contrast,
@@ -1320,6 +1328,7 @@ fn rebuild_screen(
     screen: Res<SettingsScreen>,
     settings: Res<Settings>,
     lang: Res<CurrentLang>,
+    updates: Option<Res<crate::update::Updates>>,
     roots: Query<Entity, With<SettingsRoot>>,
 ) {
     if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() {
@@ -1389,7 +1398,7 @@ fn rebuild_screen(
                     ..default()
                 };
                 panel.spawn(body).with_children(|b| match screen.tab {
-                    Tab::General => general_page(b, s),
+                    Tab::General => general_page(b, s, updates.as_deref()),
                     Tab::Audio => {
                         slider_row(
                             b,
@@ -1474,7 +1483,11 @@ fn rebuild_screen(
         });
 }
 
-fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
+fn general_page(
+    b: &mut ChildSpawnerCommands,
+    s: &Settings,
+    updates: Option<&crate::update::Updates>,
+) {
     b.spawn(row()).with_children(|r| {
         r.spawn(label("settings-general-language"));
         r.spawn((
@@ -1506,6 +1519,17 @@ fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
         Choice::Autosave,
         autosave_text(s.autosave_minutes),
     );
+    if let Some(u) = updates {
+        if crate::update::can_check(u) {
+            toggle_row(
+                b,
+                "settings-general-updates",
+                Flag::CheckUpdates,
+                s.check_updates,
+            );
+        }
+        crate::update::settings_rows(b, u);
+    }
     b.spawn((
         Text::new(format!(
             "{}\n{}",
