@@ -2,7 +2,7 @@
 //! Keys and speeds come from the player's settings.
 
 use crate::settings::{Action, Controls};
-use crate::view::{col_center, depth_to_y};
+use crate::view::{COL, col_center, depth_to_y};
 use crate::{AppState, sim_plugin::SimRes};
 use bevy::camera::Hdr;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
@@ -51,6 +51,11 @@ fn spawn_camera(mut commands: Commands) {
         MainCamera,
         Camera3d::default(),
         Transform::from_xyz(0.0, 120.0, 220.0).looking_at(Vec3::ZERO, Vec3::Y),
+        // A far plane past the whole of the biggest map, seen from the farthest zoom.
+        Projection::Perspective(PerspectiveProjection {
+            far: 8000.0,
+            ..default()
+        }),
         // HDR and a soft bloom so vent mouths, lanternfish and krill glow.
         Hdr,
         Bloom {
@@ -82,17 +87,30 @@ fn spawn_camera(mut commands: Commands) {
 
 pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
     let s = &sim.0;
-    let col = s
-        .world
-        .vents
-        .first()
-        .map(|v| v.col)
-        .unwrap_or_else(|| s.world.col_index(s.world.width / 3, s.world.height / 2));
+    let col = start_col(s);
     let c = col_center(&s.world, col);
     cam.focus = Vec3::new(c.x, depth_to_y(s.world.columns[col].depth) * 0.5, c.z);
     cam.distance = 180.0;
 }
 
+/// Where life starts: the first vent, or else the zone with the most life.
+pub fn start_col(s: &sim::Sim) -> usize {
+    s.world.vents.first().map(|v| v.col).unwrap_or_else(|| {
+        let n = s.world.n_species;
+        (0..s.world.columns.len())
+            .max_by(|&a, &b| {
+                let life = |c: usize| -> f64 {
+                    s.world.pop[c * sim::SLOTS * n..(c + 1) * sim::SLOTS * n]
+                        .iter()
+                        .sum()
+                };
+                life(a).total_cmp(&life(b))
+            })
+            .unwrap_or(0)
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
 fn orbit_controls(
     mut cam: ResMut<OrbitCam>,
     controls: Controls,
@@ -100,7 +118,13 @@ fn orbit_controls(
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
     ui_hover: Res<crate::ui::UiHover>,
+    sim: Option<Res<SimRes>>,
 ) {
+    // Map size, for the zoom and pan limits (the classic size before a game starts).
+    let (w, h) = sim
+        .as_ref()
+        .map(|s| (s.0.world.width, s.0.world.height))
+        .unwrap_or((24, 24));
     let over_ui = ui_hover.0;
     let dt = time.delta_secs();
     let s = controls.settings();
@@ -112,7 +136,7 @@ fn orbit_controls(
     }
     if controls.active() && !over_ui && scroll.delta.y != 0.0 {
         let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
-        cam.distance = (cam.distance * factor).clamp(12.0, 700.0);
+        cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
     }
     let forward = Vec3::new(-cam.yaw.sin(), 0.0, -cam.yaw.cos());
     let right = Vec3::new(cam.yaw.cos(), 0.0, -cam.yaw.sin());
@@ -149,6 +173,10 @@ fn orbit_controls(
     if pan != Vec3::ZERO {
         cam.target = None;
         cam.focus += pan * pan_speed;
+        // Stay over the map.
+        let (hx, hz) = (w as f32 * COL / 2.0, h as f32 * COL / 2.0);
+        cam.focus.x = cam.focus.x.clamp(-hx, hx);
+        cam.focus.z = cam.focus.z.clamp(-hz, hz);
     }
     if let Some(t) = cam.target {
         let f = cam.focus;
@@ -159,9 +187,23 @@ fn orbit_controls(
     }
 }
 
-fn apply_camera(cam: Res<OrbitCam>, mut q: Query<&mut Transform, With<MainCamera>>) {
-    let Ok(mut t) = q.single_mut() else {
+/// Far enough out to see the whole map at once.
+fn max_distance(w: usize, h: usize) -> f32 {
+    (w.max(h) as f32 * COL * 1.2).max(700.0)
+}
+
+fn apply_camera(
+    cam: Res<OrbitCam>,
+    mut q: Query<(&mut Transform, &mut DistanceFog), With<MainCamera>>,
+) {
+    let Ok((mut t, mut fog)) = q.single_mut() else {
         return;
+    };
+    // The fog recedes as the camera pulls back, so a zoomed-out view shows the whole map
+    // while close up the far side still fades into blue (same as before at the default zoom).
+    fog.falloff = FogFalloff::Linear {
+        start: 0.4 * cam.distance + 100.0,
+        end: 1.5 * cam.distance + 260.0,
     };
     let offset = Vec3::new(
         cam.yaw.sin() * cam.pitch.cos(),

@@ -144,13 +144,12 @@ fn draw_power_fx(time: Res<Time>, mut fx: ResMut<PowerFx>, sim: Res<SimRes>, mut
 /// Fly to the starting place when a game begins, and show its zone in the drawer.
 fn glide_home(
     sim: Res<SimRes>,
-    ui: Res<UiState>,
     mut fx: ResMut<PowerFx>,
     mut cam: ResMut<crate::camera::OrbitCam>,
     mut selection: ResMut<Selection>,
 ) {
     fx.uses = 0;
-    let col = super::home_col(&sim.0.world, ui.home);
+    let col = crate::camera::start_col(&sim.0);
     fly_to(&mut cam, &sim.0, col);
     selection.col = Some(col);
     selection.species = None;

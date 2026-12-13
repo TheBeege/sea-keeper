@@ -19,7 +19,7 @@ use crate::AppState;
 use crate::camera::OrbitCam;
 use crate::i18n::font;
 use crate::settings::{Action, Controls, Settings};
-use crate::sim_plugin::{Feed, LogKind, NewGame, SimRes, Speed};
+use crate::sim_plugin::{Feed, LogKind, MapSize, NewGame, SimRes, SimWorker, Speed};
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -88,6 +88,8 @@ impl Default for UiState {
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 pub enum UiAction {
     Start(Start),
+    /// Map size (zones per side) for the next new game.
+    MapSize(usize),
     Continue,
     Speed(f32),
     Pause,
@@ -199,6 +201,7 @@ fn ui_hover(
 }
 
 /// Is the active choice for this button the one it stands for?
+#[allow(clippy::too_many_arguments)]
 fn is_active(
     action: &UiAction,
     speed: &Speed,
@@ -207,8 +210,10 @@ fn is_active(
     overlay: Overlay,
     slice: usize,
     selection: &Selection,
+    map_size: usize,
 ) -> bool {
     match action {
+        UiAction::MapSize(n) => map_size == *n,
         UiAction::Speed(m) => speed.multiplier == *m,
         UiAction::Pause => speed.multiplier == 0.0,
         UiAction::Power(p) => targeting.0 == Some(*p),
@@ -231,6 +236,7 @@ fn button_colors(
     overlay: Res<Overlay>,
     slice: Res<DepthSlice>,
     selection: Res<Selection>,
+    map_size: Res<MapSize>,
     mut q: Query<
         (
             &Hovered,
@@ -244,8 +250,11 @@ fn button_colors(
     >,
 ) {
     for (hovered, pressed, look, action, mut bg, mut border) in &mut q {
-        let active = action
-            .is_some_and(|a| is_active(a, &speed, &targeting, &ui, *overlay, slice.0, &selection));
+        let active = action.is_some_and(|a| {
+            is_active(
+                a, &speed, &targeting, &ui, *overlay, slice.0, &selection, map_size.0,
+            )
+        });
         let c = if pressed {
             look.hover.with_alpha((look.hover.alpha() * 1.8).min(1.0))
         } else if hovered.get() && !(active && look.active.alpha() > 0.9) {
@@ -283,20 +292,6 @@ pub fn home_branch(start: Start) -> Branch {
         Start::Kelp => Branch::Kelp,
         Start::Seeps => Branch::Seeps,
         Start::Reef => Branch::Reef,
-    }
-}
-
-/// The column where a branch's life starts, for the camera and the first zone shown.
-pub fn home_col(w: &sim::World, b: Branch) -> usize {
-    match b {
-        Branch::Vents => w.ridge_column(),
-        Branch::Seeps => w.seeps.get(1).copied().unwrap_or(0),
-        Branch::OpenOcean => w.col_index(w.width / 3, w.height / 2),
-        Branch::Kelp => w.col_index(1, w.height / 3),
-        Branch::Reef => w.col_index(
-            (w.width as f64 * 0.78) as usize,
-            (w.height as f64 * 0.84) as usize,
-        ),
     }
 }
 
@@ -341,6 +336,7 @@ fn on_activate(
             };
             guide.start(!settings.tutorial_done);
         }
+        UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
         UiAction::Continue => {
             commands.insert_resource(NewGame(None));
             *ui = UiState::default();
@@ -426,6 +422,7 @@ fn world_click(
     mut feed: ResMut<Feed>,
     mut ui: ResMut<UiState>,
     mut fx: ResMut<hud::PowerFx>,
+    mut worker: ResMut<SimWorker>,
 ) {
     if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 {
         return;
@@ -436,6 +433,9 @@ fn world_click(
     match targeting.0 {
         Some(power) => match sim.0.apply_now(Command { power, col }) {
             Ok(()) => {
+                // The change was made here, not on the sim thread: send this state with the
+                // next batch and drop any batch still running on the old one.
+                worker.reset();
                 fx.fire(power, col, sim.0.power_def(power).cost);
                 if !controls.key_pressed(KeyCode::ShiftLeft)
                     && !controls.key_pressed(KeyCode::ShiftRight)

@@ -496,7 +496,7 @@ mod tests {
             "temp" => 4, "n" => "1.0", "fe" => "0.10", "si" => "1.0", "h2s" => "0.0",
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
-            "seasons" => 2,
+            "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };

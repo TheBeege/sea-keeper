@@ -2,7 +2,7 @@
 //! print a season log, write CSV, and run scenario checks.
 //!
 //! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|seeps|open|kelp|reef]
-//!                [--policy none|reasonable] [--csv FILE] [--check] [--quiet]
+//!                [--policy none|reasonable] [--size ZONES] [--csv FILE] [--check] [--quiet]
 
 use sim::*;
 use std::fmt::Write as _;
@@ -19,6 +19,8 @@ struct Args {
     quiet: bool,
     ratios: bool,
     probe: Option<(usize, usize)>,
+    /// Map size override (zones per side); the data's size if not given.
+    size: Option<usize>,
 }
 
 fn parse_args() -> Args {
@@ -33,6 +35,7 @@ fn parse_args() -> Args {
         quiet: false,
         ratios: false,
         probe: None,
+        size: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -52,6 +55,7 @@ fn parse_args() -> Args {
                 }
             }
             "--policy" => a.policy = next(),
+            "--size" => a.size = Some(next().parse().expect("size")),
             "--csv" => a.csv = Some(next()),
             "--check" => {
                 a.check = true;
@@ -225,6 +229,11 @@ fn main() {
         std::process::exit(2);
     });
     let names: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
+    let mut data = data;
+    if let Some(n) = args.size {
+        data.world.width = n;
+        data.world.height = n;
+    }
     let mut sim = Sim::new(data, args.seed, args.start);
     let tps = sim.ticks_per_season();
     let total_ticks = args.years as u64 * 4 * tps;
@@ -513,7 +522,9 @@ fn main() {
             }
         }
         let ms_per_year = elapsed.as_secs_f64() * 1000.0 / args.years as f64;
-        if ms_per_year > 200.0 {
+        // 200 ms a year on the classic 24 x 24 map, scaled by the number of zones.
+        let budget = 200.0 * (sim.world.columns.len() as f64 / 576.0).max(1.0);
+        if ms_per_year > budget {
             failures.push(format!("too slow: {ms_per_year:.1} ms per year"));
         }
         if failures.is_empty() {

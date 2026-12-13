@@ -113,11 +113,11 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             None,
             false,
         ),
-        SimEvent::Storm { .. } => (
+        SimEvent::Storm { col } => (
             LogKind::Seasons,
             t("log-storm"),
             t("feed-storm"),
-            None,
+            Some(*col),
             None,
             false,
         ),

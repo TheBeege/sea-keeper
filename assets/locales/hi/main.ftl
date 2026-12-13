@@ -20,6 +20,18 @@ start-open = खुला महासागर
 start-kelp = केल्प वन
 start-reef = प्रवाल भित्ति
 
+## Map size (new-game menu)
+
+map-size = नक्शे का आकार
+map-size-classic = क्लासिक
+map-size-medium = मध्यम
+map-size-large = बड़ा
+map-size-huge = विशाल
+map-specs = सुझाया गया: { $cores }-कोर प्रोसेसर, { $ram } GB मेमोरी, { $gpu }।
+map-gpu-integrated = इंटीग्रेटेड ग्राफ़िक्स
+map-gpu-dedicated = GTX 1060, RX 580 या Apple M1 स्तर के ग्राफ़िक्स
+map-specs-note = ये अनुमान हैं। बड़े नक्शों के लिए मुख्य रूप से तेज़ प्रोसेसर चाहिए।
+
 ## Codex tabs
 
 tab-vents = झरोखे

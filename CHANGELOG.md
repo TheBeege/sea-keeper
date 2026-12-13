@@ -6,6 +6,7 @@ files or balance.
 
 ## [Unreleased]
 
+<<<<<<< HEAD
 - The game is now called Sea Keeper (you are still Poseidon).
 - New interface throughout: a main menu with a card per starting place; status chips for
   Glory, the season and settled species; a power bar with costs and recharge times; the next
@@ -20,6 +21,16 @@ files or balance.
 - Triton's short tutorial for a first game, which moves on as you do things and can be
   skipped.
 - The first challenge now needs a second species to settle, instead of completing itself.
+=======
+- Much bigger map: 96x96 zones by default (16 times the old area), with a map size picker
+  on the new-game menu (Classic 24x24, Medium 48x48, Large 96x96, Huge 128x128) showing
+  recommended specs for each. Bigger maps get a meandering coast and ridge, islands and
+  seamounts, and more cold seeps. Storms stay the same size, so a big map sees more of them.
+- The simulation runs on its own thread and its hot loops are faster (and use every core
+  where results stay identical), so big maps don't stutter. Creatures are modeled only near
+  the camera, the seafloor is built in chunks, and the camera can pull back to see the
+  whole map.
+>>>>>>> origin/main
 
 - Procedural art pass: every species has its own low-poly model built in code, animated on
   the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;

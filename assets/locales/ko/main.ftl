@@ -20,6 +20,18 @@ start-open = 대양
 start-kelp = 켈프 숲
 start-reef = 산호초
 
+## Map size (new-game menu)
+
+map-size = 지도 크기
+map-size-classic = 클래식
+map-size-medium = 보통
+map-size-large = 넓게
+map-size-huge = 광활하게
+map-specs = 권장 사양: { $cores }코어 프로세서, 메모리 { $ram }GB, { $gpu }.
+map-gpu-integrated = 내장 그래픽
+map-gpu-dedicated = GTX 1060, RX 580 또는 Apple M1급 그래픽
+map-specs-note = 추정치입니다. 지도가 클수록 주로 더 빠른 프로세서가 필요합니다.
+
 ## Codex tabs
 
 tab-vents = 열수구

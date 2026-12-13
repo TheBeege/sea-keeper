@@ -1,4 +1,4 @@
-//! The seafloor: one faceted heightfield over the whole map. Each zone keeps a flat-ish
+//! The seafloor: a faceted heightfield over the whole map, built in chunks. Each zone keeps a flat-ish
 //! plateau at its sim depth so zones still read as tiles, with sloped, rocky edges between
 //! them, scattered boulders, and layered cliffs around the map's edge.
 
@@ -120,32 +120,80 @@ fn is_ridge(world: &World, x: f32, z: f32) -> bool {
     (300.0..3000.0).contains(&d) && cx > world.width / 4
 }
 
-/// Build the whole seafloor mesh, edges and boulders included.
-pub fn build(world: &World) -> Mesh {
+/// Zones per seafloor chunk along each axis. The seafloor is one mesh per chunk, so raising
+/// the seabed rebuilds a few chunks rather than the whole map, and off-screen chunks are
+/// culled.
+pub const CHUNK: usize = 16;
+
+/// A rectangle of zones, `x0..x1` by `z0..z1`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ChunkRect {
+    pub x0: usize,
+    pub z0: usize,
+    pub x1: usize,
+    pub z1: usize,
+}
+
+impl ChunkRect {
+    /// Does a depth change in zone (x, z) reshape this chunk? Heights blend with the
+    /// neighboring zones, so a change reaches one zone past its own.
+    pub fn touched_by(&self, x: usize, z: usize) -> bool {
+        x + 1 >= self.x0 && x < self.x1 + 1 && z + 1 >= self.z0 && z < self.z1 + 1
+    }
+}
+
+/// The chunks covering the map.
+pub fn chunks(world: &World) -> Vec<ChunkRect> {
+    let mut out = Vec::new();
+    for z0 in (0..world.height).step_by(CHUNK) {
+        for x0 in (0..world.width).step_by(CHUNK) {
+            out.push(ChunkRect {
+                x0,
+                z0,
+                x1: (x0 + CHUNK).min(world.width),
+                z1: (z0 + CHUNK).min(world.height),
+            });
+        }
+    }
+    out
+}
+
+/// Build one chunk of seafloor surface, boulders included. Neighboring chunks compute the
+/// same heights and colors along their shared edge, so they meet without a seam.
+pub fn build_chunk(world: &World, rect: ChunkRect) -> Mesh {
     let mut mb = Mb::new();
-    let nx = world.width * SUB;
-    let nz = world.height * SUB;
     let (hw, hh) = (
         world.width as f32 * COL / 2.0,
         world.height as f32 * COL / 2.0,
     );
     let step = COL / SUB as f32;
+    // Grid points of the whole map are (I, J) for I in 0..=width*SUB; this chunk covers
+    // I in x0*SUB..=x1*SUB. Local (i, j) = (I - x0*SUB, J - z0*SUB).
+    let (gi, gj) = (rect.x0 * SUB, rect.z0 * SUB);
+    let (map_nx, map_nz) = (world.width * SUB, world.height * SUB);
+    let nx = (rect.x1 - rect.x0) * SUB;
+    let nz = (rect.z1 - rect.z0) * SUB;
     let pos = |i: usize, j: usize| Vec2::new(-hw + i as f32 * step, -hh + j as f32 * step);
-    let mut heights = vec![0.0f32; (nx + 1) * (nz + 1)];
-    for j in 0..=nz {
-        for i in 0..=nx {
+    // Heights one grid point past the chunk on every side, for slopes at the border.
+    let (pi0, pj0) = (gi.saturating_sub(1), gj.saturating_sub(1));
+    let (pi1, pj1) = ((gi + nx + 1).min(map_nx), (gj + nz + 1).min(map_nz));
+    let pw = pi1 - pi0 + 1;
+    let mut heights = vec![0.0f32; pw * (pj1 - pj0 + 1)];
+    for j in pj0..=pj1 {
+        for i in pi0..=pi1 {
             let p = pos(i, j);
-            heights[j * (nx + 1) + i] = height_at(world, p.x, p.y);
+            heights[(j - pj0) * pw + (i - pi0)] = height_at(world, p.x, p.y);
         }
     }
-    let hgt = |i: usize, j: usize| heights[j * (nx + 1) + i];
+    let hgt = |i: usize, j: usize| heights[(j - pj0) * pw + (i - pi0)];
     let mut ids = vec![0u32; (nx + 1) * (nz + 1)];
     for j in 0..=nz {
         for i in 0..=nx {
-            let p = pos(i, j);
-            let y = hgt(i, j);
-            let dx = hgt((i + 1).min(nx), j) - hgt(i.saturating_sub(1), j);
-            let dz = hgt(i, (j + 1).min(nz)) - hgt(i, j.saturating_sub(1));
+            let (gx, gz) = (gi + i, gj + j);
+            let p = pos(gx, gz);
+            let y = hgt(gx, gz);
+            let dx = hgt((gx + 1).min(map_nx), gz) - hgt(gx.saturating_sub(1), gz);
+            let dz = hgt(gx, (gz + 1).min(map_nz)) - hgt(gx, gz.saturating_sub(1));
             let slope = (dx * dx + dz * dz).sqrt() / (2.0 * step);
             let c = ground_color(y, slope, p.x, p.y, is_ridge(world, p.x, p.y));
             ids[j * (nx + 1) + i] = mb.vert(Vec3::new(p.x, y, p.y), Paint::new(c), 0.0);
@@ -158,7 +206,7 @@ pub fn build(world: &World) -> Mesh {
             let c = ids[(j + 1) * (nx + 1) + i + 1];
             let d = ids[(j + 1) * (nx + 1) + i];
             // Alternate the diagonal for a less regular facet pattern.
-            if (i + j) % 2 == 0 {
+            if (gi + i + gj + j) % 2 == 0 {
                 mb.tri(a, d, c);
                 mb.tri(a, c, b);
             } else {
@@ -168,7 +216,54 @@ pub fn build(world: &World) -> Mesh {
         }
     }
 
-    // Cut-away sides: layered sediment and rock down to the base.
+    // Boulders, denser on slopes and in the deep, seeded per chunk so a rebuild puts them
+    // back in the same places.
+    let mut rng = Rng(9001 + (rect.z0 * world.width + rect.x0) as u32 * 7919);
+    let (lx, lz) = (-hw + rect.x0 as f32 * COL, -hh + rect.z0 as f32 * COL);
+    let (ux, uz) = (-hw + rect.x1 as f32 * COL, -hh + rect.z1 as f32 * COL);
+    let count = (rect.x1 - rect.x0) * (rect.z1 - rect.z0);
+    for _ in 0..count {
+        let x = rng.r(lx.max(-hw + 1.0), ux.min(hw - 1.0));
+        let z = rng.r(lz.max(-hh + 1.0), uz.min(hh - 1.0));
+        let y = height_at(world, x, z);
+        if y > -4.0 && rng.f() < 0.85 {
+            continue; // keep the shallows mostly sandy
+        }
+        let s = rng.r(0.2, 0.7) * if y < -20.0 { 1.5 } else { 1.0 };
+        let c = jitter(
+            ground_color(y, 1.0, x, z, is_ridge(world, x, z)) * 0.85,
+            &mut rng,
+            0.15,
+        );
+        let r = Vec3::new(
+            s * rng.r(0.8, 1.3),
+            s * rng.r(0.4, 0.8),
+            s * rng.r(0.8, 1.3),
+        );
+        mb.with(
+            Transform::from_xyz(x, y - r.y * 0.25, z)
+                .with_rotation(Quat::from_rotation_y(rng.r(0.0, std::f32::consts::TAU))),
+            |mb| mb.blob(Vec3::ZERO, r, 6, 3, Paint::new(c)),
+        );
+    }
+    mb.build()
+}
+
+/// The map's cut-away sides: layered sediment and rock down to the base.
+pub fn build_edges(world: &World) -> Mesh {
+    let mut mb = Mb::new();
+    let nx = world.width * SUB;
+    let nz = world.height * SUB;
+    let (hw, hh) = (
+        world.width as f32 * COL / 2.0,
+        world.height as f32 * COL / 2.0,
+    );
+    let step = COL / SUB as f32;
+    let pos = |i: usize, j: usize| Vec2::new(-hw + i as f32 * step, -hh + j as f32 * step);
+    let hgt = |i: usize, j: usize| {
+        let p = pos(i, j);
+        height_at(world, p.x, p.y)
+    };
     let strata = |y: f32, x: f32| {
         let n = fbm(x * 0.7, y * 3.0);
         let band = (y * 0.45 + n * 1.5).sin() * 0.5 + 0.5;
@@ -236,32 +331,5 @@ pub fn build(world: &World) -> Mesh {
         Vec3::X,
     );
 
-    // Boulders, denser on slopes and in the deep.
-    let mut rng = Rng(9001);
-    let count = world.width * world.height;
-    for _ in 0..count {
-        let x = rng.r(-hw + 1.0, hw - 1.0);
-        let z = rng.r(-hh + 1.0, hh - 1.0);
-        let y = height_at(world, x, z);
-        if y > -4.0 && rng.f() < 0.85 {
-            continue; // keep the shallows mostly sandy
-        }
-        let s = rng.r(0.2, 0.7) * if y < -20.0 { 1.5 } else { 1.0 };
-        let c = jitter(
-            ground_color(y, 1.0, x, z, is_ridge(world, x, z)) * 0.85,
-            &mut rng,
-            0.15,
-        );
-        let r = Vec3::new(
-            s * rng.r(0.8, 1.3),
-            s * rng.r(0.4, 0.8),
-            s * rng.r(0.8, 1.3),
-        );
-        mb.with(
-            Transform::from_xyz(x, y - r.y * 0.25, z)
-                .with_rotation(Quat::from_rotation_y(rng.r(0.0, std::f32::consts::TAU))),
-            |mb| mb.blob(Vec3::ZERO, r, 6, 3, Paint::new(c)),
-        );
-    }
     mb.build()
 }

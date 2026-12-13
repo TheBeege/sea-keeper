@@ -5,6 +5,7 @@ use super::{UiAction, despawn_all};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::settings::SettingsAction;
+use crate::sim_plugin::{MAP_SIZES, MapSize};
 use crate::targs;
 use bevy::prelude::*;
 use sim::Start;
@@ -20,6 +21,7 @@ impl Plugin for MenuPlugin {
                     .run_if(in_state(AppState::Menu))
                     .run_if(resource_changed::<CurrentLang>),
             )
+            .add_systems(Update, update_map_specs.run_if(in_state(AppState::Menu)))
             .add_systems(OnExit(AppState::Menu), despawn_all::<MenuRoot>);
     }
 }
@@ -158,6 +160,54 @@ fn spawn_menu(
                 branch_card(row, b, &icons);
             }
         });
+        // Map size for a new game, with what it asks of the computer.
+        r.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            row_gap: px(8),
+            margin: UiRect::top(px(14)),
+            ..default()
+        })
+        .with_children(|col| {
+            col.spawn(Node {
+                column_gap: px(12),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|row| {
+                row.spawn(label(t("map-size"), QUIET));
+                row.spawn((
+                    Node {
+                        column_gap: px(4),
+                        padding: UiRect::all(px(4)),
+                        ..panel_node(12.0)
+                    },
+                    BackgroundColor(PANEL),
+                    BorderColor::all(LINE),
+                ))
+                .with_children(|seg| {
+                    for (n, key, ..) in MAP_SIZES {
+                        seg.spawn(button_base(
+                            UiAction::MapSize(n),
+                            ButtonLook::SEGMENT,
+                            Node {
+                                min_width: px(104),
+                                ..row_node(36.0)
+                            },
+                        ))
+                        .with_children(|b| {
+                            b.spawn(heading(t(key), 14.0, INK));
+                            b.spawn(text(format!("{n}x{n}"), 12.0, QUIET));
+                        });
+                    }
+                });
+            });
+            col.spawn((
+                MapSpecs,
+                text("", 12.0, QUIET),
+                TextLayout::justify(Justify::Center),
+            ));
+        });
         r.spawn(Node {
             flex_grow: 1.0,
             ..default()
@@ -210,6 +260,33 @@ fn spawn_menu(
             });
         });
     });
+}
+
+#[derive(Component)]
+struct MapSpecs;
+
+/// Recommended specs for the chosen map size, under the size buttons.
+fn update_map_specs(size: Res<MapSize>, mut q: Query<&mut Text, With<MapSpecs>>) {
+    let (cores, ram, gpu) = MAP_SIZES
+        .iter()
+        .find(|m| m.0 >= size.0)
+        .or(MAP_SIZES.last())
+        .map(|m| (m.2, m.3, m.4))
+        .unwrap_or((4, 8, true));
+    let line = tf(
+        "map-specs",
+        &targs! {
+            "cores" => cores as i64,
+            "ram" => ram as i64,
+            "gpu" => t(if gpu { "map-gpu-dedicated" } else { "map-gpu-integrated" }),
+        },
+    );
+    let full = format!("{line} {}", t("map-specs-note"));
+    for mut text in &mut q {
+        if text.0 != full {
+            text.0 = full.clone();
+        }
+    }
 }
 
 fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons) {

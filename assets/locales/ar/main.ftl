@@ -20,6 +20,18 @@ start-open = المحيط المفتوح
 start-kelp = غابة عشب البحر
 start-reef = الشعاب المرجانية
 
+## Map size (new-game menu)
+
+map-size = حجم الخريطة
+map-size-classic = كلاسيكي
+map-size-medium = متوسط
+map-size-large = كبير
+map-size-huge = هائل
+map-specs = المواصفات المقترحة: معالج بـ { $cores } أنوية، وذاكرة { $ram } غيغابايت، و{ $gpu }.
+map-gpu-integrated = رسوميات مدمجة
+map-gpu-dedicated = رسوميات بمستوى GTX 1060 أو RX 580 أو Apple M1
+map-specs-note = هذه تقديرات. الخرائط الأكبر تحتاج غالبًا إلى معالج أسرع.
+
 ## Codex tabs
 
 tab-vents = المنافس
