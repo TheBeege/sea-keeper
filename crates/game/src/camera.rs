@@ -104,6 +104,7 @@ pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
     cam.distance = 180.0;
 }
 
+#[allow(clippy::too_many_arguments)]
 fn orbit_controls(
     mut cam: ResMut<OrbitCam>,
     buttons: Res<ButtonInput<MouseButton>>,
