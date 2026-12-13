@@ -20,6 +20,18 @@ start-open = खुला महासागर
 start-kelp = केल्प वन
 start-reef = प्रवाल भित्ति
 
+## Map size (new-game menu)
+
+map-size = नक्शे का आकार
+map-size-classic = क्लासिक
+map-size-medium = मध्यम
+map-size-large = बड़ा
+map-size-huge = विशाल
+map-specs = सुझाया गया: { $cores }-कोर प्रोसेसर, { $ram } GB मेमोरी, { $gpu }।
+map-gpu-integrated = इंटीग्रेटेड ग्राफ़िक्स
+map-gpu-dedicated = GTX 1060, RX 580 या Apple M1 स्तर के ग्राफ़िक्स
+map-specs-note = ये अनुमान हैं। बड़े नक्शों के लिए मुख्य रूप से तेज़ प्रोसेसर चाहिए।
+
 ## Codex tabs
 
 tab-vents = झरोखे
@@ -440,14 +452,10 @@ unlock-line-conch = ट्राइटन को नया शंख मिल�
 unlock-line-proteus = प्रोटियस ने तय किया है कि आपका समुद्र देखने लायक है। कसकर पकड़िए, वे भविष्य बताएँगे।
 feed-prophecy = शेर, साँप और तेंदुआ बनने के बाद प्रोटियस: "{ $lines }"
 prophecy-no-storms = अगली ऋतु में कोई तूफ़ान नहीं।
-prophecy-storms = अगली ऋतु में { $where } में तूफ़ान।
+prophecy-storms = अगली ऋतु में { $count } तूफ़ान।
 prophecy-heatwave = लू आ रही है।
 prophecy-vents = { $count } झरोखे दो ऋतुओं के भीतर मर जाएँगे।
 prophecy-arrivals = लगभग आ पहुँचे: { $species }।
-quarter-nw = उत्तर-पश्चिम
-quarter-ne = उत्तर-पूर्व
-quarter-sw = दक्षिण-पश्चिम
-quarter-se = दक्षिण-पूर्व
 action-power-5 = हैल्सियन दिन
 action-power-6 = बृहत् ज्वार
 action-power-7 = सर्पेन्टाइन झरोखा

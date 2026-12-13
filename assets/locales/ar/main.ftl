@@ -20,6 +20,18 @@ start-open = المحيط المفتوح
 start-kelp = غابة عشب البحر
 start-reef = الشعاب المرجانية
 
+## Map size (new-game menu)
+
+map-size = حجم الخريطة
+map-size-classic = كلاسيكي
+map-size-medium = متوسط
+map-size-large = كبير
+map-size-huge = هائل
+map-specs = المواصفات المقترحة: معالج بـ { $cores } أنوية، وذاكرة { $ram } غيغابايت، و{ $gpu }.
+map-gpu-integrated = رسوميات مدمجة
+map-gpu-dedicated = رسوميات بمستوى GTX 1060 أو RX 580 أو Apple M1
+map-specs-note = هذه تقديرات. الخرائط الأكبر تحتاج غالبًا إلى معالج أسرع.
+
 ## Codex tabs
 
 tab-vents = المنافس
@@ -460,14 +472,10 @@ unlock-line-conch = وجد تريتون صدفة جديدة. أصداف حلزو
 unlock-line-proteus = قرر بروتيوس أن بحرك يستحق المراقبة. تمسّك به جيدًا وسيخبرك بالمستقبل.
 feed-prophecy = بروتيوس، بعد أن صار أسدًا ثم أفعى ثم فهدًا: "{ $lines }"
 prophecy-no-storms = لا عواصف في الفصل القادم.
-prophecy-storms = عواصف في الفصل القادم في { $where }.
+prophecy-storms = عدد العواصف في الفصل القادم: { $count }.
 prophecy-heatwave = موجة حر قادمة.
 prophecy-vents = عدد المنافس التي ستموت خلال فصلين: { $count }.
 prophecy-arrivals = على وشك الوصول: { $species }.
-quarter-nw = الشمال الغربي
-quarter-ne = الشمال الشرقي
-quarter-sw = الجنوب الغربي
-quarter-se = الجنوب الشرقي
 action-power-5 = أيام الهلكيون
 action-power-6 = المد الأعظم
 action-power-7 = منفس سربنتيني

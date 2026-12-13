@@ -98,8 +98,9 @@ pub enum SimEvent {
     VentDied {
         col: usize,
     },
+    /// Storms broke out this season; `col` is the middle of the first one.
     Storm {
-        quarter: usize,
+        col: usize,
     },
     HeatWave,
     PowerUsed {
@@ -120,7 +121,7 @@ pub enum SimEvent {
 /// What Proteus foresees for the coming season.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Prophecy {
-    /// Map quarters (0-3) where Zeus will send a storm.
+    /// Center zones of the storm blocks Zeus will hit.
     pub storms: Vec<usize>,
     pub heatwave: bool,
     /// Vents that will die within two seasons.
@@ -130,9 +131,10 @@ pub struct Prophecy {
 }
 
 /// The weather Zeus has in store for one season, rolled a season ahead so Proteus can see it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Weather {
-    pub storms: [bool; 4],
+    /// One entry per 12 x 12-zone storm block, row by row.
+    pub storms: Vec<bool>,
     pub heatwave: bool,
 }
 
@@ -271,7 +273,23 @@ pub struct Sim {
     /// Cached habitat suitability, `cell * n_species + species`. Rebuilt every tick.
     #[serde(skip)]
     pub(crate) suit: Vec<bool>,
+    /// Reused per-tick buffer, so a big map doesn't allocate megabytes every tick.
+    #[serde(skip)]
+    pub(crate) scratch: Vec<f64>,
+    #[serde(skip)]
+    pub(crate) feed: FeedBuffers,
 }
+
+/// Buffers the feeding step keeps between ticks (all zero between uses).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FeedBuffers {
+    pub demand: Vec<f64>,
+    pub det_demand: Vec<f64>,
+    pub asks: Vec<Ask>,
+}
+
+/// One predator's ask on one food: (predator cell, predator, food, source cell, amount).
+pub(crate) type Ask = (usize, usize, Food, usize, f64);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Food {
@@ -339,6 +357,8 @@ impl Sim {
             events: Vec::new(),
             diets: Vec::new(),
             suit: Vec::new(),
+            scratch: Vec::new(),
+            feed: FeedBuffers::default(),
             data,
         };
         sim.resolve_diets();
@@ -515,20 +535,32 @@ impl Sim {
         let ev = &self.data.events;
         let (hc, sc) = (ev.heatwave_chance, ev.storm_chance);
         let heatwave = season == Season::Summer && self.rng.random_bool(hc);
-        let mut storms = [false; 4];
-        for s in &mut storms {
-            *s = self.rng.random_bool(sc);
-        }
+        let (w, h) = (self.world.width, self.world.height);
+        let blocks = w.div_ceil(crate::rules::STORM_BLOCK) * h.div_ceil(crate::rules::STORM_BLOCK);
+        let storms = (0..blocks).map(|_| self.rng.random_bool(sc)).collect();
         Weather { storms, heatwave }
     }
 
     /// What Proteus would say right now.
     pub fn prophecy(&self) -> Prophecy {
-        let w = self.forecast.unwrap_or_default();
+        let weather = self.forecast.clone().unwrap_or_default();
+        let (w, h) = (self.world.width, self.world.height);
+        let (bw, bh) = (
+            w.div_ceil(crate::rules::STORM_BLOCK),
+            h.div_ceil(crate::rules::STORM_BLOCK),
+        );
         let soon = 2 * self.data.world.ticks_per_season;
         Prophecy {
-            storms: (0..4).filter(|&q| w.storms[q]).collect(),
-            heatwave: w.heatwave,
+            storms: (0..weather.storms.len())
+                .filter(|&b| weather.storms[b])
+                .map(|b| {
+                    let (bx, by) = (b % bw, b / bw);
+                    let (x0, y0) = (bx * w / bw, by * h / bh);
+                    let (x1, y1) = ((bx + 1) * w / bw, (by + 1) * h / bh);
+                    self.world.col_index((x0 + x1) / 2, (y0 + y1) / 2)
+                })
+                .collect(),
+            heatwave: weather.heatwave,
             dying_vents: self
                 .world
                 .vents
@@ -803,6 +835,58 @@ impl Sim {
         self.check_goals();
     }
 
+    /// Advance one tick and report how long each phase took (benchmarks only).
+    #[doc(hidden)]
+    pub fn step_profiled(&mut self) -> [(&'static str, std::time::Duration); 9] {
+        use std::time::Instant;
+        let mut out = [("", std::time::Duration::ZERO); 9];
+        let mut t = Instant::now();
+        let mut lap = |i: usize, name: &'static str, t: &mut Instant| {
+            out[i] = (name, t.elapsed());
+            *t = Instant::now();
+        };
+        let cmds = std::mem::take(&mut self.pending);
+        for c in cmds {
+            self.apply_command(c);
+        }
+        for cd in &mut self.cooldowns {
+            *cd = cd.saturating_sub(1);
+        }
+        lap(0, "commands", &mut t);
+        self.environment_step();
+        lap(1, "environment", &mut t);
+        self.water_step();
+        lap(2, "water", &mut t);
+        self.producer_step();
+        lap(3, "producers", &mut t);
+        self.feeding_step();
+        lap(4, "feeding", &mut t);
+        self.mortality_step();
+        lap(5, "mortality", &mut t);
+        self.movement_step();
+        lap(6, "movement", &mut t);
+        self.cleanup_step();
+        self.tick += 1;
+        if self.tick.is_multiple_of(self.ticks_per_season()) {
+            self.season_end();
+        }
+        lap(7, "season_end", &mut t);
+        self.check_goals();
+        lap(8, "goals", &mut t);
+        out
+    }
+
+    /// A copy for display, without the per-tick work buffers (which can be tens of MB on a
+    /// big map and are rebuilt on the next step anyway).
+    pub fn snapshot(&mut self) -> Sim {
+        let scratch = std::mem::take(&mut self.scratch);
+        let feed = std::mem::take(&mut self.feed);
+        let copy = self.clone();
+        self.scratch = scratch;
+        self.feed = feed;
+        copy
+    }
+
     /// Apply queued commands immediately (tests and tools only).
     #[doc(hidden)]
     pub fn apply_pending_for_test(&mut self) {
@@ -872,14 +956,26 @@ impl Sim {
 
     /// Rebuild the suitability cache from the current environment.
     pub(crate) fn rebuild_suitability(&mut self) {
-        self.suit.clear();
+        use rayon::prelude::*;
+        let mut v = std::mem::take(&mut self.suit);
         let n = self.world.n_species;
-        let mut v = Vec::with_capacity(self.world.n_cells() * n);
-        for cell in 0..self.world.n_cells() {
-            for s in 0..n {
-                v.push(self.compute_suitable(cell, s));
-            }
-        }
+        v.clear();
+        v.resize(self.world.n_cells() * n, false);
+        // Each cell's row is independent, so rows are filled in parallel.
+        let this = &*self;
+        v.par_chunks_mut(n.max(1) * 64)
+            .enumerate()
+            .for_each(|(chunk, rows)| {
+                for (k, row) in rows.chunks_mut(n.max(1)).enumerate() {
+                    let cell = chunk * 64 + k;
+                    if !this.world.cells[cell].exists {
+                        continue;
+                    }
+                    for (s, out) in row.iter_mut().enumerate() {
+                        *out = this.compute_suitable(cell, s);
+                    }
+                }
+            });
         self.suit = v;
     }
 

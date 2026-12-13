@@ -20,6 +20,18 @@ start-open = 远洋
 start-kelp = 海藻林
 start-reef = 珊瑚礁
 
+## Map size (new-game menu)
+
+map-size = 地图大小
+map-size-classic = 经典
+map-size-medium = 中等
+map-size-large = 大
+map-size-huge = 巨大
+map-specs = 推荐配置：{ $cores } 核处理器，{ $ram } GB 内存，{ $gpu }。
+map-gpu-integrated = 集成显卡
+map-gpu-dedicated = GTX 1060、RX 580 或 Apple M1 级别显卡
+map-specs-note = 以上为估计值。地图越大，主要越需要更快的处理器。
+
 ## Codex tabs
 
 tab-vents = 热液
@@ -440,14 +452,10 @@ unlock-line-conch = 特里同找到了新海螺。大法螺的壳最好用，而
 unlock-line-proteus = 普罗透斯认定您的海值得一看。抓紧他，他就会告诉您未来。
 feed-prophecy = 普罗透斯变过狮子、蛇和豹之后开口了：“{ $lines }”
 prophecy-no-storms = 下个季节没有风暴。
-prophecy-storms = 下个季节，{ $where }有风暴。
+prophecy-storms = 下个季节有 { $count } 场风暴。
 prophecy-heatwave = 热浪要来了。
 prophecy-vents = 有 { $count } 个喷口将在两个季节内熄灭。
 prophecy-arrivals = 就快到了：{ $species }。
-quarter-nw = 西北
-quarter-ne = 东北
-quarter-sw = 西南
-quarter-se = 东南
 action-power-5 = 翠鸟之日
 action-power-6 = 大潮
 action-power-7 = 蛇纹岩喷口

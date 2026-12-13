@@ -20,6 +20,18 @@ start-open = 대양
 start-kelp = 켈프 숲
 start-reef = 산호초
 
+## Map size (new-game menu)
+
+map-size = 지도 크기
+map-size-classic = 클래식
+map-size-medium = 보통
+map-size-large = 넓게
+map-size-huge = 광활하게
+map-specs = 권장 사양: { $cores }코어 프로세서, 메모리 { $ram }GB, { $gpu }.
+map-gpu-integrated = 내장 그래픽
+map-gpu-dedicated = GTX 1060, RX 580 또는 Apple M1급 그래픽
+map-specs-note = 추정치입니다. 지도가 클수록 주로 더 빠른 프로세서가 필요합니다.
+
 ## Codex tabs
 
 tab-vents = 열수구
@@ -440,14 +452,10 @@ unlock-line-conch = 트리톤이 새 소라고둥을 찾았습니다. 나팔고�
 unlock-line-proteus = 프로테우스가 주군의 바다를 지켜볼 만하다고 정했습니다. 꽉 붙잡으면 미래를 알려 줍니다.
 feed-prophecy = 사자, 뱀, 표범으로 변한 끝에 프로테우스가 말합니다: "{ $lines }"
 prophecy-no-storms = 다음 계절에는 폭풍이 없다.
-prophecy-storms = 다음 계절, { $where }에 폭풍이 온다.
+prophecy-storms = 다음 계절에 폭풍이 { $count }번 온다.
 prophecy-heatwave = 폭염이 온다.
 prophecy-vents = 열수구 { $count }개가 두 계절 안에 꺼진다.
 prophecy-arrivals = 곧 온다: { $species }.
-quarter-nw = 북서쪽
-quarter-ne = 북동쪽
-quarter-sw = 남서쪽
-quarter-se = 남동쪽
 action-power-5 = 할키온의 날들
 action-power-6 = 사리
 action-power-7 = 사문석 열수구

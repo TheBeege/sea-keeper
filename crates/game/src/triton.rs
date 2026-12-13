@@ -56,7 +56,7 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
         SimEvent::VentSealed { col } => return Some((t("feed-vent-sealed"), Some(*col))),
         SimEvent::VentWaning { col } => return Some((t("feed-vent-waning"), Some(*col))),
         SimEvent::VentDied { col } => return Some((t("feed-vent-died"), Some(*col))),
-        SimEvent::Storm { .. } => t("feed-storm"),
+        SimEvent::Storm { col } => return Some((t("feed-storm"), Some(*col))),
         SimEvent::HeatWave => t("feed-heatwave"),
         SimEvent::GoalCompleted { goal } => {
             let g = &sim.data.goals[*goal];
@@ -99,7 +99,7 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
                 }),
             },
         ),
-        SimEvent::Prophecy(p) => prophecy(sim, p),
+        SimEvent::Prophecy(p) => return Some((prophecy(sim, p), p.storms.first().copied())),
     };
     Some((line, None))
 }
@@ -110,21 +110,9 @@ fn prophecy(sim: &Sim, p: &sim::Prophecy) -> String {
     if p.storms.is_empty() {
         parts.push(t("prophecy-no-storms"));
     } else {
-        let quarters: Vec<String> = p
-            .storms
-            .iter()
-            .map(|q| {
-                t(match q {
-                    0 => "quarter-nw",
-                    1 => "quarter-ne",
-                    2 => "quarter-sw",
-                    _ => "quarter-se",
-                })
-            })
-            .collect();
         parts.push(tf(
             "prophecy-storms",
-            &targs! { "where" => quarters.join(", ") },
+            &targs! { "count" => p.storms.len() as i64 },
         ));
     }
     if p.heatwave {

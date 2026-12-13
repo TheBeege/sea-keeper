@@ -25,6 +25,18 @@ start-open = Open ocean
 start-kelp = Kelp forest
 start-reef = Coral reef
 
+## Map size (new-game menu)
+
+map-size = Map size
+map-size-classic = Classic
+map-size-medium = Medium
+map-size-large = Large
+map-size-huge = Huge
+map-specs = Recommended: { $cores }-core processor, { $ram } GB memory, { $gpu }.
+map-gpu-integrated = integrated graphics
+map-gpu-dedicated = GTX 1060, RX 580 or Apple M1 class graphics
+map-specs-note = Estimates. Bigger maps mostly need a faster processor.
+
 ## Codex tabs (short)
 
 tab-vents = Vents
@@ -301,7 +313,11 @@ unlock-line-conch = Triton found a new conch. Giant triton shells make the best 
 unlock-line-proteus = Proteus has decided your sea is worth watching. Hold on tight and he'll tell you the future.
 feed-prophecy = Proteus, after being a lion, a snake and a leopard: "{ $lines }"
 prophecy-no-storms = No storms next season.
-prophecy-storms = Storms next season in the { $where }.
+prophecy-storms =
+    { $count ->
+        [one] A storm next season.
+       *[other] { $count } storms next season.
+    }
 prophecy-heatwave = A heat wave is coming.
 prophecy-vents =
     { $count ->
@@ -309,10 +325,6 @@ prophecy-vents =
        *[other] { $count } vents will die within two seasons.
     }
 prophecy-arrivals = Almost here: { $species }.
-quarter-nw = northwest
-quarter-ne = northeast
-quarter-sw = southwest
-quarter-se = southeast
 action-power-5 = Halcyon days
 action-power-6 = Spring tide
 action-power-7 = Serpentine vent

@@ -421,120 +421,177 @@ impl Sim {
         }
     }
 
-    /// Multi-prey saturating feeding from one snapshot.
+    /// Multi-prey saturating feeding: every predator asks of the same starting state, then
+    /// asks on over-hunted prey are scaled down so no prey loses more than the cap.
     pub(crate) fn feeding_step(&mut self) {
         let n = self.world.n_species;
         let ncells = self.world.n_cells();
         let wc = &self.data.world;
-        let snapshot = self.world.pop.clone();
-        let det: Vec<f64> = self.world.cells.iter().map(|c| c.detritus).collect();
         let consumers: Vec<usize> = (0..n)
             .filter(|&s| self.data.species[s].role == Role::Consumer)
             .collect();
 
-        // Pass 1: demand on each (cell, prey) and on detritus.
-        let mut demand = vec![0.0f64; ncells * n];
-        let mut det_demand = vec![0.0f64; ncells];
+        // Pass 1: demand on each (cell, prey) and on detritus. Nothing changes in this pass,
+        // so `pop` and `cells` are the snapshot. The demand buffers persist between ticks and
+        // are all zero here; only the entries this tick touches are reset afterwards.
+        let mut demand = std::mem::take(&mut self.feed.demand);
+        demand.resize(ncells * n, 0.0);
+        let mut det_demand = std::mem::take(&mut self.feed.det_demand);
+        det_demand.resize(ncells, 0.0);
         // (predator cell, predator, food, source cell, amount)
-        let mut asks: Vec<(usize, usize, Food, usize, f64)> = Vec::new();
-        for cell in 0..ncells {
-            if !self.world.cells[cell].exists {
-                continue;
-            }
-            let above = if cell % SLOTS > 0 && cell % SLOTS < SEAFLOOR {
-                Some(cell - 1)
-            } else {
-                None
-            };
-            for &i in &consumers {
-                let b_i = snapshot[cell * n + i];
-                if b_i <= 0.0 {
-                    continue;
-                }
-                let def = &self.data.species[i];
-                let migr = def.movement == Movement::Migrator;
-                let mut sources: Vec<(Food, usize, f64, f64)> = Vec::new(); // food, cell, avail, pref
-                for &(food, pref) in &self.diets[i] {
-                    match food {
-                        Food::Species(j) => {
-                            sources.push((food, cell, snapshot[cell * n + j], pref));
-                            if migr
-                                && let Some(a) = above
-                                && self.world.cells[a].exists
-                            {
-                                sources.push((
-                                    food,
-                                    a,
-                                    snapshot[a * n + j] * wc.migrator_reach,
-                                    pref,
-                                ));
+        let mut asks = std::mem::take(&mut self.feed.asks);
+        asks.clear();
+        let pop = &self.world.pop;
+        // Predators in a cell only eat in that cell or the one above it, which is in the same
+        // column. So blocks of whole columns are independent and run in parallel; each block
+        // keeps its asks in cell order and the blocks are joined in order, so the result is
+        // the same as a serial pass.
+        const BLOCK_COLS: usize = 32;
+        let det_stride = BLOCK_COLS * SLOTS;
+        let this = &*self;
+        let parts: Vec<Vec<crate::engine::Ask>> = {
+            use rayon::prelude::*;
+            demand
+                .par_chunks_mut(det_stride * n)
+                .zip(det_demand.par_chunks_mut(det_stride))
+                .enumerate()
+                .map(|(block, (demand, det_demand))| {
+                    let base = block * det_stride;
+                    let mut asks = Vec::new();
+                    let mut sources: Vec<(Food, usize, f64, f64)> = Vec::with_capacity(16); // food, cell, avail, pref
+                    for cell in base..(base + det_stride).min(ncells) {
+                        if !this.world.cells[cell].exists {
+                            continue;
+                        }
+                        let above = if cell % SLOTS > 0 && cell % SLOTS < SEAFLOOR {
+                            Some(cell - 1)
+                        } else {
+                            None
+                        };
+                        for &i in &consumers {
+                            let b_i = pop[cell * n + i];
+                            if b_i <= 0.0 {
+                                continue;
+                            }
+                            let def = &this.data.species[i];
+                            let migr = def.movement == Movement::Migrator;
+                            sources.clear();
+                            for &(food, pref) in &this.diets[i] {
+                                match food {
+                                    Food::Species(j) => {
+                                        sources.push((food, cell, pop[cell * n + j], pref));
+                                        if migr
+                                            && let Some(a) = above
+                                            && this.world.cells[a].exists
+                                        {
+                                            sources.push((
+                                                food,
+                                                a,
+                                                pop[a * n + j] * wc.migrator_reach,
+                                                pref,
+                                            ));
+                                        }
+                                    }
+                                    Food::Detritus => sources.push((
+                                        food,
+                                        cell,
+                                        this.world.cells[cell].detritus,
+                                        pref,
+                                    )),
+                                    Food::Sulfide => {}
+                                }
+                            }
+                            let denom = 1.0
+                                + def.handling
+                                    * sources
+                                        .iter()
+                                        .map(|(_, _, a, p)| def.attack * p * a)
+                                        .sum::<f64>();
+                            for &(food, src, avail, pref) in &sources {
+                                let eaten = def.attack * pref * avail / denom * b_i;
+                                if eaten <= 0.0 {
+                                    continue;
+                                }
+                                match food {
+                                    Food::Species(j) => demand[(src - base) * n + j] += eaten,
+                                    Food::Detritus => det_demand[src - base] += eaten,
+                                    Food::Sulfide => {}
+                                }
+                                asks.push((cell, i, food, src, eaten));
                             }
                         }
-                        Food::Detritus => sources.push((food, cell, det[cell], pref)),
-                        Food::Sulfide => {}
                     }
-                }
-                let denom = 1.0
-                    + def.handling
-                        * sources
-                            .iter()
-                            .map(|(_, _, a, p)| def.attack * p * a)
-                            .sum::<f64>();
-                for (food, src, avail, pref) in sources {
-                    let eaten = def.attack * pref * avail / denom * b_i;
-                    if eaten <= 0.0 {
-                        continue;
-                    }
-                    match food {
-                        Food::Species(j) => demand[src * n + j] += eaten,
-                        Food::Detritus => det_demand[src] += eaten,
-                        Food::Sulfide => {}
-                    }
-                    asks.push((cell, i, food, src, eaten));
-                }
+                    asks
+                })
+                .collect()
+        };
+        for p in parts {
+            asks.extend(p);
+        }
+
+        // Turn each touched demand into the share of it that is granted, still from the
+        // untouched state. A granted share is stored negated, which marks it as converted.
+        let cap = wc.max_eaten_share;
+        let share = |d: &mut f64, have: f64| {
+            if d.is_sign_negative() {
+                return;
+            }
+            let limit = have * cap;
+            *d = -(if *d > limit { limit / *d } else { 1.0 });
+        };
+        for &(_, _, food, src, _) in &asks {
+            match food {
+                Food::Species(j) => share(&mut demand[src * n + j], pop[src * n + j]),
+                Food::Detritus => share(&mut det_demand[src], self.world.cells[src].detritus),
+                Food::Sulfide => {}
             }
         }
 
-        // Pass 2: scale so no prey loses more than the cap, then apply.
-        let cap = wc.max_eaten_share;
+        // Pass 2: apply.
         let detritus_share = wc.detritus_from_feeding;
         let factors: Vec<f64> = (0..n).map(|s| self.season_factor(s)).collect();
-        for (cell, i, food, src, eaten) in asks {
+        let n_all = self.data.species.len();
+        for &(cell, i, food, src, eaten) in &asks {
             let scale = match food {
-                Food::Species(j) => {
-                    let d = demand[src * n + j];
-                    let limit = snapshot[src * n + j] * cap;
-                    if d > limit { limit / d } else { 1.0 }
-                }
-                Food::Detritus => {
-                    let d = det_demand[src];
-                    let limit = det[src] * cap;
-                    if d > limit { limit / d } else { 1.0 }
-                }
+                Food::Species(j) => -demand[src * n + j],
+                Food::Detritus => -det_demand[src],
                 Food::Sulfide => 0.0,
             };
             let got = eaten * scale;
             match food {
-                Food::Species(j) => *self.world.pop_mut(src, j) -= got,
+                Food::Species(j) => self.world.pop[src * n + j] -= got,
                 Food::Detritus => self.world.cells[src].detritus -= got,
                 Food::Sulfide => {}
             }
             let def = &self.data.species[i];
             let gain = got * def.efficiency * factors[i];
-            *self.world.pop_mut(cell, i) += gain;
+            self.world.pop[cell * n + i] += gain;
             self.stats.production[i] += gain;
-            self.stats.col_production[(cell / SLOTS) * self.data.species.len() + i] += gain;
+            self.stats.col_production[(cell / SLOTS) * n_all + i] += gain;
             let waste = got * detritus_share;
             self.world.cells[cell].detritus += waste;
             self.stats.detritus_produced += waste;
             self.stats.col_detritus[cell / SLOTS] += waste;
         }
-        for v in &mut self.world.pop {
-            *v = v.max(0.0);
+        // Only eaten entries can have gone below zero; clamp them and reset the buffers.
+        for &(_, _, food, src, _) in &asks {
+            match food {
+                Food::Species(j) => {
+                    let v = &mut self.world.pop[src * n + j];
+                    *v = v.max(0.0);
+                    demand[src * n + j] = 0.0;
+                }
+                Food::Detritus => {
+                    let d = &mut self.world.cells[src].detritus;
+                    *d = d.max(0.0);
+                    det_demand[src] = 0.0;
+                }
+                Food::Sulfide => {}
+            }
         }
-        for c in &mut self.world.cells {
-            c.detritus = c.detritus.max(0.0);
-        }
+        self.feed.demand = demand;
+        self.feed.det_demand = det_demand;
+        self.feed.asks = asks;
     }
 
     /// Natural, crowding and habitat mortality; remineralization.
@@ -592,76 +649,104 @@ impl Sim {
     pub(crate) fn movement_step(&mut self) {
         let n = self.world.n_species;
         let ncells = self.world.n_cells();
-        let wc = self.data.world.clone();
-        let mut delta = vec![0.0f64; ncells * n];
-        for s in 0..n {
-            let def = &self.data.species[s];
-            match def.movement {
-                Movement::Swimmer => {
-                    for cell in 0..ncells {
-                        let b = self.world.pop(cell, s);
-                        if b <= 1e-6 {
-                            continue;
-                        }
-                        let here = self.food_score(cell, s, b);
-                        let col = cell / SLOTS;
-                        let slot = cell % SLOTS;
-                        let mut options: Vec<(usize, f64)> = Vec::new();
-                        for nc in self.world.neighbors4(col) {
-                            let t = World::cell_index(nc, slot);
-                            if self.suitable(t, s) {
-                                let sc = self.food_score(t, s, self.world.pop(t, s));
-                                if sc > here {
-                                    options.push((t, sc - here));
-                                }
-                            }
-                        }
-                        let total: f64 = options.iter().map(|o| o.1).sum();
-                        if total <= 0.0 {
-                            continue;
-                        }
-                        let moving = b * wc.swim_share;
-                        delta[cell * n + s] -= moving;
-                        for (t, wgt) in options {
-                            delta[t * n + s] += moving * wgt / total;
+        let wc = &self.data.world;
+        let season = self.season();
+        // Walk cell by cell (the layout of `pop`), not species by species: on a big map a
+        // species-major walk strides through memory and is several times slower.
+        let swimmers: Vec<usize> = (0..n)
+            .filter(|&s| self.data.species[s].movement == Movement::Swimmer)
+            .collect();
+        let breeders: Vec<(usize, f64)> = (0..n)
+            .filter_map(|s| match self.data.species[s].movement {
+                Movement::Sessile { larval_share }
+                    if self.data.species[s].breeding_seasons.contains(&season) =>
+                {
+                    Some((s, larval_share))
+                }
+                _ => None,
+            })
+            .collect();
+        let r = wc.larval_radius as i64;
+        let (w, h) = (self.world.width as i64, self.world.height as i64);
+        let mut delta = std::mem::take(&mut self.scratch);
+        delta.clear();
+        delta.resize(ncells * n, 0.0);
+        let mut options: Vec<(usize, f64)> = Vec::with_capacity(4);
+        let mut targets: Vec<(usize, f64)> =
+            Vec::with_capacity(((2 * r + 1) * (2 * r + 1)) as usize);
+        for cell in 0..ncells {
+            if !self.world.cells[cell].exists {
+                continue;
+            }
+            let col = cell / SLOTS;
+            let slot = cell % SLOTS;
+            for &s in &swimmers {
+                let b = self.world.pop[cell * n + s];
+                if b <= 1e-6 {
+                    continue;
+                }
+                let here = self.food_score(cell, s, b);
+                options.clear();
+                for nc in self.world.neighbors4(col) {
+                    let t = World::cell_index(nc, slot);
+                    if self.suitable(t, s) {
+                        let sc = self.food_score(t, s, self.world.pop[t * n + s]);
+                        if sc > here {
+                            options.push((t, sc - here));
                         }
                     }
                 }
-                Movement::Sessile { larval_share } => {
-                    if !def.breeding_seasons.contains(&self.season()) {
-                        continue;
-                    }
-                    for cell in 0..ncells {
-                        let b = self.world.pop(cell, s);
-                        if b <= 1e-6 {
+                let total: f64 = options.iter().map(|o| o.1).sum();
+                if total <= 0.0 {
+                    continue;
+                }
+                let moving = b * wc.swim_share;
+                delta[cell * n + s] -= moving;
+                for &(t, wgt) in &options {
+                    delta[t * n + s] += moving * wgt / total;
+                }
+            }
+            if breeders.is_empty() {
+                continue;
+            }
+            let (x, y) = (
+                (col % self.world.width) as i64,
+                (col / self.world.width) as i64,
+            );
+            for &(s, larval_share) in &breeders {
+                let b = self.world.pop[cell * n + s];
+                if b <= 1e-6 {
+                    continue;
+                }
+                targets.clear();
+                for dy in -r..=r {
+                    for dx in -r..=r {
+                        let (nx, ny) = (x + dx, y + dy);
+                        if nx < 0 || ny < 0 || nx >= w || ny >= h {
                             continue;
                         }
-                        let col = cell / SLOTS;
-                        let slot = cell % SLOTS;
-                        let targets: Vec<(usize, f64)> = self
-                            .world
-                            .within(col, wc.larval_radius)
-                            .into_iter()
-                            .map(|(c, d)| (World::cell_index(c, slot), 1.0 / (1.0 + d as f64)))
-                            .filter(|(t, _)| self.suitable(*t, s))
-                            .collect();
-                        let total: f64 = targets.iter().map(|t| t.1).sum();
-                        if total <= 0.0 {
-                            continue;
-                        }
-                        let larvae = b * larval_share;
-                        delta[cell * n + s] -= larvae;
-                        for (t, wgt) in targets {
-                            delta[t * n + s] += larvae * wgt / total;
+                        let t = World::cell_index((ny * w + nx) as usize, slot);
+                        if self.suitable(t, s) {
+                            let d = dx.abs().max(dy.abs()) as f64;
+                            targets.push((t, 1.0 / (1.0 + d)));
                         }
                     }
                 }
-                Movement::Drifter | Movement::Migrator => {}
+                let total: f64 = targets.iter().map(|t| t.1).sum();
+                if total <= 0.0 {
+                    continue;
+                }
+                let larvae = b * larval_share;
+                delta[cell * n + s] -= larvae;
+                for &(t, wgt) in &targets {
+                    delta[t * n + s] += larvae * wgt / total;
+                }
             }
         }
-        for (p, d) in self.world.pop.iter_mut().zip(delta) {
+        for (p, d) in self.world.pop.iter_mut().zip(&delta) {
             *p = (*p + d).max(0.0);
         }
+        self.scratch = delta;
     }
 
     /// Extinction floor and sanity clamps.

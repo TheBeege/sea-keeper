@@ -20,6 +20,18 @@ start-open = Mar aberto
 start-kelp = Floresta de kelp
 start-reef = Recife de coral
 
+## Map size (new-game menu)
+
+map-size = Tamanho do mapa
+map-size-classic = Clássico
+map-size-medium = Médio
+map-size-large = Grande
+map-size-huge = Enorme
+map-specs = Recomendado: processador de { $cores } núcleos, { $ram } GB de memória, { $gpu }.
+map-gpu-integrated = gráficos integrados
+map-gpu-dedicated = gráficos nível GTX 1060, RX 580 ou Apple M1
+map-specs-note = São estimativas. Mapas maiores pedem principalmente um processador mais rápido.
+
 ## Codex tabs
 
 tab-vents = Fontes
@@ -451,7 +463,11 @@ unlock-line-conch = Tritão achou uma concha nova. As de tritão-gigante são as
 unlock-line-proteus = Proteu decidiu que seu mar merece ser vigiado. Segure firme e ele contará o futuro.
 feed-prophecy = Proteu, depois de virar leão, serpente e leopardo: "{ $lines }"
 prophecy-no-storms = Nenhuma tempestade na próxima estação.
-prophecy-storms = Tempestades na próxima estação no { $where }.
+prophecy-storms =
+    { $count ->
+        [one] Uma tempestade na próxima estação.
+       *[other] { $count } tempestades na próxima estação.
+    }
 prophecy-heatwave = Uma onda de calor está chegando.
 prophecy-vents =
     { $count ->
@@ -459,10 +475,6 @@ prophecy-vents =
        *[other] { $count } fontes vão morrer em até duas estações.
     }
 prophecy-arrivals = Quase aqui: { $species }.
-quarter-nw = noroeste
-quarter-ne = nordeste
-quarter-sw = sudoeste
-quarter-se = sudeste
 action-power-5 = Dias halcyônicos
 action-power-6 = Maré de sizígia
 action-power-7 = Fonte serpentina

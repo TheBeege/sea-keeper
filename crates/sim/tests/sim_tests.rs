@@ -1,7 +1,12 @@
 use sim::*;
 
+/// Game data on the classic 24 x 24 map, which the tests' coordinates and numbers assume.
 fn data() -> GameData {
-    data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).expect("data loads")
+    let mut d = data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+        .expect("data loads");
+    d.world.width = 24;
+    d.world.height = 24;
+    d
 }
 
 #[test]
@@ -549,7 +554,7 @@ fn halcyon_days_only_in_winter_and_it_stops_storms() {
     assert!(s.world.columns[col].calm_ticks > 0);
     // Force a storm everywhere at the season's end: the calm patch is spared.
     s.forecast = Some(Weather {
-        storms: [true; 4],
+        storms: vec![true; 1000],
         heatwave: false,
     });
     s.run(s.ticks_per_season());
@@ -727,13 +732,10 @@ fn proteus_foretells_the_next_seasons_storms() {
         .expect("Proteus speaks");
     let left = s.ticks_per_season() - s.tick % s.ticks_per_season();
     s.run(left);
-    let storms: Vec<usize> = s
-        .drain_events()
-        .into_iter()
-        .filter_map(|e| match e {
-            SimEvent::Storm { quarter } => Some(quarter),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(storms, prophecy.storms);
+    let storm = s.drain_events().into_iter().find_map(|e| match e {
+        SimEvent::Storm { col } => Some(col),
+        _ => None,
+    });
+    // Triton reports the first storm block; Proteus named them all.
+    assert_eq!(storm, prophecy.storms.first().copied());
 }

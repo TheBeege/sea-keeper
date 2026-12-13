@@ -20,6 +20,18 @@ start-open = Mar abierto
 start-kelp = Bosque de kelp
 start-reef = Arrecife de coral
 
+## Map size (new-game menu)
+
+map-size = Tamaño del mapa
+map-size-classic = Clásico
+map-size-medium = Mediano
+map-size-large = Grande
+map-size-huge = Enorme
+map-specs = Recomendado: procesador de { $cores } núcleos, { $ram } GB de memoria, { $gpu }.
+map-gpu-integrated = gráficos integrados
+map-gpu-dedicated = gráficos tipo GTX 1060, RX 580 o Apple M1
+map-specs-note = Son estimaciones. Los mapas más grandes piden sobre todo un procesador más rápido.
+
 ## Codex tabs
 
 tab-vents = Fumarolas
@@ -451,7 +463,11 @@ unlock-line-conch = Tritón encontró una caracola nueva. Las conchas de tritón
 unlock-line-proteus = Proteo decidió que tu mar merece vigilarse. Sujétalo fuerte y te dirá el futuro.
 feed-prophecy = Proteo, tras ser león, serpiente y leopardo: "{ $lines }"
 prophecy-no-storms = No habrá tormentas la próxima estación.
-prophecy-storms = Tormentas la próxima estación en el { $where }.
+prophecy-storms =
+    { $count ->
+        [one] Una tormenta la próxima estación.
+       *[other] { $count } tormentas la próxima estación.
+    }
 prophecy-heatwave = Se acerca una ola de calor.
 prophecy-vents =
     { $count ->
@@ -459,10 +475,6 @@ prophecy-vents =
        *[other] { $count } fumarolas morirán antes de dos estaciones.
     }
 prophecy-arrivals = Casi aquí: { $species }.
-quarter-nw = noroeste
-quarter-ne = noreste
-quarter-sw = suroeste
-quarter-se = sureste
 action-power-5 = Días alciónicos
 action-power-6 = Marea viva
 action-power-7 = Fumarola serpentina

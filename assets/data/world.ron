@@ -1,7 +1,8 @@
 // Map and physics constants. All values are tunable.
 (
-    width: 24,
-    height: 24,
+    // Zones per side. The game lets players pick another size (see MapSize in the game).
+    width: 96,
+    height: 96,
     ticks_per_season: 13,
     deep_nitrate: 15.0,
     deep_iron: 0.6,
