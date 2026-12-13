@@ -6,6 +6,10 @@ files or balance.
 
 ## [Unreleased]
 
+- Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
+  layers, the log's event colours and species states; captions for sounds and animal calls;
+  reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
+  high-contrast interface.
 - Crash logs: if the game ever crashes, it saves a plain-text report (what went wrong, the
   game's version, your system and graphics card) in a `crashes` folder next to your saves, and
   tells you where it is on the next launch so you can attach it to a bug report. Settings has
@@ -35,6 +39,13 @@ files or balance.
   one; the Achievements screen opens from the main menu and the codex. They are saved in
   their own `achievements.ron` next to the settings, apart from world saves, with stable ids
   ready to mirror to Steam later.
+- Olympus drops by. Zeus, Hades, Helios, Selene, Demeter and Hephaestus visit the sea when
+  something they care about happens (storms, whale falls, summer, the full moon, winter, a
+  cracking seafloor). If one of your settled creatures lives nearby, it schemes behind the
+  god; tap it to give the okay, Poseidon whispers "psst", and the prank plays for a little
+  Glory. Fourteen pranks, each built on a true animal fact, collected in a new Book of
+  Pranks tab in the codex that carries over between games. Ask Proteus also foretells
+  visitors. Placeholder art for now. Saves from earlier versions can't be loaded.
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.
