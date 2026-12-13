@@ -421,6 +421,10 @@ const FAMILIES_CJK_ZH: &str =
 struct UiFonts(Vec<Handle<Font>>);
 
 /// UI text style at a size, using the bundled fonts.
+/// Every text size is scaled by this, on top of the interface size setting (UiScale), so the
+/// layout code can keep its design sizes.
+pub const TEXT_SCALE: f32 = 1.12;
+
 pub fn font(size: f32) -> TextFont {
     let families = if current() == Lang::Zh {
         FAMILIES_CJK_ZH
@@ -429,7 +433,7 @@ pub fn font(size: f32) -> TextFont {
     };
     TextFont {
         font: FontSource::families(families),
-        font_size: FontSize::Px(size),
+        font_size: FontSize::Px((size * TEXT_SCALE * 2.0).round() / 2.0),
         ..default()
     }
 }

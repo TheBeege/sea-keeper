@@ -112,8 +112,8 @@ fn spawn_menu(
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
-                padding: UiRect::new(px(64), px(64), px(64), px(36)),
-                row_gap: px(18),
+                padding: UiRect::new(px(48), px(48), px(32), px(24)),
+                row_gap: px(14),
                 ..default()
             },
             BackgroundColor(Color::srgb(0.027, 0.067, 0.122)),
@@ -125,7 +125,7 @@ fn spawn_menu(
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             row_gap: px(2),
-            margin: UiRect::top(px(24)),
+            margin: UiRect::top(px(8)),
             ..default()
         })
         .with_children(|title| {
@@ -139,7 +139,7 @@ fn spawn_menu(
                     k.spawn(icons.node(Icon::Trident, 22.0, TEAL));
                     k.spawn(heading(t("menu-kicker"), 18.0, TEAL_SOFT));
                 });
-            title.spawn(heading(t("menu-title"), 68.0, INK));
+            title.spawn(heading(t("menu-title"), 60.0, INK));
         });
         r.spawn((
             text(t("menu-intro"), 18.0, BODY),
@@ -152,7 +152,7 @@ fn spawn_menu(
         r.spawn((
             label(t("menu-choose"), QUIET),
             Node {
-                margin: UiRect::top(px(18)),
+                margin: UiRect::top(px(6)),
                 ..default()
             },
         ));
@@ -198,7 +198,7 @@ fn spawn_menu(
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             row_gap: px(8),
-            margin: UiRect::top(px(14)),
+            margin: UiRect::top(px(6)),
             ..default()
         })
         .with_children(|col| {
