@@ -940,6 +940,42 @@ ach-prophecy-text = Ouça uma profecia de Proteu.
 ach-all_challenges-title = O Olimpo ficou sem ideias
 ach-all_challenges-text = Cumpra todos os desafios do seu início em uma partida.
 
+## Photo mode
+
+action-photo-mode = Modo foto
+action-take-photo = Tirar uma foto
+photo-title = Modo foto
+photo-hint = { $pan } para se mover, { $updown } para subir e descer, Shift para ir mais rápido. Arraste com o botão direito para olhar ao redor, use a roda para deslizar. Clique no mar para focar. { $key } esconde este painel.
+photo-filter = Filtro
+photo-filter-natural = Natural
+photo-filter-vivid = Vívido
+photo-filter-warm = Quente
+photo-filter-cool = Frio
+photo-filter-noir = Noir
+photo-filter-faded = Desbotado
+photo-filter-abyss = Abismo
+photo-filter-glow = Brilho
+photo-blur = Profundidade de campo
+photo-blur-off = Desligada
+photo-blur-soft = Suave
+photo-blur-strong = Forte
+photo-focus = Foco
+photo-focus-value = { $n }
+photo-clarity = Clareza da água
+photo-clarity-clear = Sem névoa
+photo-percent = { $percent }%
+photo-brightness = Luminosidade
+photo-stops = { $n } EV
+photo-fov = Campo de visão
+photo-degrees = { $n }°
+photo-tilt = Inclinação
+photo-take = Tirar foto
+photo-open-folder = Abrir pasta
+photo-reset = Redefinir
+photo-exit = Sair
+photo-saved = Salva: { $name }
+photo-save-failed = Não foi possível salvar a foto: { $error }
+photo-open-failed = Não foi possível abrir a pasta: { $error }
 # Visiting gods and pranks
 god-poseidon = Poseidon
 god-zeus = Zeus

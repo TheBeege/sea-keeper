@@ -17,6 +17,12 @@ files or balance.
   marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
   a frame rate limit, and a lower frame rate while the game is in the background. Everything
   applies at once. High is the game's existing look and stays the default.
+- Photo mode. Press P or the new camera button in the top bar: the sea pauses, the interface
+  hides and the camera flies free (WASD, R/F, right-drag to look, wheel to glide, Shift for
+  speed). Click the sea to focus. A panel sets the filter (eight looks), depth of field, focus,
+  water clarity, brightness, field of view, tilt and cutaway; H hides it. Take photo saves a PNG
+  to `Pictures/Sea Keeper`, and Open folder shows it. F12 saves a screenshot at any time. Both
+  keys can be rebound in Settings.
 - Gods hold grudges. Every prank fills the victim's grudge meter, shown on the top bar's
   new Olympus group. A full meter means the god plots a meddle: Triton warns you (and Proteus
   sees it coming), the target is marked on the map, and a season later it lands on the
