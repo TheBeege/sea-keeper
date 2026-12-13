@@ -1,5 +1,6 @@
 //! The left column: the next challenge from Olympus, and Triton's log of what happened, newest
 //! first, with a filter per kind of event and a "Show me" button on anything with a place.
+//! Like the drawer on the right, the column folds into a narrow strip.
 
 use super::hud::{BOTTOM, LEFT_W, SIDE, TOP, kind_color, kind_icon};
 use super::theme::*;
@@ -24,7 +25,7 @@ impl Plugin for LogPlugin {
             )
             .add_systems(
                 Update,
-                (update_challenge, update_log).run_if(in_state(AppState::Playing)),
+                (update_challenge, update_log, fold_log).run_if(in_state(AppState::Playing)),
             );
     }
 }
@@ -37,6 +38,15 @@ struct ChallengeCard;
 struct LogList;
 #[derive(Component)]
 struct FilterRow;
+/// The unfolded parts: the challenge card and the log panel.
+#[derive(Component)]
+struct Unfolded;
+/// The narrow strip shown while folded.
+#[derive(Component)]
+struct FoldedStrip;
+
+/// Width of the folded strip, the same as the folded drawer.
+const FOLDED_W: f32 = 52.0;
 
 const FILTERS: [Option<LogKind>; 6] = [
     None,
@@ -80,7 +90,29 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
         ))
         .with_children(|col| {
             col.spawn((
+                FoldedStrip,
+                BlocksWorld,
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Center,
+                    flex_grow: 1.0,
+                    row_gap: px(10),
+                    padding: UiRect::vertical(px(8)),
+                    display: Display::None,
+                    ..panel_node(16.0)
+                },
+                BackgroundColor(PANEL),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|strip| {
+                strip.spawn(fold_button()).with_children(|b| {
+                    b.spawn(icons.node(Icon::ChevronRight, 18.0, INK));
+                });
+                strip.spawn(icons.node(Icon::Conch, 18.0, TEAL));
+            });
+            col.spawn((
                 ChallengeCard,
+                Unfolded,
                 BlocksWorld,
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -93,6 +125,7 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                 BorderColor::all(alpha(GOLD, 0.35)),
             ));
             col.spawn((
+                Unfolded,
                 BlocksWorld,
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -114,6 +147,13 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                 .with_children(|h| {
                     h.spawn(icons.node(Icon::Conch, 18.0, TEAL));
                     h.spawn(heading(t("log-title"), 15.0, INK));
+                    h.spawn(Node {
+                        flex_grow: 1.0,
+                        ..default()
+                    });
+                    h.spawn(fold_button()).with_children(|b| {
+                        b.spawn(icons.node(Icon::ChevronLeft, 18.0, INK));
+                    });
                 });
                 p.spawn((
                     FilterRow,
@@ -177,6 +217,51 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                 ));
             });
         });
+}
+
+fn fold_button() -> impl Bundle {
+    button_base(
+        UiAction::LogToggle,
+        ButtonLook::GHOST,
+        Node {
+            width: px(34),
+            padding: UiRect::ZERO,
+            ..row_node(34.0)
+        },
+    )
+}
+
+/// Fold or unfold the column to match `UiState::log_open`.
+#[allow(clippy::type_complexity)]
+fn fold_log(
+    ui: Res<UiState>,
+    mut root: Query<&mut Node, With<LogRoot>>,
+    added: Query<(), Added<LogRoot>>,
+    mut parts: Query<
+        (&mut Node, Has<FoldedStrip>),
+        (Or<(With<Unfolded>, With<FoldedStrip>)>, Without<LogRoot>),
+    >,
+) {
+    if !ui.is_changed() && added.is_empty() {
+        return;
+    }
+    let open = ui.log_open;
+    if let Ok(mut node) = root.single_mut() {
+        let w = px(if open { LEFT_W } else { FOLDED_W });
+        if node.width != w {
+            node.width = w;
+        }
+    }
+    for (mut node, strip) in &mut parts {
+        let d = if open != strip {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != d {
+            node.display = d;
+        }
+    }
 }
 
 /// The first challenge still open, with a progress bar.

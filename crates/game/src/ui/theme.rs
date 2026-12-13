@@ -72,6 +72,7 @@ pub enum Icon {
     Cutaway,
     Codex,
     Gear,
+    EyeOff,
     Globe,
     Close,
     ChevronRight,
@@ -87,6 +88,10 @@ pub enum Icon {
     Stir,
     Seed,
     Raise,
+    Halcyon,
+    Aeolus,
+    Shelf,
+    Wait,
     Producer,
     Chemo,
     Grazer,
@@ -101,6 +106,7 @@ pub enum Icon {
     Edit,
     Folder,
     Exit,
+    Camera,
 }
 
 impl Icon {
@@ -133,6 +139,7 @@ impl Icon {
             Cutaway => "icons/cutaway.png",
             Codex => "icons/codex.png",
             Gear => "icons/gear.png",
+            EyeOff => "icons/eye-off.png",
             Globe => "icons/globe.png",
             Close => "icons/close.png",
             ChevronRight => "icons/chevron-right.png",
@@ -147,6 +154,10 @@ impl Icon {
             Stir => "icons/stir.png",
             Seed => "icons/seed.png",
             Raise => "icons/raise.png",
+            Halcyon => "icons/halcyon.png",
+            Aeolus => "icons/aeolus.png",
+            Shelf => "icons/shelf.png",
+            Wait => "icons/wait.png",
             Producer => "icons/producer.png",
             Chemo => "icons/chemo.png",
             Grazer => "icons/grazer.png",
@@ -161,13 +172,14 @@ impl Icon {
             Edit => "icons/edit.png",
             Folder => "icons/folder.png",
             Exit => "icons/exit.png",
+            Camera => "icons/camera.png",
         }
     }
 }
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 54] = {
+pub const ALL_ICONS: [Icon; 60] = {
     use Icon::*;
     [
         Bolt,
@@ -196,6 +208,7 @@ pub const ALL_ICONS: [Icon; 54] = {
         Cutaway,
         Codex,
         Gear,
+        EyeOff,
         Globe,
         Close,
         ChevronRight,
@@ -210,6 +223,10 @@ pub const ALL_ICONS: [Icon; 54] = {
         Stir,
         Seed,
         Raise,
+        Halcyon,
+        Aeolus,
+        Shelf,
+        Wait,
         Producer,
         Chemo,
         Grazer,
@@ -224,6 +241,7 @@ pub const ALL_ICONS: [Icon; 54] = {
         Edit,
         Folder,
         Exit,
+        Camera,
     ]
 };
 
@@ -303,7 +321,11 @@ pub fn heading(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
 pub fn label(s: impl Into<String>, color: Color) -> impl Bundle {
     let mut f = font(11.0);
     f.weight = FontWeight::SEMIBOLD;
-    (Text::new(s.into().to_uppercase()), f, TextColor(color))
+    (
+        Text::new(crate::i18n::upper(&s.into())),
+        f,
+        TextColor(color),
+    )
 }
 
 /// A pill-shaped chip: outlined (for tiers) or filled with a tint (for kinds).

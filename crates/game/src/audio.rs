@@ -180,6 +180,9 @@ impl SfxQueue {
             SimEvent::GodVisits { .. } => Sfx::Sparkle,
             SimEvent::PrankReady { .. } => Sfx::Swirl,
             SimEvent::Prank { .. } => Sfx::Goal,
+            SimEvent::MeddleComing { .. } => Sfx::Swirl,
+            SimEvent::Meddle { .. } => Sfx::Rumble,
+            SimEvent::Offering { .. } => Sfx::Sparkle,
             _ => return,
         };
         // At high speed many cues land in one frame; one of each is plenty.

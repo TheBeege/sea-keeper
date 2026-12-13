@@ -5,19 +5,33 @@
 // place: Event (where it happened), Warmest, Garden (most plant life), Pranksters (where this
 //        god's pranksters are most plentiful).
 // Prank Glory is paid in full the first time in a game, `repeat_share` of it after that.
+// Grudges: a prank makes its victim swear revenge on the spot (`revenge_chance`, the meter
+// fills); otherwise it adds `grudge_per_prank` to the victim's meter, which forgets
+// `grudge_drain` per season. At `grudge_max` the god plots its meddle: announced
+// `warn_ticks` ahead, it lands within `meddle_radius` of where the god was last pranked.
+// An offering (`offering_cost` Glory) clears the meter and calls the meddle off.
+// meddle: Thunder(nitrate, storm_ticks) | Gloom(share) | Heat(temp, ticks) |
+//         Tide(bonus, ticks) | Hammer (lifts the seabed and opens a vent).
 (
     visit_ticks: 13,
     gap_ticks: 10,
     radius: 2,
     min_biomass: 0.3,
     repeat_share: 0.5,
+    grudge_per_prank: 1.0,
+    grudge_max: 1.5,
+    revenge_chance: 0.3,
+    grudge_drain: 0.05,
+    warn_ticks: 13,
+    meddle_radius: 1,
+    offering_cost: 25.0,
     gods: [
-        (id: "zeus", when: [Storm], place: Event, chance: 0.6),
-        (id: "hades", when: [WhaleFall, VentDied], place: Event, chance: 1.0),
-        (id: "helios", when: [HeatWave, Season(Summer)], place: Warmest, chance: 0.6),
-        (id: "selene", when: [FullMoon], place: Pranksters, chance: 0.08),
-        (id: "demeter", when: [Season(Winter)], place: Garden, chance: 0.6),
-        (id: "hephaestus", when: [VentOpened, Power(EarthShake), Power(SerpentineVent)], place: Event, chance: 0.7),
+        (id: "zeus", when: [Storm], place: Event, chance: 0.6, meddle: Some(Thunder(nitrate: 3.0, storm_ticks: 4))),
+        (id: "hades", when: [WhaleFall, VentDied], place: Event, chance: 1.0, meddle: Some(Gloom(share: 0.6))),
+        (id: "helios", when: [HeatWave, Season(Summer)], place: Warmest, chance: 0.6, meddle: Some(Heat(temp: 2.5, ticks: 13))),
+        (id: "selene", when: [FullMoon], place: Pranksters, chance: 0.08, meddle: Some(Tide(bonus: 1.5, ticks: 6))),
+        (id: "demeter", when: [Season(Winter)], place: Garden, chance: 0.6, meddle: Some(Heat(temp: -2.5, ticks: 13))),
+        (id: "hephaestus", when: [VentOpened, Power(EarthShake), Power(SerpentineVent)], place: Event, chance: 0.7, meddle: Some(Hammer)),
     ],
     pranks: [
         (id: "otter_bolt", species: "sea_otter", god: "zeus", glory: 20.0),

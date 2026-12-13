@@ -1265,28 +1265,32 @@ fn pick_column(
     let Ok(ray) = camera.viewport_to_world(cam_t, cursor) else {
         return;
     };
-    let world = &sim.0.world;
+    pointer.hovered_col = ray_to_floor(&sim.0.world, ray, 1500.0).map(|(col, _)| col);
+}
+
+/// March a ray until it meets the seafloor: the column it lands in and how far it went.
+pub fn ray_to_floor(world: &World, ray: Ray3d, max: f32) -> Option<(usize, f32)> {
     let (hw, hh) = (
         world.width as f32 * COL / 2.0,
         world.height as f32 * COL / 2.0,
     );
     let mut t = 0.0;
-    while t < 1500.0 {
+    while t < max {
         let p = ray.origin + *ray.direction * t;
         if p.x.abs() < hw && p.z.abs() < hh {
             let x = ((p.x + hw) / COL) as usize;
             let z = ((p.z + hh) / COL) as usize;
             let col = world.col_index(x.min(world.width - 1), z.min(world.height - 1));
             if p.y <= depth_to_y(world.columns[col].depth) {
-                pointer.hovered_col = Some(col);
-                return;
+                return Some((col, t));
             }
         }
         if p.y < BASE_Y {
-            return;
+            return None;
         }
         t += 0.5;
     }
+    None
 }
 
 fn draw_highlights(

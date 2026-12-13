@@ -14,6 +14,8 @@ chmod 755 "$app/Contents/MacOS/sea-keeper"
 sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
 cp packaging/icons/sea-keeper.icns "$app/Contents/Resources/sea-keeper.icns"
 cp -R assets "$app/Contents/Resources/assets"
+# Tells the game's updater it is the app from the disk image (crates/game/src/update).
+printf dmg > "$app/Contents/Resources/assets/install-kind"
 cp LICENSE README.md CHANGELOG.md "$app/Contents/Resources/"
 
 # Apple silicon refuses to run unsigned code, so sign ad hoc (no identity needed).

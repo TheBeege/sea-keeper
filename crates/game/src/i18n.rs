@@ -9,7 +9,8 @@
 //!
 //! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic, letter
 //! joining and Devanagari conjuncts. The bundled Noto fonts carry their full character sets
-//! (made by `tools/subset_fonts.py`), so typed names in any script have glyphs.
+//! (made by `tools/subset_fonts.py`), so typed names in any script have glyphs; Greek is in
+//! Noto Sans, next to Latin.
 
 use crate::settings::Settings;
 use bevy::prelude::*;
@@ -33,10 +34,11 @@ pub enum Lang {
     Ar,
     Pt,
     Hi,
+    El,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 7] = [
+    pub const ALL: [Lang; 8] = [
         Lang::En,
         Lang::Ko,
         Lang::Zh,
@@ -44,6 +46,7 @@ impl Lang {
         Lang::Ar,
         Lang::Pt,
         Lang::Hi,
+        Lang::El,
     ];
 
     /// BCP 47 code, also the folder name under `assets/locales`.
@@ -56,6 +59,7 @@ impl Lang {
             Lang::Ar => "ar",
             Lang::Pt => "pt-BR",
             Lang::Hi => "hi",
+            Lang::El => "el",
         }
     }
 
@@ -71,6 +75,7 @@ impl Lang {
             "ar" => Lang::Ar,
             "pt" => Lang::Pt,
             "hi" => Lang::Hi,
+            "el" => Lang::El,
             _ => return None,
         })
     }
@@ -85,6 +90,7 @@ impl Lang {
             Lang::Ar => "العربية",
             Lang::Pt => "Português",
             Lang::Hi => "हिन्दी",
+            Lang::El => "Ελληνικά",
         }
     }
 }
@@ -385,6 +391,36 @@ pub fn power_name(p: sim::Power) -> String {
     })
 }
 
+/// Uppercase for all-caps labels. Greek drops the accent (tonos) in capitals, and an accented
+/// vowel that kept the next ι or υ out of a diphthong gives it a diaeresis instead
+/// («τσάι» becomes «ΤΣΑΪ»). Other scripts just uppercase.
+pub fn upper(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    for (i, &c) in chars.iter().enumerate() {
+        let after_accented = i > 0 && matches!(chars[i - 1], 'ά' | 'έ' | 'ό' | 'Ά' | 'Έ' | 'Ό');
+        let mapped = match c {
+            'ά' | 'Ά' => 'Α',
+            'έ' | 'Έ' => 'Ε',
+            'ή' | 'Ή' => 'Η',
+            'ί' | 'Ί' => 'Ι',
+            'ό' | 'Ό' => 'Ο',
+            'ύ' | 'Ύ' => 'Υ',
+            'ώ' | 'Ώ' => 'Ω',
+            'ΐ' | 'ϊ' => 'Ϊ',
+            'ΰ' | 'ϋ' => 'Ϋ',
+            'ι' if after_accented => 'Ϊ',
+            'υ' if after_accented => 'Ϋ',
+            _ => {
+                out.extend(c.to_uppercase());
+                continue;
+            }
+        };
+        out.push(mapped);
+    }
+    out
+}
+
 /// The language the game is showing, for change detection.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CurrentLang(pub Lang);
@@ -572,9 +608,10 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
-            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g",
+            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g", "pct" => 50,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
+            "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
             "fps" => 60,
         };
         for lang in Lang::ALL {
@@ -645,11 +682,21 @@ mod tests {
     }
 
     #[test]
+    fn greek_capitals_drop_accents() {
+        assert_eq!(upper("Επόμενη πρόκληση"), "ΕΠΟΜΕΝΗ ΠΡΟΚΛΗΣΗ");
+        assert_eq!(upper("Νερό"), "ΝΕΡΟ");
+        assert_eq!(upper("τσάι"), "ΤΣΑΪ");
+        assert_eq!(upper("Πρωτεΐνη"), "ΠΡΩΤΕΪΝΗ");
+        assert_eq!(upper("Next challenge"), "NEXT CHALLENGE");
+    }
+
+    #[test]
     fn language_codes() {
         assert_eq!(Lang::from_code("ko_KR.UTF-8"), Some(Lang::Ko));
         assert_eq!(Lang::from_code("zh-Hans-CN"), Some(Lang::Zh));
         assert_eq!(Lang::from_code("pt-PT"), Some(Lang::Pt));
         assert_eq!(Lang::from_code("es-419"), Some(Lang::Es));
+        assert_eq!(Lang::from_code("el_GR.UTF-8"), Some(Lang::El));
         assert_eq!(Lang::from_code("fr-FR"), None);
         for l in Lang::ALL {
             assert_eq!(Lang::from_code(l.code()), Some(l));
