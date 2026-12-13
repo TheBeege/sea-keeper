@@ -612,6 +612,7 @@ mod tests {
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
+            "file" => "f",
             "fps" => 60,
             "path" => "/tmp/crash.txt",
         };

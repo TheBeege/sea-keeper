@@ -10,6 +10,7 @@ pub mod theme;
 
 pub mod achievements;
 mod codex;
+mod credits;
 mod drawer;
 mod game_menu;
 mod guide;

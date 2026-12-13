@@ -1226,3 +1226,25 @@ stats-records-begin = Começam os registros (este mundo é mais antigo que sua h
 stats-returned = { $species } voltaram
 stats-challenge = Desafio concluído
 stats-endgame = O Olimpo se rende
+
+# Credits and about
+credits-open = Créditos e sobre · v{ $version }
+credits-title = Créditos e sobre
+credits-version = Versão { $version }
+credits-created-by = Criado por
+credits-license = Sea Keeper é software livre e de código aberto sob a licença MIT. Você pode usar, copiar, modificar e compartilhar.
+credits-made-with = Feito com Rust e o motor de jogos Bevy.
+credits-sounds = Sons
+credits-sounds-body = Os cantos de baleia, os coros de peixes, os camarões-pistola e os latidos de focas são gravações reais dos hidrofones SanctSound da NOAA nos Santuários Marinhos Nacionais dos EUA, em domínio público. Todos os outros sons são sintetizados a partir de modelos de instrumentos da Grécia antiga.
+credits-fonts = Fontes
+credits-fonts-body = O texto usa as fontes Noto do Google, sob a SIL Open Font License.
+credits-science = Ciência
+credits-science-body = O som das bolhas segue um modelo físico de como elas vibram ao se formar.
+credits-thanks = Obrigado
+credits-thanks-body = A todos que gravam, estudam e protegem o oceano real, e a você por cuidar deste.
+credits-software = Software de código aberto
+credits-software-body = { $count ->
+    [one] Sea Keeper é construído sobre 1 crate Rust de código aberto. Obrigado a quem o criou.
+   *[other] Sea Keeper é construído sobre { $count } crates Rust de código aberto. Obrigado a quem os criou.
+}
+credits-licenses-file = O texto completo de cada licença está em { $file }, junto ao jogo.
