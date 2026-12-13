@@ -6,6 +6,17 @@ files or balance.
 
 ## [Unreleased]
 
+- Controller support. The left stick moves an on-screen cursor that works everywhere the
+  mouse does (menus, drawer, codex, settings, aiming powers), A clicks, B goes back, Start
+  opens the menu, the right stick pans the camera or scrolls a panel, and the triggers zoom.
+  The D-pad turns and tilts, LB/RB step through your powers, and X, Y, Back, L3 and R3 center
+  on the zone, open the drawer, pause, cycle overlays and change speed. Settings > Controls
+  has a new Controller view to rebind any action to a button, set the cursor speed and swap
+  the sticks.
+- New keys you can bind: tilt the camera (T/G), step through powers (, and .), change speed
+  (=), open the drawer (Tab) and the codex (K). Any key can now be cleared with the x next to
+  it. A new default key that you already use for something else starts unbound instead of
+  doubling up.
 - Credits and about. A link under the title screen's buttons opens a page with the game's
   version, its creator, Bryan "Beege" Berry, and its MIT license, plus credits for the NOAA
   SanctSound hydrophone recordings, the Noto fonts and the bubble sound model, and every

@@ -474,6 +474,29 @@ action-mute = Silencio
 action-hide-hud = Ocultar la interfaz
 hud-hidden-hint = Interfaz oculta. Haz clic o pulsa una tecla para que vuelva.
 key-space = Espacio
+action-tilt-up = Inclinar arriba
+action-tilt-down = Inclinar abajo
+action-prev-power = Poder anterior
+action-next-power = Poder siguiente
+action-cycle-speed = Cambiar velocidad
+action-drawer = Abrir o cerrar el panel
+action-codex = Códice
+settings-controls-keyboard = Teclado y ratón
+settings-controls-controller = Mando
+settings-controller-connected = Mando conectado: { $name }
+settings-controller-none = No se encontró ningún mando. Conéctalo o emparéjalo y funcionará al momento.
+settings-controller-cursor = Velocidad del cursor
+settings-controller-swap = Intercambiar sticks
+settings-controller-layout =
+    Stick izquierdo: cursor (empuja contra un borde para desplazar)  |  Stick derecho: desplazar, o mover un panel  |  LT/RT: zoom
+    A: clic  |  B: atrás  |  Start: menú
+settings-controller-layout-swapped =
+    Stick derecho: cursor (empuja contra un borde para desplazar)  |  Stick izquierdo: desplazar, o mover un panel  |  LT/RT: zoom
+    A: clic  |  B: atrás  |  Start: menú
+settings-controller-press = Pulsa un botón...
+settings-controller-help =
+    Haz clic en una acción y pulsa el botón nuevo (B cancela). Un botón ya en uso se intercambia, y la × lo quita.
+    Los nombres siguen el mando de Xbox: A = Cruz, B = Círculo, X = Cuadrado, Y = Triángulo.
 
 ## New interface (Sea Keeper UI)
 

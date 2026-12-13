@@ -466,6 +466,29 @@ action-mute = 静音
 action-hide-hud = 隐藏界面
 hud-hidden-hint = 界面已隐藏。点击或按任意键即可恢复。
 key-space = 空格
+action-tilt-up = 向上倾斜
+action-tilt-down = 向下倾斜
+action-prev-power = 上一个神力
+action-next-power = 下一个神力
+action-cycle-speed = 切换速度
+action-drawer = 打开或关闭抽屉
+action-codex = 图鉴
+settings-controls-keyboard = 键盘和鼠标
+settings-controls-controller = 手柄
+settings-controller-connected = 已连接手柄：{ $name }
+settings-controller-none = 未找到手柄。插上或配对后即可使用。
+settings-controller-cursor = 光标速度
+settings-controller-swap = 交换摇杆
+settings-controller-layout =
+    左摇杆：光标（推到边缘可平移）  |  右摇杆：平移，或滚动面板  |  LT/RT：缩放
+    A：点击  |  B：返回  |  Start：菜单
+settings-controller-layout-swapped =
+    右摇杆：光标（推到边缘可平移）  |  左摇杆：平移，或滚动面板  |  LT/RT：缩放
+    A：点击  |  B：返回  |  Start：菜单
+settings-controller-press = 请按一个按钮...
+settings-controller-help =
+    点击一个操作，然后按下新按钮（B 取消）。已被占用的按钮会互换，× 可清除。
+    按钮名称按 Xbox 布局：A = ×，B = ○，X = □，Y = △。
 
 ## New interface (Sea Keeper UI)
 

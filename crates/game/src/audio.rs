@@ -409,11 +409,17 @@ fn play_calls(
 
 fn mute_key(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     screen: Res<SettingsScreen>,
     mut settings: ResMut<Settings>,
 ) {
     // Not `Controls`: that reads Settings, and this system writes it.
-    if !screen.open && keys.just_pressed(settings.bindings.key(Action::Mute)) {
+    let key = settings
+        .bindings
+        .key(Action::Mute)
+        .is_some_and(|k| keys.just_pressed(k));
+    let pad = crate::gamepad::just_pressed(pads.iter(), &settings.controller, Action::Mute);
+    if !screen.open && (key || pad) {
         settings.muted = !settings.muted;
     }
 }

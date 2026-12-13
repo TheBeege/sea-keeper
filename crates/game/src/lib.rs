@@ -13,6 +13,7 @@ mod art;
 mod audio;
 mod camera;
 mod devshot;
+mod gamepad;
 mod gods;
 mod graphics;
 mod i18n;
@@ -93,6 +94,6 @@ pub fn main() {
             devshot::BenchPlugin,
         ))
         .add_plugins(telemetry::TelemetryPlugin)
-        .add_plugins(update::UpdatePlugin)
+        .add_plugins((update::UpdatePlugin, gamepad::GamepadPlugin))
         .run();
 }

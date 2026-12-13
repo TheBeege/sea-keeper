@@ -507,6 +507,7 @@ fn open_folder(dir: &Path) -> std::io::Result<()> {
 #[allow(clippy::too_many_arguments)]
 fn photo_keys(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     settings: Res<Settings>,
     screen: Res<SettingsScreen>,
     game_menu: Res<GameMenu>,
@@ -515,7 +516,7 @@ fn photo_keys(
     if screen.open || game_menu.open {
         return;
     }
-    if keys.just_pressed(settings.bindings.key(Action::PhotoMode)) {
+    if settings.just_pressed(&keys, &pads, Action::PhotoMode) {
         if photo.on {
             photo.want_exit = true;
         } else {
@@ -526,7 +527,7 @@ fn photo_keys(
     if !photo.on {
         return;
     }
-    if keys.just_pressed(settings.bindings.key(Action::HideHud)) {
+    if settings.just_pressed(&keys, &pads, Action::HideHud) {
         photo.panel_hidden = !photo.panel_hidden;
     }
     if keys.any_just_pressed([KeyCode::Space, KeyCode::Enter, KeyCode::NumpadEnter]) {
@@ -537,11 +538,12 @@ fn photo_keys(
 /// The take-a-photo key (F12), anywhere.
 fn shoot_key(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     settings: Res<Settings>,
     screen: Res<SettingsScreen>,
     mut photo: ResMut<PhotoMode>,
 ) {
-    if screen.capturing.is_none() && keys.just_pressed(settings.bindings.key(Action::TakePhoto)) {
+    if screen.capturing.is_none() && settings.just_pressed(&keys, &pads, Action::TakePhoto) {
         photo.shoot();
     }
 }
@@ -724,13 +726,18 @@ fn fly(
     settings: Res<Settings>,
     hover: Res<UiHover>,
     sim: Res<SimRes>,
+    pads: Query<&Gamepad>,
+    pad: Res<crate::gamepad::PadState>,
 ) {
     if !photo.on {
         return;
     }
     let dt = time.delta_secs();
     let s = &*settings;
-    let b = &s.bindings;
+    let held = |a: Action| {
+        s.bindings.key(a).is_some_and(|k| keys.pressed(k))
+            || crate::gamepad::pressed(pads.iter(), &s.controller, a)
+    };
     let turn = s.camera_rotate;
     let invert = if s.invert_vertical { -1.0 } else { 1.0 };
     let dragging = mouse.pressed(MouseButton::Right)
@@ -740,11 +747,17 @@ fn fly(
         photo.yaw -= motion.delta.x * 0.003 * turn;
         photo.pitch = (photo.pitch - motion.delta.y * 0.003 * turn * invert).clamp(-1.5, 1.5);
     }
-    if keys.pressed(b.key(Action::TurnLeft)) {
+    if held(Action::TurnLeft) {
         photo.yaw += 1.2 * turn * dt;
     }
-    if keys.pressed(b.key(Action::TurnRight)) {
+    if held(Action::TurnRight) {
         photo.yaw -= 1.2 * turn * dt;
+    }
+    if held(Action::TiltUp) {
+        photo.pitch = (photo.pitch + 1.0 * turn * dt).clamp(-1.5, 1.5);
+    }
+    if held(Action::TiltDown) {
+        photo.pitch = (photo.pitch - 1.0 * turn * dt).clamp(-1.5, 1.5);
     }
     let (yaw, pitch) = (photo.yaw, photo.pitch);
     let forward = Vec3::new(
@@ -762,10 +775,13 @@ fn fly(
         (Action::Rise, Vec3::Y),
         (Action::Sink, -Vec3::Y),
     ] {
-        if keys.pressed(b.key(a)) {
+        if held(a) {
             dir += v;
         }
     }
+    // A controller's camera stick flies, and the triggers glide forward and back.
+    dir += right * pad.pan.x + Vec3::new(forward.x, 0.0, forward.z) * pad.pan.y;
+    dir += forward * pad.zoom;
     let fast = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
     let speed = 45.0 * s.camera_pan * if fast { 4.0 } else { 1.0 };
     let mut pos = photo.pos + dir.normalize_or_zero() * speed * dt;

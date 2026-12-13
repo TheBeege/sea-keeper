@@ -416,6 +416,29 @@ action-quicksave = Γρήγορη αποθήκευση
 action-quickload = Γρήγορη φόρτωση
 action-mute = Σίγαση
 key-space = Διάστημα
+action-tilt-up = Κλίση πάνω
+action-tilt-down = Κλίση κάτω
+action-prev-power = Προηγούμενη δύναμη
+action-next-power = Επόμενη δύναμη
+action-cycle-speed = Αλλαγή ταχύτητας
+action-drawer = Άνοιγμα/κλείσιμο πλαισίου
+action-codex = Κατάλογος
+settings-controls-keyboard = Πληκτρολόγιο και ποντίκι
+settings-controls-controller = Χειριστήριο
+settings-controller-connected = Συνδεδεμένο χειριστήριο: { $name }
+settings-controller-none = Δεν βρέθηκε χειριστήριο. Σύνδεσέ το ή κάνε σύζευξη και δουλεύει αμέσως.
+settings-controller-cursor = Ταχύτητα δείκτη
+settings-controller-swap = Εναλλαγή μοχλών
+settings-controller-layout =
+    Αριστερός μοχλός: δείκτης (σπρώξε στην άκρη για μετακίνηση)  |  Δεξιός μοχλός: μετακίνηση ή κύλιση πλαισίου  |  LT/RT: ζουμ
+    A: κλικ  |  B: πίσω  |  Start: μενού
+settings-controller-layout-swapped =
+    Δεξιός μοχλός: δείκτης (σπρώξε στην άκρη για μετακίνηση)  |  Αριστερός μοχλός: μετακίνηση ή κύλιση πλαισίου  |  LT/RT: ζουμ
+    A: κλικ  |  B: πίσω  |  Start: μενού
+settings-controller-press = Πάτα ένα κουμπί...
+settings-controller-help =
+    Πάτα μια ενέργεια και μετά το νέο κουμπί (το B ακυρώνει). Ένα κουμπί που ήδη χρησιμοποιείται αλλάζει θέση, και το × το αφαιρεί.
+    Τα ονόματα ακολουθούν το χειριστήριο Xbox: A = Σταυρός, B = Κύκλος, X = Τετράγωνο, Y = Τρίγωνο.
 
 ## New powers: names, help, errors, feed lines
 

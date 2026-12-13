@@ -50,6 +50,8 @@ pub enum Action {
     Sink,
     TurnLeft,
     TurnRight,
+    TiltUp,
+    TiltDown,
     CenterZone,
     Power1,
     Power2,
@@ -62,7 +64,10 @@ pub enum Action {
     Power9,
     Power10,
     Power11,
+    PrevPower,
+    NextPower,
     Pause,
+    CycleSpeed,
     Speed1,
     Speed3,
     Speed10,
@@ -73,13 +78,15 @@ pub enum Action {
     QuickSave,
     QuickLoad,
     Mute,
+    ToggleDrawer,
+    Codex,
     HideHud,
     PhotoMode,
     TakePhoto,
 }
 
 impl Action {
-    pub const ALL: [Action; 34] = [
+    pub const ALL: [Action; 41] = [
         Action::PanForward,
         Action::PanBack,
         Action::PanLeft,
@@ -88,10 +95,16 @@ impl Action {
         Action::Sink,
         Action::TurnLeft,
         Action::TurnRight,
+        Action::TiltUp,
+        Action::TiltDown,
         Action::CenterZone,
         Action::Overlay,
         Action::Shallower,
         Action::Deeper,
+        Action::ToggleDrawer,
+        Action::Codex,
+        Action::PrevPower,
+        Action::NextPower,
         Action::Power1,
         Action::Power2,
         Action::Power3,
@@ -104,6 +117,7 @@ impl Action {
         Action::Power10,
         Action::Power11,
         Action::Pause,
+        Action::CycleSpeed,
         Action::Speed1,
         Action::Speed3,
         Action::Speed10,
@@ -126,6 +140,13 @@ impl Action {
             Action::Sink => KeyCode::KeyF,
             Action::TurnLeft => KeyCode::KeyQ,
             Action::TurnRight => KeyCode::KeyE,
+            Action::TiltUp => KeyCode::KeyT,
+            Action::TiltDown => KeyCode::KeyG,
+            Action::PrevPower => KeyCode::Comma,
+            Action::NextPower => KeyCode::Period,
+            Action::CycleSpeed => KeyCode::Equal,
+            Action::ToggleDrawer => KeyCode::Tab,
+            Action::Codex => KeyCode::KeyK,
             Action::CenterZone => KeyCode::KeyC,
             Action::Power1 => KeyCode::Digit1,
             Action::Power2 => KeyCode::Digit2,
@@ -165,6 +186,13 @@ impl Action {
             Action::Sink => "action-sink",
             Action::TurnLeft => "action-turn-left",
             Action::TurnRight => "action-turn-right",
+            Action::TiltUp => "action-tilt-up",
+            Action::TiltDown => "action-tilt-down",
+            Action::PrevPower => "action-prev-power",
+            Action::NextPower => "action-next-power",
+            Action::CycleSpeed => "action-cycle-speed",
+            Action::ToggleDrawer => "action-drawer",
+            Action::Codex => "action-codex",
             Action::CenterZone => "action-center",
             Action::Power1 => "action-power-1",
             Action::Power2 => "action-power-2",
@@ -337,24 +365,45 @@ fn key_from_file_name(name: &str) -> Option<KeyCode> {
         .find(|k| key_file_name(*k) == name)
 }
 
-/// Action -> key. Stored in the file as key names so it stays readable and survives
-/// Bevy renaming its key enum's internals.
+/// Action -> key, or no key. Stored in the file as key names (empty for none) so it stays
+/// readable and survives Bevy renaming its key enum's internals.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(from = "BTreeMap<Action, String>", into = "BTreeMap<Action, String>")]
-pub struct Bindings(BTreeMap<Action, KeyCode>);
+pub struct Bindings(BTreeMap<Action, Option<KeyCode>>);
 
 impl Default for Bindings {
     fn default() -> Self {
-        Bindings(Action::ALL.iter().map(|a| (*a, a.default_key())).collect())
+        Bindings(
+            Action::ALL
+                .iter()
+                .map(|a| (*a, Some(a.default_key())))
+                .collect(),
+        )
     }
 }
 
 impl From<BTreeMap<Action, String>> for Bindings {
     fn from(file: BTreeMap<Action, String>) -> Self {
         let mut b = Bindings::default();
-        for (action, name) in file {
-            if let Some(key) = key_from_file_name(&name) {
-                b.0.insert(action, key);
+        for (action, name) in &file {
+            if name.is_empty() {
+                b.0.insert(*action, None);
+            } else if let Some(key) = key_from_file_name(name) {
+                b.0.insert(*action, Some(key));
+            }
+        }
+        // An action added in a later version starts on its default key, unless the player
+        // already uses that key for something else: then it starts unbound.
+        for a in Action::ALL {
+            if file.contains_key(&a) {
+                continue;
+            }
+            let k = a.default_key();
+            if Action::ALL
+                .iter()
+                .any(|o| *o != a && file.contains_key(o) && b.key(*o) == Some(k))
+            {
+                b.0.insert(a, None);
             }
         }
         b
@@ -364,18 +413,24 @@ impl From<BTreeMap<Action, String>> for Bindings {
 impl From<Bindings> for BTreeMap<Action, String> {
     fn from(b: Bindings) -> Self {
         b.0.into_iter()
-            .map(|(a, k)| (a, key_file_name(k)))
+            .map(|(a, k)| (a, k.map(key_file_name).unwrap_or_default()))
             .collect()
     }
 }
 
 impl Bindings {
-    pub fn key(&self, action: Action) -> KeyCode {
-        self.0.get(&action).copied().unwrap_or(action.default_key())
+    pub fn key(&self, action: Action) -> Option<KeyCode> {
+        self.0
+            .get(&action)
+            .copied()
+            .unwrap_or(Some(action.default_key()))
     }
 
+    /// The key's label, or a dash when the action has none.
     pub fn label(&self, action: Action) -> String {
-        key_label(self.key(action))
+        self.key(action)
+            .map(key_label)
+            .unwrap_or_else(|| UNBOUND.to_string())
     }
 
     /// Bind `key` to `action`. If another action had `key`, it takes `action`'s old key.
@@ -384,13 +439,21 @@ impl Bindings {
         if let Some(other) = Action::ALL
             .iter()
             .copied()
-            .find(|a| *a != action && self.key(*a) == key)
+            .find(|a| *a != action && self.key(*a) == Some(key))
         {
             self.0.insert(other, old);
         }
-        self.0.insert(action, key);
+        self.0.insert(action, Some(key));
+    }
+
+    /// Leave `action` without a key.
+    pub fn clear(&mut self, action: Action) {
+        self.0.insert(action, None);
     }
 }
+
+/// Shown for an action with no key or button.
+pub const UNBOUND: &str = "\u{2014}";
 
 // ---------------------------------------------------------------------------------------
 // Settings
@@ -476,6 +539,8 @@ pub struct Settings {
     /// `None` means follow the system language.
     pub language: Option<String>,
     pub bindings: Bindings,
+    /// Controller buttons, cursor speed and stick layout.
+    pub controller: crate::gamepad::PadSettings,
     /// Finished or skipped Triton's tutorial; new games then start without it.
     pub tutorial_done: bool,
     /// Which key moments pause the game and fly the camera there.
@@ -511,6 +576,7 @@ impl Default for Settings {
             autosave_minutes: 5,
             language: None,
             bindings: Bindings::default(),
+            controller: crate::gamepad::PadSettings::default(),
             tutorial_done: false,
             moments: MomentSettings::default(),
             check_updates: true,
@@ -556,11 +622,24 @@ impl Settings {
         self.camera_rotate = mult(self.camera_rotate);
         self.camera_zoom = mult(self.camera_zoom);
         self.camera_pan = mult(self.camera_pan);
+        self.controller = self.controller.sanitized();
         self.resolution = (
             self.resolution.0.clamp(800, 7680),
             self.resolution.1.clamp(600, 4320),
         );
         self
+    }
+
+    /// `a`'s key or controller button was just pressed. For systems that can't use
+    /// [`Controls`]; it doesn't check whether a screen is open.
+    pub fn just_pressed(
+        &self,
+        keys: &ButtonInput<KeyCode>,
+        pads: &Query<&Gamepad>,
+        a: Action,
+    ) -> bool {
+        self.bindings.key(a).is_some_and(|k| keys.just_pressed(k))
+            || crate::gamepad::just_pressed(pads.iter(), &self.controller, a)
     }
 
     /// Volume for the ambient bed and distant calls (0..1), counting master and mute.
@@ -671,7 +750,7 @@ pub fn controls_hint(s: &Settings) -> String {
         Action::Power3,
         Action::Power4,
     ];
-    let default_powers = powers.iter().all(|a| b.key(*a) == a.default_key());
+    let default_powers = powers.iter().all(|a| b.key(*a) == Some(a.default_key()));
     let args = crate::targs! {
         "pan" => keys_label(b, &[Action::PanForward, Action::PanLeft, Action::PanBack, Action::PanRight], ""),
         "updown" => keys_label(b, &[Action::Rise, Action::Sink], "/"),
@@ -694,26 +773,40 @@ pub fn controls_hint(s: &Settings) -> String {
 /// Gameplay input, read through the player's bindings. Everything reports "not pressed"
 /// while the settings screen is open, so typing a new binding never also fires it.
 #[derive(SystemParam)]
-pub struct Controls<'w> {
+pub struct Controls<'w, 's> {
     keys: Res<'w, ButtonInput<KeyCode>>,
     mouse: Res<'w, ButtonInput<MouseButton>>,
+    pads: Query<'w, 's, &'static Gamepad>,
     settings: Res<'w, Settings>,
     screen: Res<'w, SettingsScreen>,
     photo: Option<Res<'w, crate::photo::PhotoMode>>,
 }
 
-impl Controls<'_> {
+impl Controls<'_, '_> {
     /// False while the settings screen is open or photo mode is on.
     pub fn active(&self) -> bool {
         !self.screen.open && !self.photo.as_ref().is_some_and(|p| p.on)
     }
 
+    /// The action's key or controller button is held.
     pub fn pressed(&self, a: Action) -> bool {
-        self.active() && self.keys.pressed(self.settings.bindings.key(a))
+        self.active()
+            && (self
+                .settings
+                .bindings
+                .key(a)
+                .is_some_and(|k| self.keys.pressed(k))
+                || crate::gamepad::pressed(self.pads.iter(), &self.settings.controller, a))
     }
 
     pub fn just_pressed(&self, a: Action) -> bool {
-        self.active() && self.keys.just_pressed(self.settings.bindings.key(a))
+        self.active()
+            && (self
+                .settings
+                .bindings
+                .key(a)
+                .is_some_and(|k| self.keys.just_pressed(k))
+                || crate::gamepad::just_pressed(self.pads.iter(), &self.settings.controller, a))
     }
 
     /// A fixed (unbindable) key, such as Shift.
@@ -782,8 +875,10 @@ impl Tab {
 pub struct SettingsScreen {
     pub open: bool,
     pub tab: Tab,
-    /// Waiting for a key to bind to this action.
+    /// Waiting for a key (or, on the controller view, a button) to bind to this action.
     pub capturing: Option<Action>,
+    /// The Controls page shows controller buttons instead of keys.
+    pub pad_view: bool,
     /// We paused the sim on opening, so unpause on closing.
     paused_sim: bool,
 }
@@ -809,6 +904,7 @@ pub enum Slider {
     Rotate,
     Zoom,
     Pan,
+    PadCursor,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -817,6 +913,7 @@ pub enum Flag {
     MuteInBackground,
     Vsync,
     Invert,
+    SwapSticks,
     /// The key moments master switch.
     Moments,
     MomentZoom,
@@ -847,6 +944,10 @@ pub enum SettingsAction {
     Toggle(Flag),
     Cycle(Choice, i8),
     Rebind(Action),
+    /// Leave the action on the current Controls view without a key or button.
+    Unbind(Action),
+    /// Show keys (false) or controller buttons (true) on the Controls page.
+    PadView(bool),
     Lang(Lang),
     /// A graphics page control (see `crate::graphics`).
     Graphics(crate::graphics::GraphicsAction),
@@ -873,6 +974,7 @@ impl Plugin for SettingsPlugin {
                 (
                     escape_key,
                     capture_key,
+                    capture_button,
                     open_close,
                     rebuild_screen,
                     settings_button_colors,
@@ -955,8 +1057,34 @@ fn capture_key(
     let Some(action) = screen.capturing else {
         return;
     };
+    if screen.pad_view {
+        return;
+    }
     if let Some(&key) = keys.get_just_pressed().find(|k| bindable(**k)) {
         settings.bindings.rebind(action, key);
+        screen.capturing = None;
+    }
+}
+
+/// On the controller view, the next bindable button pressed on any controller.
+fn capture_button(
+    pads: Query<&Gamepad>,
+    mut screen: ResMut<SettingsScreen>,
+    mut settings: ResMut<Settings>,
+) {
+    let Some(action) = screen.capturing else {
+        return;
+    };
+    if !screen.pad_view {
+        return;
+    }
+    let pressed = pads.iter().find_map(|p| {
+        p.get_just_pressed()
+            .copied()
+            .find(|b| crate::gamepad::bindable(*b))
+    });
+    if let Some(b) = pressed {
+        settings.controller.bindings.rebind(action, b);
         screen.capturing = None;
     }
 }
@@ -1027,6 +1155,7 @@ fn on_settings_activate(
                     s.vsync = d.vsync;
                     s.ui_scale = d.ui_scale;
                 }
+                Tab::Controls if screen.pad_view => s.controller = d.controller,
                 Tab::Graphics => s.graphics = d.graphics,
                 Tab::Controls => {
                     s.bindings = d.bindings;
@@ -1056,6 +1185,7 @@ fn on_settings_activate(
                 Slider::Rotate => (&mut s.camera_rotate, 0.25, 0.25, 3.0),
                 Slider::Zoom => (&mut s.camera_zoom, 0.25, 0.25, 3.0),
                 Slider::Pan => (&mut s.camera_pan, 0.25, 0.25, 3.0),
+                Slider::PadCursor => (&mut s.controller.cursor_speed, 0.25, 0.25, 3.0),
             };
             // Round to the step so repeated clicks don't drift.
             *v = (((*v + d * step) / step).round() * step).clamp(lo, hi);
@@ -1066,6 +1196,7 @@ fn on_settings_activate(
                 Flag::MuteInBackground => &mut settings.mute_in_background,
                 Flag::Vsync => &mut settings.vsync,
                 Flag::Invert => &mut settings.invert_vertical,
+                Flag::SwapSticks => &mut settings.controller.swap_sticks,
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
                 Flag::Moment(k) => settings.moments.field_mut(k),
@@ -1152,6 +1283,18 @@ fn on_settings_activate(
                 i18n::choose_language(l, &mut lang, &mut settings);
             }
         }
+        SettingsAction::Unbind(a) => {
+            if screen.pad_view {
+                settings.controller.bindings.clear(a);
+            } else {
+                settings.bindings.clear(a);
+            }
+            screen.capturing = None;
+        }
+        SettingsAction::PadView(v) => {
+            screen.pad_view = v;
+            screen.capturing = None;
+        }
         SettingsAction::Graphics(g) => g.apply(&mut settings.graphics),
         SettingsAction::Rebind(a) => {
             screen.capturing = if screen.capturing == Some(a) {
@@ -1182,6 +1325,7 @@ fn settings_button_colors(
         let active = match action {
             SettingsAction::Tab(t) => screen.tab == *t,
             SettingsAction::Rebind(a) => screen.capturing == Some(*a),
+            SettingsAction::PadView(v) => screen.pad_view == *v,
             SettingsAction::Lang(l) => lang.0 == *l,
             _ => false,
         };
@@ -1353,6 +1497,7 @@ fn mult_text(v: f32) -> String {
 }
 
 /// Rebuild the screen whenever it opens, changes page, or a setting changes.
+#[allow(clippy::too_many_arguments)]
 fn rebuild_screen(
     mut commands: Commands,
     screen: Res<SettingsScreen>,
@@ -1361,10 +1506,25 @@ fn rebuild_screen(
     updates: Option<Res<crate::update::Updates>>,
     roots: Query<Entity, With<SettingsRoot>>,
     telemetry: Res<crate::telemetry::Telemetry>,
+    pads: Query<(&Gamepad, Option<&Name>)>,
+    scrolls: Query<&ScrollPosition, With<BindingsScroll>>,
+    mut pad_count: Local<usize>,
+    mut last_view: Local<(Tab, bool)>,
 ) {
-    if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() {
+    let pads_changed = pads.iter().len() != *pad_count;
+    *pad_count = pads.iter().len();
+    if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() && !pads_changed {
         return;
     }
+    let pad_name = crate::gamepad::controller_name(&pads);
+    // Keep the bindings list where it was scrolled to, unless the page or view changed.
+    let view = (screen.tab, screen.pad_view);
+    let scroll = if view == *last_view {
+        scrolls.iter().next().map(|p| p.0).unwrap_or_default()
+    } else {
+        Vec2::ZERO
+    };
+    *last_view = view;
     for e in &roots {
         commands.entity(e).despawn();
     }
@@ -1487,7 +1647,7 @@ fn rebuild_screen(
                         note(b, "settings-display-resolution-note");
                     }
                     Tab::Graphics => crate::graphics::graphics_page(b, s),
-                    Tab::Controls => controls_page(b, s, screen.capturing),
+                    Tab::Controls => controls_page(b, s, &screen, pad_name.clone(), scroll),
                     Tab::Moments => moments_page(b, s),
                     Tab::Access => access_page(b, s),
                     Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
@@ -1677,76 +1837,130 @@ fn access_page(b: &mut ChildSpawnerCommands, s: &Settings) {
     ));
 }
 
-fn controls_page(b: &mut ChildSpawnerCommands, s: &Settings, capturing: Option<Action>) {
-    slider_row(
-        b,
-        "settings-camera-rotate",
-        Slider::Rotate,
-        mult_text(s.camera_rotate),
-    );
-    slider_row(
-        b,
-        "settings-camera-zoom",
-        Slider::Zoom,
-        mult_text(s.camera_zoom),
-    );
-    slider_row(
-        b,
-        "settings-camera-pan",
-        Slider::Pan,
-        mult_text(s.camera_pan),
-    );
-    toggle_row(b, "settings-camera-invert", Flag::Invert, s.invert_vertical);
-    // Bindings in two columns.
+/// The scrolling list of bindings on the Controls page; its scroll survives rebuilds.
+#[derive(Component)]
+struct BindingsScroll;
+
+/// The Controls page: camera speeds, then keys, or controller options and buttons.
+fn controls_page(
+    b: &mut ChildSpawnerCommands,
+    s: &Settings,
+    screen: &SettingsScreen,
+    pad_name: Option<String>,
+    scroll: Vec2,
+) {
     b.spawn(Node {
-        column_gap: px(24),
-        margin: UiRect::top(px(8)),
+        column_gap: px(8),
+        margin: UiRect::bottom(px(4)),
         ..default()
     })
+    .with_children(|r| {
+        r.spawn(settings_button(
+            SettingsAction::PadView(false),
+            text("settings-controls-keyboard"),
+            220.0,
+        ));
+        r.spawn(settings_button(
+            SettingsAction::PadView(true),
+            text("settings-controls-controller"),
+            220.0,
+        ));
+    });
+    if screen.pad_view {
+        let status = match pad_name {
+            Some(n) if !n.is_empty() => i18n::tf(
+                "settings-controller-connected",
+                &crate::targs! { "name" => n },
+            ),
+            Some(_) => i18n::tf(
+                "settings-controller-connected",
+                &crate::targs! { "name" => "?" },
+            ),
+            None => text("settings-controller-none"),
+        };
+        b.spawn((Text::new(status), font(14.0), TextColor(QUIET)));
+        slider_row(
+            b,
+            "settings-controller-cursor",
+            Slider::PadCursor,
+            mult_text(s.controller.cursor_speed),
+        );
+        toggle_row(
+            b,
+            "settings-controller-swap",
+            Flag::SwapSticks,
+            s.controller.swap_sticks,
+        );
+        let layout = if s.controller.swap_sticks {
+            "settings-controller-layout-swapped"
+        } else {
+            "settings-controller-layout"
+        };
+        b.spawn((Text::new(text(layout)), font(13.0), TextColor(INK)));
+    } else {
+        slider_row(
+            b,
+            "settings-camera-rotate",
+            Slider::Rotate,
+            mult_text(s.camera_rotate),
+        );
+        slider_row(
+            b,
+            "settings-camera-zoom",
+            Slider::Zoom,
+            mult_text(s.camera_zoom),
+        );
+        slider_row(
+            b,
+            "settings-camera-pan",
+            Slider::Pan,
+            mult_text(s.camera_pan),
+        );
+        toggle_row(b, "settings-camera-invert", Flag::Invert, s.invert_vertical);
+    }
+    // Bindings in two columns, scrolling.
+    let height = if screen.pad_view { 200.0 } else { 236.0 };
+    b.spawn((
+        BindingsScroll,
+        bevy::ui_widgets::ScrollArea,
+        ScrollPosition(scroll),
+        Node {
+            column_gap: px(24),
+            margin: UiRect::top(px(8)),
+            height: px(height),
+            overflow: Overflow::scroll_y(),
+            align_items: AlignItems::FlexStart,
+            ..default()
+        },
+    ))
     .with_children(|cols| {
-        let half = Action::ALL.len().div_ceil(2);
-        for chunk in Action::ALL.chunks(half) {
+        // On the controller view, the actions a controller has buttons for come first.
+        let mut order = Action::ALL.to_vec();
+        if screen.pad_view {
+            order.sort_by_key(|a| crate::gamepad::default_button(*a).is_none());
+        }
+        let half = order.len().div_ceil(2);
+        for chunk in order.chunks(half) {
             cols.spawn(Node {
                 flex_direction: FlexDirection::Column,
                 row_gap: px(2),
+                flex_shrink: 0.0,
                 ..default()
             })
             .with_children(|col| {
                 for &a in chunk {
-                    col.spawn(Node {
-                        align_items: AlignItems::Center,
-                        column_gap: px(8),
-                        ..default()
-                    })
-                    .with_children(|r| {
-                        r.spawn((
-                            Text::new(text(a.text_id())),
-                            font(13.0),
-                            TextColor(INK),
-                            Node {
-                                width: px(170),
-                                ..default()
-                            },
-                        ));
-                        let shown = if capturing == Some(a) {
-                            text("settings-controls-press")
-                        } else {
-                            s.bindings.label(a)
-                        };
-                        r.spawn(crate::ui::sized_button(
-                            SettingsAction::Rebind(a),
-                            shown,
-                            140.0,
-                            13.0,
-                            22.0,
-                        ));
-                    });
+                    binding_row(col, s, screen, a);
                 }
             });
         }
     });
+    let help = if screen.pad_view {
+        "settings-controller-help"
+    } else {
+        "settings-controls-help"
+    };
     b.spawn((
-        Text::new(text("settings-controls-help")),
+        Text::new(text(help)),
         font(12.0),
         TextColor(QUIET),
         Node {
@@ -1754,6 +1968,50 @@ fn controls_page(b: &mut ChildSpawnerCommands, s: &Settings, capturing: Option<A
             ..default()
         },
     ));
+}
+
+fn binding_row(col: &mut ChildSpawnerCommands, s: &Settings, screen: &SettingsScreen, a: Action) {
+    col.spawn(Node {
+        align_items: AlignItems::Center,
+        column_gap: px(6),
+        ..default()
+    })
+    .with_children(|r| {
+        r.spawn((
+            Text::new(text(a.text_id())),
+            font(13.0),
+            TextColor(INK),
+            Node {
+                width: px(160),
+                ..default()
+            },
+        ));
+        let shown = if screen.capturing == Some(a) {
+            text(if screen.pad_view {
+                "settings-controller-press"
+            } else {
+                "settings-controls-press"
+            })
+        } else if screen.pad_view {
+            s.controller.bindings.label(a)
+        } else {
+            s.bindings.label(a)
+        };
+        r.spawn(crate::ui::sized_button(
+            SettingsAction::Rebind(a),
+            shown,
+            128.0,
+            13.0,
+            22.0,
+        ));
+        r.spawn(crate::ui::sized_button(
+            SettingsAction::Unbind(a),
+            "\u{00d7}",
+            24.0,
+            13.0,
+            22.0,
+        ));
+    });
 }
 
 /// Display mode, window size and vsync as last applied to the window.
@@ -1864,9 +2122,9 @@ mod tests {
         )
         .expect("parses");
         assert_eq!(s.master_volume, 0.5);
-        assert_eq!(s.bindings.key(Action::Pause), KeyCode::KeyP);
-        assert_eq!(s.bindings.key(Action::Mute), KeyCode::KeyM);
-        assert_eq!(s.bindings.key(Action::PanForward), KeyCode::KeyW);
+        assert_eq!(s.bindings.key(Action::Pause), Some(KeyCode::KeyP));
+        assert_eq!(s.bindings.key(Action::Mute), Some(KeyCode::KeyM));
+        assert_eq!(s.bindings.key(Action::PanForward), Some(KeyCode::KeyW));
         assert_eq!(s.autosave_minutes, 5);
     }
 
@@ -1898,14 +2156,41 @@ mod tests {
     fn rebinding_a_used_key_swaps() {
         let mut b = Bindings::default();
         b.rebind(Action::PanForward, KeyCode::KeyS);
-        assert_eq!(b.key(Action::PanForward), KeyCode::KeyS);
-        assert_eq!(b.key(Action::PanBack), KeyCode::KeyW);
+        assert_eq!(b.key(Action::PanForward), Some(KeyCode::KeyS));
+        assert_eq!(b.key(Action::PanBack), Some(KeyCode::KeyW));
+    }
+
+    #[test]
+    fn unbound_keys_round_trip_and_new_actions_keep_clear_of_used_keys() {
+        let mut b = Bindings::default();
+        b.clear(Action::Mute);
+        assert_eq!(b.label(Action::Mute), UNBOUND);
+        let s = Settings {
+            bindings: b,
+            ..default()
+        };
+        let back = Settings::from_ron(&s.to_ron()).expect("parses");
+        assert_eq!(back.bindings.key(Action::Mute), None);
+        // A file from before TiltUp existed, with T already on Pause: TiltUp starts unbound,
+        // and actions it doesn't collide with get their defaults.
+        let s = Settings::from_ron("(bindings: { Pause: \"KeyT\" })").expect("parses");
+        assert_eq!(s.bindings.key(Action::TiltUp), None);
+        assert_eq!(s.bindings.key(Action::TiltDown), Some(KeyCode::KeyG));
+        // Rebinding into an unbound action's slot leaves the other one unbound.
+        let mut b = Bindings::default();
+        b.clear(Action::Mute);
+        b.rebind(Action::Mute, KeyCode::KeyW);
+        assert_eq!(b.key(Action::Mute), Some(KeyCode::KeyW));
+        assert_eq!(b.key(Action::PanForward), None);
     }
 
     #[test]
     fn default_bindings_are_unique_and_bindable() {
         let b = Bindings::default();
-        let mut keys: Vec<_> = Action::ALL.iter().map(|a| b.key(*a)).collect();
+        let mut keys: Vec<_> = Action::ALL
+            .iter()
+            .map(|a| b.key(*a).expect("every action has a default key"))
+            .collect();
         assert!(keys.iter().all(|k| bindable(*k)));
         keys.sort_by_key(|k| format!("{k:?}"));
         keys.dedup();

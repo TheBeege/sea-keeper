@@ -440,12 +440,46 @@ fn power_keys(
     controls: Controls,
     sim: Res<SimRes>,
     mut targeting: ResMut<Targeting>,
+    mut ui: ResMut<UiState>,
     hidden: Res<hide::HudHidden>,
 ) {
     if hidden.blocks_input() {
         return;
     }
     // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
+    if controls.just_pressed(Action::ToggleDrawer) {
+        ui.drawer_open = !ui.drawer_open;
+    }
+    if controls.just_pressed(Action::Codex) {
+        ui.codex_open = !ui.codex_open;
+    }
+    // Step through the unlocked powers (bumpers on a controller).
+    let step = match (
+        controls.just_pressed(Action::PrevPower),
+        controls.just_pressed(Action::NextPower),
+    ) {
+        (true, false) => -1,
+        (false, true) => 1,
+        _ => 0,
+    };
+    if step != 0 {
+        let unlocked: Vec<Power> = Power::ALL
+            .into_iter()
+            .filter(|p| sim.0.is_unlocked(*p))
+            .collect();
+        if !unlocked.is_empty() {
+            let n = unlocked.len() as i32;
+            let next = match targeting
+                .0
+                .and_then(|t| unlocked.iter().position(|p| *p == t))
+            {
+                Some(i) => (i as i32 + step).rem_euclid(n),
+                None if step > 0 => 0,
+                None => n - 1,
+            };
+            targeting.0 = Some(unlocked[next as usize]);
+        }
+    }
     for p in Power::ALL {
         if sim.0.is_unlocked(p) && controls.just_pressed(Action::power(p.index())) {
             targeting.0 = if targeting.0 == Some(p) {

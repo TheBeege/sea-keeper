@@ -466,6 +466,29 @@ action-mute = म्यूट
 action-hide-hud = HUD छिपाएँ
 hud-hidden-hint = HUD छिपा है। वापस लाने के लिए क्लिक करें या कोई कुंजी दबाएँ।
 key-space = Space
+action-tilt-up = ऊपर झुकाएँ
+action-tilt-down = नीचे झुकाएँ
+action-prev-power = पिछली शक्ति
+action-next-power = अगली शक्ति
+action-cycle-speed = गति बदलें
+action-drawer = दराज़ खोलें या बंद करें
+action-codex = कोडेक्स
+settings-controls-keyboard = कीबोर्ड और माउस
+settings-controls-controller = कंट्रोलर
+settings-controller-connected = जुड़ा हुआ कंट्रोलर: { $name }
+settings-controller-none = कोई कंट्रोलर नहीं मिला। लगाएँ या पेयर करें, यह तुरंत काम करेगा।
+settings-controller-cursor = कर्सर की गति
+settings-controller-swap = स्टिक बदलें
+settings-controller-layout =
+    बायाँ स्टिक: कर्सर (किनारे पर धकेलें तो कैमरा खिसके)  |  दायाँ स्टिक: खिसकाएँ, या पैनल स्क्रॉल करें  |  LT/RT: ज़ूम
+    A: क्लिक  |  B: वापस  |  Start: मेनू
+settings-controller-layout-swapped =
+    दायाँ स्टिक: कर्सर (किनारे पर धकेलें तो कैमरा खिसके)  |  बायाँ स्टिक: खिसकाएँ, या पैनल स्क्रॉल करें  |  LT/RT: ज़ूम
+    A: क्लिक  |  B: वापस  |  Start: मेनू
+settings-controller-press = कोई बटन दबाएँ...
+settings-controller-help =
+    कोई क्रिया चुनें, फिर नया बटन दबाएँ (B रद्द करता है)। पहले से इस्तेमाल बटन जगह बदल लेता है, और × उसे हटा देता है।
+    नाम Xbox लेआउट के हैं: A = क्रॉस, B = सर्कल, X = स्क्वेयर, Y = ट्रायंगल।
 
 ## New interface (Sea Keeper UI)
 

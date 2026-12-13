@@ -466,6 +466,29 @@ action-mute = 음소거
 action-hide-hud = HUD 숨기기
 hud-hidden-hint = HUD를 숨겼습니다. 클릭하거나 키를 누르면 다시 나타납니다.
 key-space = Space
+action-tilt-up = 위로 기울이기
+action-tilt-down = 아래로 기울이기
+action-prev-power = 이전 권능
+action-next-power = 다음 권능
+action-cycle-speed = 속도 바꾸기
+action-drawer = 서랍 열기/닫기
+action-codex = 도감
+settings-controls-keyboard = 키보드와 마우스
+settings-controls-controller = 컨트롤러
+settings-controller-connected = 연결된 컨트롤러: { $name }
+settings-controller-none = 컨트롤러가 없습니다. 연결하거나 페어링하면 바로 작동합니다.
+settings-controller-cursor = 커서 속도
+settings-controller-swap = 스틱 바꾸기
+settings-controller-layout =
+    왼쪽 스틱: 커서 (가장자리로 밀면 이동)  |  오른쪽 스틱: 이동, 또는 패널 스크롤  |  LT/RT: 확대/축소
+    A: 클릭  |  B: 뒤로  |  Start: 메뉴
+settings-controller-layout-swapped =
+    오른쪽 스틱: 커서 (가장자리로 밀면 이동)  |  왼쪽 스틱: 이동, 또는 패널 스크롤  |  LT/RT: 확대/축소
+    A: 클릭  |  B: 뒤로  |  Start: 메뉴
+settings-controller-press = 버튼을 누르세요...
+settings-controller-help =
+    동작을 누른 뒤 새 버튼을 누르세요 (B는 취소). 이미 쓰는 버튼은 서로 바뀌고, ×는 지웁니다.
+    버튼 이름은 Xbox 기준입니다: A = ×, B = ○, X = □, Y = △.
 
 ## New interface (Sea Keeper UI)
 

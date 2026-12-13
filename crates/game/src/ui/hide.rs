@@ -112,12 +112,13 @@ fn on_hide_button(
 /// The hide key toggles.
 fn hide_key(
     keys: Res<ButtonInput<KeyCode>>,
+    pads: Query<&Gamepad>,
     settings: Res<crate::settings::Settings>,
     screen: Res<SettingsScreen>,
     mut hidden: ResMut<HudHidden>,
     mut commands: Commands,
 ) {
-    if hidden.held || screen.open || !keys.just_pressed(settings.bindings.key(Action::HideHud)) {
+    if hidden.held || screen.open || !settings.just_pressed(&keys, &pads, Action::HideHud) {
         return;
     }
     if hidden.hidden {
@@ -155,8 +156,10 @@ fn keeps_hidden(key: KeyCode, settings: &crate::settings::Settings) -> bool {
             | KeyCode::Meta
             | KeyCode::Fn
             | KeyCode::PrintScreen
-    ) || key == settings.bindings.key(Action::HideHud)
-        || CAMERA.iter().any(|a| settings.bindings.key(*a) == key)
+    ) || settings.bindings.key(Action::HideHud) == Some(key)
+        || CAMERA
+            .iter()
+            .any(|a| settings.bindings.key(*a) == Some(key))
 }
 
 fn wake_on_input(
