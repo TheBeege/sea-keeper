@@ -183,7 +183,7 @@ impl Plugin for ViewPlugin {
                 OnEnter(AppState::Playing),
                 (
                     build_scene,
-                    spawn_gallery.run_if(|| std::env::var_os("POSEIDON_GALLERY").is_some()),
+                    spawn_gallery.run_if(|| crate::appenv::var_os("GALLERY").is_some()),
                 )
                     .chain(),
             )
@@ -468,7 +468,7 @@ fn build_scene(
     commands.insert_resource(palette);
 }
 
-/// Developer aid (`POSEIDON_GALLERY=1`): every species in a grid on a sand patch east of the
+/// Developer aid (`SEA_KEEPER_GALLERY=1`): every species in a grid on a sand patch east of the
 /// map, for checking the art up close.
 fn spawn_gallery(
     mut commands: Commands,

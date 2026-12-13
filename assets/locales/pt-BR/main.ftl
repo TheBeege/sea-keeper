@@ -1,4 +1,4 @@
-# Poseidon: Português do Brasil (Brazilian Portuguese)
+# Sea Keeper: Português do Brasil (Brazilian Portuguese)
 
 language-name = Português
 

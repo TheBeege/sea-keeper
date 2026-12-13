@@ -6,6 +6,14 @@ files or balance.
 
 ## [Unreleased]
 
+- The installed app and its files are now called Sea Keeper too (you are still Poseidon in
+  the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
+  Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.
+  Installing replaces an older Poseidon install: the MSI upgrades it in place, and the `.deb`
+  and `.rpm` replace the `poseidon` package.
+- Settings and saves move from the old `poseidon` folder to a `sea-keeper` folder the first
+  time you start the game, so nothing is lost. `SEA_KEEPER_*` environment variables replace
+  `POSEIDON_*`; the old names still work.
 - Seven new powers that unlock as the sea fills up: Halcyon days (winter storm shield),
   Spring tide (new or full moon only), Serpentine vent (weak but never dies), Shrug the shelf
   (an undersea mudslide that feeds the deep), Aeolus's winds (pick which half of the map
