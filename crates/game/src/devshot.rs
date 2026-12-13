@@ -12,6 +12,9 @@
 //! - `SEA_KEEPER_HIDE_UI=1` hides the HUD.
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
+//! - `SEA_KEEPER_PRANK=id` settles that prank's creature where the camera looks and brings its
+//!   god down over it, so the creature is scheming. `SEA_KEEPER_PRANK_OK=s` gives the okay
+//!   after s seconds, to catch Poseidon's "psst" and the punchline.
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -49,7 +52,10 @@ impl Plugin for DevShotPlugin {
                 OnEnter(AppState::Playing),
                 prepare.after(crate::camera::focus_start),
             )
-            .add_systems(Update, (shoot, hide_ui).run_if(in_state(AppState::Playing)));
+            .add_systems(
+                Update,
+                (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
+            );
     }
 }
 
@@ -122,6 +128,28 @@ fn prepare(
             cam.focus = c + Vec3::Y * crate::view::depth_to_y(w.columns[col].depth) * 0.5;
         }
     }
+    if let Ok(id) = crate::appenv::var("PRANK")
+        && let Some(p) = s.data.gods.pranks.iter().position(|p| p.id == id)
+    {
+        let def = s.data.gods.pranks[p].clone();
+        let (x, z) = (
+            (cam.focus.x / crate::view::COL + s.world.width as f32 / 2.0) as usize,
+            (cam.focus.z / crate::view::COL + s.world.height as f32 / 2.0) as usize,
+        );
+        let col = s
+            .world
+            .col_index(x.min(s.world.width - 1), z.min(s.world.height - 1));
+        if let (Some(sp), Some(god)) = (s.species_index(&def.species), s.god_index(&def.god)) {
+            s.rules[sp].state = sim::SpeciesState::Established;
+            let slot = (0..sim::SLOTS)
+                .find(|&sl| s.world.cells[sim::World::cell_index(col, sl)].exists)
+                .unwrap_or(0);
+            let cell = sim::World::cell_index(col, slot);
+            *s.world.pop_mut(cell, sp) += 5.0;
+            s.stage_visit(god, col);
+        }
+        speed.set(0.0);
+    }
     if let Ok(v) = crate::appenv::var("CAM") {
         let f: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
         if f.len() == 6 {
@@ -131,6 +159,28 @@ fn prepare(
             cam.distance = f[5];
             cam.target = None;
         }
+    }
+}
+
+/// `SEA_KEEPER_PRANK_OK=s`: press the scheming creature's okay after s seconds.
+fn okay_prank(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut done: Local<bool>,
+    buttons: Query<Entity, With<crate::gods::OkayButton>>,
+) {
+    let Some(after) = crate::appenv::var("PRANK_OK")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+    else {
+        return;
+    };
+    if *done || time.elapsed_secs() < after {
+        return;
+    }
+    if let Some(e) = buttons.iter().next() {
+        commands.trigger(bevy::ui_widgets::Activate { entity: e });
+        *done = true;
     }
 }
 

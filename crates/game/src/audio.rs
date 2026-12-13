@@ -135,6 +135,9 @@ impl SfxQueue {
                 Power::TritonsConch => Sfx::Arrived,
             },
             SimEvent::PowerUnlocked { .. } => Sfx::Goal,
+            SimEvent::GodVisits { .. } => Sfx::Sparkle,
+            SimEvent::PrankReady { .. } => Sfx::Swirl,
+            SimEvent::Prank { .. } => Sfx::Goal,
             _ => return,
         };
         // At high speed many cues land in one frame; one of each is plenty.

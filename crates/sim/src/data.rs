@@ -66,8 +66,14 @@ pub fn load_dir(dir: impl AsRef<Path>) -> Result<GameData, DataError> {
     } else {
         crate::endgame::EndgamesFile::default()
     };
+    let gods = if dir.join("gods.ron").exists() {
+        read(dir, "gods.ron")?
+    } else {
+        crate::gods::GodsFile::default()
+    };
     let data = GameData {
         endgames,
+        gods,
         species: species.species,
         world: read(dir, "world.ron")?,
         seasons: read(dir, "seasons.ron")?,
@@ -92,6 +98,20 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
             && !species.iter().any(|s| &s.id == id)
         {
             return Err(DataError::UnknownGoalSpecies(g.id.clone(), id.clone()));
+        }
+    }
+    for p in &data.gods.pranks {
+        if !species.iter().any(|s| s.id == p.species) {
+            return Err(DataError::BadValue(
+                p.id.clone(),
+                format!("prank names unknown species '{}'", p.species),
+            ));
+        }
+        if !data.gods.gods.iter().any(|g| g.id == p.god) {
+            return Err(DataError::BadValue(
+                p.id.clone(),
+                format!("prank names unknown god '{}'", p.god),
+            ));
         }
     }
     for p in crate::engine::Power::ALL {

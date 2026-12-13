@@ -24,6 +24,9 @@ impl Plugin for CodexPlugin {
 #[derive(Component)]
 struct CodexRoot;
 
+/// What the open codex was built from: branch, Book of Pranks open, picked species, state hash.
+type CodexKey = (Branch, bool, Option<usize>, u64);
+
 const BRANCH_ORDER: [Branch; 6] = [
     Branch::Vents,
     Branch::OpenOcean,
@@ -53,7 +56,8 @@ fn update_codex(
     icons: Res<Icons>,
     root: Query<Entity, With<CodexRoot>>,
     hud: Query<(), With<HudRoot>>,
-    mut last: Local<Option<(Branch, Option<usize>, u64)>>,
+    profile: Res<crate::profile::Profile>,
+    mut last: Local<Option<CodexKey>>,
 ) {
     if !ui.codex_open {
         for e in &root {
@@ -71,7 +75,13 @@ fn update_codex(
         state_code(r.state).hash(&mut h);
     }
     s.endgames_won.hash(&mut h);
-    let key = (ui.codex_branch, selection.species, h.finish());
+    profile.pranks.hash(&mut h);
+    let key = (
+        ui.codex_branch,
+        ui.codex_pranks,
+        selection.species,
+        h.finish(),
+    );
     if *last == Some(key) && !lang.is_changed() && !root.is_empty() {
         return;
     }
@@ -116,7 +126,22 @@ fn update_codex(
             ))
             .with_children(|p| {
                 header(p, &icons);
-                tabs(p, s, &ui, &icons);
+                tabs(p, s, &ui, &icons, &profile);
+                if ui.codex_pranks {
+                    p.spawn((
+                        ScrollArea,
+                        Node {
+                            flex_grow: 1.0,
+                            min_height: px(0),
+                            flex_direction: FlexDirection::Column,
+                            row_gap: px(14),
+                            overflow: Overflow::scroll_y(),
+                            ..default()
+                        },
+                    ))
+                    .with_children(|b| book_of_pranks(b, s, &profile, &icons));
+                    return;
+                }
                 endgames(p, s, &icons);
                 legend(p);
                 p.spawn(Node {
@@ -189,7 +214,13 @@ fn header(p: &mut ChildSpawnerCommands, icons: &Icons) {
     });
 }
 
-fn tabs(p: &mut ChildSpawnerCommands, s: &sim::Sim, ui: &UiState, icons: &Icons) {
+fn tabs(
+    p: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    ui: &UiState,
+    icons: &Icons,
+    profile: &crate::profile::Profile,
+) {
     p.spawn(Node {
         column_gap: px(8),
         flex_wrap: FlexWrap::Wrap,
@@ -223,11 +254,132 @@ fn tabs(p: &mut ChildSpawnerCommands, s: &sim::Sim, ui: &UiState, icons: &Icons)
                             &targs! { "settled" => settled as i64, "total" => in_branch.len() as i64 },
                         ),
                         12.0,
-                        if b == ui.codex_branch { color } else { QUIET },
+                        if !ui.codex_pranks && b == ui.codex_branch {
+                            color
+                        } else {
+                            QUIET
+                        },
                     ));
                 });
         }
+        if s.data.gods.pranks.is_empty() {
+            return;
+        }
+        let look = ButtonLook {
+            normal: Color::NONE,
+            hover: alpha(GOLD, 0.14),
+            active: alpha(GOLD, 0.2),
+            border: LINE,
+            border_active: GOLD,
+        };
+        let seen = pranks_seen(s, profile);
+        row.spawn(button_base(UiAction::CodexPranks, look, row_node(40.0)))
+            .with_children(|x| {
+                x.spawn(icons.node(Icon::Trident, 18.0, GOLD));
+                x.spawn(heading(t("codex-pranks-tab"), 13.0, INK));
+                x.spawn(text(
+                    tf(
+                        "codex-count",
+                        &targs! { "settled" => seen as i64, "total" => s.data.gods.pranks.len() as i64 },
+                    ),
+                    12.0,
+                    if ui.codex_pranks { GOLD } else { QUIET },
+                ));
+            });
     });
+}
+
+fn pranks_seen(s: &sim::Sim, profile: &crate::profile::Profile) -> usize {
+    s.data
+        .gods
+        .pranks
+        .iter()
+        .filter(|p| profile.pranks.contains(&p.id))
+        .count()
+}
+
+/// Every prank, grouped by god: the story once pulled, a hint before.
+fn book_of_pranks(
+    p: &mut ChildSpawnerCommands,
+    s: &sim::Sim,
+    profile: &crate::profile::Profile,
+    icons: &Icons,
+) {
+    p.spawn(text(t("codex-pranks-sub"), 12.0, QUIET));
+    for g in 0..s.data.gods.gods.len() {
+        let id = &s.data.gods.gods[g].id;
+        let (icon, color) = crate::gods::god_look(id);
+        let god = i18n::god_name(s, g);
+        p.spawn(Node {
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|h| {
+            h.spawn(icons.tile(icon, 34.0, color, 17.0));
+            h.spawn(heading(god.clone(), 16.0, INK));
+            h.spawn(text(t(&format!("god-when-{id}")), 12.0, QUIET));
+        });
+        p.spawn(Node {
+            column_gap: px(10),
+            row_gap: px(10),
+            flex_wrap: FlexWrap::Wrap,
+            align_items: AlignItems::Stretch,
+            ..default()
+        })
+        .with_children(|row| {
+            for pi in s.pranks_on(g).collect::<Vec<_>>() {
+                let def = &s.data.gods.pranks[pi];
+                let Some(sp) = s.species_index(&def.species) else {
+                    continue;
+                };
+                let name = i18n::species_name(&s.data.species[sp]);
+                let pulled = profile.pranks.contains(&def.id);
+                row.spawn((
+                    Node {
+                        width: px(390),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: px(4),
+                        padding: UiRect::axes(px(12), px(9)),
+                        ..panel_node(10.0)
+                    },
+                    BackgroundColor(if pulled { alpha(GOLD, 0.08) } else { CARD }),
+                    BorderColor::all(if pulled { alpha(GOLD, 0.7) } else { LINE }),
+                ))
+                .with_children(|c| {
+                    c.spawn(Node {
+                        column_gap: px(6),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    })
+                    .with_children(|h| {
+                        h.spawn(icons.node(Icon::Fish, 16.0, if pulled { GOLD } else { QUIET }));
+                        h.spawn(heading(name.clone(), 14.0, INK));
+                        h.spawn(text(t("codex-pranks-vs"), 11.0, QUIET));
+                        h.spawn(icons.node(icon, 14.0, color));
+                        h.spawn(text(god.clone(), 13.0, color));
+                    });
+                    if pulled {
+                        c.spawn(text(
+                            format!("\u{201c}{}\u{201d}", i18n::prank_line(s, pi)),
+                            12.0,
+                            GOLD_SOFT,
+                        ));
+                        c.spawn(text(i18n::prank_story(s, pi), 11.0, BODY));
+                    } else {
+                        c.spawn(text(
+                            tf(
+                                "codex-pranks-locked",
+                                &targs! { "species" => name, "god" => god.clone() },
+                            ),
+                            11.0,
+                            QUIET,
+                        ));
+                    }
+                });
+            }
+        });
+    }
 }
 
 /// The endgames: one card per route plus the capstone, with progress toward each.

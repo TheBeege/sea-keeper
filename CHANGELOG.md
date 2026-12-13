@@ -6,6 +6,13 @@ files or balance.
 
 ## [Unreleased]
 
+- Olympus drops by. Zeus, Hades, Helios, Selene, Demeter and Hephaestus visit the sea when
+  something they care about happens (storms, whale falls, summer, the full moon, winter, a
+  cracking seafloor). If one of your settled creatures lives nearby, it schemes behind the
+  god; tap it to give the okay, Poseidon whispers "psst", and the prank plays for a little
+  Glory. Fourteen pranks, each built on a true animal fact, collected in a new Book of
+  Pranks tab in the codex that carries over between games. Ask Proteus also foretells
+  visitors. Placeholder art for now. Saves from earlier versions can't be loaded.
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.

@@ -509,4 +509,7 @@ pub struct GameData {
     /// Endgames, whale falls and laurels (`endgames.ron`).
     #[serde(default)]
     pub endgames: crate::endgame::EndgamesFile,
+    /// Visiting gods and the pranks played on them (`gods.ron`).
+    #[serde(default)]
+    pub gods: crate::gods::GodsFile,
 }

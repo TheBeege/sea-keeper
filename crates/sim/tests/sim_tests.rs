@@ -1086,3 +1086,156 @@ fn save_round_trip_keeps_carcasses_and_endgames() {
     assert_eq!(back.endgames_won, sim.endgames_won);
     assert_eq!(back.world.fall_distance, sim.world.fall_distance);
 }
+
+// ---------- Visiting gods and pranks ----------
+
+/// Every god always answers its trigger, so tests don't depend on the dice.
+fn eager_gods() -> GameData {
+    let mut d = data();
+    for g in &mut d.gods.gods {
+        g.chance = 1.0;
+    }
+    d
+}
+
+#[test]
+fn pranks_name_real_species_and_gods() {
+    let d = data();
+    assert!(d.gods.gods.len() >= 6);
+    assert!(d.gods.pranks.len() >= 13);
+    let mut bad = d.clone();
+    bad.gods.pranks[0].species = "kraken".into();
+    assert!(data::validate(&bad).is_err());
+    let mut bad = d.clone();
+    bad.gods.pranks[0].god = "cthulhu".into();
+    assert!(data::validate(&bad).is_err());
+}
+
+/// Earth-shake brings Hephaestus; a settled yeti crab next to him schemes; the okay pays.
+fn hephaestus_visit() -> (Sim, usize) {
+    let mut s = Sim::new(eager_gods(), 3, Start::Vents);
+    s.glory = 1000.0;
+    let col = s.world.ridge_column();
+    let yeti = s.species_index("yeti_crab").unwrap();
+    settle(&mut s, "yeti_crab");
+    let cell = World::cell_index(col, sim::SEAFLOOR);
+    *s.world.pop_mut(cell, yeti) = 5.0;
+    let target = (0..s.world.columns.len())
+        .find(|&c| {
+            c != col && !s.world.vents.iter().any(|v| v.col == c) && {
+                let (x, y) = s.world.col_xy(c);
+                let (vx, vy) = s.world.col_xy(col);
+                x.abs_diff(vx) == 1 && y == vy
+            }
+        })
+        .unwrap();
+    s.apply_now(Command {
+        power: Power::EarthShake,
+        col: target,
+    })
+    .unwrap();
+    (s, col)
+}
+
+#[test]
+fn earth_shake_brings_hephaestus_and_a_prankster_schemes() {
+    let (mut s, col) = hephaestus_visit();
+    let events = s.drain_events();
+    let heph = s.god_index("hephaestus").unwrap();
+    assert!(events.contains(&SimEvent::GodVisits {
+        god: heph,
+        col: s.olympus.visit.as_ref().unwrap().col
+    }));
+    let (prank, at, _) = s.ready_prank().expect("the yeti crab is scheming");
+    assert_eq!(s.data.gods.pranks[prank].species, "yeti_crab");
+    assert_eq!(at, col);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, SimEvent::PrankReady { .. }))
+    );
+
+    // Nothing happens without the okay.
+    let before = s.glory;
+    s.step();
+    assert!(s.ready_prank().is_some());
+
+    assert!(s.approve_prank());
+    let glory = s.data.gods.pranks[prank].glory;
+    assert!(s.glory >= before + glory - 1e-9, "the prank pays its Glory");
+    assert!(s.olympus.visit.is_none(), "the god storms off");
+    assert_eq!(s.olympus.pranks_done[prank], 1);
+    assert!(
+        s.drain_events()
+            .iter()
+            .any(|e| matches!(e, SimEvent::Prank { first: true, .. }))
+    );
+    assert!(!s.approve_prank(), "nothing left to approve");
+}
+
+#[test]
+fn an_ignored_god_goes_home_after_the_visit() {
+    let (mut s, _) = hephaestus_visit();
+    let heph = s.god_index("hephaestus").unwrap();
+    s.drain_events();
+    let ticks = s.data.gods.visit_ticks;
+    let mut left = false;
+    for _ in 0..ticks {
+        s.step();
+        left |= s.drain_events().contains(&SimEvent::GodLeft { god: heph });
+    }
+    assert!(left);
+    assert!(s.olympus.visit.is_none());
+    assert_eq!(s.olympus.pranks_done.iter().sum::<u32>(), 0);
+}
+
+#[test]
+fn visits_survive_a_save() {
+    let (s, _) = hephaestus_visit();
+    let loaded = Sim::load(&s.save(), eager_gods()).unwrap();
+    assert_eq!(loaded.olympus, s.olympus);
+}
+
+#[test]
+fn proteus_foretells_seasonal_visitors() {
+    let mut s = Sim::new(data(), 2, Start::Kelp);
+    // Run to the last tick of autumn: winter (and Demeter) is next.
+    let tps = s.ticks_per_season();
+    while !(s.season() == Season::Autumn && (s.tick + 1).is_multiple_of(tps)) {
+        s.step();
+    }
+    let demeter = s.god_index("demeter").unwrap();
+    assert!(s.prophecy().visitors.contains(&demeter));
+}
+
+/// How often gods come and pranks get the chance, over a long unattended game. Run with
+/// `cargo test -p sim --release -- --ignored --nocapture visit_rates`.
+#[test]
+#[ignore]
+fn visit_rates() {
+    for start in [
+        Start::Vents,
+        Start::OpenOcean,
+        Start::Kelp,
+        Start::Reef,
+        Start::Seeps,
+    ] {
+        let mut s = Sim::new(data(), 7, start);
+        let (mut visits, mut ready, mut first_ready) = (0, 0, None);
+        for _ in 0..(s.ticks_per_season() * 60) {
+            s.step();
+            for e in s.drain_events() {
+                match e {
+                    SimEvent::GodVisits { .. } => visits += 1,
+                    SimEvent::PrankReady { .. } => {
+                        ready += 1;
+                        first_ready.get_or_insert(s.tick / s.ticks_per_season());
+                        s.approve_prank();
+                    }
+                    _ => {}
+                }
+            }
+        }
+        println!("{start:?}: {visits} visits, {ready} pranks, first in season {first_ready:?}");
+    }
+}

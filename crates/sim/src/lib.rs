@@ -7,6 +7,7 @@ pub mod defs;
 pub mod endgame;
 pub mod engine;
 pub mod goals;
+pub mod gods;
 mod rules;
 mod tick;
 pub mod world;

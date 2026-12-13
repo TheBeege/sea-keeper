@@ -237,6 +237,71 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             None,
             true,
         ),
+        SimEvent::GodVisits { god, col } => {
+            let name = i18n::god_name(sim, *god);
+            (
+                LogKind::Olympus,
+                tf("log-god-visits", &targs! { "god" => name }),
+                t(&format!("feed-visit-{}", sim.data.gods.gods[*god].id)),
+                Some(*col),
+                None,
+                true,
+            )
+        }
+        SimEvent::GodLeft { god } => {
+            let args = targs! { "god" => i18n::god_name(sim, *god) };
+            (
+                LogKind::Olympus,
+                tf("log-god-left", &args),
+                tf("feed-god-left", &args),
+                None,
+                None,
+                false,
+            )
+        }
+        SimEvent::PrankReady { prank, col } => {
+            let s = sim.species_index(&sim.data.gods.pranks[*prank].species)?;
+            let god = sim.god_index(&sim.data.gods.pranks[*prank].god)?;
+            let args = targs! {
+                "species" => name(sim, s),
+                "god" => i18n::god_name(sim, god),
+            };
+            (
+                LogKind::Olympus,
+                tf("log-prank-ready", &args),
+                tf("feed-prank-ready", &args),
+                Some(*col),
+                Some(s),
+                true,
+            )
+        }
+        SimEvent::Prank {
+            prank,
+            god,
+            col,
+            first,
+            glory,
+        } => {
+            let s = sim.species_index(&sim.data.gods.pranks[*prank].species)?;
+            let args = targs! {
+                "species" => name(sim, s),
+                "god" => i18n::god_name(sim, *god),
+                "glory" => glory.round() as i64,
+            };
+            let text = if *first {
+                i18n::prank_story(sim, *prank)
+            } else {
+                tf("feed-prank-again", &args)
+            };
+            (
+                LogKind::Olympus,
+                tf("log-prank", &args),
+                text,
+                Some(*col),
+                Some(s),
+                *first,
+            )
+        }
         SimEvent::Prophecy(p) => (
             LogKind::Olympus,
             t("log-prophecy"),
@@ -282,6 +347,13 @@ fn prophecy(sim: &Sim, p: &sim::Prophecy) -> String {
         parts.push(tf(
             "prophecy-arrivals",
             &targs! { "species" => names.join(", ") },
+        ));
+    }
+    if !p.visitors.is_empty() {
+        let names: Vec<String> = p.visitors.iter().map(|&g| i18n::god_name(sim, g)).collect();
+        parts.push(tf(
+            "prophecy-visitors",
+            &targs! { "gods" => names.join(", ") },
         ));
     }
     tf("feed-prophecy", &targs! { "lines" => parts.join(" ") })

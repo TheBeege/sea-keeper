@@ -261,6 +261,21 @@ pub fn endgame_done(e: &EndgameDef) -> String {
     data_text(&format!("endgame-{}-done", e.id), &e.done_line)
 }
 
+/// A god's name, from `gods.ron`'s id.
+pub fn god_name(sim: &sim::Sim, god: usize) -> String {
+    t(&format!("god-{}", sim.data.gods.gods[god].id))
+}
+
+/// A prank's one-line speech bubble.
+pub fn prank_line(sim: &sim::Sim, prank: usize) -> String {
+    t(&format!("prank-{}-line", sim.data.gods.pranks[prank].id))
+}
+
+/// A prank's story for the log and the Book of Pranks, with its true fact.
+pub fn prank_story(sim: &sim::Sim, prank: usize) -> String {
+    t(&format!("prank-{}", sim.data.gods.pranks[prank].id))
+}
+
 pub fn season(s: Season) -> String {
     t(match s {
         Season::Spring => "season-spring",
@@ -544,7 +559,7 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
-            "lines" => "l",
+            "lines" => "l", "god" => "g", "gods" => "g",
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };

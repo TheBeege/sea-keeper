@@ -46,6 +46,11 @@ pub fn alpha(c: Color, a: f32) -> Color {
 /// The bundled line icons (white, tinted when drawn). See `tools/gen_icons.py`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Icon {
+    Bolt,
+    Helm,
+    Crescent,
+    Wheat,
+    Hammer,
     Trident,
     Vents,
     Ocean,
@@ -95,6 +100,11 @@ impl Icon {
     pub fn path(self) -> &'static str {
         use Icon::*;
         match self {
+            Bolt => "icons/bolt.png",
+            Helm => "icons/helm.png",
+            Crescent => "icons/crescent.png",
+            Wheat => "icons/wheat.png",
+            Hammer => "icons/hammer.png",
             Trident => "icons/trident.png",
             Vents => "icons/vents.png",
             Ocean => "icons/ocean.png",
@@ -143,9 +153,14 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 42] = {
+pub const ALL_ICONS: [Icon; 47] = {
     use Icon::*;
     [
+        Bolt,
+        Helm,
+        Crescent,
+        Wheat,
+        Hammer,
         Trident,
         Vents,
         Ocean,
