@@ -665,7 +665,7 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
                 ));
                 pips(c, r.attraction_count, needed, BLUE);
                 let (supply, _) = s.food_supply_at(sp);
-                let tier = (def.tier as usize).min(4);
+                let tier = (def.tier as usize).min(sim::TIERS - 1);
                 let want = s.data.world.attraction_multiple
                     * s.data.world.tier_attraction_multiple[tier]
                     * s.founder_needs(sp);
