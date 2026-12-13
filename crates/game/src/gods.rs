@@ -531,18 +531,20 @@ fn play_show(
     }
 }
 
-/// Keep pinned UI over its point in the world, hidden when behind the camera.
+/// Keep pinned UI over its point in the world, hidden when behind the camera or in photo mode.
 fn place_labels(
     cam: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     scale: Res<UiScale>,
     mut q: Query<(&Pinned, &mut Node, &mut Visibility)>,
+    photo: Option<Res<crate::photo::PhotoMode>>,
 ) {
+    let photo_on = photo.is_some_and(|p| p.on);
     let Some((camera, cam_t)) = cam.iter().next() else {
         return;
     };
     for (pin, mut node, mut vis) in &mut q {
         match camera.world_to_viewport(cam_t, pin.at) {
-            Ok(p) => {
+            Ok(p) if !photo_on => {
                 let k = scale.0.max(0.01);
                 node.left = px(p.x / k + pin.offset.x);
                 node.top = px(p.y / k + pin.offset.y);
@@ -550,7 +552,7 @@ fn place_labels(
                     *vis = Visibility::Inherited;
                 }
             }
-            Err(_) => {
+            _ => {
                 if *vis != Visibility::Hidden {
                     *vis = Visibility::Hidden;
                 }
