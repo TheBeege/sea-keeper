@@ -11,6 +11,7 @@
 //! joining and Devanagari conjuncts. The bundled Noto fonts are subsets made by
 //! `tools/subset_fonts.py`; rerun it after changing any translation.
 
+use crate::settings::Settings;
 use bevy::prelude::*;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource};
@@ -326,20 +327,23 @@ pub fn command_error(e: &CommandError) -> String {
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CurrentLang(pub Lang);
 
-/// Where the language choice is kept.
-fn language_file() -> PathBuf {
+/// Where earlier builds kept the language choice; read once so it carries over into
+/// settings.ron.
+fn legacy_language_file() -> PathBuf {
     crate::sim_plugin::save_dir().join("language.txt")
 }
 
-/// Saved choice, then `POSEIDON_LANG`, then the system language, then English.
-fn initial_language() -> Lang {
+/// `POSEIDON_LANG`, then the choice saved in settings, then the old language.txt, then the
+/// system language, then English.
+fn initial_language(saved: Option<&str>) -> Lang {
     std::env::var("POSEIDON_LANG")
         .ok()
         .and_then(|c| Lang::from_code(&c))
+        .or_else(|| saved.and_then(Lang::from_code))
         .or_else(|| {
-            std::fs::read_to_string(language_file())
+            std::fs::read_to_string(legacy_language_file())
                 .ok()
-                .and_then(|c| Lang::from_code(&c))
+                .and_then(|c| Lang::from_code(c.trim()))
         })
         .or_else(|| {
             sys_locale::get_locales()
@@ -349,11 +353,10 @@ fn initial_language() -> Lang {
         .unwrap_or_default()
 }
 
-/// Switch language, remember the choice, and tell the UI.
-pub fn choose_language(lang: Lang, current: &mut CurrentLang) {
+/// Switch language, remember the choice in settings, and tell the UI.
+pub fn choose_language(lang: Lang, current: &mut CurrentLang, settings: &mut Settings) {
     set_language(lang);
-    let _ = std::fs::create_dir_all(crate::sim_plugin::save_dir());
-    let _ = std::fs::write(language_file(), lang.code());
+    settings.language = Some(lang.code().to_string());
     current.0 = lang;
 }
 
@@ -401,7 +404,11 @@ pub struct I18nPlugin;
 
 impl Plugin for I18nPlugin {
     fn build(&self, app: &mut App) {
-        let lang = initial_language();
+        let saved = app
+            .world()
+            .get_resource::<Settings>()
+            .and_then(|s| s.language.clone());
+        let lang = initial_language(saved.as_deref());
         set_language(lang);
         app.insert_resource(CurrentLang(lang))
             .add_systems(Startup, load_fonts);
@@ -487,6 +494,8 @@ mod tests {
             "temp" => 4, "n" => "1.0", "fe" => "0.10", "si" => "1.0", "h2s" => "0.0",
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l",
+            "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
+            "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);

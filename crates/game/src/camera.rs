@@ -1,5 +1,7 @@
 //! Orbit camera: wheel zooms, right-drag rotates, middle-drag or WASD pans, Q/E turn.
+//! Keys and speeds come from the player's settings.
 
+use crate::settings::{Action, Controls};
 use crate::view::{col_center, depth_to_y};
 use crate::{AppState, sim_plugin::SimRes};
 use bevy::camera::Hdr;
@@ -93,56 +95,62 @@ pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
 
 fn orbit_controls(
     mut cam: ResMut<OrbitCam>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: Controls,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
     windows: Query<&Window>,
+    ui_scale: Res<UiScale>,
 ) {
     let over_ui = windows
         .iter()
         .next()
-        .and_then(|w| w.cursor_position().map(|p| crate::ui::cursor_over_ui(p, w)))
+        .and_then(|w| {
+            w.cursor_position()
+                .map(|p| crate::ui::cursor_over_ui(p, w, ui_scale.0))
+        })
         .unwrap_or(false);
     let dt = time.delta_secs();
-    if buttons.pressed(MouseButton::Right) {
-        cam.yaw -= motion.delta.x * 0.005;
-        cam.pitch = (cam.pitch + motion.delta.y * 0.004).clamp(0.09, 1.55);
+    let s = controls.settings();
+    let (turn, zoom, pan_mult) = (s.camera_rotate, s.camera_zoom, s.camera_pan);
+    let invert = if s.invert_vertical { -1.0 } else { 1.0 };
+    if controls.mouse_pressed(MouseButton::Right) {
+        cam.yaw -= motion.delta.x * 0.005 * turn;
+        cam.pitch = (cam.pitch + motion.delta.y * 0.004 * turn * invert).clamp(0.09, 1.55);
     }
-    if !over_ui && scroll.delta.y != 0.0 {
-        let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1).clamp(0.5, 1.5);
+    if controls.active() && !over_ui && scroll.delta.y != 0.0 {
+        let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, 700.0);
     }
     let forward = Vec3::new(-cam.yaw.sin(), 0.0, -cam.yaw.cos());
     let right = Vec3::new(cam.yaw.cos(), 0.0, -cam.yaw.sin());
-    let pan_speed = cam.distance * 0.8 * dt;
+    let pan_speed = cam.distance * 0.8 * pan_mult * dt;
     let mut pan = Vec3::ZERO;
-    if keys.pressed(KeyCode::KeyW) {
+    if controls.pressed(Action::PanForward) {
         pan += forward;
     }
-    if keys.pressed(KeyCode::KeyS) {
+    if controls.pressed(Action::PanBack) {
         pan -= forward;
     }
-    if keys.pressed(KeyCode::KeyD) {
+    if controls.pressed(Action::PanRight) {
         pan += right;
     }
-    if keys.pressed(KeyCode::KeyA) {
+    if controls.pressed(Action::PanLeft) {
         pan -= right;
     }
-    if keys.pressed(KeyCode::KeyR) {
+    if controls.pressed(Action::Rise) {
         pan += Vec3::Y;
     }
-    if keys.pressed(KeyCode::KeyF) {
+    if controls.pressed(Action::Sink) {
         pan -= Vec3::Y;
     }
-    if keys.pressed(KeyCode::KeyQ) {
-        cam.yaw += 1.5 * dt;
+    if controls.pressed(Action::TurnLeft) {
+        cam.yaw += 1.5 * turn * dt;
     }
-    if keys.pressed(KeyCode::KeyE) {
-        cam.yaw -= 1.5 * dt;
+    if controls.pressed(Action::TurnRight) {
+        cam.yaw -= 1.5 * turn * dt;
     }
-    if buttons.pressed(MouseButton::Middle) {
+    if controls.mouse_pressed(MouseButton::Middle) {
         let k = cam.distance * 0.002;
         pan += (-right * motion.delta.x + forward * motion.delta.y) * k / pan_speed.max(1e-3);
     }

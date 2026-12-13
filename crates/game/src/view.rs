@@ -918,18 +918,18 @@ fn sync_overlay(
 }
 
 fn view_keys(
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: crate::settings::Controls,
     mut slice: ResMut<DepthSlice>,
     mut overlay: ResMut<Overlay>,
     mut water: Query<&mut Visibility, With<WaterSurface>>,
 ) {
-    if keys.just_pressed(KeyCode::BracketRight) || keys.just_pressed(KeyCode::PageDown) {
+    if controls.just_pressed(crate::settings::Action::Deeper) {
         slice.0 = (slice.0 + 1).min(3);
     }
-    if keys.just_pressed(KeyCode::BracketLeft) || keys.just_pressed(KeyCode::PageUp) {
+    if controls.just_pressed(crate::settings::Action::Shallower) {
         slice.0 = slice.0.saturating_sub(1);
     }
-    if keys.just_pressed(KeyCode::KeyO) {
+    if controls.just_pressed(crate::settings::Action::Overlay) {
         *overlay = overlay.next();
     }
     for mut v in &mut water {
@@ -947,13 +947,18 @@ fn pick_column(
     windows: Query<&Window>,
     cams: Query<(&Camera, &GlobalTransform), With<MainCamera>>,
     mut pointer: ResMut<Pointer>,
+    ui_scale: Res<UiScale>,
+    settings_screen: Res<crate::settings::SettingsScreen>,
 ) {
     pointer.hovered_col = None;
+    if settings_screen.open {
+        return;
+    }
     let Ok(window) = windows.single() else { return };
     let Some(cursor) = window.cursor_position() else {
         return;
     };
-    if crate::ui::cursor_over_ui(cursor, window) {
+    if crate::ui::cursor_over_ui(cursor, window, ui_scale.0) {
         return;
     }
     let Ok((camera, cam_t)) = cams.single() else {

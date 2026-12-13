@@ -7,9 +7,9 @@ language-name = हिन्दी
 menu-title = पोसाइडन
 menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। आप एक भी मछली को हुक्म नहीं दे सकते, लेकिन आप समुद्र तल को हिला सकते हैं, धाराओं को मथ सकते हैं और पानी में बीज बो सकते हैं। हालात बनाइए, जीवन अपने आप आएगा।
 menu-controls =
-    दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  WASD: खिसकाएँ  |  R/F: ऊपर/नीचे  |  Q/E: मुड़ें
-    1-4 शक्तियाँ  |  Esc रद्द  |  Space रोकें  |  8/9/0/- गति  |  O परत
-    {"[ ]"} गहराई की परत  |  F5/F9 सेव/लोड  |  M म्यूट
+    दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  { $pan }: खिसकाएँ  |  { $updown }: ऊपर/नीचे  |  { $turn }: मुड़ें
+    { $powers } शक्तियाँ  |  Esc रद्द  |  { $pause } रोकें  |  { $speed } गति  |  { $overlay } परत
+    { $slice } गहराई की परत  |  { $saveload } सेव/लोड  |  { $mute } म्यूट
 menu-continue = जहाँ छोड़ा था वहीं से जारी रखें
 
 ## Starting branches
@@ -151,7 +151,7 @@ save-done = सेव हो गया। देवताओं को भी �
 save-failed = सेव नहीं हो सका: { $error }
 load-done = लोड हो गया। समुद्र सब याद रखता है।
 load-failed = लोड नहीं हो सका: { $error }
-load-none = अभी कोई क्विकसेव नहीं है। सेव करने के लिए F5 दबाएँ।
+load-none = अभी कोई क्विकसेव नहीं है। सेव करने के लिए { $key } दबाएँ।
 welcome-back = स्वागत है, स्वामी। समुद्र आपके बिना भी चलता रहा, कमोबेश।
 
 ## Triton's feed
@@ -337,3 +337,64 @@ goal-three_gardens-done = झरोखे, रिसाव, खुला पा�
 goal-fifteen-title = जीवन से भरपूर
 goal-fifteen-text = एक साथ पंद्रह प्रजातियाँ बसाएँ।
 goal-fifteen-done = पंद्रह प्रजातियाँ। ओलंपस ने आधिकारिक तौर पर हँसना बंद कर दिया है।
+
+## Settings screen
+
+settings-title = सेटिंग्स
+settings-open = सेटिंग्स
+settings-done = हो गया
+settings-reset-tab = यह पेज रीसेट करें
+settings-on = चालू
+settings-off = बंद
+settings-tab-general = सामान्य
+settings-tab-audio = ऑडियो
+settings-tab-display = डिस्प्ले
+settings-tab-controls = नियंत्रण
+settings-general-language = भाषा
+settings-general-autosave = हर मौसम में ऑटोसेव
+settings-general-where = सेटिंग्स यहाँ सेव होती हैं:
+settings-audio-master = मुख्य आवाज़
+settings-audio-music = समुद्र की पृष्ठभूमि ध्वनि
+settings-audio-effects = ध्वनि प्रभाव
+settings-audio-mute = सब म्यूट करें
+settings-display-mode = विंडो मोड
+settings-display-windowed = विंडो
+settings-display-borderless = बिना किनारे फ़ुलस्क्रीन
+settings-display-fullscreen = फ़ुलस्क्रीन
+settings-display-resolution = विंडो का आकार
+settings-display-resolution-note = विंडो का आकार केवल विंडो मोड में लागू होता है।
+settings-display-vsync = वर्टिकल सिंक
+settings-display-ui-scale = इंटरफ़ेस का आकार
+settings-camera-rotate = कैमरा घुमाने की गति
+settings-camera-zoom = कैमरा ज़ूम की गति
+settings-camera-pan = कैमरा खिसकाने की गति
+settings-camera-invert = ऊर्ध्वाधर खिंचाव उलटें
+settings-controls-press = कोई कुंजी दबाएँ...
+settings-controls-help =
+    किसी कुंजी पर क्लिक करें, फिर नई कुंजी दबाएँ (Esc रद्द करता है)। पहले से इस्तेमाल हो रही कुंजी आपस में बदल जाती है।
+    तय: दायाँ बटन खींचकर घुमाएँ, व्हील से ज़ूम, बीच का बटन खींचकर खिसकाएँ, Shift+क्लिक से निशाना बना रहता है, Esc रद्द करता है या सेटिंग्स खोलता है।
+action-pan-forward = आगे खिसकाएँ
+action-pan-back = पीछे खिसकाएँ
+action-pan-left = बाएँ खिसकाएँ
+action-pan-right = दाएँ खिसकाएँ
+action-rise = कैमरा ऊपर
+action-sink = कैमरा नीचे
+action-turn-left = बाएँ मुड़ें
+action-turn-right = दाएँ मुड़ें
+action-center = क्षेत्र पर केंद्रित करें
+action-power-1 = धरती हिलाएँ
+action-power-2 = धाराएँ मथें
+action-power-3 = पानी में बीज डालें
+action-power-4 = समुद्रतल उठाएँ
+action-pause = रोकें
+action-speed-1 = गति 1x
+action-speed-3 = गति 3x
+action-speed-10 = गति 10x
+action-speed-30 = गति 30x
+action-overlay = परत बदलें
+action-shallower = कम गहराई देखें
+action-deeper = ज़्यादा गहराई देखें
+action-quicksave = क्विकसेव
+action-quickload = क्विकलोड
+action-mute = म्यूट
+key-space = Space

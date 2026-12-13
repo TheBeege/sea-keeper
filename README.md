@@ -39,9 +39,9 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 ## Languages
 
 English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
-(Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu; the choice
-is saved as `language.txt` next to the saves. On first run the game follows the system language, and
-`POSEIDON_LANG=ko` overrides both.
+(Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu or on the
+General page of Settings; the choice is saved in `settings.ron`. On first run the game follows the
+system language, and `POSEIDON_LANG=ko` overrides both.
 
 Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<code>/main.ftl`, with
 English as the base and fallback. Species names and facts and Olympus's challenges stay in English
@@ -57,6 +57,16 @@ the fonts have a glyph for every character; after editing translations, rerun
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
 1-4 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
 Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
+Esc (when not aiming) opens Settings, where every key above can be rebound.
+
+## Settings
+
+Settings (menu, top bar, or Esc) has volume for master, the ambient sea and sound effects;
+window mode (windowed, borderless, fullscreen), window size, vsync and interface size; camera
+turn/zoom/pan speed and inverted drag; key bindings; and the seasonal autosave. Opening it
+pauses the sim. Changes apply at once and are saved to `settings.ron` in your config folder
+(`~/.config/poseidon` on Linux, `~/Library/Application Support/poseidon` on macOS,
+`%APPDATA%\poseidon` on Windows; `POSEIDON_CONFIG_DIR` overrides it).
 
 ## Layout
 
@@ -100,8 +110,6 @@ Tending pays off:
 - Raise the seabed (150 Glory) lifts a zone to half its depth: new shallows for kelp and coral,
   and somewhere to spend late-game Glory.
 - Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
-
-Known gaps: no localisation files yet; the menu has no settings screen.
 
 ## Art
 

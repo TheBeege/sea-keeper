@@ -13,8 +13,8 @@ language-name = English
 menu-title = POSEIDON
 menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents and seed the water. Build the conditions, and life will come.
 menu-controls =
-    Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn
-    1-4 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute
+    Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
+    { $powers } powers  |  Esc cancel  |  { $pause } pause  |  { $speed } speed  |  { $overlay } overlay  |  { $slice } depth slice  |  { $saveload } save/load  |  { $mute } mute
 menu-continue = Continue where you left off
 
 ## Starting branches (menu buttons)
@@ -167,7 +167,7 @@ save-done = Saved. Even gods like a checkpoint.
 save-failed = Could not save: { $error }
 load-done = Loaded. The sea remembers.
 load-failed = Could not load: { $error }
-load-none = No quicksave yet. Press F5 to save.
+load-none = No quicksave yet. Press { $key } to save.
 welcome-back = Welcome back, Lord. The sea kept going without you, mostly.
 
 ## Triton's feed
@@ -198,3 +198,64 @@ feed-goal-done = Challenge done: { $title } (+{ $reward } Glory). { $line }
 feed-stir = The currents churn. Deep nutrients rise toward the light.
 feed-seed = Iron and silica rain down. The diatoms send their thanks.
 feed-raise = The seabed heaves upward. Somewhere a confused flatfish is suddenly in the sunshine.
+
+## Settings screen
+
+settings-title = Settings
+settings-open = Settings
+settings-done = Done
+settings-reset-tab = Reset this page
+settings-on = On
+settings-off = Off
+settings-tab-general = General
+settings-tab-audio = Audio
+settings-tab-display = Display
+settings-tab-controls = Controls
+settings-general-language = Language
+settings-general-autosave = Autosave every season
+settings-general-where = Settings are saved to:
+settings-audio-master = Master volume
+settings-audio-music = Ambient sea
+settings-audio-effects = Sound effects
+settings-audio-mute = Mute everything
+settings-display-mode = Window mode
+settings-display-windowed = Windowed
+settings-display-borderless = Borderless fullscreen
+settings-display-fullscreen = Fullscreen
+settings-display-resolution = Window size
+settings-display-resolution-note = Window size applies in windowed mode.
+settings-display-vsync = Vertical sync
+settings-display-ui-scale = Interface size
+settings-camera-rotate = Camera turn speed
+settings-camera-zoom = Camera zoom speed
+settings-camera-pan = Camera pan speed
+settings-camera-invert = Invert vertical drag
+settings-controls-press = Press a key...
+settings-controls-help =
+    Click a key, then press the new one (Esc cancels). A key already in use swaps places.
+    Fixed: right-drag rotate, wheel zoom, middle-drag pan, Shift+click keeps aiming, Esc cancels or opens settings.
+action-pan-forward = Pan forward
+action-pan-back = Pan back
+action-pan-left = Pan left
+action-pan-right = Pan right
+action-rise = Camera up
+action-sink = Camera down
+action-turn-left = Turn left
+action-turn-right = Turn right
+action-center = Center on zone
+action-power-1 = Earth-shake
+action-power-2 = Stir the currents
+action-power-3 = Seed the waters
+action-power-4 = Raise the seabed
+action-pause = Pause
+action-speed-1 = Speed 1x
+action-speed-3 = Speed 3x
+action-speed-10 = Speed 10x
+action-speed-30 = Speed 30x
+action-overlay = Cycle overlay
+action-shallower = View shallower
+action-deeper = View deeper
+action-quicksave = Quicksave
+action-quickload = Quickload
+action-mute = Mute
+key-space = Space

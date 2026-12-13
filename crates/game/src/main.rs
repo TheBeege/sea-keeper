@@ -11,6 +11,7 @@ mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod settings;
 mod sim_plugin;
 mod triton;
 mod ui;
@@ -27,15 +28,14 @@ pub enum AppState {
 }
 
 fn main() {
+    let settings = settings::Settings::load();
+    let window = settings.window();
     App::new()
+        .insert_resource(settings)
         .add_plugins(
             DefaultPlugins
                 .set(WindowPlugin {
-                    primary_window: Some(Window {
-                        title: "Poseidon".into(),
-                        resolution: (1600, 900).into(),
-                        ..default()
-                    }),
+                    primary_window: Some(window),
                     ..default()
                 })
                 .set(AssetPlugin {
@@ -52,6 +52,7 @@ fn main() {
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
+            settings::SettingsPlugin,
             devshot::DevShotPlugin,
         ))
         .run();

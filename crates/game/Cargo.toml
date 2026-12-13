@@ -10,6 +10,8 @@ description = "An ocean ecosystem game: shape the sea, and life will come."
 bevy = "=0.20.1"
 sim = { path = "../sim" }
 dirs = "6"
+serde.workspace = true
+ron.workspace = true
 fluent-bundle = "0.16"
 unic-langid = "0.9"
 sys-locale = "0.3"

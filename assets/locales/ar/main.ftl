@@ -7,9 +7,9 @@ language-name = العربية
 menu-title = بوسيدون
 menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
 menu-controls =
-    السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  WASD: تحريك  |  R/F: صعود/نزول  |  Q/E: التفاف
-    ⁦1-4⁩ القوى  |  Esc إلغاء  |  Space إيقاف مؤقت  |  ⁦8/9/0/-⁩ السرعة  |  O الطبقات
-    {"[ ]"} شريحة العمق  |  F5/F9 حفظ/تحميل  |  M كتم الصوت
+    السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
+    ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
+    { $slice } شريحة العمق  |  { $saveload } حفظ/تحميل  |  { $mute } كتم الصوت
 menu-continue = تابع من حيث توقفت
 
 ## Starting branches
@@ -171,7 +171,7 @@ save-done = تم الحفظ. حتى الآلهة تحب نقاط الحفظ.
 save-failed = تعذّر الحفظ: { $error }
 load-done = تم التحميل. البحر يتذكّر.
 load-failed = تعذّر التحميل: { $error }
-load-none = لا يوجد حفظ سريع بعد. اضغط F5 للحفظ.
+load-none = لا يوجد حفظ سريع بعد. اضغط { $key } للحفظ.
 welcome-back = أهلًا بعودتك يا مولاي. استمر البحر من دونك، في الغالب.
 
 ## Triton's feed
@@ -357,3 +357,64 @@ goal-three_gardens-done = المنافس والنزّ والمياه المفت�
 goal-fifteen-title = يعجّ بالحياة
 goal-fifteen-text = اجعل خمسة عشر نوعًا مستوطنة في آن واحد.
 goal-fifteen-done = خمسة عشر نوعًا. توقف أوليمبوس رسميًا عن الضحك.
+
+## Settings screen
+
+settings-title = الإعدادات
+settings-open = الإعدادات
+settings-done = تم
+settings-reset-tab = إعادة ضبط هذه الصفحة
+settings-on = تشغيل
+settings-off = إيقاف
+settings-tab-general = عام
+settings-tab-audio = الصوت
+settings-tab-display = العرض
+settings-tab-controls = التحكم
+settings-general-language = اللغة
+settings-general-autosave = حفظ تلقائي كل موسم
+settings-general-where = تُحفظ الإعدادات في:
+settings-audio-master = مستوى الصوت العام
+settings-audio-music = صوت البحر المحيط
+settings-audio-effects = المؤثرات الصوتية
+settings-audio-mute = كتم كل الأصوات
+settings-display-mode = وضع النافذة
+settings-display-windowed = نافذة
+settings-display-borderless = ملء الشاشة بلا حدود
+settings-display-fullscreen = ملء الشاشة
+settings-display-resolution = حجم النافذة
+settings-display-resolution-note = يُطبَّق حجم النافذة في وضع النافذة فقط.
+settings-display-vsync = المزامنة الرأسية
+settings-display-ui-scale = حجم الواجهة
+settings-camera-rotate = سرعة دوران الكاميرا
+settings-camera-zoom = سرعة تكبير الكاميرا
+settings-camera-pan = سرعة تحريك الكاميرا
+settings-camera-invert = عكس السحب الرأسي
+settings-controls-press = اضغط مفتاحًا...
+settings-controls-help =
+    انقر على مفتاح ثم اضغط المفتاح الجديد (Esc للإلغاء). إذا كان المفتاح مستخدمًا يتبادلان مكانيهما.
+    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح الإعدادات.
+action-pan-forward = تحريك للأمام
+action-pan-back = تحريك للخلف
+action-pan-left = تحريك لليسار
+action-pan-right = تحريك لليمين
+action-rise = رفع الكاميرا
+action-sink = خفض الكاميرا
+action-turn-left = التفاف لليسار
+action-turn-right = التفاف لليمين
+action-center = التمركز على المنطقة
+action-power-1 = هزّ الأرض
+action-power-2 = تحريك التيارات
+action-power-3 = تخصيب المياه
+action-power-4 = رفع قاع البحر
+action-pause = إيقاف مؤقت
+action-speed-1 = السرعة ⁦1x⁩
+action-speed-3 = السرعة ⁦3x⁩
+action-speed-10 = السرعة ⁦10x⁩
+action-speed-30 = السرعة ⁦30x⁩
+action-overlay = تبديل الطبقة
+action-shallower = عرض أقل عمقًا
+action-deeper = عرض أعمق
+action-quicksave = حفظ سريع
+action-quickload = تحميل سريع
+action-mute = كتم الصوت
+key-space = Space
