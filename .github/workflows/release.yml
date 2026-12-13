@@ -20,6 +20,7 @@ on:
       - .github/workflows/release.yml
       - packaging/**
       - crates/game/Cargo.toml
+      - tools/release_manifest.py
   workflow_dispatch:
     inputs:
       publish:
@@ -98,6 +99,8 @@ jobs:
           if [ "${{ runner.os }}" = "Windows" ]; then exe=sea-keeper.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" "dist/$name/"
           cp -R assets LICENSE README.md CHANGELOG.md "dist/$name/"
+          # Tells the game's updater how it was installed (crates/game/src/update).
+          printf archive > "dist/$name/assets/install-kind"
           echo "STAGE=dist/$name" >> "$GITHUB_ENV"
           mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then
@@ -115,8 +118,10 @@ jobs:
           cargo generate-rpm -p crates/game --target ${{ matrix.target }} -o out/
           dpkg-deb --info out/*.deb
           dpkg-deb --contents out/*.deb | grep -E 'usr/bin/sea-keeper|species.mvp.ron'
+          dpkg-deb --fsys-tarfile out/*.deb | tar -xO ./usr/share/sea-keeper/assets/install-kind | grep -qx deb
           rpm -qip out/*.rpm
           rpm -qlp out/*.rpm | grep -E '/usr/bin/sea-keeper|species.mvp.ron'
+          rpm -qlp out/*.rpm | grep -qx /usr/share/sea-keeper/assets/install-kind
 
       # Windows: MSI with WiX v5 (MS-RL; v6 and later add a maintenance-fee EULA).
       - name: Windows installer
@@ -125,6 +130,8 @@ jobs:
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix extension add -g WixToolset.UI.wixext/5.0.2
+          # The MSI installs the same staged files as the zip, but updates differently.
+          printf msi > "$STAGE/assets/install-kind"
           wix build packaging/windows/sea-keeper.wxs -arch x64 -ext WixToolset.UI.wixext \
             -d Version="$VERSION" -d StageDir="$(cygpath -w "$PWD/$STAGE")" \
             -o "out/sea-keeper-$VERSION-windows-x64.msi"
@@ -167,10 +174,34 @@ jobs:
           path: sea-keeper-*.dmg
           if-no-files-found: error
 
+  # Checksums for every file, and latest.json for the game's updater. The game finds the
+  # newest release's latest.json at releases/latest/download/latest.json and checks each
+  # download against it before installing.
+  manifest:
+    name: Checksums and update manifest
+    needs: [check-version, build, dmg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pkg-*
+          path: dist
+          merge-multiple: true
+      - run: python3 tools/release_manifest.py "${{ needs.check-version.outputs.version }}" dist
+      - run: cd dist && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pkg-manifest
+          path: |
+            dist/SHA256SUMS
+            dist/latest.json
+          if-no-files-found: error
+
   publish:
     name: Publish release
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    needs: [check-version, build, dmg]
+    needs: [check-version, build, dmg, manifest]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -194,6 +225,8 @@ jobs:
           - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Sea Keeper to your app menu: `sudo apt install ./sea-keeper_*.deb` or `sudo dnf install ./sea-keeper-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
 
           The archives keep the `assets` folder next to the executable; leave it there.
+
+          From 0.3.0 on, the game checks for new versions itself and asks before downloading or installing anything (turn it off in **Settings > General**). `SHA256SUMS` lists every file's checksum: check a download with `sha256sum -c SHA256SUMS --ignore-missing`.
           NOTES
           cat notes.md
       - uses: softprops/action-gh-release@v3
