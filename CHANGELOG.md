@@ -6,6 +6,11 @@ files or balance.
 
 ## [Unreleased]
 
+- Key moments: when something big happens for the first time (the first arrival or first
+  settling in a new tier, your first whale, an animal an endgame needs, your first whale fall,
+  a challenge done, a new power), the game pauses and the camera flies there, with a card saying
+  what happened. Each kind can be turned on or off, along with the camera flight, on the new
+  Key moments page in Settings. "Every new species" is there too, off by default.
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.
