@@ -463,6 +463,8 @@ action-deeper = 더 깊게 보기
 action-quicksave = 빠른 저장
 action-quickload = 빠른 불러오기
 action-mute = 음소거
+action-hide-hud = HUD 숨기기
+hud-hidden-hint = HUD를 숨겼습니다. 클릭하거나 키를 누르면 다시 나타납니다.
 key-space = Space
 
 ## New interface (Sea Keeper UI)

@@ -1,0 +1,46 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+// Based on Bevy 0.20's examples/mobile/android_example.
+// The Rust library (libsea_keeper.so) is built first with cargo-ndk into app/src/main/jniLibs;
+// see .github/workflows/android.yml.
+android {
+    namespace 'com.thebeege.seakeeper'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.thebeege.seakeeper"
+        // GameActivity needs Android 12.
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName "0.2.0"
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    buildFeatures {
+        prefab true
+    }
+    sourceSets {
+        main {
+            // The game's assets folder becomes the APK's assets, read by Bevy's asset server.
+            assets.srcDirs += files('../../../assets')
+        }
+    }
+}
+
+dependencies {
+    implementation libs.appcompat
+    implementation libs.games.activity
+}
