@@ -70,11 +70,78 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<(String, Option<usize>)> {
             )
         }
         SimEvent::PowerUsed { power, .. } => match power {
-            Power::EarthShake => return None,
+            // The vent event tells the story for these two.
+            Power::EarthShake | Power::SerpentineVent => return None,
+            // Proteus's own event carries the prophecy.
+            Power::Proteus => return None,
             Power::StirCurrents => t("feed-stir"),
             Power::SeedWaters => t("feed-seed"),
             Power::RaiseSeabed => t("feed-raise"),
+            Power::HalcyonDays => t("feed-halcyon"),
+            Power::SpringTide => t("feed-spring-tide"),
+            Power::ShrugShelf => t("feed-shrug"),
+            Power::AeolusWinds => t("feed-aeolus"),
+            Power::TritonsConch => t("feed-conch"),
         },
+        SimEvent::PowerUnlocked { power } => tf(
+            "feed-power-unlocked",
+            &targs! {
+                "name" => i18n::power_name(*power),
+                "line" => t(match power {
+                    Power::HalcyonDays => "unlock-line-halcyon",
+                    Power::SpringTide => "unlock-line-spring-tide",
+                    Power::SerpentineVent => "unlock-line-serpentine",
+                    Power::ShrugShelf => "unlock-line-shrug",
+                    Power::AeolusWinds => "unlock-line-aeolus",
+                    Power::TritonsConch => "unlock-line-conch",
+                    Power::Proteus => "unlock-line-proteus",
+                    _ => "unlock-line-raise",
+                }),
+            },
+        ),
+        SimEvent::Prophecy(p) => prophecy(sim, p),
     };
     Some((line, None))
+}
+
+/// Proteus's words, assembled from what he foresees.
+fn prophecy(sim: &Sim, p: &sim::Prophecy) -> String {
+    let mut parts = Vec::new();
+    if p.storms.is_empty() {
+        parts.push(t("prophecy-no-storms"));
+    } else {
+        let quarters: Vec<String> = p
+            .storms
+            .iter()
+            .map(|q| {
+                t(match q {
+                    0 => "quarter-nw",
+                    1 => "quarter-ne",
+                    2 => "quarter-sw",
+                    _ => "quarter-se",
+                })
+            })
+            .collect();
+        parts.push(tf(
+            "prophecy-storms",
+            &targs! { "where" => quarters.join(", ") },
+        ));
+    }
+    if p.heatwave {
+        parts.push(t("prophecy-heatwave"));
+    }
+    if !p.dying_vents.is_empty() {
+        parts.push(tf(
+            "prophecy-vents",
+            &targs! { "count" => p.dying_vents.len() as i64 },
+        ));
+    }
+    if !p.arrivals.is_empty() {
+        let names: Vec<String> = p.arrivals.iter().map(|&s| name(sim, s)).collect();
+        parts.push(tf(
+            "prophecy-arrivals",
+            &targs! { "species" => names.join(", ") },
+        ));
+    }
+    tf("feed-prophecy", &targs! { "lines" => parts.join(" ") })
 }

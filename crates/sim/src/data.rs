@@ -17,6 +17,8 @@ pub enum DataError {
     },
     #[error("species '{0}' appears twice")]
     DuplicateSpecies(String),
+    #[error("power {power} unlocks on '{what}', which does not exist")]
+    BadUnlock { power: String, what: String },
     #[error("species '{species}' eats unknown food '{food}'")]
     UnknownFood { species: String, food: String },
     #[error("consumer '{0}' has an empty diet")]
@@ -81,6 +83,9 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
             return Err(DataError::UnknownGoalSpecies(g.id.clone(), id.clone()));
         }
     }
+    for p in crate::engine::Power::ALL {
+        check_unlock(data, &format!("{p:?}"), &power_def(&data.powers, p).unlock)?;
+    }
     for s in species {
         if s.bands.is_empty() {
             return Err(DataError::NoBands(s.id.clone()));
@@ -140,4 +145,43 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
         }
     }
     Ok(())
+}
+
+pub fn power_def(c: &PowersConfig, p: crate::engine::Power) -> &PowerDef {
+    use crate::engine::Power::*;
+    match p {
+        EarthShake => &c.earth_shake,
+        StirCurrents => &c.stir_currents,
+        SeedWaters => &c.seed_waters,
+        RaiseSeabed => &c.raise_seabed,
+        HalcyonDays => &c.halcyon_days,
+        SpringTide => &c.spring_tide,
+        SerpentineVent => &c.serpentine_vent,
+        ShrugShelf => &c.shrug_shelf,
+        AeolusWinds => &c.aeolus_winds,
+        TritonsConch => &c.tritons_conch,
+        Proteus => &c.proteus,
+    }
+}
+
+/// Every name an unlock mentions must exist, or the power could never unlock.
+fn check_unlock(data: &GameData, power: &str, u: &Unlock) -> Result<(), DataError> {
+    let bad = |what: &str| DataError::BadUnlock {
+        power: power.to_string(),
+        what: what.to_string(),
+    };
+    match u {
+        Unlock::Start | Unlock::Tier(_) => Ok(()),
+        Unlock::Goal(id) if !data.goals.iter().any(|g| &g.id == id) => Err(bad(id)),
+        Unlock::Species(id) if !data.species.iter().any(|s| &s.id == id) => Err(bad(id)),
+        Unlock::Used(name, _)
+            if !crate::engine::Power::ALL
+                .iter()
+                .any(|p| format!("{p:?}") == *name) =>
+        {
+            Err(bad(name))
+        }
+        Unlock::Any(list) => list.iter().try_for_each(|u| check_unlock(data, power, u)),
+        _ => Ok(()),
+    }
 }

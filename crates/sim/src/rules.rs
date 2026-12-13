@@ -4,7 +4,6 @@
 use crate::defs::*;
 use crate::engine::{Food, Sim, SimEvent, SpeciesState};
 use crate::world::{SEAFLOOR, SLOTS, World};
-use rand::Rng;
 
 impl Sim {
     /// Food a candidate species could count on per season in the best patch of the map
@@ -240,6 +239,15 @@ impl Sim {
                     let patch = (supply.is_finite()).then_some(center);
                     if supply >= multiple * self.founder_needs(s) {
                         self.rules[s].attraction_count += 1;
+                        // Larvae navigate partly by sound: a singing reef draws them twice as fast.
+                        if patch.is_some_and(|c| {
+                            self.world
+                                .within(c, wc.attraction_radius)
+                                .iter()
+                                .any(|&(k, _)| self.world.columns[k].song_ticks > 0)
+                        }) {
+                            self.rules[s].attraction_count += 1;
+                        }
                     } else {
                         // A lean season sets the scouts back, but does not erase all progress.
                         self.rules[s].attraction_count =
@@ -328,25 +336,37 @@ impl Sim {
         earned += wc.glory_per_species * count;
         self.glory += earned;
 
-        // Events for the coming season.
+        // Events for the coming season, rolled a season ahead so Proteus can foresee them.
         let next = self.season();
-        let ev = self.data.events.clone();
-        self.heatwave = false;
-        if next == Season::Summer && self.rng.random_bool(ev.heatwave_chance) {
-            self.heatwave = true;
+        let storm_ticks = self.data.events.storm_ticks;
+        let weather = match self.forecast.take() {
+            Some(w) => w,
+            None => self.roll_weather(next),
+        };
+        let after = Season::from_index(next.index() + 1);
+        self.forecast = Some(self.roll_weather(after));
+        self.heatwave = weather.heatwave;
+        if weather.heatwave {
             self.events.push(SimEvent::HeatWave);
         }
         let (w, h) = (self.world.width, self.world.height);
         for quarter in 0..4 {
-            if self.rng.random_bool(ev.storm_chance) {
+            if weather.storms[quarter] {
                 let (qx, qy) = (quarter % 2, quarter / 2);
+                let mut hit = false;
                 for y in (qy * h / 2)..((qy + 1) * h / 2) {
                     for x in (qx * w / 2)..((qx + 1) * w / 2) {
                         let col = self.world.col_index(x, y);
-                        self.world.columns[col].storm_ticks = ev.storm_ticks;
+                        let c = &mut self.world.columns[col];
+                        if c.calm_ticks == 0 {
+                            c.storm_ticks = storm_ticks;
+                            hit = true;
+                        }
                     }
                 }
-                self.events.push(SimEvent::Storm { quarter });
+                if hit {
+                    self.events.push(SimEvent::Storm { quarter });
+                }
             }
         }
 

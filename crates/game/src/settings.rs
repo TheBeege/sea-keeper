@@ -54,6 +54,13 @@ pub enum Action {
     Power2,
     Power3,
     Power4,
+    Power5,
+    Power6,
+    Power7,
+    Power8,
+    Power9,
+    Power10,
+    Power11,
     Pause,
     Speed1,
     Speed3,
@@ -68,7 +75,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 24] = [
+    pub const ALL: [Action; 31] = [
         Action::PanForward,
         Action::PanBack,
         Action::PanLeft,
@@ -85,6 +92,13 @@ impl Action {
         Action::Power2,
         Action::Power3,
         Action::Power4,
+        Action::Power5,
+        Action::Power6,
+        Action::Power7,
+        Action::Power8,
+        Action::Power9,
+        Action::Power10,
+        Action::Power11,
         Action::Pause,
         Action::Speed1,
         Action::Speed3,
@@ -110,6 +124,13 @@ impl Action {
             Action::Power2 => KeyCode::Digit2,
             Action::Power3 => KeyCode::Digit3,
             Action::Power4 => KeyCode::Digit4,
+            Action::Power5 => KeyCode::Digit5,
+            Action::Power6 => KeyCode::Digit6,
+            Action::Power7 => KeyCode::Digit7,
+            Action::Power8 => KeyCode::KeyZ,
+            Action::Power9 => KeyCode::KeyX,
+            Action::Power10 => KeyCode::KeyV,
+            Action::Power11 => KeyCode::KeyB,
             Action::Pause => KeyCode::Space,
             Action::Speed1 => KeyCode::Digit8,
             Action::Speed3 => KeyCode::Digit9,
@@ -139,6 +160,13 @@ impl Action {
             Action::Power2 => "action-power-2",
             Action::Power3 => "action-power-3",
             Action::Power4 => "action-power-4",
+            Action::Power5 => "action-power-5",
+            Action::Power6 => "action-power-6",
+            Action::Power7 => "action-power-7",
+            Action::Power8 => "action-power-8",
+            Action::Power9 => "action-power-9",
+            Action::Power10 => "action-power-10",
+            Action::Power11 => "action-power-11",
             Action::Pause => "action-pause",
             Action::Speed1 => "action-speed-1",
             Action::Speed3 => "action-speed-3",
@@ -153,14 +181,22 @@ impl Action {
         }
     }
 
-    /// The action that picks power number `index` (0-based).
+    /// The action that picks power number `index` (0-based, in `sim::Power::ALL` order).
     pub fn power(index: usize) -> Action {
-        [
+        const POWERS: [Action; 11] = [
             Action::Power1,
             Action::Power2,
             Action::Power3,
             Action::Power4,
-        ][index.min(3)]
+            Action::Power5,
+            Action::Power6,
+            Action::Power7,
+            Action::Power8,
+            Action::Power9,
+            Action::Power10,
+            Action::Power11,
+        ];
+        POWERS[index.min(POWERS.len() - 1)]
     }
 }
 

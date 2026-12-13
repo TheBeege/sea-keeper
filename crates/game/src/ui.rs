@@ -11,11 +11,12 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::{Activate, Button};
-use sim::{Band, Branch, Command, Power, Role, SLOTS, SpeciesState, Start, World};
+use sim::{Band, Branch, Command, MoonPhase, Power, Role, SLOTS, SpeciesState, Start, World};
 
 const TOP_BAR: f32 = 44.0;
 const PANEL_W: f32 = 400.0;
-const POWER_BAR_H: f32 = 70.0;
+/// Tall enough for three rows of power buttons once every power is unlocked.
+const POWER_BAR_H: f32 = 112.0;
 const POWER_BAR_W: f32 = 846.0;
 const GOALS_W: f32 = 330.0;
 const GOALS_H: f32 = 130.0;
@@ -377,27 +378,31 @@ fn spawn_hud(
         ],
     ));
     // Power bar.
-    commands.spawn((
-        HudRoot,
-        Node {
-            position_type: PositionType::Absolute,
-            bottom: px(0),
-            left: px(0),
-            width: px(POWER_BAR_W),
-            height: px(POWER_BAR_H),
-            align_items: AlignItems::Center,
-            padding: UiRect::horizontal(px(12)),
-            column_gap: px(10),
-            ..default()
-        },
-        BackgroundColor(BG),
-        children![
-            button(UiAction::Power(Power::EarthShake), "", 196.0),
-            button(UiAction::Power(Power::StirCurrents), "", 196.0),
-            button(UiAction::Power(Power::SeedWaters), "", 196.0),
-            button(UiAction::Power(Power::RaiseSeabed), "", 196.0),
-        ],
-    ));
+    commands
+        .spawn((
+            HudRoot,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: px(0),
+                left: px(0),
+                width: px(POWER_BAR_W),
+                height: px(POWER_BAR_H),
+                flex_wrap: FlexWrap::Wrap,
+                align_items: AlignItems::Center,
+                align_content: AlignContent::Center,
+                padding: UiRect::axes(px(12), px(6)),
+                column_gap: px(8),
+                row_gap: px(6),
+                ..default()
+            },
+            BackgroundColor(BG),
+        ))
+        .with_children(|bar| {
+            // Locked powers stay hidden until they unlock (see `update_powers`).
+            for p in Power::ALL {
+                bar.spawn(sized_button(UiAction::Power(p), "", 156.0, 12.0, 30.0));
+            }
+        });
     // Right panel.
     let panel = commands
         .spawn((
@@ -587,15 +592,10 @@ fn on_activate(
     }
 }
 
-fn power_keys(controls: Controls, mut targeting: ResMut<Targeting>) {
+fn power_keys(controls: Controls, sim: Res<SimRes>, mut targeting: ResMut<Targeting>) {
     // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
-    for p in [
-        Power::EarthShake,
-        Power::StirCurrents,
-        Power::SeedWaters,
-        Power::RaiseSeabed,
-    ] {
-        if controls.just_pressed(Action::power(p.index())) {
+    for p in Power::ALL {
+        if sim.0.is_unlocked(p) && controls.just_pressed(Action::power(p.index())) {
             targeting.0 = if targeting.0 == Some(p) {
                 None
             } else {
@@ -644,16 +644,18 @@ fn power_help(p: Power) -> String {
         Power::StirCurrents => "power-help-stir-currents",
         Power::SeedWaters => "power-help-seed-waters",
         Power::RaiseSeabed => "power-help-raise-seabed",
+        Power::HalcyonDays => "power-help-halcyon-days",
+        Power::SpringTide => "power-help-spring-tide",
+        Power::SerpentineVent => "power-help-serpentine-vent",
+        Power::ShrugShelf => "power-help-shrug-shelf",
+        Power::AeolusWinds => "power-help-aeolus-winds",
+        Power::TritonsConch => "power-help-tritons-conch",
+        Power::Proteus => "power-help-proteus",
     })
 }
 
-fn power_name(p: Power) -> String {
-    t(match p {
-        Power::EarthShake => "power-earth-shake",
-        Power::StirCurrents => "power-stir-currents",
-        Power::SeedWaters => "power-seed-waters",
-        Power::RaiseSeabed => "power-raise-seabed",
-    })
+pub(crate) fn power_name(p: Power) -> String {
+    i18n::power_name(p)
 }
 
 fn update_top(
@@ -689,6 +691,13 @@ fn update_top(
             "total" => s.data.species.len() as i64,
         },
     );
+    text.push_str("   |   ");
+    text.push_str(&t(match s.moon_phase() {
+        MoonPhase::New => "moon-new",
+        MoonPhase::Waxing => "moon-waxing",
+        MoonPhase::Full => "moon-full",
+        MoonPhase::Waning => "moon-waning",
+    }));
     if let Some(p) = targeting.0 {
         text.push_str("   |   ");
         text.push_str(&tf("top-aiming", &targs! { "power" => power_name(p) }));
@@ -703,12 +712,20 @@ fn update_top(
 fn update_powers(
     sim: Res<SimRes>,
     settings: Res<Settings>,
-    buttons: Query<(&UiAction, &Children)>,
+    mut buttons: Query<(&UiAction, &Children, &mut Node)>,
     mut labels: Query<&mut Text, With<ButtonLabel>>,
 ) {
     let s = &sim.0;
-    for (action, children) in &buttons {
+    for (action, children, mut node) in &mut buttons {
         let UiAction::Power(p) = action else { continue };
+        let display = if s.is_unlocked(*p) {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
         let cd = s.cooldowns[p.index()];
         let key = settings.bindings.label(Action::power(p.index()));
         let args = targs! {

@@ -48,11 +48,15 @@ impl SfxQueue {
             | SimEvent::VentSealed { .. }
             | SimEvent::SeepWoken { .. } => Sfx::Rumble,
             SimEvent::PowerUsed { power, .. } => match power {
-                Power::EarthShake => return, // the vent event plays the rumble
-                Power::StirCurrents => Sfx::Swirl,
-                Power::SeedWaters => Sfx::Sparkle,
-                Power::RaiseSeabed => Sfx::Rumble,
+                // The vent event plays the rumble.
+                Power::EarthShake | Power::SerpentineVent => return,
+                Power::StirCurrents | Power::SpringTide | Power::AeolusWinds => Sfx::Swirl,
+                Power::SeedWaters | Power::HalcyonDays | Power::Proteus => Sfx::Sparkle,
+                Power::RaiseSeabed | Power::ShrugShelf => Sfx::Rumble,
+                // The arrival cue is already a conch call.
+                Power::TritonsConch => Sfx::Arrived,
             },
+            SimEvent::PowerUnlocked { .. } => Sfx::Goal,
             _ => return,
         };
         // At high speed many cues land in one frame; one of each is plenty.
