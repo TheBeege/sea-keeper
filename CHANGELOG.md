@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+- Key moments: when something big happens for the first time (the first arrival or first
+  settling in a new tier, your first whale, an animal an endgame needs, your first whale fall,
+  a challenge done, a new power), the game pauses and the camera flies there, with a card saying
+  what happened. Each kind can be turned on or off, along with the camera flight, on the new
+  Key moments page in Settings. "Every new species" is there too, off by default.
+
 - Achievements: 33 of them, earned across every world you play (getting started, each tier
   of the food chain, each start, the naturalist counts, thriving seas, the four endgames and
   a handful of moments like the sea bunny or a whale fall). A toast and a log line mark each

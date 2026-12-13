@@ -15,6 +15,7 @@ mod guide;
 mod hud;
 mod log;
 mod menu;
+mod moment;
 mod triumph;
 
 use crate::AppState;
@@ -117,6 +118,10 @@ pub enum UiAction {
     CloseTriumph,
     OpenAchievements,
     CloseAchievements,
+    /// Resume after a key moment.
+    CarryOn,
+    /// Open the key moment settings.
+    MomentSettings,
 }
 
 pub struct UiPlugin;
@@ -143,6 +148,7 @@ impl Plugin for UiPlugin {
                 codex::CodexPlugin,
                 triumph::TriumphPlugin,
                 achievements::AchievementsUiPlugin,
+                moment::MomentCardPlugin,
             ));
     }
 }
@@ -376,6 +382,8 @@ fn on_activate(
         UiAction::CloseTriumph => party.0 = None,
         UiAction::OpenAchievements => ach_open.0 = true,
         UiAction::CloseAchievements => ach_open.0 = false,
+        // Handled by the moment card.
+        UiAction::CarryOn | UiAction::MomentSettings => {}
         UiAction::CodexBranch(b) => ui.codex_branch = b,
         UiAction::Species(s) => {
             selection.species = Some(s);

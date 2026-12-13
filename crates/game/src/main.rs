@@ -13,6 +13,7 @@ mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod moments;
 mod profile;
 mod settings;
 mod sim_plugin;
@@ -51,6 +52,7 @@ fn main() {
         .add_plugins((
             i18n::I18nPlugin,
             sim_plugin::SimPlugin,
+            moments::MomentsPlugin,
             profile::ProfilePlugin,
             achievements::AchievementsPlugin,
             camera::CameraPlugin,

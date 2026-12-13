@@ -730,6 +730,32 @@ endgame-orca_capstone-title = ذئاب البحر
 endgame-orca_capstone-text = وطّن الحيتان القاتلة بينما يكون في كل طريق (الأعماق والمحيط المفتوح والساحل) مفترس أعلى آخر مستوطن.
 endgame-orca_capstone-done = أوليمبوس يستسلم. قبالة جنوب أفريقيا، يصطاد حوتان قاتلان اسمهما بورت وستاربورد أسماك القرش الأبيض من أجل أكبادها، وقد هربت أسماك القرش من المنطقة. وهرب زيوس من المنطقة أيضًا.
 
+## اللحظات الحاسمة: تتوقف اللعبة وتطير الكاميرا إلى المرات الأولى الكبيرة.
+settings-tab-moments = اللحظات الحاسمة
+settings-moments-intro = عندما يحدث شيء كبير لأول مرة، تتوقف اللعبة مؤقتًا وتطير الكاميرا إلى هناك حتى لا يفوتك.
+settings-moments-enabled = الإيقاف المؤقت عند اللحظات الحاسمة
+settings-moments-zoom = نقل الكاميرا إلى هناك
+settings-moments-new-tier = أول وصول إلى مستوى جديد
+settings-moments-tier-settled = أول نوع من مستوى يستقر
+settings-moments-first-whale = حوتك الأول
+settings-moments-apex = وصول حيوان تحتاجه نهاية اللعبة
+settings-moments-whale-fall = أول سقوط حوت لديك
+settings-moments-challenge = إنجاز تحدٍّ
+settings-moments-power = قوة جديدة جاهزة
+settings-moments-every-species = كل نوع جديد (كثير التكرار)
+moment-badge = لحظة حاسمة · متوقفة
+moment-tier = المستوى { $tier }
+moment-new-tier = يصل مستوى جديد
+moment-tier-settled = المستوى { $tier } يثبت أقدامه
+moment-first-whale = حوتك الأول!
+moment-apex = بطل لأوليمبوس
+moment-whale-fall = أول سقوط حوت لديك
+moment-challenge = أوليمبوس يلاحظ
+moment-power = تستيقظ قوة جديدة
+moment-species = نوع جديد
+moment-carry-on = متابعة
+moment-settings = إعدادات اللحظات الحاسمة
+
 # Achievements
 ach-unlocked = إنجاز جديد
 ach-open = الإنجازات

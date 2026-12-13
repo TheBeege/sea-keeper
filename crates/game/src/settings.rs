@@ -9,6 +9,7 @@
 
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, Lang, font};
+use crate::moments::{MomentKind, MomentSettings};
 use crate::sim_plugin::Speed;
 use crate::ui::{BTN, BTN_ACTIVE, BTN_HOVER, BTN_PRESS, INK, QUIET, Targeting};
 use bevy::ecs::system::SystemParam;
@@ -454,6 +455,8 @@ pub struct Settings {
     pub bindings: Bindings,
     /// Finished or skipped Triton's tutorial; new games then start without it.
     pub tutorial_done: bool,
+    /// Which key moments pause the game and fly the camera there.
+    pub moments: MomentSettings,
 }
 
 impl Default for Settings {
@@ -475,6 +478,7 @@ impl Default for Settings {
             language: None,
             bindings: Bindings::default(),
             tutorial_done: false,
+            moments: MomentSettings::default(),
         }
     }
 }
@@ -679,10 +683,17 @@ pub enum Tab {
     Audio,
     Display,
     Controls,
+    Moments,
 }
 
 impl Tab {
-    const ALL: [Tab; 4] = [Tab::General, Tab::Audio, Tab::Display, Tab::Controls];
+    const ALL: [Tab; 5] = [
+        Tab::General,
+        Tab::Audio,
+        Tab::Display,
+        Tab::Controls,
+        Tab::Moments,
+    ];
 
     fn text_id(self) -> &'static str {
         match self {
@@ -690,6 +701,7 @@ impl Tab {
             Tab::Audio => "settings-tab-audio",
             Tab::Display => "settings-tab-display",
             Tab::Controls => "settings-tab-controls",
+            Tab::Moments => "settings-tab-moments",
         }
     }
 }
@@ -733,6 +745,10 @@ pub enum Flag {
     Vsync,
     Invert,
     Autosave,
+    /// The key moments master switch.
+    Moments,
+    MomentZoom,
+    Moment(MomentKind),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -897,6 +913,7 @@ fn on_settings_activate(
                     s.camera_pan = d.camera_pan;
                     s.invert_vertical = d.invert_vertical;
                 }
+                Tab::Moments => s.moments = d.moments,
             }
             screen.capturing = None;
         }
@@ -921,6 +938,9 @@ fn on_settings_activate(
                 Flag::Vsync => &mut settings.vsync,
                 Flag::Invert => &mut settings.invert_vertical,
                 Flag::Autosave => &mut settings.autosave,
+                Flag::Moments => &mut settings.moments.enabled,
+                Flag::MomentZoom => &mut settings.moments.zoom,
+                Flag::Moment(k) => settings.moments.field_mut(k),
             };
             *v = !*v;
         }
@@ -1229,6 +1249,7 @@ fn rebuild_screen(
                         ));
                     }
                     Tab::Controls => controls_page(b, s, screen.capturing),
+                    Tab::Moments => moments_page(b, s),
                 });
                 panel
                     .spawn(Node {
@@ -1293,6 +1314,30 @@ fn general_page(b: &mut ChildSpawnerCommands, s: &Settings) {
             ..default()
         },
     ));
+}
+
+fn moments_page(b: &mut ChildSpawnerCommands, s: &Settings) {
+    b.spawn((
+        Text::new(text("settings-moments-intro")),
+        font(13.0),
+        TextColor(QUIET),
+        Node {
+            margin: UiRect::bottom(px(8)),
+            ..default()
+        },
+    ));
+    let m = &s.moments;
+    toggle_row(b, "settings-moments-enabled", Flag::Moments, m.enabled);
+    toggle_row(b, "settings-moments-zoom", Flag::MomentZoom, m.zoom);
+    b.spawn(Node {
+        height: px(1),
+        margin: UiRect::vertical(px(6)),
+        ..default()
+    })
+    .insert(BackgroundColor(Color::srgba(0.55, 0.78, 1.0, 0.12)));
+    for k in MomentKind::ALL {
+        toggle_row(b, k.setting_id(), Flag::Moment(k), m.get(k));
+    }
 }
 
 fn controls_page(b: &mut ChildSpawnerCommands, s: &Settings, capturing: Option<Action>) {
