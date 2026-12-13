@@ -462,6 +462,8 @@ pub struct Settings {
     pub tutorial_done: bool,
     /// Which key moments pause the game and fly the camera there.
     pub moments: MomentSettings,
+    /// Colour-blind palette, captions, reduced motion, high contrast.
+    pub access: crate::access::AccessSettings,
 }
 
 impl Default for Settings {
@@ -485,6 +487,7 @@ impl Default for Settings {
             bindings: Bindings::default(),
             tutorial_done: false,
             moments: MomentSettings::default(),
+            access: crate::access::AccessSettings::default(),
         }
     }
 }
@@ -695,15 +698,17 @@ pub enum Tab {
     Display,
     Controls,
     Moments,
+    Access,
 }
 
 impl Tab {
-    const ALL: [Tab; 5] = [
+    const ALL: [Tab; 6] = [
         Tab::General,
         Tab::Audio,
         Tab::Display,
         Tab::Controls,
         Tab::Moments,
+        Tab::Access,
     ];
 
     fn text_id(self) -> &'static str {
@@ -713,6 +718,7 @@ impl Tab {
             Tab::Display => "settings-tab-display",
             Tab::Controls => "settings-tab-controls",
             Tab::Moments => "settings-tab-moments",
+            Tab::Access => "settings-tab-access",
         }
     }
 }
@@ -759,6 +765,9 @@ pub enum Flag {
     Moments,
     MomentZoom,
     Moment(MomentKind),
+    Captions,
+    ReduceMotion,
+    HighContrast,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -766,6 +775,7 @@ pub enum Choice {
     DisplayMode,
     Resolution,
     Autosave,
+    Palette,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -938,6 +948,7 @@ fn on_settings_activate(
                     s.invert_vertical = d.invert_vertical;
                 }
                 Tab::Moments => s.moments = d.moments,
+                Tab::Access => s.access = d.access,
             }
             screen.capturing = None;
         }
@@ -964,6 +975,9 @@ fn on_settings_activate(
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
                 Flag::Moment(k) => settings.moments.field_mut(k),
+                Flag::Captions => &mut settings.access.captions,
+                Flag::ReduceMotion => &mut settings.access.reduce_motion,
+                Flag::HighContrast => &mut settings.access.high_contrast,
             };
             *v = !*v;
         }
@@ -974,6 +988,16 @@ fn on_settings_activate(
                 .position(|m| *m == settings.display_mode)
                 .unwrap_or(0);
             settings.display_mode =
+                all[(i as i32 + dir as i32).rem_euclid(all.len() as i32) as usize];
+        }
+        SettingsAction::Cycle(Choice::Palette, dir) => {
+            use crate::access::Palette;
+            let all = Palette::ALL;
+            let i = all
+                .iter()
+                .position(|p| *p == settings.access.palette)
+                .unwrap_or(0);
+            settings.access.palette =
                 all[(i as i32 + dir as i32).rem_euclid(all.len() as i32) as usize];
         }
         SettingsAction::Cycle(Choice::Autosave, dir) => {
@@ -1224,6 +1248,8 @@ fn rebuild_screen(
                 panel
                     .spawn(Node {
                         column_gap: px(8),
+                        row_gap: px(6),
+                        flex_wrap: FlexWrap::Wrap,
                         margin: UiRect::bottom(px(6)),
                         ..default()
                     })
@@ -1297,6 +1323,7 @@ fn rebuild_screen(
                     }
                     Tab::Controls => controls_page(b, s, screen.capturing),
                     Tab::Moments => moments_page(b, s),
+                    Tab::Access => access_page(b, s),
                 });
                 panel
                     .spawn(Node {
@@ -1390,6 +1417,82 @@ fn moments_page(b: &mut ChildSpawnerCommands, s: &Settings) {
     for k in MomentKind::ALL {
         toggle_row(b, k.setting_id(), Flag::Moment(k), m.get(k));
     }
+}
+
+fn access_page(b: &mut ChildSpawnerCommands, s: &Settings) {
+    let a = &s.access;
+    choice_row(
+        b,
+        "access-palette",
+        Choice::Palette,
+        text(a.palette.text_id()),
+    );
+    // A preview of the map-layer ramp and the log's event colours in the chosen palette.
+    b.spawn(row()).with_children(|r| {
+        r.spawn(Node {
+            width: px(LABEL_W),
+            ..default()
+        });
+        r.spawn(Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(4),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(Node::default()).with_children(|ramp| {
+                for i in 0..crate::light::STEPS {
+                    ramp.spawn((
+                        Node {
+                            width: px(30),
+                            height: px(14),
+                            ..default()
+                        },
+                        BackgroundColor(crate::light::step_color(i)),
+                    ));
+                }
+            });
+            c.spawn(Node {
+                column_gap: px(4),
+                ..default()
+            })
+            .with_children(|kinds| {
+                use crate::sim_plugin::LogKind as K;
+                for k in [K::Life, K::Earth, K::Seasons, K::Olympus, K::Trouble] {
+                    kinds.spawn((
+                        Node {
+                            width: px(56),
+                            height: px(14),
+                            border_radius: BorderRadius::all(px(7)),
+                            ..default()
+                        },
+                        BackgroundColor(crate::ui::kind_color(k)),
+                    ));
+                }
+            });
+        });
+    });
+    toggle_row(b, "access-captions", Flag::Captions, a.captions);
+    toggle_row(
+        b,
+        "access-reduce-motion",
+        Flag::ReduceMotion,
+        a.reduce_motion,
+    );
+    toggle_row(
+        b,
+        "access-high-contrast",
+        Flag::HighContrast,
+        a.high_contrast,
+    );
+    b.spawn((
+        Text::new(text("access-note")),
+        font(13.0),
+        TextColor(QUIET),
+        Node {
+            margin: UiRect::top(px(8)),
+            ..default()
+        },
+    ));
 }
 
 fn controls_page(b: &mut ChildSpawnerCommands, s: &Settings, capturing: Option<Action>) {
@@ -1619,6 +1722,9 @@ mod tests {
         }
         for m in DisplayMode::ALL {
             assert_ne!(text(m.text_id()), m.text_id());
+        }
+        for p in crate::access::Palette::ALL {
+            assert_ne!(text(p.text_id()), p.text_id());
         }
     }
 }
