@@ -6,6 +6,16 @@ files or balance.
 
 ## [Unreleased]
 
+- Worlds and saves. The title screen now has New game (name your sea, then choose where life
+  begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
+  saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave
+  (F5/F9) and any number of saves made from the new in-game menu (Esc or the top bar's menu
+  button), which also has Settings and Save and quit to title. Your old autosave and
+  quicksave move into a world automatically.
+- Autosave runs on a timer you choose in Settings (off, or every 1, 2, 5, 10, 15 or 30
+  minutes of play; 5 by default) instead of every season, and writes on the simulation
+  thread so big maps don't stutter. If you had turned autosave off, it stays off.
+
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.

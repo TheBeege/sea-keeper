@@ -176,7 +176,9 @@ fn menu_changed(lang: Res<CurrentLang>, state: Res<MenuState>, notice: Res<MenuN
     lang.is_changed() || state.is_changed() || notice.is_changed()
 }
 
+/// Arriving at the title screen (at start, or after quitting a game): start on the title page.
 fn refresh_worlds(mut state: ResMut<MenuState>) {
+    state.page = Page::Title;
     state.worlds = Store::open().list();
     state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
     state.confirm = None;
@@ -418,7 +420,7 @@ fn show_name(
     mut q: Query<(&NameText, &mut Text, &mut TextColor)>,
     time: Res<Time>,
 ) {
-    let caret = if (time.elapsed_secs() * 2.0) as u32 % 2 == 0 {
+    let caret = if ((time.elapsed_secs() * 2.0) as u32).is_multiple_of(2) {
         "|"
     } else {
         " "
@@ -530,6 +532,7 @@ fn title_block(r: &mut ChildSpawnerCommands, icons: &Icons, size: f32) {
 }
 
 /// A wide button on the title page: icon, label, and an optional second line.
+#[allow(clippy::too_many_arguments)]
 fn big_button(
     r: &mut ChildSpawnerCommands,
     icons: &Icons,
@@ -544,7 +547,7 @@ fn big_button(
         action,
         look,
         Node {
-            width: px(380),
+            width: px(420),
             min_height: px(52),
             padding: UiRect::axes(px(18), px(8)),
             column_gap: px(14),
@@ -680,7 +683,7 @@ fn title_page(
         }
         col.spawn(Node {
             column_gap: px(10),
-            width: px(380),
+            width: px(420),
             ..default()
         })
         .with_children(|row| {

@@ -197,7 +197,7 @@ fn rebuild(
             GameMenuRoot,
             HudRoot,
             BlocksWorld,
-            GlobalZIndex(50),
+            GlobalZIndex(90),
             Node {
                 position_type: PositionType::Absolute,
                 width: percent(100),
