@@ -12,6 +12,7 @@ mod art;
 mod audio;
 mod camera;
 mod devshot;
+mod gods;
 mod i18n;
 mod light;
 mod mobile;
@@ -65,6 +66,7 @@ pub fn main() {
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
+            gods::GodsPlugin,
             settings::SettingsPlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
