@@ -69,6 +69,8 @@ pub struct UiState {
     pub log_filter: Option<LogKind>,
     pub codex_open: bool,
     pub codex_branch: Branch,
+    /// The codex shows the Book of Pranks instead of a branch.
+    pub codex_pranks: bool,
     pub layers_menu: bool,
     /// The branch this game started in.
     pub home: Branch,
@@ -86,6 +88,7 @@ impl Default for UiState {
             log_filter: None,
             codex_open: false,
             codex_branch: Branch::Vents,
+            codex_pranks: false,
             layers_menu: false,
             home: Branch::Vents,
         }
@@ -106,6 +109,8 @@ pub enum UiAction {
     OpenCodex,
     CloseCodex,
     CodexBranch(Branch),
+    /// The Book of Pranks tab in the codex.
+    CodexPranks,
     /// Pick a species: shows it in the drawer and the codex.
     Species(usize),
     ShowOnMap(usize),
@@ -238,7 +243,8 @@ fn is_active(
         UiAction::LayersMenu => ui.layers_menu || overlay != Overlay::None,
         UiAction::SetOverlay(o) => overlay == *o,
         UiAction::Cutaway => slice > 0,
-        UiAction::CodexBranch(b) => ui.codex_branch == *b,
+        UiAction::CodexBranch(b) => !ui.codex_pranks && ui.codex_branch == *b,
+        UiAction::CodexPranks => ui.codex_pranks,
         UiAction::Species(s) => selection.species == Some(*s),
         UiAction::DrawerTab(t) => ui.drawer_tab == *t,
         UiAction::LogFilter(f) => ui.log_filter == *f,
@@ -373,13 +379,18 @@ fn on_activate(
         UiAction::CloseAchievements => ach_open.0 = false,
         // Handled by the moment card.
         UiAction::CarryOn | UiAction::MomentSettings => {}
-        UiAction::CodexBranch(b) => ui.codex_branch = b,
+        UiAction::CodexBranch(b) => {
+            ui.codex_branch = b;
+            ui.codex_pranks = false;
+        }
+        UiAction::CodexPranks => ui.codex_pranks = true,
         UiAction::Species(s) => {
             selection.species = Some(s);
             ui.drawer_open = true;
             ui.drawer_tab = DrawerTab::Species;
             if let Some(sim) = &sim {
                 ui.codex_branch = sim.0.data.species[s].branch;
+                ui.codex_pranks = false;
             }
         }
         UiAction::ShowOnMap(s) => {

@@ -13,6 +13,7 @@ mod art;
 mod audio;
 mod camera;
 mod devshot;
+mod gods;
 mod i18n;
 mod light;
 mod moments;
@@ -62,6 +63,7 @@ fn main() {
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
+            gods::GodsPlugin,
             settings::SettingsPlugin,
             access::AccessPlugin,
             devshot::DevShotPlugin,
