@@ -512,4 +512,7 @@ pub struct GameData {
     /// Profile-wide achievements (`achievements.ron`).
     #[serde(default)]
     pub achievements: Vec<crate::achievements::AchievementDef>,
+    /// Visiting gods and the pranks played on them (`gods.ron`).
+    #[serde(default)]
+    pub gods: crate::gods::GodsFile,
 }
