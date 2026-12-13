@@ -576,6 +576,7 @@ mod tests {
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.2.0", "file" => "f",
+            "fps" => 60,
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);
