@@ -304,6 +304,45 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
                 *first,
             )
         }
+        SimEvent::MeddleComing { god, col } => {
+            let args = targs! { "god" => i18n::god_name(sim, *god) };
+            (
+                LogKind::Trouble,
+                tf("log-meddle-coming", &args),
+                tf(
+                    &format!("feed-meddle-coming-{}", sim.data.gods.gods[*god].id),
+                    &args,
+                ),
+                Some(*col),
+                None,
+                true,
+            )
+        }
+        SimEvent::Meddle { god, col } => {
+            let args = targs! { "god" => i18n::god_name(sim, *god) };
+            (
+                LogKind::Olympus,
+                tf("log-meddle", &args),
+                t(&format!("feed-meddle-{}", sim.data.gods.gods[*god].id)),
+                Some(*col),
+                None,
+                true,
+            )
+        }
+        SimEvent::Offering { god, glory } => {
+            let args = targs! {
+                "god" => i18n::god_name(sim, *god),
+                "glory" => glory.round() as i64,
+            };
+            (
+                LogKind::Olympus,
+                tf("log-offering", &args),
+                tf("feed-offering", &args),
+                None,
+                None,
+                false,
+            )
+        }
         SimEvent::Prophecy(p) => (
             LogKind::Olympus,
             t("log-prophecy"),
@@ -356,6 +395,12 @@ fn prophecy(sim: &Sim, p: &sim::Prophecy) -> String {
         parts.push(tf(
             "prophecy-visitors",
             &targs! { "gods" => names.join(", ") },
+        ));
+    }
+    for &g in &p.meddles {
+        parts.push(tf(
+            "prophecy-meddle",
+            &targs! { "god" => i18n::god_name(sim, g) },
         ));
     }
     tf("feed-prophecy", &targs! { "lines" => parts.join(" ") })

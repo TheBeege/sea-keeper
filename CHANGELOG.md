@@ -14,6 +14,16 @@ files or balance.
   marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
   a frame rate limit, and a lower frame rate while the game is in the background. Everything
   applies at once. High is the game's existing look and stays the default.
+- Gods hold grudges. Every prank fills the victim's grudge meter, shown on the top bar's
+  new Olympus group. A full meter means the god plots a meddle: Triton warns you (and Proteus
+  sees it coming), the target is marked on the map, and a season later it lands on the
+  pranksters' home. Meddles are harmless and often backfire: Zeus's lightning fertilizes the
+  water, Hades drags scraps down to the seafloor scavengers, Helios warms and Demeter chills
+  the surface, Selene stirs a spring tide, and Hephaestus's hammer can crack open a new vent.
+  Tap a god for its offering panel: 25 Glory calms it and calls the meddle off.
+- New challenges (Psst, Peace offering, Prank war) and achievements (Repeat offenders, The
+  whole Book of Pranks, Nobody is safe, Payback, Peace offering).
+- Fixed: clicking any button on the title screen crashed the game.
 - Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a

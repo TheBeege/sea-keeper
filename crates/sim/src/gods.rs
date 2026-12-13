@@ -5,11 +5,18 @@
 //! gag for that god that lives nearby starts scheming. Nothing happens until the player gives
 //! the okay ([`Sim::approve_prank`]); then the prank plays, pays a little Glory and the god
 //! storms off. Ignored, the creature gives up when the visit ends.
+//!
+//! Gods hold grudges. Each prank fills the victim's grudge meter, which drains slowly. A full
+//! meter means the god plots a meddle: it is announced (and Proteus can see it) a season
+//! ahead, then lands on the patch where the pranksters live. Meddles are harmless and often
+//! backfire (Zeus's lightning fixes nitrogen). An offering of Glory calms a god and calls off
+//! its meddle.
 
 use crate::Sim;
+use crate::World;
 use crate::defs::{Role, Season};
 use crate::engine::{MoonPhase, Power, SimEvent, SpeciesState};
-use crate::world::SLOTS;
+use crate::world::{SEAFLOOR, SLOTS};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +61,27 @@ pub struct GodDef {
     pub place: Place,
     /// Chance a trigger brings the god down.
     pub chance: f64,
+    /// What the god does when its grudge meter fills.
+    #[serde(default)]
+    pub meddle: Option<Meddle>,
+}
+
+/// A god's revenge. Each one hits the zones within `meddle_radius` of the pranksters' home.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Meddle {
+    /// Zeus throws lightning and a storm. Lightning turns air nitrogen into nitrate, so the
+    /// surface gets a dose of fertilizer.
+    Thunder { nitrate: f64, storm_ticks: u32 },
+    /// Hades drags a share of the drifting detritus down to the seafloor, where scavengers
+    /// feast.
+    Gloom { share: f64 },
+    /// Surface water warmed (or chilled, if negative) by this many degrees for a while.
+    Heat { temp: f64, ticks: u32 },
+    /// Selene pulls a spring tide: extra mixing for a while.
+    Tide { bonus: f64, ticks: u32 },
+    /// Hephaestus slams his hammer down: the seabed lifts and a vent opens, unless one
+    /// is already there.
+    Hammer,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -77,6 +105,24 @@ pub struct GodsFile {
     /// Biomass a prankster needs in one zone to be seen scheming.
     pub min_biomass: f64,
     pub repeat_share: f64,
+    /// Grudge a prank adds to its victim's meter.
+    #[serde(default = "one")]
+    pub grudge_per_prank: f64,
+    /// A meter this full means a meddle.
+    #[serde(default = "two")]
+    pub grudge_max: f64,
+    /// Grudge forgotten per season.
+    #[serde(default = "tenth")]
+    pub grudge_drain: f64,
+    /// Ticks of warning before a meddle lands.
+    #[serde(default = "thirteen")]
+    pub warn_ticks: u32,
+    /// Zones around the target a meddle reaches.
+    #[serde(default = "one_i")]
+    pub meddle_radius: i32,
+    /// Glory an offering costs.
+    #[serde(default = "offering")]
+    pub offering_cost: f64,
     pub gods: Vec<GodDef>,
     pub pranks: Vec<PrankDef>,
 }
@@ -89,10 +135,54 @@ impl Default for GodsFile {
             radius: 2,
             min_biomass: 0.5,
             repeat_share: 0.5,
+            grudge_per_prank: one(),
+            grudge_max: two(),
+            grudge_drain: tenth(),
+            warn_ticks: thirteen(),
+            meddle_radius: one_i(),
+            offering_cost: offering(),
             gods: Vec::new(),
             pranks: Vec::new(),
         }
     }
+}
+
+fn one() -> f64 {
+    1.0
+}
+fn two() -> f64 {
+    2.0
+}
+fn tenth() -> f64 {
+    0.1
+}
+fn thirteen() -> u32 {
+    13
+}
+fn one_i() -> i32 {
+    1
+}
+fn offering() -> f64 {
+    25.0
+}
+
+/// A meddle on its way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Plot {
+    pub god: usize,
+    pub col: usize,
+    pub ticks_left: u32,
+}
+
+/// Why an offering was refused.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OfferError {
+    /// The god holds no grudge and plots nothing.
+    NotAngry,
+    NotEnoughGlory {
+        have: f64,
+        need: f64,
+    },
 }
 
 /// A god hovering over the sea.
@@ -114,6 +204,15 @@ pub struct Olympus {
     pub quiet: u32,
     /// Times each prank has been played this game, by index into `data.gods.pranks`.
     pub pranks_done: Vec<u32>,
+    /// Grudge meter per god, by index into `data.gods.gods`.
+    pub grudges: Vec<f64>,
+    /// Where each god was last pranked: where its meddle will land.
+    pub home: Vec<Option<usize>>,
+    /// A meddle on its way.
+    pub plot: Option<Plot>,
+    /// Offerings made and meddles suffered this game.
+    pub offerings: u32,
+    pub meddles: u32,
 }
 
 impl Sim {
@@ -131,11 +230,9 @@ impl Sim {
     /// count down the current visit and look for pranksters. Runs after every tick and every
     /// power used on the click.
     pub(crate) fn olympus_step(&mut self, from: usize, ticked: bool) {
-        let n = self.data.gods.pranks.len();
-        if self.olympus.pranks_done.len() != n {
-            self.olympus.pranks_done.resize(n, 0);
-        }
+        self.olympus_sizes();
         if ticked {
+            self.grudges_step();
             self.olympus.quiet = self.olympus.quiet.saturating_sub(1);
             if let Some(v) = &mut self.olympus.visit {
                 v.ticks_left = v.ticks_left.saturating_sub(1);
@@ -313,8 +410,7 @@ impl Sim {
     /// Bring a god down at a zone now and look for pranksters (screenshots and tools only).
     #[doc(hidden)]
     pub fn stage_visit(&mut self, god: usize, col: usize) {
-        let n = self.data.gods.pranks.len();
-        self.olympus.pranks_done.resize(n, 0);
+        self.olympus_sizes();
         self.olympus.visit = Some(Visit {
             god,
             col,
@@ -337,10 +433,7 @@ impl Sim {
             return false;
         };
         let god = self.olympus.visit.as_ref().map(|v| v.god).unwrap_or(0);
-        let n = self.data.gods.pranks.len();
-        if self.olympus.pranks_done.len() != n {
-            self.olympus.pranks_done.resize(n, 0);
-        }
+        self.olympus_sizes();
         let first = self.olympus.pranks_done[prank] == 0;
         self.olympus.pranks_done[prank] += 1;
         let def = &self.data.gods.pranks[prank];
@@ -350,6 +443,8 @@ impl Sim {
             def.glory * self.data.gods.repeat_share
         };
         self.glory += glory;
+        self.olympus.grudges[god] += self.data.gods.grudge_per_prank;
+        self.olympus.home[god] = Some(col);
         self.olympus.visit = None;
         self.olympus.quiet = self.data.gods.gap_ticks;
         self.events.push(SimEvent::Prank {
@@ -385,5 +480,184 @@ impl Sim {
                 })
             })
             .collect()
+    }
+
+    /// Keep the per-prank and per-god lists the size of the data (older saves, new data).
+    fn olympus_sizes(&mut self) {
+        let (np, ng) = (self.data.gods.pranks.len(), self.data.gods.gods.len());
+        let o = &mut self.olympus;
+        if o.pranks_done.len() != np {
+            o.pranks_done.resize(np, 0);
+        }
+        if o.grudges.len() != ng {
+            o.grudges.resize(ng, 0.0);
+        }
+        if o.home.len() != ng {
+            o.home.resize(ng, None);
+        }
+    }
+
+    /// Grudges fade; a full meter starts a plot; a plot counts down and lands.
+    fn grudges_step(&mut self) {
+        if let Some(p) = &mut self.olympus.plot {
+            p.ticks_left = p.ticks_left.saturating_sub(1);
+            if p.ticks_left == 0 {
+                let (god, col) = (p.god, p.col);
+                self.olympus.plot = None;
+                self.meddle(god, col);
+            }
+        } else {
+            let max = self.data.gods.grudge_max;
+            let angry = (0..self.olympus.grudges.len()).find(|&g| {
+                self.olympus.grudges[g] >= max && self.data.gods.gods[g].meddle.is_some()
+            });
+            if let Some(god) = angry {
+                let col = self.olympus.home[god].unwrap_or_else(|| self.prankster_col(god));
+                self.olympus.plot = Some(Plot {
+                    god,
+                    col,
+                    ticks_left: self.data.gods.warn_ticks.max(1),
+                });
+                self.events.push(SimEvent::MeddleComing { god, col });
+            }
+        }
+        let drain = self.data.gods.grudge_drain / self.ticks_per_season().max(1) as f64;
+        let plotting = self.olympus.plot.as_ref().map(|p| p.god);
+        for (g, x) in self.olympus.grudges.iter_mut().enumerate() {
+            if Some(g) != plotting {
+                *x = (*x - drain).max(0.0);
+            }
+        }
+    }
+
+    /// The god's revenge lands now (also used by screenshots and tests).
+    #[doc(hidden)]
+    pub fn meddle(&mut self, god: usize, col: usize) {
+        self.olympus_sizes();
+        let Some(m) = self.data.gods.gods[god].meddle.clone() else {
+            return;
+        };
+        let near = self.world.within(col, self.data.gods.meddle_radius);
+        match m {
+            Meddle::Thunder {
+                nitrate,
+                storm_ticks,
+            } => {
+                for &(c, _) in &near {
+                    let column = &mut self.world.columns[c];
+                    if column.calm_ticks == 0 {
+                        column.storm_ticks = column.storm_ticks.max(storm_ticks);
+                    }
+                    let cell = &mut self.world.cells[World::cell_index(c, 0)];
+                    if cell.exists {
+                        cell.nitrate += nitrate;
+                    }
+                }
+            }
+            Meddle::Gloom { share } => {
+                for &(c, _) in &near {
+                    let mut moved = 0.0;
+                    for slot in 0..SEAFLOOR {
+                        let cell = &mut self.world.cells[World::cell_index(c, slot)];
+                        let d = cell.detritus * share;
+                        cell.detritus -= d;
+                        moved += d;
+                    }
+                    self.world.cells[World::cell_index(c, SEAFLOOR)].detritus += moved;
+                }
+            }
+            Meddle::Heat { temp, ticks } => {
+                for &(c, _) in &near {
+                    let column = &mut self.world.columns[c];
+                    column.heat_bonus = temp;
+                    column.heat_ticks = ticks;
+                }
+            }
+            Meddle::Tide { bonus, ticks } => {
+                for &(c, _) in &near {
+                    let column = &mut self.world.columns[c];
+                    column.tide_bonus = column.tide_bonus.max(bonus);
+                    column.tide_ticks = column.tide_ticks.max(ticks);
+                }
+            }
+            Meddle::Hammer => {
+                // Strikes the nearest spot without a vent already (pranksters often live on one).
+                let mut spots = near.clone();
+                spots.sort_by_key(|&(_, d)| d);
+                let free = spots
+                    .iter()
+                    .map(|&(c, _)| c)
+                    .find(|&c| !self.world.vents.iter().any(|v| v.active && v.col == c));
+                if let Some(c) = free {
+                    let def = self.power_def(Power::EarthShake).clone();
+                    self.lift_and_open_vent(c, def.radius, def.magnitude);
+                }
+            }
+        }
+        self.olympus.grudges[god] = 0.0;
+        self.olympus.meddles += 1;
+        self.events.push(SimEvent::Meddle { god, col });
+    }
+
+    /// Glory an offering costs.
+    pub fn offering_cost(&self) -> f64 {
+        self.data.gods.offering_cost
+    }
+
+    /// Is this god angry enough for an offering to matter?
+    pub fn can_offer(&self, god: usize) -> bool {
+        self.olympus.grudges.get(god).copied().unwrap_or(0.0) > 0.0
+            || self.olympus.plot.as_ref().is_some_and(|p| p.god == god)
+    }
+
+    /// A god's grudge as a share of a full meter, 0 to 1.
+    pub fn grudge(&self, god: usize) -> f64 {
+        let max = self.data.gods.grudge_max.max(1e-9);
+        (self.olympus.grudges.get(god).copied().unwrap_or(0.0) / max).clamp(0.0, 1.0)
+    }
+
+    /// The meddle on its way, if any: (god, zone, ticks left).
+    pub fn plotted_meddle(&self) -> Option<(usize, usize, u32)> {
+        self.olympus
+            .plot
+            .as_ref()
+            .map(|p| (p.god, p.col, p.ticks_left))
+    }
+
+    /// Spend Glory to calm a god: its grudge is forgiven and its meddle called off.
+    pub fn make_offering(&mut self, god: usize) -> Result<(), OfferError> {
+        self.olympus_sizes();
+        if god >= self.data.gods.gods.len() || !self.can_offer(god) {
+            return Err(OfferError::NotAngry);
+        }
+        let need = self.data.gods.offering_cost;
+        if self.glory < need {
+            return Err(OfferError::NotEnoughGlory {
+                have: self.glory,
+                need,
+            });
+        }
+        self.glory -= need;
+        self.olympus.grudges[god] = 0.0;
+        if self.olympus.plot.as_ref().is_some_and(|p| p.god == god) {
+            self.olympus.plot = None;
+        }
+        self.olympus.offerings += 1;
+        self.events.push(SimEvent::Offering { god, glory: need });
+        self.check_goals();
+        Ok(())
+    }
+
+    /// Fill a god's grudge and land its meddle on the next tick (screenshots and tools only).
+    #[doc(hidden)]
+    pub fn stage_meddle(&mut self, god: usize, col: usize, ticks: u32) {
+        self.olympus_sizes();
+        self.olympus.grudges[god] = self.data.gods.grudge_max;
+        self.olympus.plot = Some(Plot {
+            god,
+            col,
+            ticks_left: ticks.max(1),
+        });
+        self.events.push(SimEvent::MeddleComing { god, col });
     }
 }

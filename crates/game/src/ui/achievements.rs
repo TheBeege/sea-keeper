@@ -47,6 +47,9 @@ fn look(def: &AchievementDef) -> (Icon, Color) {
         K::ActiveVents(_) => (Icon::Vents, ORANGE),
         K::Comeback => (Icon::Producer, GREEN),
         K::Prophecy => (Icon::Conch, VIOLET),
+        K::PranksEver(_) | K::PrankEveryGod => (Icon::Bolt, SUN),
+        K::Meddled => (Icon::Hammer, RED),
+        K::Offering => (Icon::Glory, GOLD),
     }
 }
 
@@ -70,7 +73,9 @@ fn update_screen(
         return;
     }
     // Rebuild when something new is earned or the language changes.
-    let key = ach.record.unlocked.len() + ach.record.species_settled.len() * 1000;
+    let key = ach.record.unlocked.len()
+        + ach.record.species_settled.len() * 1000
+        + ach.record.pranks.len() * 1_000_000;
     if *last == Some(key) && !lang.is_changed() && !root.is_empty() {
         return;
     }

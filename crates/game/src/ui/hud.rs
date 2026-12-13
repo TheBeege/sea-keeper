@@ -368,6 +368,18 @@ fn spawn_hud(
                     v.spawn((SettledSub, text("", 11.0, QUIET)));
                 });
             });
+            // Olympus: one portrait per god with its grudge meter, filled once a game exists.
+            group(r, |g| {
+                g.spawn((
+                    crate::gods::OlympusChip,
+                    BlocksWorld,
+                    Node {
+                        column_gap: px(1),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                ));
+            });
             r.spawn(Node {
                 flex_grow: 1.0,
                 ..default()
