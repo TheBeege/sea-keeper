@@ -880,8 +880,9 @@ pub fn settings_button(action: SettingsAction, label: String, width: f32) -> imp
     crate::ui::sized_button(action, label, width, 14.0, 30.0)
 }
 
-/// Esc, innermost first: cancel a key capture, leave photo mode, close this screen, stop typing a name, leave a
-/// title-screen page, close the codex or layers menu, cancel aiming, close the in-game menu.
+/// Esc, innermost first: cancel a key capture, leave photo mode, close this screen, stop typing a
+/// name, leave a title-screen page, close the stats screen, the codex or layers menu, cancel
+/// aiming, close the in-game menu.
 /// Otherwise it opens the in-game menu in a game, or this screen on the title.
 #[allow(clippy::too_many_arguments)]
 fn escape_key(
@@ -891,6 +892,7 @@ fn escape_key(
     mut ui: ResMut<crate::ui::UiState>,
     mut game_menu: ResMut<crate::ui::GameMenu>,
     mut title: ResMut<crate::ui::MenuState>,
+    mut stats: ResMut<crate::ui::stats::StatsUi>,
     state: Res<State<AppState>>,
     hidden: Res<crate::ui::hide::HudHidden>,
     mut photo: Option<ResMut<crate::photo::PhotoMode>>,
@@ -920,6 +922,8 @@ fn escape_key(
         title.page = crate::ui::Page::Title;
     } else if !playing {
         screen.open = true;
+    } else if stats.open {
+        stats.open = false;
     } else if ui.codex_open {
         ui.codex_open = false;
     } else if ui.layers_menu {

@@ -1143,6 +1143,33 @@ update-close = إغلاق
 powerbar-tiles-title = أصبح شريط القوى مضغوطًا
 powerbar-tiles-text = لم تعد قواك تتسع كبطاقات، فصارت كل قوة مربعًا صغيرًا. مرّر المؤشر فوق مربع أو انقر عليه لترى اسمه وكلفته ومفتاحه.
 
+# إحصاءات العالم وتاريخه
+stats-open = الإحصاءات والتاريخ
+stats-title = تاريخ العالم
+stats-years = سنوات مسجّلة
+stats-living = أنواع حيّة الآن
+stats-ever = أنواع استوطنت يومًا
+stats-peak = أكبر عدد من الأنواع معًا
+stats-earned = المجد المكتسب
+stats-population = الأعداد
+stats-glory = المجد
+stats-empty = العب فصلًا أو فصلين وستمتلئ الرسوم البيانية.
+stats-all-tiers = كل المستويات
+stats-by-tier-note = الكتلة الحيوية الكلية لكل مستوى، مرة كل فصل. المقياس لوغاريتمي: كل خط في الشبكة عشرة أضعاف الذي تحته.
+stats-species-note = الكتلة الحيوية لأنواع هذا المستوى، مرة كل فصل (مقياس لوغاريتمي). يبدأ الخط حين يصل النوع وينقطع حيث اختفى.
+stats-glory-held = المجد المتاح
+stats-glory-rate = المجد المكتسب في كل فصل
+stats-other = أخرى ({ $count })
+stats-year = السنة { $year }
+stats-year-long = السنة { $year }
+stats-nothing-yet = لا حياة هنا بعد
+stats-timeline = الخط الزمني
+stats-began = وُلد العالم: { $start }
+stats-records-begin = بداية السجلات (هذا العالم أقدم من تاريخه)
+stats-returned = عاد { $species }
+stats-challenge = اكتمل التحدي
+stats-endgame = الأولمب يعترف
+
 # Credits and about
 credits-open = الشكر وحول اللعبة · v{ $version }
 credits-title = الشكر وحول اللعبة

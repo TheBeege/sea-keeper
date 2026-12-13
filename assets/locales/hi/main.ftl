@@ -1126,6 +1126,33 @@ update-close = बंद करें
 powerbar-tiles-title = शक्ति पट्टी अब छोटी हो गई है
 powerbar-tiles-text = आपकी शक्तियाँ अब कार्ड के रूप में नहीं समातीं, इसलिए हर शक्ति अब एक टाइल है। किसी टाइल पर कर्सर ले जाइए या टैप कीजिए, उसका नाम, कीमत और कुंजी दिख जाएगी।
 
+# दुनिया के आँकड़े और इतिहास
+stats-open = आँकड़े और इतिहास
+stats-title = दुनिया का इतिहास
+stats-years = दर्ज वर्ष
+stats-living = अभी जीवित प्रजातियाँ
+stats-ever = कभी बसी प्रजातियाँ
+stats-peak = एक साथ सबसे ज़्यादा प्रजातियाँ
+stats-earned = अर्जित महिमा
+stats-population = आबादी
+stats-glory = महिमा
+stats-empty = एक-दो मौसम खेलिए, ग्राफ़ भर जाएँगे।
+stats-all-tiers = सभी स्तर
+stats-by-tier-note = हर स्तर का कुल जैवभार, हर मौसम में एक बार। पैमाना लघुगणकीय है: हर ग्रिड रेखा नीचे वाली से दस गुना है।
+stats-species-note = इस स्तर की प्रजातियों का जैवभार, हर मौसम में एक बार (लघुगणकीय पैमाना)। रेखा प्रजाति के आने पर शुरू होती है और जहाँ वह मिट गई वहाँ टूट जाती है।
+stats-glory-held = हाथ में महिमा
+stats-glory-rate = हर मौसम में अर्जित महिमा
+stats-other = अन्य ({ $count })
+stats-year = वर्ष { $year }
+stats-year-long = वर्ष { $year }
+stats-nothing-yet = यहाँ अभी कुछ नहीं रहता
+stats-timeline = समयरेखा
+stats-began = दुनिया शुरू हुई: { $start }
+stats-records-begin = रिकॉर्ड यहाँ से शुरू (यह दुनिया अपने इतिहास से पुरानी है)
+stats-returned = { $species } लौट आए
+stats-challenge = चुनौती पूरी
+stats-endgame = ओलंपस ने हार मानी
+
 # Credits and about
 credits-open = क्रेडिट और परिचय · v{ $version }
 credits-title = क्रेडिट और परिचय
