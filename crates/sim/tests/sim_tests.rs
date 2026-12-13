@@ -1548,3 +1548,131 @@ fn visit_rates() {
     }
     println!("all: {all_pranks} pranks, {all_meddles} meddles");
 }
+
+// ---- World history ----
+
+use sim::history::{MAX_SAMPLES, Mark};
+
+#[test]
+fn history_starts_with_the_world() {
+    let s = Sim::new(data(), 3, Start::Vents);
+    let h = &s.history;
+    assert_eq!(h.start_tick, 0);
+    assert_eq!(h.samples.len(), 1);
+    assert_eq!(h.milestones[0].mark, Mark::Began(Start::Vents));
+    let bacteria = s.species_index("sulfur_bacteria").unwrap();
+    assert!(
+        h.milestones
+            .iter()
+            .any(|m| m.mark == Mark::Settled(bacteria))
+    );
+}
+
+#[test]
+fn history_samples_each_season_and_logs_firsts_once() {
+    let mut s = Sim::new(data(), 5, Start::Vents);
+    let seasons = 40;
+    s.run(s.ticks_per_season() * seasons);
+    let h = &s.history;
+    assert_eq!(h.samples.len() as u64, seasons + 1);
+    assert!(h.samples.windows(2).all(|w| w[0].tick < w[1].tick));
+    assert_eq!(h.samples.last().unwrap().pop.len(), s.data.species.len());
+    // The last sample matches the world.
+    let last = h.samples.last().unwrap();
+    let totals = s.world.totals();
+    for (a, b) in last.pop.iter().zip(&totals) {
+        assert!((*a as f64 - b).abs() <= b.abs() * 1e-5 + 1e-6);
+    }
+    assert!(h.earned > 0.0, "the sea earned some Glory");
+    // Something new arrived and settled in 40 seasons, and no species settled "first" twice.
+    let settled: Vec<usize> = h
+        .milestones
+        .iter()
+        .filter_map(|m| match m.mark {
+            Mark::Settled(s) => Some(s),
+            _ => None,
+        })
+        .collect();
+    assert!(settled.len() > 1);
+    let mut dedup = settled.clone();
+    dedup.sort();
+    dedup.dedup();
+    assert_eq!(dedup.len(), settled.len());
+    assert!(
+        h.milestones
+            .iter()
+            .any(|m| matches!(m.mark, Mark::Arrived(_)))
+    );
+    assert!(h.milestones.windows(2).all(|w| w[0].tick <= w[1].tick));
+}
+
+#[test]
+fn history_thins_out_but_keeps_the_whole_span() {
+    let mut s = Sim::new(data(), 5, Start::OpenOcean);
+    let tps = s.ticks_per_season();
+    let mut h = s.history.clone();
+    for season in 1..=(MAX_SAMPLES as u64 * 3) {
+        s.tick = season * tps;
+        h.sample(&s);
+    }
+    assert!(h.samples.len() <= MAX_SAMPLES);
+    assert!(h.samples.len() > MAX_SAMPLES / 4);
+    assert_eq!(h.samples.first().unwrap().tick, 0);
+    assert_eq!(h.samples.last().unwrap().tick, MAX_SAMPLES as u64 * 3 * tps);
+    assert!(h.every >= 2);
+}
+
+#[test]
+fn history_survives_a_save() {
+    let mut s = Sim::new(data(), 9, Start::Kelp);
+    s.run(s.ticks_per_season() * 12);
+    let back = Sim::load(&s.save(), data()).unwrap();
+    assert_eq!(back.history, s.history);
+    // Saving a long game's history stays small.
+    assert!(s.save().len() < 2_000_000);
+}
+
+#[test]
+fn saves_from_before_history_still_load() {
+    let mut s = Sim::new(data(), 9, Start::Vents);
+    s.run(s.ticks_per_season() * 6);
+    // A version 10 save: the same fields with no history after them.
+    let ids: Vec<String> = s.data.species.iter().map(|d| d.id.clone()).collect();
+    let raw = postcard::to_allocvec(&(10u32, ids, &s)).unwrap();
+    let bytes = zstd::encode_all(raw.as_slice(), 3).unwrap();
+    let mut back = Sim::load(&bytes, data()).unwrap();
+    assert_eq!(back.world, s.world);
+    assert_eq!(back.history.start_tick, s.tick);
+    assert_eq!(back.history.milestones[0].mark, Mark::RecordsBegin);
+    // Species already settled aren't news when the game carries on.
+    let before = back.history.milestones.len();
+    back.run(s.ticks_per_season());
+    assert!(
+        back.history.milestones[before..]
+            .iter()
+            .all(|m| !matches!(m.mark, Mark::Settled(x) if s.rules[x].state == sim::SpeciesState::Established))
+    );
+}
+
+#[test]
+fn a_species_teetering_on_the_edge_is_one_timeline_entry() {
+    let mut s = Sim::new(data(), 5, Start::Vents);
+    let sp = 0;
+    let tps = s.ticks_per_season();
+    let mut h = s.history.clone();
+    for season in 1..=6 {
+        s.tick = season * tps;
+        h.observe_for_test(&s, &[SimEvent::Collapsed { species: sp }]);
+    }
+    let count = |h: &sim::history::History| {
+        h.milestones
+            .iter()
+            .filter(|m| m.mark == Mark::Collapsed(sp))
+            .count()
+    };
+    assert_eq!(count(&h), 1);
+    // A collapse long after the last one is news again.
+    s.tick += sim::history::COLLAPSE_QUIET_SEASONS * tps;
+    h.observe_for_test(&s, &[SimEvent::Collapsed { species: sp }]);
+    assert_eq!(count(&h), 2);
+}

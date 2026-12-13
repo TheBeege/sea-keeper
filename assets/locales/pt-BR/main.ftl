@@ -1176,3 +1176,30 @@ update-close = Fechar
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = A barra de poderes agora é compacta
 powerbar-tiles-text = Seus poderes não cabem mais como cartas, então cada um virou um bloco. Passe o cursor ou toque em um para ver o nome, o custo e a tecla.
+
+# Estatísticas e história do mundo
+stats-open = Estatísticas e história
+stats-title = História do mundo
+stats-years = anos registrados
+stats-living = espécies vivas agora
+stats-ever = espécies já estabelecidas
+stats-peak = máximo de espécies ao mesmo tempo
+stats-earned = Glória ganha
+stats-population = População
+stats-glory = Glória
+stats-empty = Jogue uma ou duas estações e os gráficos se preenchem.
+stats-all-tiers = Todos os níveis
+stats-by-tier-note = Biomassa total de cada nível, uma vez por estação. A escala é logarítmica: cada linha da grade vale dez vezes a de baixo.
+stats-species-note = Biomassa das espécies deste nível, uma vez por estação (escala logarítmica). A linha começa quando a espécie chega e se interrompe onde ela sumiu.
+stats-glory-held = Glória disponível
+stats-glory-rate = Glória ganha por estação
+stats-other = Outras ({ $count })
+stats-year = Ano { $year }
+stats-year-long = Ano { $year }
+stats-nothing-yet = Nada vive aqui ainda
+stats-timeline = Linha do tempo
+stats-began = O mundo nasceu: { $start }
+stats-records-begin = Começam os registros (este mundo é mais antigo que sua história)
+stats-returned = { $species } voltaram
+stats-challenge = Desafio concluído
+stats-endgame = O Olimpo se rende

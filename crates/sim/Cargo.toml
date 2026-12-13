@@ -16,3 +16,5 @@ rayon = "1"
 
 [dev-dependencies]
 proptest = "1"
+postcard = { version = "1", features = ["use-std"] }
+zstd = "0.13"

@@ -517,6 +517,13 @@ fn spawn_hud(
                 tool_button(
                     g,
                     &icons,
+                    super::stats::StatsAction::Open,
+                    Icon::Chart,
+                    None,
+                );
+                tool_button(
+                    g,
+                    &icons,
                     super::game_menu::GameMenuAction::Open,
                     Icon::Menu,
                     None,

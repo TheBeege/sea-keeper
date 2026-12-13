@@ -270,6 +270,15 @@ fn rebuild(
                 if let Some((msg, bad)) = &menu.status {
                     p.spawn(text(msg.clone(), 13.0, if *bad { RED } else { GREEN }));
                 }
+                p.spawn(button_base(
+                    super::stats::StatsAction::Open,
+                    outline,
+                    wide(),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Chart, 18.0, INK));
+                    b.spawn(text(t("stats-open"), 15.0, INK));
+                });
                 p.spawn(button_base(SettingsAction::Open, outline, wide()))
                     .with_children(|b| {
                         b.spawn(icons.node(Icon::Gear, 18.0, INK));

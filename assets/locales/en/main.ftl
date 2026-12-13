@@ -830,3 +830,30 @@ update-close = Close
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = The power bar is now compact
 powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Hover or tap a tile to see its name, cost and key.
+
+# World stats and history
+stats-open = Stats & history
+stats-title = World history
+stats-years = years on record
+stats-living = species living now
+stats-ever = species ever settled
+stats-peak = most species at once
+stats-earned = Glory earned
+stats-population = Population
+stats-glory = Glory
+stats-empty = Play a season or two and the graphs fill in.
+stats-all-tiers = Every tier
+stats-by-tier-note = Total biomass of each tier, once a season. The scale is logarithmic: each gridline is ten times the one below.
+stats-species-note = Biomass of this tier's species, once a season (logarithmic scale). A line starts when its species arrives and breaks where it died out.
+stats-glory-held = Glory in hand
+stats-glory-rate = Glory earned per season
+stats-other = Other ({ $count })
+stats-year = Y{ $year }
+stats-year-long = Year { $year }
+stats-nothing-yet = Nothing living here yet
+stats-timeline = Timeline
+stats-began = The world began: { $start }
+stats-records-begin = Records begin (this world is older than its history)
+stats-returned = { $species } came back
+stats-challenge = Challenge done
+stats-endgame = Olympus concedes

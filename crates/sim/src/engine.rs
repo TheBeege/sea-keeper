@@ -328,6 +328,10 @@ pub struct Sim {
     /// Visiting gods and the pranks played on them.
     pub olympus: crate::gods::Olympus,
     pub rng: ChaCha8Rng,
+    /// Population and Glory over time, and the timeline. Saved after the rest of the sim (see
+    /// [`Sim::save`]) so saves from before it existed still load.
+    #[serde(skip)]
+    pub history: crate::history::History,
     #[serde(skip)]
     pub pending: Vec<Command>,
     #[serde(skip)]
@@ -363,10 +367,31 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 10;
+pub const SAVE_VERSION: u32 = 11;
 
-#[derive(Serialize, Deserialize)]
+/// The oldest save version that still loads. Version 10 saves have no history; it starts
+/// when they are loaded.
+pub const OLDEST_SAVE_VERSION: u32 = 10;
+
+#[derive(Serialize)]
+struct SaveFileOut<'a> {
+    version: u32,
+    species_ids: Vec<String>,
+    sim: &'a Sim,
+    history: &'a crate::history::History,
+}
+
+#[derive(Deserialize)]
 struct SaveFile {
+    version: u32,
+    species_ids: Vec<String>,
+    sim: Sim,
+    history: crate::history::History,
+}
+
+/// A save from before history was kept (version 10).
+#[derive(Deserialize)]
+struct SaveFileV10 {
     version: u32,
     species_ids: Vec<String>,
     sim: Sim,
@@ -422,6 +447,7 @@ impl Sim {
             wind: None,
             olympus: crate::gods::Olympus::default(),
             rng,
+            history: Default::default(),
             pending: Vec::new(),
             events: Vec::new(),
             diets: Vec::new(),
@@ -477,6 +503,7 @@ impl Sim {
         }
         sim.check_unlocks();
         sim.events.clear();
+        sim.history = crate::history::History::begin(&sim);
         sim
     }
 
@@ -916,6 +943,7 @@ impl Sim {
         for c in cmds {
             self.apply_command(c);
         }
+        let (first_event, glory) = (self.events.len(), self.glory);
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }
@@ -932,6 +960,15 @@ impl Sim {
         }
         self.check_goals();
         self.olympus_step(from, true);
+        self.record_history(first_event, glory);
+    }
+
+    /// Note this tick's events and Glory in the world's history.
+    fn record_history(&mut self, first_event: usize, glory_before: f64) {
+        let mut h = std::mem::take(&mut self.history);
+        let events = self.events.get(first_event..).unwrap_or(&[]);
+        h.observe(self, events, self.glory - glory_before);
+        self.history = h;
     }
 
     /// Advance one tick and report how long each phase took (benchmarks only).
@@ -949,6 +986,7 @@ impl Sim {
         for c in cmds {
             self.apply_command(c);
         }
+        let (first_event, glory) = (self.events.len(), self.glory);
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }
@@ -973,6 +1011,7 @@ impl Sim {
         lap(7, "season_end", &mut t);
         self.check_goals();
         self.olympus_step(from, true);
+        self.record_history(first_event, glory);
         lap(8, "goals", &mut t);
         out
     }
@@ -1011,10 +1050,11 @@ impl Sim {
 
     /// Serialize to a compressed save.
     pub fn save(&self) -> Vec<u8> {
-        let file = SaveFile {
+        let file = SaveFileOut {
             version: SAVE_VERSION,
             species_ids: self.data.species.iter().map(|s| s.id.clone()).collect(),
-            sim: self.clone(),
+            sim: self,
+            history: &self.history,
         };
         let raw = postcard::to_allocvec(&file).expect("sim state serializes");
         zstd::encode_all(raw.as_slice(), 3).expect("compression works in memory")
@@ -1023,21 +1063,34 @@ impl Sim {
     /// Load a save made by [`Sim::save`], re-attaching game data.
     pub fn load(bytes: &[u8], data: GameData) -> Result<Sim, SaveError> {
         let raw = zstd::decode_all(bytes).map_err(|e| SaveError::Corrupt(e.to_string()))?;
-        let file: SaveFile =
-            postcard::from_bytes(&raw).map_err(|e| SaveError::Corrupt(e.to_string()))?;
-        if file.version > SAVE_VERSION {
-            return Err(SaveError::TooNew(file.version));
+        let corrupt = |e: postcard::Error| SaveError::Corrupt(e.to_string());
+        let (version, _) = postcard::take_from_bytes::<u32>(&raw).map_err(corrupt)?;
+        if version > SAVE_VERSION {
+            return Err(SaveError::TooNew(version));
         }
-        if file.version < SAVE_VERSION {
-            return Err(SaveError::TooOld(file.version));
+        if version < OLDEST_SAVE_VERSION {
+            return Err(SaveError::TooOld(version));
         }
+        let (species_ids, sim, history) = if version == 10 {
+            let f: SaveFileV10 = postcard::from_bytes(&raw).map_err(corrupt)?;
+            debug_assert_eq!(f.version, 10);
+            (f.species_ids, f.sim, None)
+        } else {
+            let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
+            debug_assert_eq!(f.version, version);
+            (f.species_ids, f.sim, Some(f.history))
+        };
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
-        if ids != file.species_ids {
+        if ids != species_ids {
             return Err(SaveError::SpeciesMismatch);
         }
-        let mut sim = file.sim;
+        let mut sim = sim;
         sim.data = data;
         sim.resolve_diets();
+        sim.history = match history {
+            Some(h) if h.fits(sim.data.species.len()) => h,
+            _ => crate::history::History::catch_up(&sim),
+        };
         Ok(sim)
     }
 

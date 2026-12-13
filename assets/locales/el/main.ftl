@@ -1190,3 +1190,30 @@ update-close = Κλείσιμο
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = Η μπάρα δυνάμεων έγινε πιο μικρή
 powerbar-tiles-text = Οι δυνάμεις σου δεν χωρούν πια ως κάρτες, οπότε η καθεμία είναι τώρα ένα πλακίδιο. Πέρασε τον δείκτη ή πάτησε ένα πλακίδιο για να δεις όνομα, κόστος και πλήκτρο.
+
+# Στατιστικά και ιστορία του κόσμου
+stats-open = Στατιστικά και ιστορία
+stats-title = Η ιστορία του κόσμου
+stats-years = χρόνια καταγραφής
+stats-living = είδη που ζουν τώρα
+stats-ever = είδη που εγκαταστάθηκαν ποτέ
+stats-peak = τα περισσότερα είδη μαζί
+stats-earned = Δόξα που κερδήθηκε
+stats-population = Πληθυσμός
+stats-glory = Δόξα
+stats-empty = Παίξε μία ή δύο εποχές και τα γραφήματα θα γεμίσουν.
+stats-all-tiers = Όλες οι βαθμίδες
+stats-by-tier-note = Η συνολική βιομάζα κάθε βαθμίδας, μία φορά την εποχή. Η κλίμακα είναι λογαριθμική: κάθε γραμμή του πλέγματος είναι δέκα φορές η από κάτω.
+stats-species-note = Η βιομάζα των ειδών αυτής της βαθμίδας, μία φορά την εποχή (λογαριθμική κλίμακα). Η γραμμή αρχίζει όταν φτάνει το είδος και κόβεται όπου χάθηκε.
+stats-glory-held = Δόξα στο χέρι
+stats-glory-rate = Δόξα ανά εποχή
+stats-other = Άλλα ({ $count })
+stats-year = Έτος { $year }
+stats-year-long = Έτος { $year }
+stats-nothing-yet = Τίποτα δεν ζει εδώ ακόμα
+stats-timeline = Χρονολόγιο
+stats-began = Ο κόσμος γεννήθηκε: { $start }
+stats-records-begin = Αρχή των αρχείων (ο κόσμος είναι παλαιότερος από την ιστορία του)
+stats-returned = Επέστρεψε: { $species }
+stats-challenge = Η δοκιμασία ολοκληρώθηκε
+stats-endgame = Ο Όλυμπος υποχωρεί

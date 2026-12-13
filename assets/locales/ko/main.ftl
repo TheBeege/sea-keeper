@@ -1122,3 +1122,30 @@ update-close = 닫기
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = 권능 막대가 작아졌습니다
 powerbar-tiles-text = 권능이 너무 많아 카드로는 다 들어가지 않으므로 이제 타일로 표시됩니다. 타일에 마우스를 올리거나 탭하면 이름, 비용, 단축키를 볼 수 있습니다.
+
+# 세계 통계와 역사
+stats-open = 통계와 역사
+stats-title = 세계의 역사
+stats-years = 기록된 햇수
+stats-living = 지금 사는 종
+stats-ever = 정착했던 종
+stats-peak = 한때 가장 많았던 종 수
+stats-earned = 얻은 영광
+stats-population = 개체군
+stats-glory = 영광
+stats-empty = 한두 계절만 지나면 그래프가 채워져요.
+stats-all-tiers = 모든 단계
+stats-by-tier-note = 계절마다 잰 단계별 전체 생물량이에요. 로그 눈금이라 눈금선 하나 위는 열 배예요.
+stats-species-note = 계절마다 잰 이 단계 종들의 생물량이에요(로그 눈금). 선은 종이 도착하면 시작하고, 사라지면 끊겨요.
+stats-glory-held = 가진 영광
+stats-glory-rate = 계절마다 얻은 영광
+stats-other = 기타 ({ $count })
+stats-year = { $year }년
+stats-year-long = { $year }년째
+stats-nothing-yet = 아직 사는 것이 없어요
+stats-timeline = 연대기
+stats-began = 세계의 시작: { $start }
+stats-records-begin = 기록 시작 (이 세계는 기록보다 오래됐어요)
+stats-returned = { $species } 귀환
+stats-challenge = 도전 완료
+stats-endgame = 올림포스가 인정했어요
