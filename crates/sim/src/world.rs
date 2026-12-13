@@ -110,6 +110,18 @@ impl World {
         (0..self.cells.len()).map(|c| self.pop(c, species)).sum()
     }
 
+    /// Total biomass of every species, in one pass over the map.
+    pub fn totals(&self) -> Vec<f64> {
+        let n = self.n_species;
+        let mut out = vec![0.0; n];
+        for row in self.pop.chunks_exact(n.max(1)) {
+            for (t, v) in out.iter_mut().zip(row) {
+                *t += v;
+            }
+        }
+        out
+    }
+
     /// Does water band `band` exist in a column of this depth?
     pub fn band_exists(depth: f64, band: Band) -> bool {
         match band {
