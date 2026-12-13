@@ -14,7 +14,12 @@ files or balance.
   where results stay identical), so big maps don't stutter. Creatures are modeled only near
   the camera, the seafloor is built in chunks, and the camera can pull back to see the
   whole map.
-
+- New sound. Cues are played on modeled ancient Greek instruments (lyre, krotala, kymbala,
+  tympanon, Triton's conch) in Pythagorean tuning. The sea starts quiet and fills with life
+  as species settle: snapping-shrimp crackle, fish choruses, busy vents, turning schools,
+  otters cracking shells and seals calling. Distant whales pass once tier 3 animals settle.
+  Animal sounds are real NOAA hydrophone recordings (public domain; see
+  `assets/audio/CREDITS.md`).
 - Procedural art pass: every species has its own low-poly model built in code, animated on
   the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;
   glowing lanternfish, krill and vent mouths.
