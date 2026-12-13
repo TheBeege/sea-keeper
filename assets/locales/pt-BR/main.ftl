@@ -10,7 +10,7 @@ menu-controls =
     Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
     { $slice } corte de profundidade  |  { $saveload } salvar/carregar  |  { $mute } mudo
-menu-continue = Continuar de onde parou
+menu-continue = Continuar
 
 ## Starting branches
 
@@ -404,7 +404,7 @@ settings-tab-audio = Áudio
 settings-tab-display = Tela
 settings-tab-controls = Controles
 settings-general-language = Idioma
-settings-general-autosave = Salvar automaticamente a cada estação
+settings-general-autosave = Salvamento automático
 settings-general-where = As configurações são salvas em:
 settings-audio-master = Volume geral
 settings-audio-music = Mar ambiente
@@ -425,7 +425,7 @@ settings-camera-invert = Inverter arrasto vertical
 settings-controls-press = Aperte uma tecla...
 settings-controls-help =
     Clique em uma tecla e aperte a nova (Esc cancela). Se a tecla já estiver em uso, as duas trocam de lugar.
-    Fixos: arrastar com botão direito gira, roda dá zoom, arrastar com botão do meio move, Shift+clique continua mirando, Esc cancela ou abre as configurações.
+    Fixos: arrastar com botão direito gira, roda dá zoom, arrastar com botão do meio move, Shift+clique continua mirando, Esc cancela ou abre o menu.
 action-pan-forward = Mover para frente
 action-pan-back = Mover para trás
 action-pan-left = Mover para a esquerda
@@ -504,12 +504,16 @@ hover-click = Clique para ver esta zona
 legend-where = Mostrando a camada { $band }
 legend-low = baixo
 legend-high = alto
+legend-dark = escuro
+legend-full-sun = sol pleno
+legend-light-note = Escala logarítmica. As algas precisam de cerca de 1% da luz da superfície.
 layer-off = Sem camada
 layer-nitrate = Nitrato (N)
 layer-iron = Ferro (Fe)
 layer-silica = Sílica (Si)
 layer-sulfide = Sulfeto (H2S)
 layer-temperature = Temperatura
+layer-light = Luz solar
 layer-species = Onde vive a espécie escolhida
 challenge-next = Próximo desafio
 challenge-progress = { $have } de { $need }
@@ -571,6 +575,8 @@ zone-life-count =
        *[other] { $count } espécies
     }
 zone-temp = { $temp } °C
+zone-light = { $percent }% de luz
+zone-light-dark = sem luz
 zone-water = Água
 zone-life = Vida
 zone-biomass = biomassa
@@ -751,6 +757,165 @@ endgame-coastal_ruler-done = O Olimpo entrega a costa. Cada golfinho-nariz-de-ga
 endgame-orca_capstone-title = Lobos do mar
 endgame-orca_capstone-text = Estabeleça orcas enquanto cada rota (profunda, mar aberto e costa) tem outro superpredador estabelecido.
 endgame-orca_capstone-done = O Olimpo desiste. Na costa da África do Sul, duas orcas chamadas Port e Starboard caçam tubarões-brancos pelo fígado, e os tubarões fugiram da região. Zeus também fugiu da região.
+
+## Worlds and saves
+menu-new-game = Novo jogo
+menu-new-game-sub = Dê nome a um mar novo e escolha onde a vida começa
+menu-worlds = Mundos e jogos salvos
+menu-worlds-sub = { $count ->
+    [one] 1 mundo
+   *[other] { $count } mundos
+}
+menu-back = Voltar
+world-name = Nome do mundo
+world-name-placeholder = Clique para dar nome, ou deixe com o mar
+world-name-default = { $start } { $n }
+worlds-empty = Ainda não há mundos. Comece um e ele fica guardado aqui.
+worlds-missing = Esse mundo não existe mais. Talvez tenha sido apagado fora do jogo.
+world-card-line = Jogado { $ago } · { $count ->
+    [one] 1 save
+   *[other] { $count } saves
+}
+world-detail-line = { $start } · mapa { $size } · começado { $ago }
+world-rename = Renomear
+world-rename-done = Salvar nome
+world-rename-cancel = Cancelar
+world-play = Jogar do save mais recente
+world-delete = Apagar mundo
+world-delete-confirm = Clique de novo para apagar de vez
+world-saves = Saves
+world-no-saves = Nenhum save neste mundo.
+save-kind-auto = Salvamento automático
+save-kind-quick = Save rápido
+save-kind-manual = Salvo
+save-row-line = Salvo { $ago } · { $glory } de Glória
+save-load = Carregar
+save-delete-confirm = Apagar?
+delete-failed = Não foi possível apagar: { $error }
+save-no-world = Este mar não fica guardado no disco, então não dá para salvar.
+autosave-failed-title = Falha no salvamento automático
+time-just-now = agora mesmo
+time-minutes-ago = { $n ->
+    [one] há 1 minuto
+   *[other] há { $n } minutos
+}
+time-hours-ago = { $n ->
+    [one] há 1 hora
+   *[other] há { $n } horas
+}
+time-days-ago = { $n ->
+    [one] há 1 dia
+   *[other] há { $n } dias
+}
+settings-autosave-every = { $minutes ->
+    [one] A cada minuto
+   *[other] A cada { $minutes } minutos
+}
+game-menu-unsaved = Mar não salvo
+game-menu-resume = Continuar
+game-menu-save = Salvar jogo
+game-menu-quit = Salvar e voltar ao título
+game-menu-quit-unsaved = Voltar ao título
+game-menu-quit-anyway = Sair sem salvar
+game-menu-load = Carregar um save
+## Momentos-chave: o jogo pausa e a câmera voa até as grandes estreias.
+settings-tab-moments = Momentos-chave
+settings-moments-intro = Quando algo grande acontece pela primeira vez, o jogo pausa e a câmera voa até lá, para você não perder nada.
+settings-moments-enabled = Pausar em momentos-chave
+settings-moments-zoom = Levar a câmera até lá
+settings-moments-new-tier = Primeira chegada em um nível novo
+settings-moments-tier-settled = A primeira espécie de um nível se estabelece
+settings-moments-first-whale = Sua primeira baleia
+settings-moments-apex = Chega um animal que um final exige
+settings-moments-whale-fall = Sua primeira queda de baleia
+settings-moments-challenge = Um desafio concluído
+settings-moments-power = Um novo poder está pronto
+settings-moments-every-species = Toda espécie nova (frequente)
+moment-badge = Momento-chave · pausado
+moment-tier = Nível { $tier }
+moment-new-tier = Chega um nível novo
+moment-tier-settled = O nível { $tier } cria raízes
+moment-first-whale = Sua primeira baleia!
+moment-apex = Um campeão para o Olimpo
+moment-whale-fall = Sua primeira queda de baleia
+moment-challenge = O Olimpo repara
+moment-power = Um novo poder desperta
+moment-species = Uma espécie nova
+moment-carry-on = Continuar
+moment-settings = Ajustes de momentos-chave
+
+# Achievements
+ach-unlocked = Conquista desbloqueada
+ach-open = Conquistas
+ach-title = Conquistas
+ach-count = { $have } de { $total } conquistadas, em todos os seus mundos
+ach-hidden = Continue jogando para descobrir.
+ach-first_settler-title = Algo ficou
+ach-first_settler-text = Estabeleça sua primeira espécie.
+ach-first_challenge-title = O Olimpo percebe
+ach-first_challenge-text = Cumpra um dos desafios do Olimpo.
+ach-first_power-title = Tridente molhado
+ach-first_power-text = Use um poder.
+ach-all_powers-title = Arsenal completo
+ach-all_powers-text = Desbloqueie todos os poderes em uma partida.
+ach-tier_2-title = Pastadores
+ach-tier_2-text = Estabeleça um animal de nível 2.
+ach-tier_3-title = Caçadores
+ach-tier_3-text = Estabeleça um predador de nível 3.
+ach-tier_4-title = Peixe grande
+ach-tier_4-text = Estabeleça um animal de nível 4.
+ach-tier_5-title = Gigantes despertam
+ach-tier_5-text = Estabeleça um animal de nível 5.
+ach-tier_6-title = No topo da cadeia
+ach-tier_6-text = Estabeleça um animal de nível 6.
+ach-vents_tier_3-title = Fogo lá embaixo
+ach-vents_tier_3-text = Chegue ao nível 3 em uma partida iniciada nas fontes termais.
+ach-seeps_tier_3-title = Consolo frio
+ach-seeps_tier_3-text = Chegue ao nível 3 em uma partida iniciada nas exsudações frias.
+ach-ocean_tier_3-title = Azul sem fim
+ach-ocean_tier_3-text = Chegue ao nível 3 em uma partida iniciada em mar aberto.
+ach-kelp_tier_3-title = Guardião da floresta
+ach-kelp_tier_3-text = Chegue ao nível 3 em uma partida iniciada na floresta de kelp.
+ach-reef_tier_3-title = Construtor de recifes
+ach-reef_tier_3-text = Chegue ao nível 3 em uma partida iniciada no recife de coral.
+ach-whalefall_osedax-title = Comedores de ossos
+ach-whalefall_osedax-text = Estabeleça vermes Osedax em uma partida iniciada em uma queda de baleia.
+ach-species_25-title = Caderno de campo
+ach-species_25-text = Estabeleça 25 espécies diferentes em todas as suas partidas.
+ach-species_all-title = Códice completo
+ach-species_all-text = Estabeleça todas as espécies pelo menos uma vez.
+ach-settled_15-title = Águas movimentadas
+ach-settled_15-text = Tenha 15 espécies estabelecidas ao mesmo tempo.
+ach-settled_30-title = Fervilhando
+ach-settled_30-text = Tenha 30 espécies estabelecidas ao mesmo tempo.
+ach-year_10-title = Uma década no mar
+ach-year_10-text = Chegue ao ano 10 em um mundo.
+ach-year_50-title = Meio século
+ach-year_50-text = Chegue ao ano 50 em um mundo.
+ach-endgame_abyssal_hunter-title = Senhor das profundezas
+ach-endgame_abyssal_hunter-text = Vença o final Caçador abissal.
+ach-endgame_ocean_giant-title = Senhor do mar aberto
+ach-endgame_ocean_giant-text = Vença o final Gigante do oceano.
+ach-endgame_coastal_ruler-title = Senhor do litoral
+ach-endgame_coastal_ruler-text = Vença o final Senhor da costa.
+ach-endgame_orca_capstone-title = O mar das orcas
+ach-endgame_orca_capstone-text = Vença o final Lobos do mar.
+ach-all_laurels-title = Coroado de louros
+ach-all_laurels-text = Vença os quatro finais.
+ach-sea_bunny-title = Pulinho
+ach-sea_bunny-text = Estabeleça o coelhinho-do-mar.
+ach-whale_fall_seen-title = Um presente lá de cima
+ach-whale_fall_seen-text = Veja uma carcaça de baleia chegar ao fundo do mar.
+ach-seep_woken-title = Acorde a exsudação
+ach-seep_woken-text = Acorde uma exsudação fria com Terremoto.
+ach-vents_5-title = Anel de fogo
+ach-vents_5-text = Tenha cinco fontes termais abertas ao mesmo tempo.
+ach-comeback-title = Segunda chance
+ach-comeback-text = Faça uma espécie que sumiu voltar e se estabelecer de novo.
+ach-prophecy-title = Segure firme
+ach-prophecy-text = Ouça uma profecia de Proteu.
+ach-all_challenges-title = O Olimpo ficou sem ideias
+ach-all_challenges-text = Cumpra todos os desafios do seu início em uma partida.
 
 # Visiting gods and pranks
 god-poseidon = Poseidon

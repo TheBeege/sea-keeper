@@ -5,7 +5,7 @@ use super::theme::*;
 use super::{BlocksWorld, HudRoot, Targeting, UiAction, UiHover, UiState, despawn_all, fly_to};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
-use crate::settings::{Action, Settings, SettingsAction, SettingsScreen};
+use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::{Feed, FeedLine, LogKind, SimRes, Speed};
 use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
@@ -421,7 +421,13 @@ fn spawn_hud(
                     Icon::Codex,
                     Some(t("hud-codex")),
                 );
-                tool_button(g, &icons, SettingsAction::Open, Icon::Gear, None);
+                tool_button(
+                    g,
+                    &icons,
+                    super::game_menu::GameMenuAction::Open,
+                    Icon::Menu,
+                    None,
+                );
             });
         });
     // The chips and groups block the world; the gaps between them don't.
@@ -1007,17 +1013,19 @@ pub fn overlay_color(o: Overlay) -> Color {
         Overlay::Silica => SAND,
         Overlay::Sulfide => SUN,
         Overlay::Temperature => PINK,
+        Overlay::Light => GOLD,
         Overlay::Species => GREEN,
     }
 }
 
-pub const OVERLAYS: [Overlay; 7] = [
+pub const OVERLAYS: [Overlay; 8] = [
     Overlay::None,
     Overlay::Nitrate,
     Overlay::Iron,
     Overlay::Silica,
     Overlay::Sulfide,
     Overlay::Temperature,
+    Overlay::Light,
     Overlay::Species,
 ];
 
@@ -1116,6 +1124,20 @@ fn legend(
         "view-midnight",
         "view-abyss",
     ][slice.0.min(3)]);
+    // Scale ends, in the layer's own words where it has them.
+    let (low, high, note) = match *overlay {
+        Overlay::Light => (
+            t("legend-dark"),
+            t("legend-full-sun"),
+            Some(t("legend-light-note")),
+        ),
+        Overlay::Temperature => (
+            tf("zone-temp", &targs! { "temp" => 0 }),
+            tf("zone-temp", &targs! { "temp" => 35 }),
+            None,
+        ),
+        _ => (t("legend-low"), t("legend-high"), None),
+    };
     commands.entity(entity).with_children(|c| {
         c.spawn(heading(what, 14.0, INK));
         c.spawn(text(
@@ -1130,14 +1152,13 @@ fn legend(
             ..default()
         })
         .with_children(|g| {
-            for i in 0..8 {
-                let t = i as f32 / 7.0;
+            for i in 0..crate::light::STEPS {
                 g.spawn((
                     Node {
                         flex_grow: 1.0,
                         ..default()
                     },
-                    BackgroundColor(Color::srgb(0.1 + 0.9 * t, 0.2 + 0.6 * t, 0.8 - 0.7 * t)),
+                    BackgroundColor(crate::light::step_color(i)),
                 ));
             }
         });
@@ -1146,9 +1167,12 @@ fn legend(
             ..default()
         })
         .with_children(|r| {
-            r.spawn(text(t("legend-low"), 11.0, BODY));
-            r.spawn(text(t("legend-high"), 11.0, BODY));
+            r.spawn(text(low, 11.0, BODY));
+            r.spawn(text(high, 11.0, BODY));
         });
+        if let Some(note) = note {
+            c.spawn(text(note, 11.0, QUIET));
+        }
     });
 }
 

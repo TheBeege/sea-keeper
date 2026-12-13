@@ -31,6 +31,8 @@ pub enum DataError {
     NoBands(String),
     #[error("goal '{0}' names unknown species '{1}'")]
     UnknownGoalSpecies(String, String),
+    #[error("{0}")]
+    BadAchievement(String),
     #[error("species '{0}': {1}")]
     BadValue(String, String),
 }
@@ -71,8 +73,14 @@ pub fn load_dir(dir: impl AsRef<Path>) -> Result<GameData, DataError> {
     } else {
         crate::gods::GodsFile::default()
     };
+    let achievements = if dir.join("achievements.ron").exists() {
+        read::<crate::achievements::AchievementsFile>(dir, "achievements.ron")?.achievements
+    } else {
+        Vec::new()
+    };
     let data = GameData {
         endgames,
+        achievements,
         gods,
         species: species.species,
         world: read(dir, "world.ron")?,
@@ -114,6 +122,7 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
             ));
         }
     }
+    crate::achievements::validate(data).map_err(DataError::BadAchievement)?;
     for p in crate::engine::Power::ALL {
         check_unlock(data, &format!("{p:?}"), &power_def(&data.powers, p).unlock)?;
     }

@@ -203,6 +203,15 @@ fn header(p: &mut ChildSpawnerCommands, icons: &Icons) {
             ..default()
         });
         h.spawn(button_base(
+            UiAction::OpenAchievements,
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::Laurel, 14.0, GOLD));
+            b.spawn(text(t("ach-open"), 13.0, INK));
+        });
+        h.spawn(button_base(
             UiAction::CloseCodex,
             ButtonLook::OUTLINE,
             row_node(36.0),

@@ -1087,6 +1087,136 @@ fn save_round_trip_keeps_carcasses_and_endgames() {
     assert_eq!(back.world.fall_distance, sim.world.fall_distance);
 }
 
+// ---- Achievements ----
+
+use sim::achievements::{AchievementKind, AchievementRecord};
+
+/// A fresh game with nothing settled, so tests control what counts.
+fn empty_game(d: &GameData, start: Start) -> Sim {
+    let mut sim = Sim::new(d.clone(), 3, start);
+    for r in &mut sim.rules {
+        r.state = SpeciesState::Locked;
+    }
+    sim
+}
+
+fn ach_index(d: &GameData, id: &str) -> usize {
+    d.achievements.iter().position(|a| a.id == id).expect(id)
+}
+
+#[test]
+fn achievements_load_with_unique_ids() {
+    let d = data();
+    assert!(d.achievements.len() >= 30);
+    let mut bad = d.clone();
+    bad.achievements.push(bad.achievements[0].clone());
+    assert!(matches!(
+        data::validate(&bad),
+        Err(data::DataError::BadAchievement(_))
+    ));
+    let mut bad = d.clone();
+    bad.achievements[0].kind = AchievementKind::Species("selkie".into());
+    assert!(data::validate(&bad).is_err());
+}
+
+#[test]
+fn achievements_unlock_once_and_count_species_across_games() {
+    let d = data();
+    let mut rec = AchievementRecord::default();
+    let mut sim = empty_game(&d, Start::Vents);
+    assert!(rec.observe(&d.achievements, &sim, None, 1).is_empty());
+    // Settle the first producer by hand.
+    let s = 0;
+    sim.rules[s].state = SpeciesState::Established;
+    let ev = SimEvent::Established { species: s };
+    let got = rec.observe(&d.achievements, &sim, Some(&ev), 7);
+    assert!(got.contains(&ach_index(&d, "first_settler")));
+    assert_eq!(rec.unlocked["first_settler"], 7);
+    // Never twice.
+    assert!(
+        !rec.observe(&d.achievements, &sim, Some(&ev), 8)
+            .contains(&ach_index(&d, "first_settler"))
+    );
+    // A second game adds to the same species count.
+    let mut other = empty_game(&d, Start::OpenOcean);
+    other.rules[1].state = SpeciesState::Established;
+    rec.observe(&d.achievements, &other, None, 9);
+    assert_eq!(rec.species_settled.len(), 2);
+    let (have, need) = rec
+        .progress(&d.achievements[ach_index(&d, "species_25")], &d, None)
+        .unwrap();
+    assert_eq!((have, need), (2, 25));
+}
+
+#[test]
+fn achievement_events_and_start_filters() {
+    let d = data();
+    let mut rec = AchievementRecord::default();
+    let mut sim = empty_game(&d, Start::Kelp);
+    let got = rec.observe(
+        &d.achievements,
+        &sim,
+        Some(&SimEvent::WhaleFall { col: 0 }),
+        1,
+    );
+    assert!(got.contains(&ach_index(&d, "whale_fall_seen")));
+    let got = rec.observe(
+        &d.achievements,
+        &sim,
+        Some(&SimEvent::Returned { species: 0 }),
+        1,
+    );
+    assert!(got.contains(&ach_index(&d, "comeback")));
+    // A tier-3 species settled in a kelp game counts for kelp, not vents.
+    let t3 = d.species.iter().position(|s| s.tier == 3).unwrap();
+    sim.rules[t3].state = SpeciesState::Established;
+    let got = rec.observe(&d.achievements, &sim, None, 1);
+    assert!(got.contains(&ach_index(&d, "kelp_tier_3")));
+    assert!(got.contains(&ach_index(&d, "tier_3")));
+    assert!(!rec.is_unlocked("vents_tier_3"));
+}
+
+#[test]
+fn returning_species_send_returned() {
+    let d = data();
+    let mut sim = Sim::new(d, 3, Start::Vents);
+    sim.run(13 * 40);
+    let events: Vec<SimEvent> = sim.drain_events();
+    // Every Returned follows an Established for the same species.
+    for (i, e) in events.iter().enumerate() {
+        if let SimEvent::Returned { species } = e {
+            assert!(matches!(events[i - 1], SimEvent::Established { species: s } if s == *species));
+        }
+    }
+}
+
+#[test]
+fn apex_and_endgame_achievements_can_be_earned() {
+    let d = data();
+    for t in [5u8, 6] {
+        assert!(d.species.iter().any(|s| s.tier == t), "no tier {t} species");
+    }
+    let mut rec = AchievementRecord::default();
+    let mut sim = empty_game(&d, Start::OpenOcean);
+    let t6 = d.species.iter().position(|s| s.tier == 6).unwrap();
+    sim.rules[t6].state = SpeciesState::Established;
+    let got = rec.observe(&d.achievements, &sim, None, 1);
+    assert!(got.contains(&ach_index(&d, "tier_6")));
+    for (i, e) in d.endgames.endgames.iter().enumerate() {
+        let got = rec.observe(
+            &d.achievements,
+            &sim,
+            Some(&SimEvent::EndgameWon { endgame: i }),
+            2,
+        );
+        assert!(
+            got.contains(&ach_index(&d, &format!("endgame_{}", e.id))),
+            "{}",
+            e.id
+        );
+    }
+    assert!(rec.is_unlocked("all_laurels"));
+}
 // ---------- Visiting gods and pranks ----------
 
 /// Every god always answers its trigger, so tests don't depend on the dice.

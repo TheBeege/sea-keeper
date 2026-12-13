@@ -10,7 +10,7 @@ menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
     ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
     { $slice } شريحة العمق  |  { $saveload } حفظ/تحميل  |  { $mute } كتم الصوت
-menu-continue = تابع من حيث توقفت
+menu-continue = تابع
 
 ## Starting branches
 
@@ -410,7 +410,7 @@ settings-tab-audio = الصوت
 settings-tab-display = العرض
 settings-tab-controls = التحكم
 settings-general-language = اللغة
-settings-general-autosave = حفظ تلقائي كل موسم
+settings-general-autosave = الحفظ التلقائي
 settings-general-where = تُحفظ الإعدادات في:
 settings-audio-master = مستوى الصوت العام
 settings-audio-music = صوت البحر المحيط
@@ -431,7 +431,7 @@ settings-camera-invert = عكس السحب الرأسي
 settings-controls-press = اضغط مفتاحًا...
 settings-controls-help =
     انقر على مفتاح ثم اضغط المفتاح الجديد (Esc للإلغاء). إذا كان المفتاح مستخدمًا يتبادلان مكانيهما.
-    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح الإعدادات.
+    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح القائمة.
 action-pan-forward = تحريك للأمام
 action-pan-back = تحريك للخلف
 action-pan-left = تحريك لليسار
@@ -502,12 +502,16 @@ hover-click = انقر لعرض هذه المنطقة
 legend-where = تُعرض طبقة { $band }
 legend-low = منخفض
 legend-high = مرتفع
+legend-dark = مظلم
+legend-full-sun = شمس كاملة
+legend-light-note = مقياس لوغاريتمي. تحتاج الطحالب إلى نحو 1% من ضوء سطح البحر.
 layer-off = بلا طبقة
 layer-nitrate = النترات (N)
 layer-iron = الحديد (Fe)
 layer-silica = السيليكا (Si)
 layer-sulfide = الكبريتيد (H2S)
 layer-temperature = درجة الحرارة
+layer-light = ضوء الشمس
 layer-species = أين يعيش النوع المختار
 challenge-next = التحدي التالي
 challenge-progress = { $have } من { $need }
@@ -557,6 +561,8 @@ zone-chip-seep = منفذ تسرب
 zone-chip-seep-dormant = منفذ تسرب خامد
 zone-life-count = الأنواع: { $count }
 zone-temp = { $temp }°م
+zone-light = ضوء { $percent }%
+zone-light-dark = لا ضوء
 zone-water = الماء
 zone-life = الحياة
 zone-biomass = كتلة حيوية
@@ -729,6 +735,153 @@ endgame-coastal_ruler-done = أوليمبوس يعترف لك بالساحل. ل
 endgame-orca_capstone-title = ذئاب البحر
 endgame-orca_capstone-text = وطّن الحيتان القاتلة بينما يكون في كل طريق (الأعماق والمحيط المفتوح والساحل) مفترس أعلى آخر مستوطن.
 endgame-orca_capstone-done = أوليمبوس يستسلم. قبالة جنوب أفريقيا، يصطاد حوتان قاتلان اسمهما بورت وستاربورد أسماك القرش الأبيض من أجل أكبادها، وقد هربت أسماك القرش من المنطقة. وهرب زيوس من المنطقة أيضًا.
+
+## Worlds and saves
+menu-new-game = لعبة جديدة
+menu-new-game-sub = سمِّ بحرًا جديدًا واختر أين تبدأ الحياة
+menu-worlds = العوالم والحفظ
+menu-worlds-sub = { $count ->
+    [one] عالم واحد
+    [two] عالمان
+    [few] { $count } عوالم
+    [many] { $count } عالمًا
+   *[other] { $count } عالم
+}
+menu-back = رجوع
+world-name = اسم العالم
+world-name-placeholder = انقر لتسميته، أو اترك ذلك للبحر
+world-name-default = { $start } { $n }
+worlds-empty = لا عوالم بعد. ابدأ واحدًا وسيُحفظ هنا.
+worlds-missing = هذا العالم لم يعد موجودًا. ربما حُذف خارج اللعبة.
+world-card-line = لُعب { $ago } · الحفظ: { $count }
+world-detail-line = { $start } · خريطة { $size } · بدأ { $ago }
+world-rename = إعادة التسمية
+world-rename-done = احفظ الاسم
+world-rename-cancel = إلغاء
+world-play = العب من أحدث حفظ
+world-delete = احذف العالم
+world-delete-confirm = انقر مرة أخرى لحذفه نهائيًا
+world-saves = الحفظ
+world-no-saves = لا يوجد حفظ في هذا العالم.
+save-kind-auto = حفظ تلقائي
+save-kind-quick = حفظ سريع
+save-kind-manual = محفوظ
+save-row-line = حُفظ { $ago } · مجد { $glory }
+save-load = تحميل
+save-delete-confirm = حذف؟
+delete-failed = تعذّر الحذف: { $error }
+save-no-world = هذا البحر غير محفوظ على القرص، لذا لا يمكن حفظه.
+autosave-failed-title = فشل الحفظ التلقائي
+time-just-now = الآن
+time-minutes-ago = منذ { $n } دقيقة
+time-hours-ago = منذ { $n } ساعة
+time-days-ago = منذ { $n } يوم
+settings-autosave-every = كل { $minutes } دقيقة
+game-menu-unsaved = بحر غير محفوظ
+game-menu-resume = متابعة
+game-menu-save = احفظ اللعبة
+game-menu-quit = احفظ وعُد إلى الشاشة الرئيسية
+game-menu-quit-unsaved = عُد إلى الشاشة الرئيسية
+game-menu-quit-anyway = اخرج دون حفظ
+game-menu-load = حمّل حفظًا
+## اللحظات الحاسمة: تتوقف اللعبة وتطير الكاميرا إلى المرات الأولى الكبيرة.
+settings-tab-moments = اللحظات الحاسمة
+settings-moments-intro = عندما يحدث شيء كبير لأول مرة، تتوقف اللعبة مؤقتًا وتطير الكاميرا إلى هناك حتى لا يفوتك.
+settings-moments-enabled = الإيقاف المؤقت عند اللحظات الحاسمة
+settings-moments-zoom = نقل الكاميرا إلى هناك
+settings-moments-new-tier = أول وصول إلى مستوى جديد
+settings-moments-tier-settled = أول نوع من مستوى يستقر
+settings-moments-first-whale = حوتك الأول
+settings-moments-apex = وصول حيوان تحتاجه نهاية اللعبة
+settings-moments-whale-fall = أول سقوط حوت لديك
+settings-moments-challenge = إنجاز تحدٍّ
+settings-moments-power = قوة جديدة جاهزة
+settings-moments-every-species = كل نوع جديد (كثير التكرار)
+moment-badge = لحظة حاسمة · متوقفة
+moment-tier = المستوى { $tier }
+moment-new-tier = يصل مستوى جديد
+moment-tier-settled = المستوى { $tier } يثبت أقدامه
+moment-first-whale = حوتك الأول!
+moment-apex = بطل لأوليمبوس
+moment-whale-fall = أول سقوط حوت لديك
+moment-challenge = أوليمبوس يلاحظ
+moment-power = تستيقظ قوة جديدة
+moment-species = نوع جديد
+moment-carry-on = متابعة
+moment-settings = إعدادات اللحظات الحاسمة
+
+# Achievements
+ach-unlocked = إنجاز جديد
+ach-open = الإنجازات
+ach-title = الإنجازات
+ach-count = { $have } من { $total } في كل عوالمك
+ach-hidden = واصل اللعب لتكتشف.
+ach-first_settler-title = شيء ما بقي
+ach-first_settler-text = وطّن أول نوع لك.
+ach-first_challenge-title = الأولمب يلاحظ
+ach-first_challenge-text = أنجز أحد تحديات الأولمب.
+ach-first_power-title = رمح ثلاثي مبلل
+ach-first_power-text = استخدم قوة.
+ach-all_powers-title = ترسانة كاملة
+ach-all_powers-text = افتح كل القوى في لعبة واحدة.
+ach-tier_2-title = الرعاة
+ach-tier_2-text = وطّن حيوانًا من المستوى 2.
+ach-tier_3-title = الصيادون
+ach-tier_3-text = وطّن مفترسًا من المستوى 3.
+ach-tier_4-title = سمكة كبيرة
+ach-tier_4-text = وطّن حيوانًا من المستوى 4.
+ach-tier_5-title = العمالقة يتحركون
+ach-tier_5-text = وطّن حيوانًا من المستوى 5.
+ach-tier_6-title = قمة السلسلة
+ach-tier_6-text = وطّن حيوانًا من المستوى 6.
+ach-vents_tier_3-title = نار في الأعماق
+ach-vents_tier_3-text = بلغ المستوى 3 في لعبة بدأت عند المنافس الحرارية.
+ach-seeps_tier_3-title = عزاء بارد
+ach-seeps_tier_3-text = بلغ المستوى 3 في لعبة بدأت عند النزّ البارد.
+ach-ocean_tier_3-title = الأزرق البعيد
+ach-ocean_tier_3-text = بلغ المستوى 3 في لعبة بدأت في المحيط المفتوح.
+ach-kelp_tier_3-title = حارس الغابة
+ach-kelp_tier_3-text = بلغ المستوى 3 في لعبة بدأت في غابة عشب البحر.
+ach-reef_tier_3-title = باني الشعاب
+ach-reef_tier_3-text = بلغ المستوى 3 في لعبة بدأت عند الشعاب المرجانية.
+ach-whalefall_osedax-title = آكلو العظام
+ach-whalefall_osedax-text = وطّن ديدان أوسيداكس في لعبة بدأت عند سقوط حوت.
+ach-species_25-title = مذكرات ميدانية
+ach-species_25-text = وطّن 25 نوعًا مختلفًا عبر كل ألعابك.
+ach-species_all-title = موسوعة كاملة
+ach-species_all-text = وطّن كل نوع مرة واحدة على الأقل.
+ach-settled_15-title = مياه مزدحمة
+ach-settled_15-text = احصل على 15 نوعًا مستوطنًا في وقت واحد.
+ach-settled_30-title = يعجّ بالحياة
+ach-settled_30-text = احصل على 30 نوعًا مستوطنًا في وقت واحد.
+ach-year_10-title = عقد في البحر
+ach-year_10-text = بلغ السنة 10 في عالم واحد.
+ach-year_50-title = نصف قرن
+ach-year_50-text = بلغ السنة 50 في عالم واحد.
+ach-endgame_abyssal_hunter-title = سيد الأعماق
+ach-endgame_abyssal_hunter-text = افز بنهاية صياد الأعماق.
+ach-endgame_ocean_giant-title = سيد البحر المفتوح
+ach-endgame_ocean_giant-text = افز بنهاية عملاق المحيط.
+ach-endgame_coastal_ruler-title = سيد الشاطئ
+ach-endgame_coastal_ruler-text = افز بنهاية سيد الساحل.
+ach-endgame_orca_capstone-title = بحر الأوركا
+ach-endgame_orca_capstone-text = افز بنهاية ذئاب البحر.
+ach-all_laurels-title = متوّج بالغار
+ach-all_laurels-text = افز بالنهايات الأربع كلها.
+ach-sea_bunny-title = قفزة صغيرة
+ach-sea_bunny-text = وطّن أرنب البحر الصغير.
+ach-whale_fall_seen-title = هدية من الأعلى
+ach-whale_fall_seen-text = شاهد جثة حوت تصل إلى قاع البحر.
+ach-seep_woken-title = أيقظ النزّ
+ach-seep_woken-text = أيقظ نزًّا باردًا بزلزلة الأرض.
+ach-vents_5-title = حلقة النار
+ach-vents_5-text = اجعل خمسة منافس مفتوحة في وقت واحد.
+ach-comeback-title = فرصة ثانية
+ach-comeback-text = اجعل نوعًا اختفى يعود ويستوطن من جديد.
+ach-prophecy-title = أمسكه بقوة
+ach-prophecy-text = استمع إلى نبوءة من بروتيوس.
+ach-all_challenges-title = نفدت أفكار الأولمب
+ach-all_challenges-text = أنجز كل تحديات بدايتك في لعبة واحدة.
 
 # Visiting gods and pranks
 god-poseidon = بوسيدون

@@ -1,7 +1,10 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::achievements::Achievements;
+use crate::moments::{ActiveMoment, MomentSettings, Moments};
 use crate::profile::{Celebration, Profile};
+use crate::saves::{SaveKind, Store, WorldMeta};
 use crate::settings::{Action, Controls, Settings};
 use crate::triton;
 use bevy::prelude::*;
@@ -31,14 +34,18 @@ struct Job {
     reset: Option<Box<Sim>>,
     commands: Vec<sim::Command>,
     ticks: u32,
-    /// Write the autosave at each new season (the player's setting).
-    autosave: bool,
+    /// Write an autosave into this world after the batch.
+    autosave: Option<(Store, String)>,
+    /// Stop the batch on a tick with a key moment, so the game pauses right on it.
+    moments: Option<(Moments, MomentSettings)>,
 }
 
 struct Done {
     epoch: u64,
     sim: Box<Sim>,
     events: Vec<sim::SimEvent>,
+    /// The autosave's result, if one was asked for.
+    saved: Option<Result<(), String>>,
 }
 
 impl SimWorker {
@@ -58,18 +65,34 @@ impl SimWorker {
                     };
                     sim.pending.extend(job.commands);
                     let mut events = Vec::new();
+                    let mut moments = job.moments;
                     for _ in 0..job.ticks {
                         sim.step();
-                        if job.autosave && sim.tick.is_multiple_of(sim.ticks_per_season()) {
-                            let _ = std::fs::create_dir_all(save_dir());
-                            let _ = std::fs::write(autosave_path(), sim.save());
+                        let fresh = sim.drain_events();
+                        // Check every event, so later ones are noted as seen too.
+                        let mut stop = false;
+                        if let Some((m, prefs)) = moments.as_mut() {
+                            for ev in &fresh {
+                                stop |= m.check(sim, ev, prefs).is_some();
+                            }
                         }
-                        events.extend(sim.drain_events());
+                        events.extend(fresh);
+                        if stop {
+                            break;
+                        }
                     }
+                    // Saving here keeps the frame smooth on big maps.
+                    let saved = job.autosave.map(|(store, world)| {
+                        store
+                            .write_save(&world, SaveKind::Auto, sim)
+                            .map(|_| ())
+                            .map_err(|e| e.to_string())
+                    });
                     let out = Done {
                         epoch: job.epoch,
                         sim: Box::new(sim.snapshot()),
                         events,
+                        saved,
                     };
                     if done_tx.send(out).is_err() {
                         break;
@@ -209,15 +232,40 @@ pub const MAP_SIZES: [(usize, &str, u32, u32, bool); 4] = [
     (128, "map-size-huge", 6, 16, true),
 ];
 
-/// Request to start a new game.
-#[derive(Resource)]
-pub struct NewGame(pub Option<Start>);
+/// Request to start a game: a new world, or a save from an existing one.
+#[derive(Resource, Clone, Debug)]
+pub enum NewGame {
+    /// A new sea. With a name it becomes a world on disk with saves; without one (screenshot
+    /// and benchmark runs) it is never saved.
+    Fresh {
+        start: Start,
+        name: Option<String>,
+    },
+    Load {
+        world: String,
+        save: String,
+    },
+}
+
+/// The world being played, if it is kept on disk.
+#[derive(Resource, Clone, Debug, Default)]
+pub struct ActiveWorld(pub Option<(String, WorldMeta)>);
+
+/// Seconds of unpaused play since the last autosave.
+#[derive(Resource, Default)]
+pub struct AutosaveClock(pub f32);
+
+/// A problem to show on the title screen (such as a save that would not load).
+#[derive(Resource, Default)]
+pub struct MenuNotice(pub Option<String>);
 
 pub struct SimPlugin;
 
 impl Plugin for SimPlugin {
     fn build(&self, app: &mut App) {
         let data = load_data();
+        // Before the menu first looks for worlds.
+        migrate_old_saves(&data);
         let size = crate::appenv::var("MAP_SIZE")
             .ok()
             .and_then(|v| v.parse().ok())
@@ -228,6 +276,10 @@ impl Plugin for SimPlugin {
             .init_resource::<Speed>()
             .init_resource::<Feed>()
             .insert_resource(SimWorker::spawn())
+            .init_resource::<ActiveWorld>()
+            .init_resource::<AutosaveClock>()
+            .init_resource::<MenuNotice>()
+            .add_systems(OnExit(AppState::Playing), leave_game)
             .add_systems(Update, start_new_game.run_if(resource_exists::<NewGame>))
             .add_systems(
                 Update,
@@ -284,6 +336,19 @@ fn load_data() -> GameData {
     }
 }
 
+/// Move the old single autosave and quicksave into worlds, once.
+fn migrate_old_saves(data: &GameData) {
+    let moved = Store::open().migrate_legacy(&save_dir(), data, |start| {
+        crate::i18n::tf(
+            "world-name-default",
+            &crate::targs! { "start" => crate::i18n::start_label(start), "n" => 1 },
+        )
+    });
+    if moved > 0 {
+        info!("moved {moved} old save(s) into worlds");
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn start_new_game(
     mut commands: Commands,
@@ -295,23 +360,37 @@ fn start_new_game(
     size: Res<MapSize>,
     profile: Res<Profile>,
     mut party: ResMut<Celebration>,
+    mut active: ResMut<ActiveWorld>,
+    mut clock: ResMut<AutosaveClock>,
+    mut notice: ResMut<MenuNotice>,
+    mut ach: ResMut<Achievements>,
 ) {
-    worker.reset();
-    party.0 = None;
-    feed.lines.clear();
-    let loaded = match req.0 {
-        Some(_) => None,
-        None => std::fs::read(autosave_path())
-            .ok()
-            .and_then(|bytes| Sim::load(&bytes, data.0.clone()).ok()),
-    };
-    let sim = match (loaded, req.0) {
-        (Some(sim), _) => {
-            feed.push(crate::i18n::t("welcome-back"), None);
-            sim
+    commands.remove_resource::<NewGame>();
+    let store = Store::open();
+    let sim = match req.clone() {
+        NewGame::Load { world, save } => {
+            let Some(entry) = store.world(&world) else {
+                notice.0 = Some(crate::i18n::t("worlds-missing"));
+                return;
+            };
+            match store.load(&world, &save, data.0.clone()) {
+                Ok(sim) => {
+                    feed.lines.clear();
+                    feed.push(crate::i18n::t("welcome-back"), None);
+                    active.0 = Some((world, entry.meta));
+                    sim
+                }
+                Err(e) => {
+                    notice.0 = Some(crate::i18n::tf(
+                        "load-failed",
+                        &crate::targs! { "error" => e },
+                    ));
+                    return;
+                }
+            }
         }
-        (None, start) => {
-            let start = start.unwrap_or(Start::Vents);
+        NewGame::Fresh { start, name } => {
+            feed.lines.clear();
             let seed = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
@@ -341,12 +420,60 @@ fn start_new_game(
                     None,
                 );
             }
+            active.0 = None;
+            if let Some(name) = name {
+                let now = crate::saves::now_ms();
+                let meta = WorldMeta {
+                    name,
+                    start,
+                    map_size: size.0,
+                    seed,
+                    created: now,
+                    last_played: now,
+                };
+                // Write a first save so the world shows in the list (and Continue works)
+                // even before the first autosave.
+                match store.create_world(meta.clone()) {
+                    Ok(w) => {
+                        let _ = store.write_save(&w.id, SaveKind::Auto, &sim);
+                        active.0 = Some((w.id, meta));
+                    }
+                    Err(e) => feed.push(
+                        crate::i18n::tf("save-failed", &crate::targs! { "error" => e.to_string() }),
+                        None,
+                    ),
+                }
+            }
             sim
         }
     };
+    worker.reset();
+    party.0 = None;
+    clock.0 = 0.0;
+    notice.0 = None;
+    // A save from before achievements existed may already have earned some.
+    for i in ach.observe(&sim, None) {
+        feed.add(achievement_line(&ach, i));
+    }
     commands.insert_resource(SimRes(sim));
-    commands.remove_resource::<NewGame>();
     next.set(AppState::Playing);
+}
+
+/// Leaving a game for the title: drop any batch still running on it.
+fn leave_game(mut worker: ResMut<SimWorker>, mut speed: ResMut<Speed>) {
+    worker.reset();
+    *speed = Speed::default();
+}
+
+/// Save the running game into the active world now. Returns the problem, if any.
+pub fn save_now(active: &ActiveWorld, kind: SaveKind, sim: &Sim) -> Result<(), String> {
+    let Some((world, _)) = &active.0 else {
+        return Err(crate::i18n::t("save-no-world"));
+    };
+    Store::open()
+        .write_save(world, kind, sim)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 fn speed_keys(controls: Controls, mut speed: ResMut<Speed>) {
@@ -392,7 +519,29 @@ fn run_ticks(
     settings: Res<Settings>,
     mut profile: ResMut<Profile>,
     mut party: ResMut<Celebration>,
+    world: Res<ActiveWorld>,
+    mut clock: ResMut<AutosaveClock>,
+    mut ach: ResMut<Achievements>,
+    mut moments: ResMut<Moments>,
+    mut active: ResMut<ActiveMoment>,
+    mut cam: ResMut<crate::camera::OrbitCam>,
 ) {
+    let was_active = active.0.is_some();
+    let prefs = &settings.moments;
+    let mut on_event = |sim: &SimRes, ev: &sim::SimEvent, feed: &mut Feed| {
+        let moment = moments.check(&sim.0, ev, prefs);
+        handle_event(
+            sim,
+            ev,
+            moment,
+            feed,
+            &mut sfx,
+            &mut profile,
+            &mut party,
+            &mut ach,
+            &mut active,
+        );
+    };
     // Collect a finished batch first, even while paused.
     if worker.busy {
         let got = worker.done.get_mut().ok().and_then(|rx| rx.try_recv().ok());
@@ -404,18 +553,34 @@ fn run_ticks(
                 sim.0 = *done.sim;
                 sim.0.pending = pending;
                 for ev in done.events {
-                    handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+                    on_event(&sim, &ev, &mut feed);
                 }
+            }
+            if let Some(Err(e)) = done.saved {
+                feed.warn(
+                    crate::i18n::t("autosave-failed-title"),
+                    crate::i18n::tf("save-failed", &crate::targs! { "error" => e }),
+                );
             }
         }
     }
     // Powers apply on the click, even while paused: pass on what they did.
     for ev in sim.0.drain_events() {
-        handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+        on_event(&sim, &ev, &mut feed);
+    }
+    // A key moment: stop right there and look.
+    if !was_active && let Some((m, _)) = active.0 {
+        speed.multiplier = 0.0;
+        speed.acc = 0.0;
+        if prefs.zoom {
+            crate::moments::frame(&mut cam, &sim, &m);
+        }
+        return;
     }
     if speed.multiplier <= 0.0 {
         return;
     }
+    clock.0 += time.delta_secs();
     let ticks_per_second = 1.0 / sim.0.data.world.seconds_per_tick.max(0.01) as f32;
     speed.acc += time.delta_secs() * ticks_per_second * speed.multiplier;
     if worker.busy || speed.acc < 1.0 {
@@ -429,29 +594,56 @@ fn run_ticks(
         speed.acc = 0.0;
     }
     let reset = std::mem::take(&mut worker.needs_reset).then(|| Box::new(sim.0.snapshot()));
+    let interval = settings.autosave_minutes as f32 * 60.0;
+    let autosave = match &world.0 {
+        Some((world, _)) if interval > 0.0 && clock.0 >= interval => {
+            clock.0 = 0.0;
+            Some((Store::open(), world.clone()))
+        }
+        _ => None,
+    };
+    if reset.is_some() {
+        moments.sync(&sim.0);
+    }
     let job = Job {
         epoch: worker.epoch,
         reset,
         commands: std::mem::take(&mut sim.0.pending),
         ticks,
-        autosave: settings.autosave,
+        autosave,
+        moments: prefs.enabled.then(|| (moments.clone(), prefs.clone())),
     };
     if worker.jobs.send(job).is_ok() {
         worker.busy = true;
     }
 }
 
-/// Pass one of the sim's events to the log, the sound effects and the profile.
+/// Pass one of the sim's events to the log, the sound effects and the profile. A key moment
+/// (the first one in a batch) goes on the moment card instead of a toast.
+#[allow(clippy::too_many_arguments)]
 fn handle_event(
     sim: &SimRes,
     ev: &sim::SimEvent,
+    moment: Option<crate::moments::Moment>,
     feed: &mut Feed,
     sfx: &mut crate::audio::SfxQueue,
     profile: &mut Profile,
     party: &mut Celebration,
+    ach: &mut Achievements,
+    active: &mut ActiveMoment,
 ) {
     sfx.push_event(ev);
-    if let Some(line) = triton::describe(&sim.0, ev) {
+    for i in ach.observe(&sim.0, Some(ev)) {
+        feed.add(achievement_line(ach, i));
+        sfx.push(crate::audio::Sfx::Goal);
+    }
+    if let Some(mut line) = triton::describe(&sim.0, ev) {
+        if let Some(m) = moment
+            && active.0.is_none()
+        {
+            line.toast = false;
+            active.0 = Some((m, line.clone()));
+        }
         feed.add(line);
     }
     if profile.note(&sim.0, ev) {
@@ -473,6 +665,24 @@ fn handle_event(
     }
 }
 
+/// The log entry (and toast) for an achievement just earned.
+fn achievement_line(ach: &Achievements, i: usize) -> FeedLine {
+    let def = &ach.defs[i];
+    FeedLine {
+        kind: LogKind::Olympus,
+        title: crate::i18n::t("ach-unlocked"),
+        text: format!(
+            "{}: {}",
+            crate::i18n::achievement_title(def),
+            crate::i18n::achievement_text(def)
+        ),
+        col: None,
+        species: None,
+        when: None,
+        toast: true,
+    }
+}
+
 /// Where saves go: `SEA_KEEPER_SAVE_DIR` if set, else the user's data folder
 /// (for example `~/.local/share/sea-keeper/saves`), else `saves/` in the working directory.
 pub fn save_dir() -> PathBuf {
@@ -484,51 +694,51 @@ pub fn save_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("saves"))
 }
 
-fn save_path() -> PathBuf {
-    save_dir().join("quicksave.bin")
-}
-
-/// Written at the start of every season; the menu's Continue button loads it.
-pub fn autosave_path() -> PathBuf {
-    save_dir().join("autosave.bin")
-}
-
+/// F5 writes the world's quicksave; F9 loads it.
 fn save_keys(
     controls: Controls,
     mut sim: ResMut<SimRes>,
     data: Res<DataRes>,
     mut feed: ResMut<Feed>,
     mut worker: ResMut<SimWorker>,
+    active: Res<ActiveWorld>,
 ) {
     if controls.just_pressed(Action::QuickSave) {
-        let path = save_path();
-        let _ = std::fs::create_dir_all(save_dir());
-        match std::fs::write(&path, sim.0.save()) {
+        match save_now(&active, SaveKind::Quick, &sim.0) {
             Ok(()) => feed.push(crate::i18n::t("save-done"), None),
             Err(e) => feed.push(
-                crate::i18n::tf("save-failed", &crate::targs! { "error" => e.to_string() }),
+                crate::i18n::tf("save-failed", &crate::targs! { "error" => e }),
                 None,
             ),
         }
     }
     if controls.just_pressed(Action::QuickLoad) {
-        match std::fs::read(save_path()) {
-            Ok(bytes) => match Sim::load(&bytes, data.0.clone()) {
-                Ok(loaded) => {
-                    sim.0 = loaded;
-                    worker.reset();
-                    feed.push(crate::i18n::t("load-done"), None);
-                }
-                Err(e) => feed.push(
-                    crate::i18n::tf("load-failed", &crate::targs! { "error" => e.to_string() }),
-                    None,
-                ),
-            },
-            Err(_) => feed.push(
+        let Some((world, _)) = &active.0 else {
+            feed.push(crate::i18n::t("save-no-world"), None);
+            return;
+        };
+        let store = Store::open();
+        let has_quick = store
+            .world(world)
+            .is_some_and(|w| w.saves.iter().any(|s| s.meta.kind == SaveKind::Quick));
+        if !has_quick {
+            feed.push(
                 crate::i18n::tf(
                     "load-none",
                     &crate::targs! { "key" => controls.settings().bindings.label(Action::QuickSave) },
                 ),
+                None,
+            );
+            return;
+        }
+        match store.load(world, "quick", data.0.clone()) {
+            Ok(loaded) => {
+                sim.0 = loaded;
+                worker.reset();
+                feed.push(crate::i18n::t("load-done"), None);
+            }
+            Err(e) => feed.push(
+                crate::i18n::tf("load-failed", &crate::targs! { "error" => e }),
                 None,
             ),
         }
