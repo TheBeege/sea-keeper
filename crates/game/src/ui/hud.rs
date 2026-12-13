@@ -451,6 +451,13 @@ fn spawn_hud(
                 tool_button(
                     g,
                     &icons,
+                    crate::photo::PhotoAction::Enter,
+                    Icon::Camera,
+                    None,
+                );
+                tool_button(
+                    g,
+                    &icons,
                     super::stats::StatsAction::Open,
                     Icon::Chart,
                     None,

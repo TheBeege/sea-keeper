@@ -19,6 +19,7 @@ mod i18n;
 mod light;
 mod mobile;
 mod moments;
+mod photo;
 mod profile;
 mod saves;
 mod settings;
@@ -67,7 +68,7 @@ pub fn main() {
             camera::CameraPlugin,
             graphics::GraphicsPlugin,
             view::ViewPlugin,
-            ui::UiPlugin,
+            (ui::UiPlugin, photo::PhotoPlugin),
             audio::AudioFxPlugin,
             gods::GodsPlugin,
             settings::SettingsPlugin,

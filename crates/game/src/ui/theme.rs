@@ -102,6 +102,7 @@ pub enum Icon {
     Edit,
     Folder,
     Exit,
+    Camera,
     Chart,
 }
 
@@ -164,6 +165,7 @@ impl Icon {
             Edit => "icons/edit.png",
             Folder => "icons/folder.png",
             Exit => "icons/exit.png",
+            Camera => "icons/camera.png",
             Chart => "icons/chart.png",
         }
     }
@@ -171,7 +173,7 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 56] = {
+pub const ALL_ICONS: [Icon; 57] = {
     use Icon::*;
     [
         Bolt,
@@ -229,6 +231,7 @@ pub const ALL_ICONS: [Icon; 56] = {
         Edit,
         Folder,
         Exit,
+        Camera,
         Chart,
     ]
 };

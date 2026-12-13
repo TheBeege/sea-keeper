@@ -159,7 +159,8 @@ struct BuiltFrom {
 #[allow(clippy::too_many_arguments)]
 fn update_screen(
     mut commands: Commands,
-    ui: Res<StatsUi>,
+    mut ui: ResMut<StatsUi>,
+    photo: Option<Res<crate::photo::PhotoMode>>,
     sim: Option<Res<SimRes>>,
     world: Res<ActiveWorld>,
     lang: Res<CurrentLang>,
@@ -168,6 +169,10 @@ fn update_screen(
     root: Query<Entity, With<StatsRoot>>,
     mut last: Local<Option<BuiltFrom>>,
 ) {
+    // Photo mode puts the whole interface away, this screen included.
+    if ui.open && photo.is_some_and(|p| p.on) {
+        ui.open = false;
+    }
     let Some(sim) = sim.filter(|_| ui.open) else {
         for e in &root {
             commands.entity(e).despawn();

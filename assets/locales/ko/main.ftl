@@ -886,6 +886,42 @@ ach-prophecy-text = 프로테우스의 예언을 들으세요.
 ach-all_challenges-title = 바닥난 올림포스
 ach-all_challenges-text = 한 게임에서 시작 지점의 모든 도전을 완료하세요.
 
+## Photo mode
+
+action-photo-mode = 사진 모드
+action-take-photo = 사진 찍기
+photo-title = 사진 모드
+photo-hint = { $pan } 이동, { $updown } 위아래, Shift 빠르게. 오른쪽 드래그로 둘러보고, 휠로 앞뒤로 움직이세요. 바다를 클릭하면 초점을 맞춥니다. { $key } 키로 이 패널을 숨깁니다.
+photo-filter = 필터
+photo-filter-natural = 자연
+photo-filter-vivid = 선명
+photo-filter-warm = 따뜻하게
+photo-filter-cool = 차갑게
+photo-filter-noir = 흑백
+photo-filter-faded = 바랜 색
+photo-filter-abyss = 심해
+photo-filter-glow = 빛 번짐
+photo-blur = 피사계 심도
+photo-blur-off = 끔
+photo-blur-soft = 약하게
+photo-blur-strong = 강하게
+photo-focus = 초점
+photo-focus-value = { $n }
+photo-clarity = 물의 투명도
+photo-clarity-clear = 안개 없음
+photo-percent = { $percent }%
+photo-brightness = 밝기
+photo-stops = { $n } EV
+photo-fov = 시야각
+photo-degrees = { $n }°
+photo-tilt = 기울기
+photo-take = 사진 찍기
+photo-open-folder = 폴더 열기
+photo-reset = 초기화
+photo-exit = 나가기
+photo-saved = 저장됨: { $name }
+photo-save-failed = 사진을 저장하지 못했습니다: { $error }
+photo-open-failed = 폴더를 열지 못했습니다: { $error }
 # Visiting gods and pranks
 god-poseidon = 포세이돈
 god-zeus = 제우스
