@@ -96,8 +96,9 @@ pub struct Selection {
     pub species: Option<usize>,
 }
 
+/// A piece of seafloor: a chunk of surface, or (None) the map's cut-away sides.
 #[derive(Component)]
-struct Seafloor;
+struct Seafloor(Option<terrain::ChunkRect>);
 #[derive(Component)]
 struct Haze(usize);
 #[derive(Component)]
@@ -299,9 +300,17 @@ fn build_scene(
         },
         SeaExt::new(Motion::Still).with_caustics(0.6),
     );
+    for rect in terrain::chunks(world) {
+        commands.spawn((
+            Seafloor(Some(rect)),
+            Mesh3d(meshes.add(terrain::build_chunk(world, rect))),
+            MeshMaterial3d(ground_mat.clone()),
+            Transform::IDENTITY,
+        ));
+    }
     commands.spawn((
-        Seafloor,
-        Mesh3d(meshes.add(terrain::build(world))),
+        Seafloor(None),
+        Mesh3d(meshes.add(terrain::build_edges(world))),
         MeshMaterial3d(ground_mat),
         Transform::IDENTITY,
     ));
@@ -492,26 +501,45 @@ fn spawn_gallery(
     }
 }
 
-/// Rebuild the seafloor when Poseidon raises it.
+/// Rebuild the seafloor chunks (and the map's sides) a depth change reaches.
 fn sync_terrain(
     sim: Res<SimRes>,
     mut built: ResMut<BuiltDepths>,
     mut meshes: ResMut<Assets<Mesh>>,
-    q: Query<&Mesh3d, With<Seafloor>>,
+    q: Query<(&Seafloor, &Mesh3d)>,
 ) {
     let world = &sim.0.world;
-    if built.0.len() == world.columns.len()
-        && built
-            .0
-            .iter()
-            .zip(&world.columns)
-            .all(|(a, c)| *a == c.depth)
-    {
+    if built.0.len() != world.columns.len() {
+        built.0 = world.columns.iter().map(|c| c.depth).collect();
+        return;
+    }
+    let changed: Vec<(usize, usize)> = built
+        .0
+        .iter()
+        .zip(&world.columns)
+        .enumerate()
+        .filter(|(_, (a, c))| **a != c.depth)
+        .map(|(i, _)| world.col_xy(i))
+        .collect();
+    if changed.is_empty() {
         return;
     }
     built.0 = world.columns.iter().map(|c| c.depth).collect();
-    for m in &q {
-        let _ = meshes.insert(&m.0, terrain::build(world));
+    let (w, h) = (world.width, world.height);
+    for (part, m) in &q {
+        let mesh = match part.0 {
+            Some(rect) => changed
+                .iter()
+                .any(|&(x, z)| rect.touched_by(x, z))
+                .then(|| terrain::build_chunk(world, rect)),
+            None => changed
+                .iter()
+                .any(|&(x, z)| x <= 1 || z <= 1 || x + 2 >= w || z + 2 >= h)
+                .then(|| terrain::build_edges(world)),
+        };
+        if let Some(mesh) = mesh {
+            let _ = meshes.insert(&m.0, mesh);
+        }
     }
 }
 
