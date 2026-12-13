@@ -1,0 +1,114 @@
+name: Release
+
+# Publish a GitHub release with a tag like v0.2.0 (on the Releases page, or by pushing the
+# tag and drafting a release from it). This workflow then builds the game for every platform
+# and attaches the downloads. The tag must match `version` in the root Cargo.toml.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check-version:
+    name: Tag matches Cargo version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04 keeps the glibc requirement low so the build runs on older distros.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, archive: tar.gz }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
+          - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
+          - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
+      - name: Build
+        run: cargo build --release --locked -p poseidon --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          name="poseidon-${{ needs.check-version.outputs.version }}-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          exe=poseidon
+          if [ "${{ runner.os }}" = "Windows" ]; then exe=poseidon.exe; fi
+          cp "target/${{ matrix.target }}/release/$exe" "dist/$name/"
+          cp -R assets LICENSE README.md CHANGELOG.md "dist/$name/"
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+          echo "ASSET=dist/$name.${{ matrix.archive }}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: [check-version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="${{ needs.check-version.outputs.version }}" '
+            $0 ~ "^## \\[?" v "\\]?" { on = 1; next }
+            on && /^## / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ### Downloads
+          - **Windows:** `x86_64-pc-windows-msvc.zip`. Unzip and run `poseidon.exe`.
+          - **macOS:** `aarch64-apple-darwin` for Apple silicon, `x86_64-apple-darwin` for Intel. The app is not signed: after unpacking, right-click `poseidon` and choose Open, or run `xattr -dr com.apple.quarantine` on the folder.
+          - **Linux:** `x86_64-unknown-linux-gnu.tar.gz`. Needs Vulkan drivers and ALSA (`libasound2`).
+
+          Keep the `assets` folder next to the executable.
+          NOTES
+          cat notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          body_path: notes.md
+          append_body: true
+          files: dist/*
+          fail_on_unmatched_files: true

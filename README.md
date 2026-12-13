@@ -21,7 +21,7 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 
 English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
 (Brazilian) and हिन्दी (Hindi). Pick one with the buttons at the bottom of the main menu; the choice
-is saved in `saves/language.txt`. On first run the game follows the system language, and
+is saved as `language.txt` next to the saves. On first run the game follows the system language, and
 `POSEIDON_LANG=ko` overrides both.
 
 Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<code>/main.ftl`, with
@@ -80,6 +80,25 @@ Tending pays off:
 - Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
 
 Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
+
+## Download
+
+Builds for Windows, macOS (Apple silicon and Intel) and Linux are on the
+[Releases page](https://github.com/TheBeege/sea-keeper/releases). Unpack and run `poseidon`,
+keeping the `assets` folder next to it. Saves go to your user data folder
+(`~/.local/share/poseidon/saves` on Linux, `~/Library/Application Support/poseidon/saves` on
+macOS, `%APPDATA%\poseidon\saves` on Windows).
+
+## Releasing
+
+1. Bump `version` in the root `Cargo.toml` (all crates share it) and run `cargo check` so
+   `Cargo.lock` follows.
+2. Move the notes under `## [Unreleased]` in `CHANGELOG.md` to a new `## [x.y.z] - date` section.
+3. Commit and push, then on GitHub choose Releases, Draft a new release, create the tag
+   `vX.Y.Z` on `main`, and publish.
+
+The Release workflow then checks that the tag matches the version, builds every platform,
+attaches the downloads and adds the changelog section to the release notes.
 
 ## Contributing
 

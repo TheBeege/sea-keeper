@@ -196,7 +196,7 @@ fn run_ticks(
         steps += 1;
         sim.0.step();
         if sim.0.tick.is_multiple_of(sim.0.ticks_per_season()) {
-            let _ = std::fs::create_dir_all("saves");
+            let _ = std::fs::create_dir_all(save_dir());
             let _ = std::fs::write(autosave_path(), sim.0.save());
         }
         let events = sim.0.drain_events();
@@ -212,13 +212,24 @@ fn run_ticks(
     }
 }
 
+/// Where saves go: `POSEIDON_SAVE_DIR` if set, else the user's data folder
+/// (for example `~/.local/share/poseidon/saves`), else `saves/` in the working directory.
+pub fn save_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("POSEIDON_SAVE_DIR") {
+        return PathBuf::from(dir);
+    }
+    dirs::data_dir()
+        .map(|d| d.join("poseidon").join("saves"))
+        .unwrap_or_else(|| PathBuf::from("saves"))
+}
+
 fn save_path() -> PathBuf {
-    PathBuf::from("saves/quicksave.bin")
+    save_dir().join("quicksave.bin")
 }
 
 /// Written at the start of every season; the menu's Continue button loads it.
 pub fn autosave_path() -> PathBuf {
-    PathBuf::from("saves/autosave.bin")
+    save_dir().join("autosave.bin")
 }
 
 fn save_keys(
@@ -229,7 +240,7 @@ fn save_keys(
 ) {
     if keys.just_pressed(KeyCode::F5) {
         let path = save_path();
-        let _ = std::fs::create_dir_all("saves");
+        let _ = std::fs::create_dir_all(save_dir());
         match std::fs::write(&path, sim.0.save()) {
             Ok(()) => feed.push(crate::i18n::t("save-done"), None),
             Err(e) => feed.push(

@@ -6,7 +6,7 @@ members = ["crates/sim", "crates/sim-cli", "crates/game"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-repository = ""
+repository = "https://github.com/TheBeege/sea-keeper"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

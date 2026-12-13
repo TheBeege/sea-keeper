@@ -328,7 +328,7 @@ pub struct CurrentLang(pub Lang);
 
 /// Where the language choice is kept.
 fn language_file() -> PathBuf {
-    PathBuf::from("saves/language.txt")
+    crate::sim_plugin::save_dir().join("language.txt")
 }
 
 /// Saved choice, then `POSEIDON_LANG`, then the system language, then English.
@@ -352,7 +352,7 @@ fn initial_language() -> Lang {
 /// Switch language, remember the choice, and tell the UI.
 pub fn choose_language(lang: Lang, current: &mut CurrentLang) {
     set_language(lang);
-    let _ = std::fs::create_dir_all("saves");
+    let _ = std::fs::create_dir_all(crate::sim_plugin::save_dir());
     let _ = std::fs::write(language_file(), lang.code());
     current.0 = lang;
 }
