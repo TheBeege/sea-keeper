@@ -1619,6 +1619,136 @@ pub fn recipe(id: &str) -> Option<Recipe> {
         )
         .shiny(0.45)
         .crowd(2),
+
+        // ---------------- Whale fall ----------------
+        "whalefall_bacteria" => Recipe::new(
+            build(|mb| mat(mb, 1.2, rgb(0.96, 0.95, 0.9), rgb(0.85, 0.9, 0.95), 13)),
+            Motion::Still,
+            Habit::Bottom,
+        ),
+        "osedax" => {
+            // A fuzz of short pale tubes with red-tipped plumes, rooted in bone.
+            let worms = |seed: u32, n: usize| {
+                build(move |mb| {
+                    tube_cluster(
+                        mb,
+                        n,
+                        0.3,
+                        (0.25, 0.5),
+                        0.03,
+                        rgb(0.95, 0.88, 0.85),
+                        seed,
+                        |mb, top, dir, _rng| {
+                            plume(
+                                mb,
+                                top - dir * 0.02,
+                                dir,
+                                0.12,
+                                5,
+                                rgb(0.9, 0.2, 0.25),
+                                rgb(1.0, 0.5, 0.5),
+                                1.0,
+                            );
+                        },
+                    )
+                })
+            };
+            Recipe::new(
+                worms(1201, 14),
+                Motion::Sway {
+                    amp: 0.05,
+                    speed: 1.2,
+                    k: 3.0,
+                },
+                Habit::Bottom,
+            )
+            .more(worms(1202, 10))
+        }
+        "whalefall_amphipod" => Recipe::new(
+            build(|mb| {
+                school(mb, 9, Vec3::new(0.5, 0.15, 0.5), 1211, |mb, s| {
+                    shrimp(mb, 0.18, rgb(0.92, 0.75, 0.6), false, false, s)
+                })
+            }),
+            swim(0.02, 7.0, 4.0, 0.2),
+            Habit::Swim {
+                range: 0.8,
+                speed: 0.6,
+            },
+        ),
+        "whalefall_mussel" => Recipe::new(
+            build(|mb| {
+                shell_bed(
+                    mb,
+                    14,
+                    0.35,
+                    0.18,
+                    rgb(0.3, 0.27, 0.2),
+                    rgb(0.62, 0.55, 0.4),
+                    0.08,
+                    1221,
+                )
+            }),
+            Motion::Still,
+            Habit::Bottom,
+        )
+        .shiny(0.4),
+        "king_crab" => Recipe::new(
+            build(|mb| {
+                crab(
+                    mb,
+                    &Crab {
+                        width: 0.7,
+                        depth: 0.6,
+                        height: 0.28,
+                        shell: rgb(0.75, 0.2, 0.12),
+                        under: rgb(0.92, 0.78, 0.6),
+                        legs: rgb(0.7, 0.2, 0.12),
+                        claw: rgb(0.8, 0.28, 0.16),
+                        claw_size: 0.2,
+                        long_arms: true,
+                        hairy: None,
+                        tail: false,
+                    },
+                    1231,
+                )
+            }),
+            Motion::Arms {
+                amp: 0.05,
+                speed: 2.0,
+                k: 1.0,
+                lobes: 3.0,
+            },
+            CRAWL,
+        ),
+        "sleeper_shark" => Recipe::new(
+            build(|mb| {
+                fish(
+                    mb,
+                    &Fish {
+                        len: 3.4,
+                        height: 0.62,
+                        width: 0.6,
+                        peak: 0.4,
+                        snout: 0.2,
+                        peduncle: 0.16,
+                        tail: Tail::Shark(0.7),
+                        dorsal: vec![(0.45, 0.55, 0.3, 0.3), (0.68, 0.76, 0.28, 0.3)],
+                        anal: vec![],
+                        pectoral: 0.25,
+                        back: rgb(0.28, 0.27, 0.27),
+                        belly: rgb(0.42, 0.4, 0.4),
+                        fin: rgb(0.26, 0.25, 0.25),
+                        fin_tip: None,
+                        eye: 0.05,
+                        ..default()
+                    },
+                    1241,
+                );
+            }),
+            swim(0.06, 0.8, 3.0, 0.05),
+            SWIM_SLOW,
+        ),
         _ => return None,
     };
     Some(r)

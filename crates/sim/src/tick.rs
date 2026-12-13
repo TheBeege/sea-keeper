@@ -165,6 +165,7 @@ impl Sim {
                 self.stats.col_methane[c] += added;
             }
         }
+        self.carcass_step();
         for env in &mut self.world.cells {
             env.sulfide *= 1.0 - wc.sulfide_decay;
             env.methane *= 1.0 - wc.methane_decay;

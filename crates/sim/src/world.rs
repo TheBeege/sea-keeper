@@ -98,6 +98,12 @@ pub struct World {
     pub seep_active: Vec<bool>,
     /// Chebyshev distance from each column to the nearest active vent (u32::MAX if none).
     pub vent_distance: Vec<u32>,
+    /// Whale carcasses on the seafloor, feeding or long since bare bone.
+    #[serde(default)]
+    pub carcasses: Vec<crate::endgame::Carcass>,
+    /// Chebyshev distance from each column to the nearest feeding whale fall (u32::MAX if none).
+    #[serde(default)]
+    pub fall_distance: Vec<u32>,
 }
 
 impl World {
@@ -369,6 +375,8 @@ impl World {
             seeps: Vec::new(),
             seep_active: Vec::new(),
             vent_distance: Vec::new(),
+            carcasses: Vec::new(),
+            fall_distance: vec![u32::MAX; w * h],
         };
         // Cold seeps sit on the continental slope, where buried organic matter has turned to
         // methane: three on the classic map, one per eight rows on a bigger one. Placed
@@ -395,6 +403,23 @@ impl World {
 
     pub fn any_seep_active(&self) -> bool {
         self.seep_active.iter().any(|&a| a)
+    }
+
+    /// A column on the deepest abyssal plain east of the ridge, mid-map: where the whale fall
+    /// start's carcass lands.
+    pub fn abyssal_column(&self) -> usize {
+        let y = self.height / 2;
+        let ridge_x = self.ridge_column() % self.width;
+        ((ridge_x + 3).min(self.width - 1)..self.width)
+            .chain(0..ridge_x.saturating_sub(3))
+            .map(|x| self.col_index(x, y))
+            .max_by(|a, b| {
+                self.columns[*a]
+                    .depth
+                    .total_cmp(&self.columns[*b].depth)
+                    .then(b.cmp(a))
+            })
+            .unwrap_or(0)
     }
 
     /// The column on the ridge crest nearest the map center: the deepest-but-ridge column

@@ -1,0 +1,62 @@
+// Endgames, whale falls and laurels. Winning an endgame never ends the game.
+// needs: every group needs at least one settled species (a group lists alternatives).
+// every_route_tier: also needs a settled species of at least that tier in every route
+// (deep, open water, coastal) other than the ones named in needs.
+(
+    endgames: [
+        (
+            id: "abyssal_hunter",
+            title: "Abyssal hunter",
+            text: "Settle sperm whales and Cuvier's beaked whales, the deepest divers on Earth.",
+            route: Some(Deep),
+            needs: [["sperm_whale"], ["cuvier_beaked_whale"]],
+            reward: 300.0,
+            done_line: "Olympus concedes the deep. One Cuvier's beaked whale was tracked diving 2,992 meters, and another stayed under for 3 hours and 42 minutes. Zeus cannot hold his breath through his own speeches.",
+        ),
+        (
+            id: "ocean_giant",
+            title: "Ocean giant",
+            text: "Settle a great whale (blue or humpback) and common dolphins in the open ocean.",
+            route: Some(OpenWater),
+            needs: [["blue_whale", "humpback_whale"], ["common_dolphin"]],
+            reward: 300.0,
+            done_line: "Olympus concedes the open sea. The blue whale is the largest animal known to have ever lived, bigger than any dinosaur, and it eats animals the size of a paperclip. Zeus has stopped calling himself the big one.",
+        ),
+        (
+            id: "coastal_ruler",
+            title: "Coastal ruler",
+            text: "Settle great white sharks and bottlenose dolphins along the coast.",
+            route: Some(Coastal),
+            needs: [["great_white"], ["bottlenose_dolphin"]],
+            reward: 300.0,
+            done_line: "Olympus concedes the coast. Bottlenose dolphins each have a signature whistle that works like a name, and they answer when another dolphin copies it. Zeus suspects they have one for him.",
+        ),
+        (
+            id: "orca_capstone",
+            title: "Wolves of the sea",
+            text: "Settle orcas while every route (deep, open water, coastal) has another top predator settled.",
+            needs: [["orca"]],
+            every_route_tier: Some(6),
+            reward: 600.0,
+            done_line: "Olympus gives up. Off South Africa, two orcas named Port and Starboard hunt great white sharks for their livers, and the sharks have fled the area. Zeus has also fled the area.",
+        ),
+    ],
+    whale_fall: (
+        // Species ids from the tier 6 roster. Ids not in the game are ignored.
+        carcass_species: ["sperm_whale", "cuvier_beaked_whale", "blue_whale", "humpback_whale", "orca"],
+        // Natural whale deaths (biomass, map-wide) per carcass that sinks.
+        biomass_per_carcass: 1.0,
+        max_carcasses: 8,
+        // Seasons of scavengers, enrichment and sulfide for a natural fall. Real falls take
+        // about 1.5, 4.5 and 50+ years; the sulfide stage is squeezed most.
+        stage_seasons: (4, 8, 40),
+        reef_seasons: 40,
+        detritus: 8.0,
+        sulfide: 6.0,
+        neighbor_share: 0.3,
+        // The whale fall start's carcass lasts three times as long as a natural one.
+        start_size: 3.0,
+    ),
+    // Each endgame won in any earlier game adds this much starting Glory to new games.
+    laurel_glory: 40.0,
+)

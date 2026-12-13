@@ -113,6 +113,11 @@ struct VentVisual(usize);
 /// A cold seep: a pale mound of methane ice with a thin stream of bubbles.
 #[derive(Component)]
 struct SeepVisual(usize);
+/// A whale fall: bones, with the soft body as a child that scavengers shrink away.
+#[derive(Component)]
+struct CarcassVisual(usize, usize);
+#[derive(Component)]
+struct CarcassFlesh;
 #[derive(Component)]
 struct SeepBubble {
     phase: f32,
@@ -145,6 +150,9 @@ struct Palette {
     chimney_mat: Handle<SeaMaterial>,
     puff: Handle<Mesh>,
     puff_mat: Handle<SeaMaterial>,
+    bones: Handle<Mesh>,
+    flesh: Handle<Mesh>,
+    bone_mat: Handle<SeaMaterial>,
     looks: Vec<Option<Look>>,
 }
 
@@ -185,6 +193,7 @@ impl Plugin for ViewPlugin {
                     sync_terrain,
                     sync_haze,
                     sync_vents,
+                    sync_carcasses,
                     animate_plumes,
                     animate_seeps,
                     sync_life,
@@ -288,6 +297,9 @@ fn build_scene(
         ),
         puff: meshes.add(scenery::smoke_puff()),
         puff_mat: still(&mut sea, 0.99, 1.0),
+        bones: meshes.add(scenery::whale_bones(5)),
+        flesh: meshes.add(scenery::whale_flesh(6)),
+        bone_mat: still(&mut sea, 1.0, 0.7),
         looks,
     };
 
@@ -665,6 +677,75 @@ fn sync_vents(
                         Transform::from_xyz(0.0, 6.0, 0.0),
                     ));
                 }
+            });
+    }
+}
+
+/// Whale falls: one skeleton per carcass, the soft body shrinking through the scavenger stage
+/// and gone by the sulfide stage. Bare bones sink into the sediment as the reef stage ends.
+fn sync_carcasses(
+    mut commands: Commands,
+    sim: Res<SimRes>,
+    palette: Res<Palette>,
+    mut q: Query<(Entity, &CarcassVisual, &mut Transform, &Children), Without<CarcassFlesh>>,
+    mut flesh: Query<&mut Transform, With<CarcassFlesh>>,
+) {
+    use sim::endgame::FallStage;
+    let world = &sim.0.world;
+    let cfg = sim.0.whale_fall_config();
+    let tps = sim.0.data.world.ticks_per_season;
+    let mut shown = Vec::new();
+    for (e, cv, mut tr, children) in &mut q {
+        let Some(c) = world.carcasses.get(cv.0).filter(|c| c.col == cv.1) else {
+            commands.entity(e).despawn();
+            continue;
+        };
+        let (stage, f) = c.stage(cfg, tps);
+        let body = match stage {
+            FallStage::Scavengers => 1.0 - 0.8 * f as f32,
+            FallStage::Enrichment => 0.2 * (1.0 - f as f32),
+            _ => 0.0,
+        };
+        let sink = if stage == FallStage::Reef {
+            f as f32 * 0.6
+        } else {
+            0.0
+        };
+        let base = col_center(world, c.col);
+        tr.translation.y = terrain::height_at(world, base.x, base.z) - sink;
+        for child in children.iter() {
+            if let Ok(mut ft) = flesh.get_mut(child) {
+                ft.scale = Vec3::new(body, body.max(0.001), 1.0).max(Vec3::splat(0.001));
+            }
+        }
+        shown.push(cv.0);
+    }
+    for (i, c) in world.carcasses.iter().enumerate() {
+        if shown.contains(&i) {
+            continue;
+        }
+        let base = col_center(world, c.col);
+        let y = terrain::height_at(world, base.x, base.z);
+        commands
+            .spawn((
+                CarcassVisual(i, c.col),
+                Transform::from_translation(Vec3::new(base.x, y, base.z))
+                    .with_rotation(Quat::from_rotation_y(c.col as f32 * 0.7))
+                    .with_scale(Vec3::splat(1.3)),
+                Visibility::Visible,
+            ))
+            .with_children(|p| {
+                p.spawn((
+                    Mesh3d(palette.bones.clone()),
+                    MeshMaterial3d(palette.bone_mat.clone()),
+                    Transform::default(),
+                ));
+                p.spawn((
+                    CarcassFlesh,
+                    Mesh3d(palette.flesh.clone()),
+                    MeshMaterial3d(palette.bone_mat.clone()),
+                    Transform::default(),
+                ));
             });
     }
 }

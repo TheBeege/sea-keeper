@@ -14,6 +14,7 @@ mod guide;
 mod hud;
 mod log;
 mod menu;
+mod triumph;
 
 use crate::AppState;
 use crate::camera::OrbitCam;
@@ -111,6 +112,8 @@ pub enum UiAction {
     ShowMe(usize),
     GuideNext,
     GuideSkip,
+    /// Dismiss the endgame screen.
+    CloseTriumph,
 }
 
 pub struct UiPlugin;
@@ -135,6 +138,7 @@ impl Plugin for UiPlugin {
                 guide::GuidePlugin,
                 drawer::DrawerPlugin,
                 codex::CodexPlugin,
+                triumph::TriumphPlugin,
             ));
     }
 }
@@ -292,6 +296,7 @@ pub fn home_branch(start: Start) -> Branch {
         Start::Kelp => Branch::Kelp,
         Start::Seeps => Branch::Seeps,
         Start::Reef => Branch::Reef,
+        Start::WhaleFall => Branch::WhaleFall,
     }
 }
 
@@ -321,6 +326,7 @@ fn on_activate(
     mut settings: ResMut<Settings>,
     mut cam: ResMut<OrbitCam>,
     sim: Option<Res<SimRes>>,
+    mut party: ResMut<crate::profile::Celebration>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
@@ -362,6 +368,7 @@ fn on_activate(
             ui.layers_menu = false;
         }
         UiAction::CloseCodex => ui.codex_open = false,
+        UiAction::CloseTriumph => party.0 = None,
         UiAction::CodexBranch(b) => ui.codex_branch = b,
         UiAction::Species(s) => {
             selection.species = Some(s);

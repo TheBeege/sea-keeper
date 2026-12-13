@@ -106,9 +106,12 @@ impl Sim {
     fn eligible(&self, s: usize) -> bool {
         let def = &self.data.species[s];
         let seeps = self.world.any_seep_active();
-        // Sulfide comes from active vents, or from seeps once methane-eaters are turning
+        // Sulfide comes from active vents, feeding whale falls, or from seeps once methane-eaters are turning
         // methane into sulfide there.
+        let cfg = &self.data.endgames.whale_fall;
+        let tps = self.data.world.ticks_per_season;
         let sulfide = self.world.vents.iter().any(|v| v.active)
+            || self.world.carcasses.iter().any(|c| c.feeding(cfg, tps))
             || (seeps
                 && self.data.species.iter().enumerate().any(|(j, o)| {
                     o.energy == Some(Energy::Methane)
@@ -221,6 +224,7 @@ impl Sim {
     pub(crate) fn season_end(&mut self) {
         let n = self.data.species.len();
         let wc = self.data.world.clone();
+        self.whale_deaths();
 
         // Local history for attraction.
         let lh = &mut self.local;

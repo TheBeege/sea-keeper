@@ -24,12 +24,13 @@ impl Plugin for CodexPlugin {
 #[derive(Component)]
 struct CodexRoot;
 
-const BRANCH_ORDER: [Branch; 5] = [
+const BRANCH_ORDER: [Branch; 6] = [
     Branch::Vents,
     Branch::OpenOcean,
     Branch::Kelp,
     Branch::Seeps,
     Branch::Reef,
+    Branch::WhaleFall,
 ];
 
 fn state_code(st: SpeciesState) -> u8 {
@@ -69,6 +70,7 @@ fn update_codex(
     for r in &s.rules {
         state_code(r.state).hash(&mut h);
     }
+    s.endgames_won.hash(&mut h);
     let key = (ui.codex_branch, selection.species, h.finish());
     if *last == Some(key) && !lang.is_changed() && !root.is_empty() {
         return;
@@ -115,6 +117,7 @@ fn update_codex(
             .with_children(|p| {
                 header(p, &icons);
                 tabs(p, s, &ui, &icons);
+                endgames(p, s, &icons);
                 legend(p);
                 p.spawn(Node {
                     flex_grow: 1.0,
@@ -227,6 +230,72 @@ fn tabs(p: &mut ChildSpawnerCommands, s: &sim::Sim, ui: &UiState, icons: &Icons)
     });
 }
 
+/// The endgames: one card per route plus the capstone, with progress toward each.
+fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
+    if s.data.endgames.endgames.is_empty() {
+        return;
+    }
+    p.spawn(Node {
+        column_gap: px(8),
+        row_gap: px(8),
+        flex_wrap: FlexWrap::Wrap,
+        align_items: AlignItems::Stretch,
+        ..default()
+    })
+    .with_children(|row| {
+        for (i, e) in s.data.endgames.endgames.iter().enumerate() {
+            let won = s.endgame_won(i);
+            let (have, need) = s.endgame_progress(i);
+            let color = match e.route {
+                Some(sim::Route::Deep) => ORANGE,
+                Some(sim::Route::OpenWater) => BLUE,
+                Some(sim::Route::Coastal) => GREEN,
+                None => GOLD,
+            };
+            row.spawn((
+                Node {
+                    width: px(300),
+                    flex_grow: 1.0,
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(4),
+                    padding: UiRect::axes(px(12), px(8)),
+                    ..panel_node(10.0)
+                },
+                BackgroundColor(if won { alpha(GOLD, 0.1) } else { CARD }),
+                BorderColor::all(if won { alpha(GOLD, 0.8) } else { LINE }),
+            ))
+            .with_children(|c| {
+                c.spawn(Node {
+                    column_gap: px(6),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|h| {
+                    h.spawn(icons.node(Icon::Laurel, 16.0, if won { GOLD } else { color }));
+                    h.spawn(heading(i18n::endgame_title(e), 14.0, INK));
+                    h.spawn(Node {
+                        flex_grow: 1.0,
+                        ..default()
+                    });
+                    h.spawn(text(
+                        if won {
+                            t("endgame-won")
+                        } else {
+                            tf(
+                                "codex-count",
+                                &targs! { "settled" => have as i64, "total" => need as i64 },
+                            )
+                        },
+                        12.0,
+                        if won { GOLD } else { QUIET },
+                    ));
+                });
+                c.spawn(text(i18n::endgame_text(e), 11.0, BODY));
+            });
+        }
+    });
+}
+
 fn legend(p: &mut ChildSpawnerCommands) {
     p.spawn(Node {
         column_gap: px(14),
@@ -267,15 +336,6 @@ fn legend(p: &mut ChildSpawnerCommands) {
     });
 }
 
-/// The three routes the branches merge into from tier 4 up: deep, open water and coastal.
-fn route(b: Branch) -> u8 {
-    match b {
-        Branch::Vents | Branch::Seeps => 0,
-        Branch::OpenOcean => 1,
-        Branch::Kelp | Branch::Reef => 2,
-    }
-}
-
 /// Does species `i` belong on branch tab `b`? Its own branch always; from tier 4 up, also
 /// every branch of its route, and of any route whose tier 4+ animals it eats (orcas show
 /// up everywhere).
@@ -287,12 +347,12 @@ fn in_tab(s: &sim::Sim, i: usize, b: Branch) -> bool {
     if def.tier < 4 {
         return false;
     }
-    route(def.branch) == route(b)
+    def.branch.route() == b.route()
         || def.diet.iter().any(|d| {
             s.data
                 .species
                 .iter()
-                .any(|o| o.id == d.food && o.tier >= 4 && route(o.branch) == route(b))
+                .any(|o| o.id == d.food && o.tier >= 4 && o.branch.route() == b.route())
         })
 }
 

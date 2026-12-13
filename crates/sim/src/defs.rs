@@ -13,16 +13,49 @@ pub enum Branch {
     OpenOcean,
     Kelp,
     Reef,
+    /// Unlocked after the player's first settled whale: life on a sunken carcass.
+    WhaleFall,
+}
+
+/// The three roads branches merge into from tier 4 up. Each ends in its own endgame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Route {
+    Deep,
+    OpenWater,
+    Coastal,
+}
+
+impl Route {
+    pub const ALL: [Route; 3] = [Route::Deep, Route::OpenWater, Route::Coastal];
 }
 
 impl Branch {
-    pub const ALL: [Branch; 5] = [
+    /// Every branch, including whale fall.
+    pub const ALL: [Branch; 6] = [
+        Branch::Vents,
+        Branch::Seeps,
+        Branch::OpenOcean,
+        Branch::Kelp,
+        Branch::Reef,
+        Branch::WhaleFall,
+    ];
+    /// The five branches open from the first game.
+    pub const CLASSIC: [Branch; 5] = [
         Branch::Vents,
         Branch::Seeps,
         Branch::OpenOcean,
         Branch::Kelp,
         Branch::Reef,
     ];
+
+    /// The route this branch joins from tier 4 up.
+    pub fn route(self) -> Route {
+        match self {
+            Branch::Vents | Branch::Seeps | Branch::WhaleFall => Route::Deep,
+            Branch::OpenOcean => Route::OpenWater,
+            Branch::Kelp | Branch::Reef => Route::Coastal,
+        }
+    }
 
     pub fn index(self) -> usize {
         self as usize
@@ -36,6 +69,7 @@ impl Branch {
             Branch::OpenOcean => 'O',
             Branch::Kelp => 'K',
             Branch::Reef => 'R',
+            Branch::WhaleFall => 'W',
         }
     }
 
@@ -46,6 +80,7 @@ impl Branch {
             Branch::OpenOcean => "open ocean",
             Branch::Kelp => "kelp forest",
             Branch::Reef => "coral reef",
+            Branch::WhaleFall => "whale fall",
         }
     }
 }
@@ -217,6 +252,9 @@ pub struct SpeciesDef {
     /// Only lives within this many columns of a leaking cold seep.
     #[serde(default)]
     pub needs_seep_within: Option<u32>,
+    /// Only lives within this many columns of a whale fall that is still feeding the seafloor.
+    #[serde(default)]
+    pub needs_fall_within: Option<u32>,
     /// Only lives where the seafloor is at most this deep (meters).
     #[serde(default)]
     pub max_depth: Option<f64>,
@@ -464,4 +502,7 @@ pub struct GameData {
     pub powers: PowersConfig,
     pub events: EventsConfig,
     pub goals: Vec<crate::goals::GoalDef>,
+    /// Endgames, whale falls and laurels (`endgames.ron`).
+    #[serde(default)]
+    pub endgames: crate::endgame::EndgamesFile,
 }

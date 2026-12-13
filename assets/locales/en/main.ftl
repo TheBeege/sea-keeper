@@ -470,3 +470,25 @@ log-aeolus = Aeolus's winds blow
 log-conch = Triton's conch
 log-power-unlocked = New power: { $name }
 log-prophecy = Proteus speaks
+
+# Endgames and whale fall
+start-whalefall = Whale fall
+tab-whalefall = Whale fall
+branch-whalefall = whale fall
+branch-blurb-whalefall = A dead whale on the abyssal plain. Scavengers strip it, worms eat the bones, and the fat turns into a tiny vent.
+branch-energy-whalefall = a whale carcass, then its sulfide
+branch-locked-whalefall = Settle a whale in any game to unlock this start.
+opening-whalefall = Triton: Lord, the sea is empty and Olympus is laughing. One of your whales has sunk to the abyssal plain, and the hagfish are already on their way. It will feed the deep for decades if you move quickly.
+guide-welcome-whalefall = Your sea starts on a whale carcass on the deep seafloor. It feeds scavengers first, then bone eaters, then sulfide-loving mats, and one day it is only bones. Shake the ridge and wake the seeps before it runs out.
+log-whalefall = A whale fall
+feed-whalefall = A whale carcass has come to rest on the seafloor. Scavengers first, then bone worms, then decades of sulfide.
+log-whalefall-unlocked = New start: Whale fall
+feed-whalefall-unlocked = Your first whale has settled. From your next game on, you can start on a sunken whale.
+log-endgame = Olympus concedes: { $title } (+{ $reward })
+endgame-won = Won
+triumph-kicker = Olympus concedes
+triumph-reward = +{ $reward } Glory
+triumph-laurels = { $count } of { $total } endgames won in this sea. Each is a laurel that adds starting Glory to every future game.
+triumph-continue = Keep ruling
+menu-laurels = Laurels: { $count } (+{ $glory } starting Glory)
+log-laurels = Your laurels: { $count }, worth +{ $glory } starting Glory.

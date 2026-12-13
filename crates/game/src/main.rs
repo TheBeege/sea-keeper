@@ -11,6 +11,7 @@ mod audio;
 mod camera;
 mod devshot;
 mod i18n;
+mod profile;
 mod settings;
 mod sim_plugin;
 mod triton;
@@ -48,6 +49,7 @@ fn main() {
         .add_plugins((
             i18n::I18nPlugin,
             sim_plugin::SimPlugin,
+            profile::ProfilePlugin,
             camera::CameraPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
