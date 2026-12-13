@@ -154,6 +154,8 @@ struct BuiltDepths(Vec<f64>);
 struct LifeVisuals {
     entities: HashMap<(usize, usize), Vec<Entity>>,
     timer: f32,
+    /// The zone the creature window was last centered on.
+    center: (i64, i64),
 }
 
 pub struct ViewPlugin;
@@ -523,6 +525,11 @@ fn sync_haze(
         &mut Visibility,
     )>,
 ) {
+    // Nothing to redo unless the sim advanced or the view changed (thousands of tiles on a
+    // big map).
+    if !(sim.is_changed() || slice.is_changed() || palette.is_changed()) {
+        return;
+    }
     let s = &sim.0;
     let producers: Vec<usize> = (0..s.data.species.len())
         .filter(|&i| {
@@ -692,42 +699,127 @@ fn hash(a: usize, b: usize, i: usize) -> f32 {
     (x % 10_000) as f32 / 10_000.0
 }
 
+/// Creatures are only modeled near where the camera looks, so their number (and their
+/// triangles) stays the same however big the map is. Within `LIFE_NEAR` zones of the focus
+/// every zone gets its full crowd; out to `LIFE_FAR` a zone shows one stand-in, its most
+/// plentiful creature; beyond that the haze and overlays show where life is.
+const LIFE_NEAR: i64 = 12;
+const LIFE_FAR: i64 = 24;
+
 fn sync_life(
     mut commands: Commands,
     time: Res<Time>,
     sim: Res<SimRes>,
     palette: Res<Palette>,
+    cam: Res<crate::camera::OrbitCam>,
     mut life: ResMut<LifeVisuals>,
 ) {
     life.timer -= time.delta_secs();
-    if life.timer > 0.0 {
+    let s = &sim.0;
+    let world = &s.world;
+    let (fx, fz) = col_at(world, cam.focus);
+    // Refresh twice a second, or at once when the camera has moved a few zones.
+    let moved = (fx - life.center.0).abs().max((fz - life.center.1).abs()) >= 3;
+    if life.timer > 0.0 && !moved {
         return;
     }
     life.timer = 0.5;
-    let s = &sim.0;
+    life.center = (fx, fz);
+    let (w, h) = (world.width as i64, world.height as i64);
+    // Drop everything outside the far ring.
+    life.entities.retain(|&(cell, _), list| {
+        let col = (cell / SLOTS) as i64;
+        let d = (col % w - fx).abs().max((col / w - fz).abs());
+        if d > LIFE_FAR {
+            for e in list.drain(..) {
+                commands.entity(e).despawn();
+            }
+            false
+        } else {
+            true
+        }
+    });
+    for z in (fz - LIFE_FAR).max(0)..=(fz + LIFE_FAR).min(h - 1) {
+        for x in (fx - LIFE_FAR).max(0)..=(fx + LIFE_FAR).min(w - 1) {
+            let col = (z * w + x) as usize;
+            let near = (x - fx).abs().max((z - fz).abs()) <= LIFE_NEAR;
+            // Out in the far ring a zone shows a single stand-in: its most plentiful
+            // creature.
+            let stand_in = (!near).then(|| {
+                let mut best = (0.05, usize::MAX, usize::MAX);
+                for slot in 0..SLOTS {
+                    let cell = World::cell_index(col, slot);
+                    for sp in 0..world.n_species {
+                        let b = world.pop(cell, sp);
+                        if b > best.0 && palette.looks[sp].is_some() {
+                            best = (b, cell, sp);
+                        }
+                    }
+                }
+                (best.1, best.2)
+            });
+            for slot in 0..SLOTS {
+                let cell = World::cell_index(col, slot);
+                if world.cells[cell].exists {
+                    let only = stand_in.map(|(c, sp)| if c == cell { sp } else { usize::MAX });
+                    sync_cell(&mut commands, s, &palette, &mut life, cell, only);
+                }
+            }
+        }
+    }
+}
+
+/// The zone (x, z) under a point, clamped to the map.
+fn col_at(world: &World, p: Vec3) -> (i64, i64) {
+    let x = (p.x / COL + world.width as f32 / 2.0).floor() as i64;
+    let z = (p.z / COL + world.height as f32 / 2.0).floor() as i64;
+    (
+        x.clamp(0, world.width as i64 - 1),
+        z.clamp(0, world.height as i64 - 1),
+    )
+}
+
+/// Spawn or despawn one cell's creatures to match its populations.
+fn sync_cell(
+    commands: &mut Commands,
+    s: &sim::Sim,
+    palette: &Palette,
+    life: &mut LifeVisuals,
+    cell: usize,
+    // In the far ring: the one species to show here, as a single model.
+    only: Option<usize>,
+) {
     let world = &s.world;
     let n = world.n_species;
-    for cell in 0..world.n_cells() {
-        if !world.cells[cell].exists {
-            continue;
-        }
-        let col = cell / SLOTS;
-        let slot = cell % SLOTS;
-        for sp in 0..n {
+    let col = cell / SLOTS;
+    let slot = cell % SLOTS;
+    for sp in 0..n {
+        {
             let Some(look) = &palette.looks[sp] else {
                 continue;
             };
             let b = world.pop(cell, sp);
-            let want = if b > 0.05 {
+            let mut want = if b > 0.05 {
                 (1.0 + (1.0 + b * 4.0).log2()).min(8.0) as usize
             } else {
                 0
             };
+            if let Some(o) = only {
+                want = if o == sp { want.min(1) } else { 0 };
+            }
+            // Only touch the map for cells that have, or had, something to show.
+            if want == 0 && !life.entities.contains_key(&(cell, sp)) {
+                continue;
+            }
             let list = life.entities.entry((cell, sp)).or_default();
             while list.len() > want {
                 if let Some(e) = list.pop() {
                     commands.entity(e).despawn();
                 }
+            }
+            if want == 0 {
+                life.entities.remove(&(cell, sp));
+                continue;
             }
             if list.len() < want {
                 let c = col_center(world, col);
@@ -874,6 +966,14 @@ fn sync_overlay(
         &mut Visibility,
     )>,
 ) {
+    if !(sim.is_changed()
+        || overlay.is_changed()
+        || slice.is_changed()
+        || selection.is_changed()
+        || palette.is_changed())
+    {
+        return;
+    }
     let world = &sim.0.world;
     for (tile, mut tr, mut m, mut vis) in &mut q {
         if *overlay == Overlay::None
