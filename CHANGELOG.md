@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+- Credits and about. A link under the title screen's buttons opens a page with the game's
+  version, its creator, Bryan "Beege" Berry, and its MIT license, plus credits for the NOAA
+  SanctSound hydrophone recordings, the Noto fonts and the bubble sound model, and every
+  open-source Rust crate the game is built on, grouped by license. The full license texts ship
+  in `assets/credits/THIRD_PARTY_LICENSES.md`; `tools/gen_credits.sh` (cargo-about) rebuilds
+  both after a dependency changes, and a test fails if the list falls out of date.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

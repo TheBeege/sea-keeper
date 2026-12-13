@@ -862,3 +862,22 @@ ach-prophecy-title = 꽉 붙잡아라
 ach-prophecy-text = 프로테우스의 예언을 들으세요.
 ach-all_challenges-title = 바닥난 올림포스
 ach-all_challenges-text = 한 게임에서 시작 지점의 모든 도전을 완료하세요.
+
+# Credits and about
+credits-open = 크레딧 및 정보 · v{ $version }
+credits-title = 크레딧 및 정보
+credits-version = 버전 { $version }
+credits-created-by = 만든 사람
+credits-license = Sea Keeper는 MIT 라이선스를 따르는 무료 오픈 소스 소프트웨어입니다. 자유롭게 사용, 복사, 수정, 공유할 수 있습니다.
+credits-made-with = Rust와 Bevy 게임 엔진으로 만들었습니다.
+credits-sounds = 소리
+credits-sounds-body = 고래의 노래, 물고기 합창, 딱총새우, 물범 울음소리는 미국 국립 해양 보호구역에 설치된 NOAA SanctSound 수중 청음기의 실제 녹음이며, 퍼블릭 도메인입니다. 나머지 소리는 모두 고대 그리스 악기 모델로 합성했습니다.
+credits-fonts = 글꼴
+credits-fonts-body = 글자는 SIL Open Font License에 따라 Google의 Noto 글꼴을 사용합니다.
+credits-science = 과학
+credits-science-body = 거품 소리는 거품이 생길 때 울리는 방식을 따른 물리 모델로 만들었습니다.
+credits-thanks = 감사의 말
+credits-thanks-body = 진짜 바다를 녹음하고 연구하고 지키는 모든 분들, 그리고 이 바다를 돌보는 당신께 감사드립니다.
+credits-software = 오픈 소스 소프트웨어
+credits-software-body = Sea Keeper는 오픈 소스 Rust 크레이트 { $count }개 위에 만들어졌습니다. 만든 분들께 감사드립니다.
+credits-licenses-file = 모든 라이선스 전문은 게임 옆 { $file }에 있습니다.

@@ -865,3 +865,25 @@ ach-prophecy-title = कसकर पकड़ो
 ach-prophecy-text = प्रोटियस की एक भविष्यवाणी सुनें।
 ach-all_challenges-title = ओलंपस के विचार ख़त्म
 ach-all_challenges-text = एक खेल में अपनी शुरुआत की सभी चुनौतियाँ पूरी करें।
+
+# Credits and about
+credits-open = क्रेडिट और परिचय · v{ $version }
+credits-title = क्रेडिट और परिचय
+credits-version = संस्करण { $version }
+credits-created-by = रचनाकार
+credits-license = Sea Keeper MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। आप इसे इस्तेमाल, कॉपी, बदल और साझा कर सकते हैं।
+credits-made-with = Rust और Bevy गेम इंजन से बनाया गया।
+credits-sounds = ध्वनियाँ
+credits-sounds-body = व्हेल के गीत, मछलियों के कोरस, स्नैपिंग श्रिम्प और सील की आवाज़ें असली रिकॉर्डिंग हैं, जो अमेरिका के राष्ट्रीय समुद्री अभयारण्यों में लगे NOAA के SanctSound हाइड्रोफ़ोन से ली गई हैं और सार्वजनिक डोमेन में हैं। बाकी सभी ध्वनियाँ प्राचीन यूनानी वाद्यों के मॉडल से बनाई गई हैं।
+credits-fonts = फ़ॉन्ट
+credits-fonts-body = पाठ Google के Noto फ़ॉन्ट में है, जो SIL Open Font License के तहत उपयोग किए गए हैं।
+credits-science = विज्ञान
+credits-science-body = बुलबुलों की आवाज़ एक भौतिक मॉडल पर आधारित है कि बनते समय बुलबुले कैसे गूँजते हैं।
+credits-thanks = धन्यवाद
+credits-thanks-body = असली समुद्र को रिकॉर्ड करने, समझने और बचाने वाले सभी लोगों को, और इस समुद्र की देखभाल करने के लिए आपको।
+credits-software = ओपन सोर्स सॉफ़्टवेयर
+credits-software-body = { $count ->
+    [one] Sea Keeper 1 ओपन सोर्स Rust क्रेट पर बना है। इसके रचनाकारों को धन्यवाद।
+   *[other] Sea Keeper { $count } ओपन सोर्स Rust क्रेट पर बना है। इनके रचनाकारों को धन्यवाद।
+}
+credits-licenses-file = हर लाइसेंस का पूरा पाठ गेम के साथ { $file } में है।

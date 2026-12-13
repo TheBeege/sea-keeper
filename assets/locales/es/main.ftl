@@ -916,3 +916,25 @@ ach-prophecy-title = Sujétalo fuerte
 ach-prophecy-text = Escucha una profecía de Proteo.
 ach-all_challenges-title = El Olimpo se queda sin ideas
 ach-all_challenges-text = Completa todos los desafíos de tu inicio en una partida.
+
+# Credits and about
+credits-open = Créditos e información · v{ $version }
+credits-title = Créditos e información
+credits-version = Versión { $version }
+credits-created-by = Creado por
+credits-license = Sea Keeper es software libre y de código abierto bajo la licencia MIT. Puedes usarlo, copiarlo, modificarlo y compartirlo.
+credits-made-with = Hecho con Rust y el motor de juegos Bevy.
+credits-sounds = Sonidos
+credits-sounds-body = Los cantos de ballena, los coros de peces, los camarones pistola y los ladridos de focas son grabaciones reales de los hidrófonos SanctSound de la NOAA en los Santuarios Marinos Nacionales de EE. UU., de dominio público. Todos los demás sonidos se sintetizan a partir de modelos de instrumentos de la antigua Grecia.
+credits-fonts = Tipografías
+credits-fonts-body = El texto usa las fuentes Noto de Google, bajo la SIL Open Font License.
+credits-science = Ciencia
+credits-science-body = El sonido de las burbujas sigue un modelo físico de cómo vibran al formarse.
+credits-thanks = Gracias
+credits-thanks-body = A quienes graban, estudian y protegen el océano real, y a ti por cuidar este.
+credits-software = Software de código abierto
+credits-software-body = { $count ->
+    [one] Sea Keeper se construye sobre 1 crate de Rust de código abierto. Gracias a quienes lo crearon.
+   *[other] Sea Keeper se construye sobre { $count } crates de Rust de código abierto. Gracias a quienes los crearon.
+}
+credits-licenses-file = El texto completo de cada licencia está en { $file }, junto al juego.

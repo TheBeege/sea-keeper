@@ -882,3 +882,28 @@ ach-prophecy-title = أمسكه بقوة
 ach-prophecy-text = استمع إلى نبوءة من بروتيوس.
 ach-all_challenges-title = نفدت أفكار الأولمب
 ach-all_challenges-text = أنجز كل تحديات بدايتك في لعبة واحدة.
+
+# Credits and about
+credits-open = الشكر وحول اللعبة · v{ $version }
+credits-title = الشكر وحول اللعبة
+credits-version = الإصدار { $version }
+credits-created-by = من صنع
+credits-license = Sea Keeper برنامج حر ومفتوح المصدر بموجب رخصة MIT. يمكنك استخدامه ونسخه وتعديله ومشاركته.
+credits-made-with = صُنعت باستخدام Rust ومحرك الألعاب Bevy.
+credits-sounds = الأصوات
+credits-sounds-body = أغاني الحيتان وجوقات الأسماك وطقطقة الروبيان ونباح الفقمات تسجيلات حقيقية من سماعات SanctSound المائية التابعة لـ NOAA في المحميات البحرية الوطنية الأمريكية، وهي ملك عام. أما بقية الأصوات فمُركّبة من نماذج لآلات يونانية قديمة.
+credits-fonts = الخطوط
+credits-fonts-body = النصوص مكتوبة بخطوط Noto من Google، بموجب رخصة SIL Open Font License.
+credits-science = العلم
+credits-science-body = أصوات الفقاعات تتبع نموذجًا فيزيائيًا لرنين الفقاعات عند تكوّنها.
+credits-thanks = شكرًا
+credits-thanks-body = لكل من يسجّل المحيط الحقيقي ويدرسه ويحميه، ولك لأنك ترعى هذا المحيط.
+credits-software = البرمجيات مفتوحة المصدر
+credits-software-body = { $count ->
+    [one] بُنيت Sea Keeper على حزمة Rust واحدة مفتوحة المصدر. شكرًا لمؤلفيها.
+    [two] بُنيت Sea Keeper على حزمتي Rust مفتوحتي المصدر. شكرًا لمؤلفيهما.
+    [few] بُنيت Sea Keeper على { $count } حزم Rust مفتوحة المصدر. شكرًا لمؤلفيها.
+    [many] بُنيت Sea Keeper على { $count } حزمة Rust مفتوحة المصدر. شكرًا لمؤلفيها.
+   *[other] بُنيت Sea Keeper على { $count } حزمة Rust مفتوحة المصدر. شكرًا لمؤلفيها.
+}
+credits-licenses-file = النص الكامل لكل رخصة موجود في { $file } بجانب اللعبة.

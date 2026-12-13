@@ -560,6 +560,7 @@ mod tests {
             "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
+            "version" => "0.2.0", "file" => "f",
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);
