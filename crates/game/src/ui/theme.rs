@@ -72,6 +72,7 @@ pub enum Icon {
     Cutaway,
     Codex,
     Gear,
+    EyeOff,
     Globe,
     Close,
     ChevronRight,
@@ -134,6 +135,7 @@ impl Icon {
             Cutaway => "icons/cutaway.png",
             Codex => "icons/codex.png",
             Gear => "icons/gear.png",
+            EyeOff => "icons/eye-off.png",
             Globe => "icons/globe.png",
             Close => "icons/close.png",
             ChevronRight => "icons/chevron-right.png",
@@ -169,7 +171,7 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 55] = {
+pub const ALL_ICONS: [Icon; 56] = {
     use Icon::*;
     [
         Bolt,
@@ -198,6 +200,7 @@ pub const ALL_ICONS: [Icon; 55] = {
         Cutaway,
         Codex,
         Gear,
+        EyeOff,
         Globe,
         Close,
         ChevronRight,

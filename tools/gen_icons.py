@@ -47,6 +47,7 @@ ICONS = {
     "pause": ("M8 5v14M16 5v14", False),
     "play": ("M7 4l12 8-12 8z", True),
     "layers": ("M12 3l9 5-9 5-9-5zM3 13l9 5 9-5", False),
+    "eye-off": ("M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16", False),
     "cutaway": ("M4 6h16M4 12h10M4 18h6", False),
     "codex": ("M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM19 19v2H6", False),
     "gear": ("M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1", False),

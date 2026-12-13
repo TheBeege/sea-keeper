@@ -66,7 +66,7 @@ P (or the camera button in the top bar) pauses the sea, hides the interface and 
 camera: WASD to fly, R/F up and down, Shift to go faster, right-drag to look around, the wheel to
 glide forward. Click the sea to focus there. The panel at the bottom sets a filter (natural,
 vivid, warm, cool, noir, faded, abyss, glow), depth of field, focus, water clarity (fog),
-brightness, field of view, tilt and the cutaway. H hides the panel; Space, Enter or Take photo
+brightness, field of view, tilt and the cutaway. H (the hide-HUD key) hides the panel; Space, Enter or Take photo
 saves a PNG; Esc or Leave puts the camera back where it was. F12 takes a photo at any time,
 interface and all.
 

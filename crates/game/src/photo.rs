@@ -12,9 +12,10 @@
 use crate::AppState;
 use crate::camera::{MainCamera, OrbitCam};
 use crate::i18n::{t, tf};
-use crate::settings::{Action, Settings, SettingsScreen, key_label};
+use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::{SimRes, Speed};
 use crate::targs;
+use crate::ui::hide::HudHidden;
 use crate::ui::theme::*;
 use crate::ui::{GameMenu, Targeting, UiHover, UiState};
 use crate::view::{COL, DepthSlice, depth_to_y, ray_to_floor};
@@ -360,6 +361,8 @@ pub struct PhotoMode {
     pos: Vec3,
     yaw: f32,
     pitch: f32,
+    /// The HUD was already hidden (its hide button) before entering.
+    hud_was_hidden: bool,
     /// The cutaway before entering, put back on leaving.
     slice_before: usize,
     /// Orbit distance on entering: the fog's normal reach is based on it.
@@ -523,7 +526,7 @@ fn photo_keys(
     if !photo.on {
         return;
     }
-    if keys.just_pressed(KeyCode::KeyH) {
+    if keys.just_pressed(settings.bindings.key(Action::HideHud)) {
         photo.panel_hidden = !photo.panel_hidden;
     }
     if keys.any_just_pressed([KeyCode::Space, KeyCode::Enter, KeyCode::NumpadEnter]) {
@@ -559,6 +562,7 @@ fn enter_exit(
     icons: Res<Icons>,
     settings: Res<Settings>,
     mut slice: ResMut<DepthSlice>,
+    mut hud: ResMut<HudHidden>,
 ) {
     if photo.want_exit {
         photo.want_exit = false;
@@ -579,6 +583,11 @@ fn enter_exit(
         photo.fog_base = orbit.distance;
         photo.look.focus = orbit.distance;
         photo.slice_before = slice.0;
+        // Photo mode owns hiding while it is on: the hide key and stray input leave the HUD
+        // hidden.
+        photo.hud_was_hidden = hud.hidden;
+        hud.held = true;
+        hud.hide();
         photo.look.cutaway = slice.0;
         photo.status = None;
         photo.dirty = true;
@@ -597,6 +606,10 @@ fn enter_exit(
         }
         photo.paused_sim = false;
         slice.0 = photo.slice_before;
+        hud.held = false;
+        if !photo.hud_was_hidden {
+            hud.show();
+        }
         photo.panel_hidden = false;
         photo.countdown = None;
         // The orbit camera's own systems put the camera back where it was and set the fog.
@@ -664,8 +677,8 @@ fn leave_on_exit(
 /// Hide every interface root but the photo panel. Runs every frame so toasts and rebuilt
 /// parts stay hidden too.
 ///
-/// The "Plan iOS and Android builds" work adds a hide-HUD toggle (`ui::hide::HudHidden`,
-/// with a `held` flag for photo mode); once both are in, this can lean on it for the HUD.
+/// The HUD itself is also held hidden through `HudHidden` (see `enter_exit`), so the HUD's
+/// own hide key and its show-on-input rule stay out of the way.
 #[allow(clippy::type_complexity)]
 fn hide_ui(
     mut commands: Commands,
@@ -1009,7 +1022,7 @@ fn spawn_panel(commands: &mut Commands, icons: &Icons, settings: &Settings) {
                 b.label(Action::PanRight)
             ),
             "updown" => format!("{}/{}", b.label(Action::Rise), b.label(Action::Sink)),
-            "key" => key_label(KeyCode::KeyH),
+            "key" => b.label(Action::HideHud),
         },
     );
     commands

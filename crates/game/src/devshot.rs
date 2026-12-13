@@ -16,7 +16,8 @@
 //! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
 //! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
 //! - `SEA_KEEPER_PHOTO=filter,blur,clarity,fov,tilt[,nopanel];...` takes each shot in photo
-//!   mode with that look (one entry per shot, the last repeats), e.g. `abyss,strong,5,45,0`.
+//!   mode with that look (one entry per shot, the last repeats; `-` for none), e.g.
+//!   `abyss,strong,5,45,0`.
 //! - `SEA_KEEPER_PRANK=id` settles that prank's creature where the camera looks and brings its
 //!   god down over it, so the creature is scheming. `SEA_KEEPER_PRANK_OK=s` gives the okay
 //!   after s seconds, to catch Poseidon's "psst" and the punchline.
@@ -320,9 +321,11 @@ fn shoot(
         cam.distance = f[5];
         cam.target = None;
     }
-    let photo_look = crate::appenv::var("PHOTO").ok().map(|v| {
+    // `-` takes that shot outside photo mode.
+    let photo_look = crate::appenv::var("PHOTO").ok().and_then(|v| {
         let looks: Vec<&str> = v.split(';').collect();
-        crate::photo::parse_look(looks[index.min(looks.len() - 1)])
+        let look = looks[index.min(looks.len() - 1)];
+        (look != "-").then(|| crate::photo::parse_look(look))
     });
     if let Some((look, panel)) = photo_look
         && timer.0 > due - gap * 0.4

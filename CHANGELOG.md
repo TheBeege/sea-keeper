@@ -6,6 +6,14 @@ files or balance.
 
 ## [Unreleased]
 
+- Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
+  (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
+  ambient volume carries over.
+- A new Graphics settings page: a Low, Medium or High quality preset, render resolution
+  (50-100%, drawn smaller and stretched while text stays sharp), smooth edges (MSAA), glow,
+  marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
+  a frame rate limit, and a lower frame rate while the game is in the background. Everything
+  applies at once. High is the game's existing look and stays the default.
 - Photo mode. Press P or the new camera button in the top bar: the sea pauses, the interface
   hides and the camera flies free (WASD, R/F, right-drag to look, wheel to glide, Shift for
   speed). Click the sea to focus. A panel sets the filter (eight looks), depth of field, focus,

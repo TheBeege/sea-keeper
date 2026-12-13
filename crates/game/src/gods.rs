@@ -350,8 +350,9 @@ fn on_okay(
     ev: On<Activate>,
     buttons: Query<(), With<OkayButton>>,
     mut commands: Commands,
-    mut sim: ResMut<SimRes>,
-    mut worker: ResMut<SimWorker>,
+    // Not there on the title screen, where every button press also reaches this observer.
+    sim: Option<ResMut<SimRes>>,
+    worker: Option<ResMut<SimWorker>>,
     mut stage: ResMut<Stage>,
     props: Query<&Transform, With<Prop>>,
     icons: Res<Icons>,
@@ -360,6 +361,9 @@ fn on_okay(
     if buttons.get(ev.entity).is_err() {
         return;
     }
+    let (Some(mut sim), Some(mut worker)) = (sim, worker) else {
+        return;
+    };
     let Some((prank, _, god_col)) = sim.0.ready_prank() else {
         return;
     };
