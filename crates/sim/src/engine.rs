@@ -151,6 +151,21 @@ pub enum SimEvent {
         first: bool,
         glory: f64,
     },
+    /// A god's grudge meter is full: it will meddle here when the warning runs out.
+    MeddleComing {
+        god: usize,
+        col: usize,
+    },
+    /// The meddle landed.
+    Meddle {
+        god: usize,
+        col: usize,
+    },
+    /// Poseidon calmed a god with Glory.
+    Offering {
+        god: usize,
+        glory: f64,
+    },
 }
 
 /// What Proteus foresees for the coming season.
@@ -165,6 +180,9 @@ pub struct Prophecy {
     pub arrivals: Vec<usize>,
     /// Gods likely to drop by next season.
     pub visitors: Vec<usize>,
+    /// Gods plotting a meddle.
+    #[serde(default)]
+    pub meddles: Vec<usize>,
 }
 
 /// The weather Zeus has in store for one season, rolled a season ahead so Proteus can see it.
@@ -663,6 +681,7 @@ impl Sim {
                 })
                 .collect(),
             visitors: self.foretold_visitors(),
+            meddles: self.olympus.plot.iter().map(|p| p.god).collect(),
         }
     }
 
@@ -686,6 +705,20 @@ impl Sim {
 
     pub fn power_def(&self, power: Power) -> &PowerDef {
         crate::data::power_def(&self.data.powers, power)
+    }
+
+    /// Lift the seabed around `col` and open a fresh vent there.
+    pub(crate) fn lift_and_open_vent(&mut self, col: usize, radius: i32, magnitude: f64) {
+        let (lo, hi) = self.data.world.vent_lifespan_seasons;
+        let seasons = self.rng.random_range(lo..=hi);
+        for (c, d) in self.world.within(col, radius) {
+            let raise = magnitude / (1.0 + d as f64);
+            let depth = &mut self.world.columns[c].depth;
+            *depth = (*depth - raise).max(30.0);
+            self.world.refresh_existence(c);
+        }
+        self.open_vent(col, seasons * self.data.world.ticks_per_season);
+        self.events.push(SimEvent::VentOpened { col });
     }
 
     /// The deepest column next to `col` that is at least 100 m deeper, if any.
@@ -792,16 +825,7 @@ impl Sim {
                         col: self.world.seeps[i],
                     });
                 } else {
-                    let (lo, hi) = self.data.world.vent_lifespan_seasons;
-                    let seasons = self.rng.random_range(lo..=hi);
-                    for (c, d) in self.world.within(cmd.col, def.radius) {
-                        let raise = def.magnitude / (1.0 + d as f64);
-                        let depth = &mut self.world.columns[c].depth;
-                        *depth = (*depth - raise).max(30.0);
-                        self.world.refresh_existence(c);
-                    }
-                    self.open_vent(cmd.col, seasons * self.data.world.ticks_per_season);
-                    self.events.push(SimEvent::VentOpened { col: cmd.col });
+                    self.lift_and_open_vent(cmd.col, def.radius, def.magnitude);
                 }
             }
             Power::StirCurrents => {

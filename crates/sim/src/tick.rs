@@ -43,6 +43,12 @@ impl Sim {
                 };
             }
             col.song_ticks = col.song_ticks.saturating_sub(1);
+            if col.heat_ticks > 0 {
+                col.heat_ticks -= 1;
+                if col.heat_ticks == 0 {
+                    col.heat_bonus = 0.0;
+                }
+            }
             if col.calm_ticks > 0 {
                 col.calm_ticks -= 1;
                 col.storm_ticks = 0;
@@ -106,7 +112,10 @@ impl Sim {
                 let base_slot = if slot == SEAFLOOR { deepest } else { slot };
                 let mut t = wc.band_temperature[base_slot];
                 if base_slot == 0 {
-                    t += seasons.surface_temp_offset[season] + heat + lat[col];
+                    t += seasons.surface_temp_offset[season]
+                        + heat
+                        + lat[col]
+                        + self.world.columns[col].heat_bonus;
                 } else if base_slot == 1 {
                     t += lat[col] * 0.5;
                 }

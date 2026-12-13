@@ -33,6 +33,11 @@ pub struct Column {
     /// Triton's conch is playing reef song here: founders find the place faster.
     #[serde(default)]
     pub song_ticks: u32,
+    /// Surface warming (or chill, if negative) from a god, and how long it lasts.
+    #[serde(default)]
+    pub heat_bonus: f64,
+    #[serde(default)]
+    pub heat_ticks: u32,
     /// Current upwelling (computed each tick).
     pub upwelling: f64,
     /// Water clarity, 0 to 1 (computed each tick).
@@ -293,6 +298,8 @@ impl World {
                     calm_ticks: 0,
                     tide_bonus: 0.0,
                     tide_ticks: 0,
+                    heat_bonus: 0.0,
+                    heat_ticks: 0,
                     song_ticks: 0,
                     upwelling: cfg.upwelling_base,
                     clarity: 1.0,

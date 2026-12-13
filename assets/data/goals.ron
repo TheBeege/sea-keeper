@@ -170,6 +170,14 @@
             done_line: "A predator! Zeus has stopped sending lightning and started sending notes.",
         ),
         (
+            id: "first_prank",
+            title: "Psst",
+            text: "Give a scheming creature the okay to prank a visiting god.",
+            kind: Pranks(1),
+            reward: 30.0,
+            done_line: "Your first prank on Olympus. Zeus says he saw it coming. He did not see it coming.",
+        ),
+        (
             id: "bait_ball",
             title: "Bait ball",
             text: "Settle anchovies.",
@@ -212,6 +220,14 @@
             done_line: "Ten species. Demeter asks if you take apprentices.",
         ),
         (
+            id: "peace_offering",
+            title: "Peace offering",
+            text: "Calm an angry god with an offering of Glory.",
+            kind: Offerings(1),
+            reward: 30.0,
+            done_line: "The offering was accepted. The god is calm, the creatures are bored, and Amphitrite says this is called diplomacy.",
+        ),
+        (
             id: "raise",
             title: "Landscaping",
             text: "Raise the seabed somewhere. New shallows are new homes for kelp and coral.",
@@ -242,6 +258,14 @@
             kind: Established(15),
             reward: 60.0,
             done_line: "Fifteen species. Olympus has formally stopped laughing.",
+        ),
+        (
+            id: "prank_war",
+            title: "Prank war",
+            text: "Pull eight pranks on the gods in one game.",
+            kind: Pranks(8),
+            reward: 60.0,
+            done_line: "Eight pranks. Olympus has started checking under its chariots before getting in.",
         ),
         (
             id: "big_game",

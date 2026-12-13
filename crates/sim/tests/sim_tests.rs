@@ -1149,6 +1149,41 @@ fn achievements_unlock_once_and_count_species_across_games() {
 }
 
 #[test]
+fn prank_achievements() {
+    let d = data();
+    let mut rec = AchievementRecord::default();
+    let sim = empty_game(&d, Start::Kelp);
+    let mut got = Vec::new();
+    for (i, p) in d.gods.pranks.iter().enumerate() {
+        let god = d.gods.gods.iter().position(|g| g.id == p.god).unwrap();
+        let ev = SimEvent::Prank {
+            prank: i,
+            god,
+            col: 0,
+            first: true,
+            glory: 1.0,
+        };
+        got.extend(rec.observe(&d.achievements, &sim, Some(&ev), 1));
+    }
+    for id in ["first_prank", "pranks_ten", "pranks_all", "prank_every_god"] {
+        assert!(got.contains(&ach_index(&d, id)), "{id}");
+    }
+    let def = &d.achievements[ach_index(&d, "pranks_all")];
+    let n = d.gods.pranks.len();
+    assert_eq!(rec.progress(def, &d, None), Some((n, n)));
+    let got = rec.observe(
+        &d.achievements,
+        &sim,
+        Some(&SimEvent::Offering {
+            god: 0,
+            glory: 25.0,
+        }),
+        1,
+    );
+    assert!(got.contains(&ach_index(&d, "offering")));
+}
+
+#[test]
 fn achievement_events_and_start_filters() {
     let d = data();
     let mut rec = AchievementRecord::default();
@@ -1321,7 +1356,9 @@ fn an_ignored_god_goes_home_after_the_visit() {
 
 #[test]
 fn visits_survive_a_save() {
-    let (s, _) = hephaestus_visit();
+    let (mut s, col) = hephaestus_visit();
+    s.approve_prank();
+    s.stage_meddle(0, col, 4);
     let loaded = Sim::load(&s.save(), eager_gods()).unwrap();
     assert_eq!(loaded.olympus, s.olympus);
 }
@@ -1338,11 +1375,144 @@ fn proteus_foretells_seasonal_visitors() {
     assert!(s.prophecy().visitors.contains(&demeter));
 }
 
+/// Two pranks on Hephaestus fill his grudge: a warned meddle lands and opens a vent.
+#[test]
+fn a_full_grudge_brings_a_warned_meddle() {
+    let (mut s, col) = hephaestus_visit();
+    let heph = s.god_index("hephaestus").unwrap();
+    assert!(s.approve_prank());
+    let one = s.data.gods.grudge_per_prank / s.data.gods.grudge_max;
+    // Either the prank added its share, or Hephaestus swore revenge on the spot.
+    assert!(s.grudge(heph) >= one.min(1.0) - 0.05);
+    assert!(s.can_offer(heph));
+    // Second prank: the meter fills.
+    s.olympus.grudges[heph] = s.data.gods.grudge_max;
+    s.drain_events();
+    s.step();
+    let (god, at, _) = s.plotted_meddle().expect("a meddle is plotted");
+    assert_eq!((god, at), (heph, col));
+    assert!(
+        s.drain_events()
+            .contains(&SimEvent::MeddleComing { god: heph, col })
+    );
+    assert!(s.prophecy().meddles.contains(&heph));
+    let vents_before = s.world.vents.iter().filter(|v| v.active).count();
+    let mut landed = false;
+    for _ in 0..s.data.gods.warn_ticks {
+        s.step();
+        landed |= s
+            .drain_events()
+            .contains(&SimEvent::Meddle { god: heph, col });
+    }
+    assert!(landed);
+    // The pranksters live on a vent, so the hammer cracks open the seabed next door.
+    let near = s.world.within(col, s.data.gods.meddle_radius);
+    assert!(
+        s.world
+            .vents
+            .iter()
+            .any(|v| v.active && v.col != col && near.iter().any(|&(c, _)| c == v.col))
+    );
+    assert!(s.world.vents.iter().filter(|v| v.active).count() > vents_before);
+    assert_eq!(s.grudge(heph), 0.0);
+    assert_eq!(s.olympus.meddles, 1);
+}
+
+#[test]
+fn an_offering_calls_off_the_meddle() {
+    let mut s = Sim::new(data(), 4, Start::OpenOcean);
+    let zeus = s.god_index("zeus").unwrap();
+    assert_eq!(s.make_offering(zeus), Err(sim::gods::OfferError::NotAngry));
+    s.stage_meddle(zeus, 100, 5);
+    s.glory = 1.0;
+    assert!(matches!(
+        s.make_offering(zeus),
+        Err(sim::gods::OfferError::NotEnoughGlory { .. })
+    ));
+    s.glory = 100.0;
+    s.make_offering(zeus).unwrap();
+    // The offering may also finish the peace-offering challenge, which pays.
+    let reward: f64 = (0..s.data.goals.len())
+        .filter(|&g| s.goals_done[g])
+        .map(|g| s.data.goals[g].reward)
+        .sum();
+    assert!((s.glory - (100.0 - s.offering_cost() + reward)).abs() < 1e-9);
+    assert!(s.plotted_meddle().is_none());
+    assert_eq!(s.grudge(zeus), 0.0);
+    assert_eq!(s.olympus.offerings, 1);
+    for _ in 0..10 {
+        s.step();
+        assert!(
+            !s.drain_events()
+                .iter()
+                .any(|e| matches!(e, SimEvent::Meddle { .. }))
+        );
+    }
+}
+
+/// Each meddle does what it says on the tin.
+#[test]
+fn meddles_change_the_sea() {
+    let mut s = Sim::new(data(), 5, Start::OpenOcean);
+    let col = s.world.col_index(12, 12);
+    let god = |s: &Sim, id: &str| s.god_index(id).unwrap();
+    let surface = World::cell_index(col, 0);
+
+    let before = s.world.cells[surface].nitrate;
+    s.meddle(god(&s, "zeus"), col);
+    assert!(
+        s.world.cells[surface].nitrate > before + 1.0,
+        "lightning fertilizes"
+    );
+    assert!(s.world.columns[col].storm_ticks > 0);
+
+    s.meddle(god(&s, "helios"), col);
+    assert!(s.world.columns[col].heat_bonus > 0.0);
+    s.step();
+    let warm = s.world.cells[surface].temperature;
+    s.meddle(god(&s, "demeter"), col);
+    s.step();
+    assert!(
+        s.world.cells[surface].temperature < warm - 3.0,
+        "Demeter chills it"
+    );
+
+    s.meddle(god(&s, "selene"), col);
+    assert!(s.world.columns[col].tide_ticks > 0);
+
+    let floor = World::cell_index(col, sim::SEAFLOOR);
+    s.world.cells[surface].detritus = 10.0;
+    let below = s.world.cells[floor].detritus;
+    s.meddle(god(&s, "hades"), col);
+    assert!(s.world.cells[surface].detritus < 5.0);
+    assert!(
+        s.world.cells[floor].detritus > below + 5.0,
+        "Hades drags it down"
+    );
+}
+
+#[test]
+fn prank_and_offering_challenges_count() {
+    let mut s = Sim::new(data(), 6, Start::OpenOcean);
+    let g = |s: &Sim, id: &str| s.data.goals.iter().position(|g| g.id == id).unwrap();
+    let (first, peace) = (g(&s, "first_prank"), g(&s, "peace_offering"));
+    assert_eq!(s.goal_progress(first), (0, 1));
+    s.olympus.pranks_done = vec![0; s.data.gods.pranks.len()];
+    s.olympus.pranks_done[0] = 1;
+    assert_eq!(s.goal_progress(first), (1, 1));
+    let zeus = s.god_index("zeus").unwrap();
+    s.stage_meddle(zeus, 10, 5);
+    s.glory = 100.0;
+    s.make_offering(zeus).unwrap();
+    assert!(s.goals_done[peace], "the offering finishes the challenge");
+}
+
 /// How often gods come and pranks get the chance, over a long unattended game. Run with
 /// `cargo test -p sim --release -- --ignored --nocapture visit_rates`.
 #[test]
 #[ignore]
 fn visit_rates() {
+    let (mut all_pranks, mut all_meddles) = (0, 0);
     for start in [
         Start::Vents,
         Start::OpenOcean,
@@ -1350,24 +1520,33 @@ fn visit_rates() {
         Start::Reef,
         Start::Seeps,
     ] {
-        let mut s = Sim::new(data(), 7, start);
-        let (mut visits, mut ready, mut first_ready) = (0, 0, None);
-        for _ in 0..(s.ticks_per_season() * 60) {
-            s.step();
-            for e in s.drain_events() {
-                match e {
-                    SimEvent::GodVisits { .. } => visits += 1,
-                    SimEvent::PrankReady { .. } => {
-                        ready += 1;
-                        first_ready.get_or_insert(s.tick / s.ticks_per_season());
-                        s.approve_prank();
+        for seed in 7..11 {
+            let mut s = Sim::new(data(), seed, start);
+            let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
+            for _ in 0..(s.ticks_per_season() * 60) {
+                s.step();
+                for e in s.drain_events() {
+                    match e {
+                        SimEvent::GodVisits { .. } => visits += 1,
+                        SimEvent::PrankReady { .. } => {
+                            ready += 1;
+                            first_ready.get_or_insert(s.tick / s.ticks_per_season());
+                            s.approve_prank();
+                        }
+                        SimEvent::Meddle { .. } => meddles += 1,
+                        _ => {}
                     }
-                    _ => {}
                 }
             }
+            all_pranks += ready;
+            all_meddles += meddles;
+            println!(
+                "{start:?} seed {seed}: {visits} visits, {ready} pranks, first in season \
+                 {first_ready:?}, {meddles} meddles"
+            );
         }
-        println!("{start:?}: {visits} visits, {ready} pranks, first in season {first_ready:?}");
     }
+    println!("all: {all_pranks} pranks, {all_meddles} meddles");
 }
 
 // ---- World history ----
