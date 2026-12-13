@@ -8,8 +8,8 @@
 //! `goal-<id>-done`, and `endgame-<id>-title`, `-text` and `-done`.
 //!
 //! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic, letter
-//! joining and Devanagari conjuncts. The bundled Noto fonts are subsets made by
-//! `tools/subset_fonts.py`; rerun it after changing any translation.
+//! joining and Devanagari conjuncts. The bundled Noto fonts carry their full character sets
+//! (made by `tools/subset_fonts.py`), so typed names in any script have glyphs.
 
 use crate::settings::Settings;
 use bevy::prelude::*;
@@ -557,7 +557,7 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
-            "lines" => "l",
+            "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };

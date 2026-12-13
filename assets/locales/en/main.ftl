@@ -32,7 +32,7 @@ menu-intro = The sea is empty and Olympus is laughing. You can't command a singl
 menu-controls =
     Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
     { $powers } powers  |  Esc cancel  |  { $pause } pause  |  { $speed } speed  |  { $overlay } overlay  |  { $slice } depth slice  |  { $saveload } save/load  |  { $mute } mute
-menu-continue = Continue where you left off
+menu-continue = Continue
 
 ## Starting branches (menu buttons)
 
@@ -355,7 +355,7 @@ settings-tab-audio = Audio
 settings-tab-display = Display
 settings-tab-controls = Controls
 settings-general-language = Language
-settings-general-autosave = Autosave every season
+settings-general-autosave = Autosave
 settings-general-where = Settings are saved to:
 settings-audio-master = Master volume
 settings-audio-music = Ambient sea
@@ -376,7 +376,7 @@ settings-camera-invert = Invert vertical drag
 settings-controls-press = Press a key...
 settings-controls-help =
     Click a key, then press the new one (Esc cancels). A key already in use swaps places.
-    Fixed: right-drag rotate, wheel zoom, middle-drag pan, Shift+click keeps aiming, Esc cancels or opens settings.
+    Fixed: right-drag rotate, wheel zoom, middle-drag pan, Shift+click keeps aiming, Esc cancels or opens the menu.
 action-pan-forward = Pan forward
 action-pan-back = Pan back
 action-pan-left = Pan left
@@ -499,6 +499,66 @@ triumph-continue = Keep ruling
 menu-laurels = Laurels: { $count } (+{ $glory } starting Glory)
 log-laurels = Your laurels: { $count }, worth +{ $glory } starting Glory.
 
+## Worlds and saves
+menu-new-game = New game
+menu-new-game-sub = Name a new sea and choose where life begins
+menu-worlds = Worlds and saves
+menu-worlds-sub = { $count ->
+    [one] 1 world
+   *[other] { $count } worlds
+}
+menu-back = Back
+world-name = World name
+world-name-placeholder = Click to name it, or leave it to the sea
+world-name-default = { $start } { $n }
+worlds-empty = No worlds yet. Start one and it will be kept here.
+worlds-missing = That world is gone. It may have been deleted outside the game.
+world-card-line = Played { $ago } · { $count ->
+    [one] 1 save
+   *[other] { $count } saves
+}
+world-detail-line = { $start } · { $size } map · begun { $ago }
+world-rename = Rename
+world-rename-done = Keep name
+world-rename-cancel = Cancel
+world-play = Play from the newest save
+world-delete = Delete world
+world-delete-confirm = Click again to delete it for good
+world-saves = Saves
+world-no-saves = No saves in this world.
+save-kind-auto = Autosave
+save-kind-quick = Quicksave
+save-kind-manual = Saved
+save-row-line = Saved { $ago } · { $glory } Glory
+save-load = Load
+save-delete-confirm = Delete?
+delete-failed = Could not delete: { $error }
+save-no-world = This sea isn't kept on disk, so it can't be saved.
+autosave-failed-title = Autosave failed
+time-just-now = just now
+time-minutes-ago = { $n ->
+    [one] 1 minute ago
+   *[other] { $n } minutes ago
+}
+time-hours-ago = { $n ->
+    [one] 1 hour ago
+   *[other] { $n } hours ago
+}
+time-days-ago = { $n ->
+    [one] 1 day ago
+   *[other] { $n } days ago
+}
+settings-autosave-every = { $minutes ->
+    [one] Every minute
+   *[other] Every { $minutes } minutes
+}
+game-menu-unsaved = Unsaved sea
+game-menu-resume = Resume
+game-menu-save = Save game
+game-menu-quit = Save and quit to title
+game-menu-quit-unsaved = Quit to title
+game-menu-quit-anyway = Quit without saving
+game-menu-load = Load a save
 ## Key moments: the game pauses and the camera flies to big firsts.
 settings-tab-moments = Key moments
 settings-moments-intro = When something big happens for the first time, the game pauses and the camera flies there, so you never miss it.

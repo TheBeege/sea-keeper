@@ -47,26 +47,38 @@ Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<cod
 English as the base and fallback. Species names and facts and Olympus's challenges stay in English
 in `assets/data/*.ron` and are translated in Fluent as `species-<id>`, `species-<id>-fact` and
 `goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic right to left with
-joined letters and Hindi with proper conjuncts; the bundled Noto font subsets in `assets/fonts`
-cover every script. `cargo test -p sea-keeper` checks that every language has every message and that
-the fonts have a glyph for every character; after editing translations, rerun
-`python3 tools/subset_fonts.py` (see `assets/fonts/README.md`).
+joined letters and Hindi with proper conjuncts; the bundled Noto fonts in `assets/fonts`
+are the full character sets (built by `tools/subset_fonts.py`, see `assets/fonts/README.md`), so
+any text, including names typed through an IME, has glyphs. `cargo test -p sea-keeper` checks that
+every language has every message and that the fonts have a glyph for every character.
 
 ## Controls
 
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
 1-4 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
 Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
-Esc (when not aiming) opens Settings, where every key above can be rebound.
+Esc (when not aiming) opens the game menu: resume, save, load one of this world's saves,
+Settings (where every key above can be rebound), or save and quit to the title screen.
 
 ## Settings
 
-Settings (menu, top bar, or Esc) has volume for master, the ambient sea and sound effects;
+Settings (title screen, or the game menu) has volume for master, the ambient sea and sound effects;
 window mode (windowed, borderless, fullscreen), window size, vsync and interface size; camera
-turn/zoom/pan speed and inverted drag; key bindings; and the seasonal autosave. Opening it
+turn/zoom/pan speed and inverted drag; key bindings; and how often to autosave (off, or every 1 to 30 minutes of play; 5 by default). Opening it
 pauses the sim. Changes apply at once and are saved to `settings.ron` in your config folder
 (`~/.config/sea-keeper` on Linux, `~/Library/Application Support/sea-keeper` on macOS,
 `%APPDATA%\sea-keeper` on Windows; `SEA_KEEPER_CONFIG_DIR` overrides it).
+
+## Worlds and saves
+
+Each new game is a world, named on the New game page. A world keeps its saves: autosaves
+(the newest three, on the interval set in Settings and on quitting to the title), one
+quicksave (F5, loaded with F9) and as many saves from the game menu as you like. The title
+screen's Continue loads the newest save in any world; Worlds and saves lists every world to
+load, rename or delete. Saves live in `saves/worlds/<world>/` in your data folder
+(`~/.local/share/sea-keeper` on Linux; `SEA_KEEPER_SAVE_DIR` overrides `saves/`). An
+`autosave.bin` or `quicksave.bin` from before worlds existed is moved into a world the first
+time the game starts.
 
 ## Layout
 
@@ -87,8 +99,7 @@ Five starting branches (hydrothermal vents, cold seeps, open ocean, kelp forest,
 tiers T0-T4, 49 species, 4 powers (earth-shake, stir currents, seed the waters, and the costly
 raise the seabed), 17 of Olympus's challenges
 (optional goals that pay Glory), sound that grows with the reef (Greek instruments and real
-hydrophone recordings), and a seasonal autosave with Continue on the
-menu. The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
+hydrophone recordings), and worlds with any number of saves (see below). The map runs from a cool north (kelp) to a warm south (coral), with a mid-ocean ridge
 for vents in between. It is 96x96 zones by default; the new-game menu offers 24x24 (the
 classic map the balance checks run on), 48x48, 96x96 and 128x128. Run
 `cargo run --release -p sim --example bench_map -- DATA_DIR` to time a tick on any size.

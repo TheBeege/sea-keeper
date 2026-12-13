@@ -10,7 +10,7 @@ menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
     { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
     { $slice } 深度切片  |  { $saveload } 存档/读档  |  { $mute } 静音
-menu-continue = 继续上次的游戏
+menu-continue = 继续游戏
 
 ## Starting branches
 
@@ -396,7 +396,7 @@ settings-tab-audio = 音频
 settings-tab-display = 显示
 settings-tab-controls = 操作
 settings-general-language = 语言
-settings-general-autosave = 每季自动存档
+settings-general-autosave = 自动存档
 settings-general-where = 设置保存位置：
 settings-audio-master = 主音量
 settings-audio-music = 海洋环境音
@@ -417,7 +417,7 @@ settings-camera-invert = 反转垂直拖动
 settings-controls-press = 请按一个键……
 settings-controls-help =
     点击一个按键，然后按下新的键（Esc 取消）。若该键已被占用，两者互换。
-    固定：右键拖动旋转，滚轮缩放，中键拖动平移，Shift+点击 持续瞄准，Esc 取消或打开设置。
+    固定：右键拖动旋转，滚轮缩放，中键拖动平移，Shift+点击 持续瞄准，Esc 取消或打开菜单。
 action-pan-forward = 向前平移
 action-pan-back = 向后平移
 action-pan-left = 向左平移
@@ -722,6 +722,48 @@ endgame-orca_capstone-title = 海中之狼
 endgame-orca_capstone-text = 在每条路线（深海、大洋、海岸）都有另一种顶级捕食者定居的同时，让虎鲸定居。
 endgame-orca_capstone-done = 奥林匹斯放弃了。在南非外海，两头名叫波特和斯塔博德的虎鲸为了吃肝而猎杀大白鲨，大白鲨已经逃离了那片海域。宙斯也逃离了那片海域。
 
+## Worlds and saves
+menu-new-game = 新游戏
+menu-new-game-sub = 为新的海洋命名，并选择生命起源之地
+menu-worlds = 世界与存档
+menu-worlds-sub = { $count } 个世界
+menu-back = 返回
+world-name = 世界名称
+world-name-placeholder = 点击命名，或交给大海
+world-name-default = { $start } { $n }
+worlds-empty = 还没有世界。开始一个，它就会保存在这里。
+worlds-missing = 这个世界已不存在，可能在游戏外被删除了。
+world-card-line = { $ago }玩过 · { $count } 个存档
+world-detail-line = { $start } · { $size } 地图 · { $ago }开始
+world-rename = 重命名
+world-rename-done = 保存名称
+world-rename-cancel = 取消
+world-play = 从最新存档开始
+world-delete = 删除世界
+world-delete-confirm = 再点一次即永久删除
+world-saves = 存档
+world-no-saves = 这个世界没有存档。
+save-kind-auto = 自动存档
+save-kind-quick = 快速存档
+save-kind-manual = 存档
+save-row-line = { $ago }保存 · 荣耀 { $glory }
+save-load = 读取
+save-delete-confirm = 删除？
+delete-failed = 无法删除：{ $error }
+save-no-world = 这片海没有保存在磁盘上，因此无法存档。
+autosave-failed-title = 自动存档失败
+time-just-now = 刚刚
+time-minutes-ago = { $n } 分钟前
+time-hours-ago = { $n } 小时前
+time-days-ago = { $n } 天前
+settings-autosave-every = 每 { $minutes } 分钟
+game-menu-unsaved = 未保存的海洋
+game-menu-resume = 继续
+game-menu-save = 保存游戏
+game-menu-quit = 保存并返回标题
+game-menu-quit-unsaved = 返回标题
+game-menu-quit-anyway = 不保存直接退出
+game-menu-load = 读取存档
 ## 关键时刻：重大的“第一次”发生时，游戏暂停，镜头飞过去。
 settings-tab-moments = 关键时刻
 settings-moments-intro = 当重大的事情第一次发生时，游戏会暂停，镜头会飞到那里，让你不会错过。

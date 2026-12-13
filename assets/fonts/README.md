@@ -1,8 +1,10 @@
 # UI fonts
 
-Subsets of Google's Noto fonts, regular weight, made by `tools/subset_fonts.py` from the variable
-fonts in [google/fonts](https://github.com/google/fonts/tree/main/ofl). They keep the characters the
-translations and game data use, plus the basic block of each script.
+Google's Noto fonts with their full character sets, flattened to the regular weight by
+`tools/subset_fonts.py` from the variable fonts in
+[google/fonts](https://github.com/google/fonts/tree/main/ofl). Every character is kept so players
+can type any name (Korean and Chinese through an IME). About 17 MB together, most of it the Korean
+(6 MB) and Chinese (10 MB) fonts.
 
 | File | Covers |
 | --- | --- |
@@ -13,10 +15,10 @@ translations and game data use, plus the basic block of each script.
 | NotoSansSC-Regular.ttf | Simplified Chinese |
 
 Copyright 2012-2022 The Noto Project Authors. Licensed under the SIL Open Font License 1.1
-(`OFL.txt`), which allows bundling and modifying them with the game. The subsets keep the original
-font names, which the OFL permits for these fonts because Noto has no Reserved Font Name.
+(`OFL.txt`), which allows bundling and modifying them with the game. The flattened fonts keep the
+original font names, which the OFL permits for these fonts because Noto has no Reserved Font Name.
 
-After changing any translation, rebuild them:
+They don't need rebuilding when translations change. To update them from upstream:
 
 ```sh
 pip install fonttools

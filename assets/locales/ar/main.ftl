@@ -10,7 +10,7 @@ menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
     ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
     { $slice } شريحة العمق  |  { $saveload } حفظ/تحميل  |  { $mute } كتم الصوت
-menu-continue = تابع من حيث توقفت
+menu-continue = تابع
 
 ## Starting branches
 
@@ -410,7 +410,7 @@ settings-tab-audio = الصوت
 settings-tab-display = العرض
 settings-tab-controls = التحكم
 settings-general-language = اللغة
-settings-general-autosave = حفظ تلقائي كل موسم
+settings-general-autosave = الحفظ التلقائي
 settings-general-where = تُحفظ الإعدادات في:
 settings-audio-master = مستوى الصوت العام
 settings-audio-music = صوت البحر المحيط
@@ -431,7 +431,7 @@ settings-camera-invert = عكس السحب الرأسي
 settings-controls-press = اضغط مفتاحًا...
 settings-controls-help =
     انقر على مفتاح ثم اضغط المفتاح الجديد (Esc للإلغاء). إذا كان المفتاح مستخدمًا يتبادلان مكانيهما.
-    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح الإعدادات.
+    ثابت: السحب بالزر الأيمن للتدوير، العجلة للتكبير، السحب بالزر الأوسط للتحريك، Shift مع النقر لمواصلة التصويب، Esc للإلغاء أو فتح القائمة.
 action-pan-forward = تحريك للأمام
 action-pan-back = تحريك للخلف
 action-pan-left = تحريك لليسار
@@ -736,6 +736,54 @@ endgame-orca_capstone-title = ذئاب البحر
 endgame-orca_capstone-text = وطّن الحيتان القاتلة بينما يكون في كل طريق (الأعماق والمحيط المفتوح والساحل) مفترس أعلى آخر مستوطن.
 endgame-orca_capstone-done = أوليمبوس يستسلم. قبالة جنوب أفريقيا، يصطاد حوتان قاتلان اسمهما بورت وستاربورد أسماك القرش الأبيض من أجل أكبادها، وقد هربت أسماك القرش من المنطقة. وهرب زيوس من المنطقة أيضًا.
 
+## Worlds and saves
+menu-new-game = لعبة جديدة
+menu-new-game-sub = سمِّ بحرًا جديدًا واختر أين تبدأ الحياة
+menu-worlds = العوالم والحفظ
+menu-worlds-sub = { $count ->
+    [one] عالم واحد
+    [two] عالمان
+    [few] { $count } عوالم
+    [many] { $count } عالمًا
+   *[other] { $count } عالم
+}
+menu-back = رجوع
+world-name = اسم العالم
+world-name-placeholder = انقر لتسميته، أو اترك ذلك للبحر
+world-name-default = { $start } { $n }
+worlds-empty = لا عوالم بعد. ابدأ واحدًا وسيُحفظ هنا.
+worlds-missing = هذا العالم لم يعد موجودًا. ربما حُذف خارج اللعبة.
+world-card-line = لُعب { $ago } · الحفظ: { $count }
+world-detail-line = { $start } · خريطة { $size } · بدأ { $ago }
+world-rename = إعادة التسمية
+world-rename-done = احفظ الاسم
+world-rename-cancel = إلغاء
+world-play = العب من أحدث حفظ
+world-delete = احذف العالم
+world-delete-confirm = انقر مرة أخرى لحذفه نهائيًا
+world-saves = الحفظ
+world-no-saves = لا يوجد حفظ في هذا العالم.
+save-kind-auto = حفظ تلقائي
+save-kind-quick = حفظ سريع
+save-kind-manual = محفوظ
+save-row-line = حُفظ { $ago } · مجد { $glory }
+save-load = تحميل
+save-delete-confirm = حذف؟
+delete-failed = تعذّر الحذف: { $error }
+save-no-world = هذا البحر غير محفوظ على القرص، لذا لا يمكن حفظه.
+autosave-failed-title = فشل الحفظ التلقائي
+time-just-now = الآن
+time-minutes-ago = منذ { $n } دقيقة
+time-hours-ago = منذ { $n } ساعة
+time-days-ago = منذ { $n } يوم
+settings-autosave-every = كل { $minutes } دقيقة
+game-menu-unsaved = بحر غير محفوظ
+game-menu-resume = متابعة
+game-menu-save = احفظ اللعبة
+game-menu-quit = احفظ وعُد إلى الشاشة الرئيسية
+game-menu-quit-unsaved = عُد إلى الشاشة الرئيسية
+game-menu-quit-anyway = اخرج دون حفظ
+game-menu-load = حمّل حفظًا
 ## اللحظات الحاسمة: تتوقف اللعبة وتطير الكاميرا إلى المرات الأولى الكبيرة.
 settings-tab-moments = اللحظات الحاسمة
 settings-moments-intro = عندما يحدث شيء كبير لأول مرة، تتوقف اللعبة مؤقتًا وتطير الكاميرا إلى هناك حتى لا يفوتك.

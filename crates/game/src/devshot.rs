@@ -45,7 +45,7 @@ impl Plugin for DevShotPlugin {
             "whalefall" => Start::WhaleFall,
             _ => Start::Vents,
         };
-        app.insert_resource(NewGame(Some(start)))
+        app.insert_resource(NewGame::Fresh { start, name: None })
             .insert_resource(ShotTimer(0.0, 0))
             .init_resource::<StartFocus>()
             .add_systems(

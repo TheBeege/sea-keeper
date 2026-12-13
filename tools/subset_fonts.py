@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Build the bundled UI fonts in assets/fonts from Google's Noto fonts.
 
-The full CJK fonts are 10-18 MB each, so we ship subsets: each font keeps the characters used by
-the translations in assets/locales and the game data in assets/data, plus the whole basic block for
-its script (Latin, Arabic, Devanagari) so small edits rarely need a rebuild. Hangul and Chinese
-keep only the characters actually used.
-
-Rerun after changing any translation:
+Each font is the full character set of its Noto source, flattened to the regular weight (the
+variable weight and width axes are dropped, which roughly halves the size) with hinting removed.
+Every character is kept so players can type any name, including Korean and Chinese through an
+IME, so the fonts no longer need rebuilding when translations change. Rerun only to update them
+from upstream:
 
     pip install fonttools
     python3 tools/subset_fonts.py
@@ -27,7 +26,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "fonts"
 BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 
-# (output file, source path in google/fonts, extra ranges always kept)
+# (output file, source path in google/fonts, ranges; ranges are unused now that every character
+# is kept, but say which script each font is for)
 LATIN = [(0x20, 0x7E), (0xA0, 0x24F), (0x2000, 0x206F), (0x20A0, 0x20BF), (0x2100, 0x214F),
          (0x2190, 0x21FF), (0x2212, 0x2212)]
 FONTS = [
@@ -80,9 +80,8 @@ def main():
                 axes["wdth"] = 100
             font = instancer.instantiateVariableFont(font, axes, updateFontNames=True)
         cmap = font.getBestCmap()
-        keep = {c for c in used if c in cmap}
-        for lo, hi in ranges:
-            keep |= {c for c in range(lo, hi + 1) if c in cmap}
+        # Every character the font has: players can type any name (IME included).
+        keep = set(cmap)
         opts = subset.Options()
         opts.layout_features = ["*"]
         opts.name_IDs = ["*"]

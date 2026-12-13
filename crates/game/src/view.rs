@@ -190,6 +190,7 @@ impl Plugin for ViewPlugin {
                 )
                     .chain(),
             )
+            .add_systems(OnExit(AppState::Playing), clear_scene)
             .add_systems(
                 Update,
                 (
@@ -236,6 +237,33 @@ fn still(materials: &mut Assets<SeaMaterial>, alpha: f32, roughness: f32) -> Han
         art::material::base(alpha, roughness),
         SeaExt::new(Motion::Still),
     )
+}
+
+/// Back to the title screen: take the sea down until the next game builds it again.
+#[allow(clippy::type_complexity)]
+fn clear_scene(
+    mut commands: Commands,
+    old: Query<
+        Entity,
+        Or<(
+            With<Seafloor>,
+            With<Haze>,
+            With<OverlayTile>,
+            With<WaterSurface>,
+            With<VentVisual>,
+            With<SeepVisual>,
+            With<Critter>,
+            With<Scenery>,
+        )>,
+    >,
+    mut life: ResMut<LifeVisuals>,
+    mut selection: ResMut<Selection>,
+) {
+    for e in &old {
+        commands.entity(e).despawn();
+    }
+    life.entities.clear();
+    *selection = Selection::default();
 }
 
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]

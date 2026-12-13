@@ -5,7 +5,7 @@ use super::theme::*;
 use super::{BlocksWorld, HudRoot, Targeting, UiAction, UiHover, UiState, despawn_all, fly_to};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
-use crate::settings::{Action, Settings, SettingsAction, SettingsScreen};
+use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::{Feed, FeedLine, LogKind, SimRes, Speed};
 use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
@@ -421,7 +421,13 @@ fn spawn_hud(
                     Icon::Codex,
                     Some(t("hud-codex")),
                 );
-                tool_button(g, &icons, SettingsAction::Open, Icon::Gear, None);
+                tool_button(
+                    g,
+                    &icons,
+                    super::game_menu::GameMenuAction::Open,
+                    Icon::Menu,
+                    None,
+                );
             });
         });
     // The chips and groups block the world; the gaps between them don't.

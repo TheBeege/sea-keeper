@@ -10,7 +10,7 @@ menu-controls =
     Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausa  |  { $speed } velocidad  |  { $overlay } capas
     { $slice } corte de profundidad  |  { $saveload } guardar/cargar  |  { $mute } silencio
-menu-continue = Continuar donde lo dejaste
+menu-continue = Continuar
 
 ## Starting branches
 
@@ -404,7 +404,7 @@ settings-tab-audio = Sonido
 settings-tab-display = Pantalla
 settings-tab-controls = Controles
 settings-general-language = Idioma
-settings-general-autosave = Autoguardado cada estación
+settings-general-autosave = Autoguardado
 settings-general-where = Los ajustes se guardan en:
 settings-audio-master = Volumen general
 settings-audio-music = Mar ambiente
@@ -425,7 +425,7 @@ settings-camera-invert = Invertir arrastre vertical
 settings-controls-press = Pulsa una tecla...
 settings-controls-help =
     Haz clic en una tecla y pulsa la nueva (Esc cancela). Si la tecla ya está en uso, se intercambian.
-    Fijos: arrastrar con clic derecho gira, la rueda hace zoom, arrastrar con clic central mueve, Mayús+clic sigue apuntando, Esc cancela o abre los ajustes.
+    Fijos: arrastrar con clic derecho gira, la rueda hace zoom, arrastrar con clic central mueve, Mayús+clic sigue apuntando, Esc cancela o abre el menú.
 action-pan-forward = Mover adelante
 action-pan-back = Mover atrás
 action-pan-left = Mover a la izquierda
@@ -758,6 +758,66 @@ endgame-orca_capstone-title = Lobos del mar
 endgame-orca_capstone-text = Asienta orcas mientras cada ruta (profunda, mar abierto y costa) tiene otro superdepredador asentado.
 endgame-orca_capstone-done = El Olimpo se rinde. Frente a Sudáfrica, dos orcas llamadas Port y Starboard cazan tiburones blancos por el hígado, y los tiburones han huido de la zona. Zeus también ha huido de la zona.
 
+## Worlds and saves
+menu-new-game = Nueva partida
+menu-new-game-sub = Ponle nombre a un mar nuevo y elige dónde empieza la vida
+menu-worlds = Mundos y partidas guardadas
+menu-worlds-sub = { $count ->
+    [one] 1 mundo
+   *[other] { $count } mundos
+}
+menu-back = Atrás
+world-name = Nombre del mundo
+world-name-placeholder = Haz clic para nombrarlo, o déjaselo al mar
+world-name-default = { $start } { $n }
+worlds-empty = Aún no hay mundos. Empieza uno y se guardará aquí.
+worlds-missing = Ese mundo ya no está. Puede que se borrara fuera del juego.
+world-card-line = Jugado { $ago } · { $count ->
+    [one] 1 guardado
+   *[other] { $count } guardados
+}
+world-detail-line = { $start } · mapa { $size } · empezado { $ago }
+world-rename = Renombrar
+world-rename-done = Guardar nombre
+world-rename-cancel = Cancelar
+world-play = Jugar desde el guardado más reciente
+world-delete = Borrar mundo
+world-delete-confirm = Haz clic otra vez para borrarlo para siempre
+world-saves = Guardados
+world-no-saves = No hay guardados en este mundo.
+save-kind-auto = Autoguardado
+save-kind-quick = Guardado rápido
+save-kind-manual = Guardado
+save-row-line = Guardado { $ago } · { $glory } de Gloria
+save-load = Cargar
+save-delete-confirm = ¿Borrar?
+delete-failed = No se pudo borrar: { $error }
+save-no-world = Este mar no se guarda en disco, así que no se puede guardar.
+autosave-failed-title = Falló el autoguardado
+time-just-now = justo ahora
+time-minutes-ago = { $n ->
+    [one] hace 1 minuto
+   *[other] hace { $n } minutos
+}
+time-hours-ago = { $n ->
+    [one] hace 1 hora
+   *[other] hace { $n } horas
+}
+time-days-ago = { $n ->
+    [one] hace 1 día
+   *[other] hace { $n } días
+}
+settings-autosave-every = { $minutes ->
+    [one] Cada minuto
+   *[other] Cada { $minutes } minutos
+}
+game-menu-unsaved = Mar sin guardar
+game-menu-resume = Continuar
+game-menu-save = Guardar partida
+game-menu-quit = Guardar y volver al título
+game-menu-quit-unsaved = Volver al título
+game-menu-quit-anyway = Salir sin guardar
+game-menu-load = Cargar un guardado
 ## Momentos clave: el juego se pausa y la cámara vuela hacia las grandes primicias.
 settings-tab-moments = Momentos clave
 settings-moments-intro = Cuando algo grande pasa por primera vez, el juego se pausa y la cámara vuela hasta allí para que no te lo pierdas.

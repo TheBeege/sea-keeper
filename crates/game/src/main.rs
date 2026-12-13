@@ -16,6 +16,7 @@ mod i18n;
 mod light;
 mod moments;
 mod profile;
+mod saves;
 mod settings;
 mod sim_plugin;
 mod triton;
