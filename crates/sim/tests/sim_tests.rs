@@ -1189,3 +1189,31 @@ fn returning_species_send_returned() {
         }
     }
 }
+
+#[test]
+fn apex_and_endgame_achievements_can_be_earned() {
+    let d = data();
+    for t in [5u8, 6] {
+        assert!(d.species.iter().any(|s| s.tier == t), "no tier {t} species");
+    }
+    let mut rec = AchievementRecord::default();
+    let mut sim = empty_game(&d, Start::OpenOcean);
+    let t6 = d.species.iter().position(|s| s.tier == 6).unwrap();
+    sim.rules[t6].state = SpeciesState::Established;
+    let got = rec.observe(&d.achievements, &sim, None, 1);
+    assert!(got.contains(&ach_index(&d, "tier_6")));
+    for (i, e) in d.endgames.endgames.iter().enumerate() {
+        let got = rec.observe(
+            &d.achievements,
+            &sim,
+            Some(&SimEvent::EndgameWon { endgame: i }),
+            2,
+        );
+        assert!(
+            got.contains(&ach_index(&d, &format!("endgame_{}", e.id))),
+            "{}",
+            e.id
+        );
+    }
+    assert!(rec.is_unlocked("all_laurels"));
+}
