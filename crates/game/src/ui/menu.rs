@@ -4,8 +4,9 @@ use super::theme::*;
 use super::{UiAction, despawn_all};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
+use crate::profile::Profile;
 use crate::settings::SettingsAction;
-use crate::sim_plugin::{MAP_SIZES, MapSize};
+use crate::sim_plugin::{DataRes, MAP_SIZES, MapSize};
 use crate::targs;
 use bevy::prelude::*;
 use sim::Start;
@@ -40,7 +41,7 @@ pub struct BranchLook {
     pub level: usize,
 }
 
-pub const BRANCHES: [BranchLook; 5] = [
+pub const BRANCHES: [BranchLook; 6] = [
     BranchLook {
         start: Start::Vents,
         icon: Icon::Vents,
@@ -81,6 +82,14 @@ pub const BRANCHES: [BranchLook; 5] = [
         energy: "branch-energy-reef",
         level: 3,
     },
+    BranchLook {
+        start: Start::WhaleFall,
+        icon: Icon::WhaleFall,
+        color: BONE,
+        blurb: "branch-blurb-whalefall",
+        energy: "branch-energy-whalefall",
+        level: 2,
+    },
 ];
 
 fn spawn_menu(
@@ -88,6 +97,8 @@ fn spawn_menu(
     old: Query<Entity, With<MenuRoot>>,
     icons: Res<Icons>,
     lang: Res<CurrentLang>,
+    profile: Res<Profile>,
+    data: Res<DataRes>,
 ) {
     for e in &old {
         commands.entity(e).despawn();
@@ -145,6 +156,27 @@ fn spawn_menu(
                 ..default()
             },
         ));
+        if !profile.laurels.is_empty() {
+            r.spawn(Node {
+                column_gap: px(8),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|l| {
+                l.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+                l.spawn(text(
+                    tf(
+                        "menu-laurels",
+                        &targs! {
+                            "count" => profile.laurels.len() as i64,
+                            "glory" => (profile.laurels.len() as f64 * data.0.endgames.laurel_glory).round() as i64,
+                        },
+                    ),
+                    14.0,
+                    GOLD_SOFT,
+                ));
+            });
+        }
         // One card per starting branch.
         r.spawn(Node {
             column_gap: px(16),
@@ -157,7 +189,8 @@ fn spawn_menu(
         })
         .with_children(|row| {
             for b in &BRANCHES {
-                branch_card(row, b, &icons);
+                let locked = b.start == Start::WhaleFall && !profile.whale_fall;
+                branch_card(row, b, &icons, locked);
             }
         });
         // Map size for a new game, with what it asks of the computer.
@@ -289,7 +322,7 @@ fn update_map_specs(size: Res<MapSize>, mut q: Query<&mut Text, With<MapSpecs>>)
     }
 }
 
-fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons) {
+fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons, locked: bool) {
     let look = ButtonLook {
         normal: alpha(Color::srgb(0.039, 0.094, 0.165), 0.92),
         hover: alpha(Color::srgb(0.063, 0.149, 0.243), 0.96),
@@ -297,20 +330,41 @@ fn branch_card(parent: &mut ChildSpawnerCommands, b: &BranchLook, icons: &Icons)
         border_active: TEAL,
         ..ButtonLook::CARD
     };
+    let node = Node {
+        width: px(212),
+        min_height: px(300),
+        flex_direction: FlexDirection::Column,
+        row_gap: px(12),
+        padding: UiRect::new(px(18), px(18), px(24), px(18)),
+        border_radius: BorderRadius::all(px(16)),
+        ..default()
+    };
+    if locked {
+        // Not a button yet: dimmed, with what unlocks it.
+        parent
+            .spawn((
+                Node {
+                    border: UiRect::all(px(1)),
+                    ..node
+                },
+                BackgroundColor(alpha(Color::srgb(0.039, 0.094, 0.165), 0.6)),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|c| {
+                c.spawn(icons.tile(b.icon, 56.0, alpha(b.color, 0.35), 14.0));
+                c.spawn(heading(i18n::start_label(b.start), 22.0, QUIET));
+                c.spawn((
+                    text(t("branch-locked-whalefall"), 14.0, QUIET),
+                    Node {
+                        flex_grow: 1.0,
+                        ..default()
+                    },
+                ));
+            });
+        return;
+    }
     parent
-        .spawn(button_base(
-            UiAction::Start(b.start),
-            look,
-            Node {
-                width: px(250),
-                min_height: px(290),
-                flex_direction: FlexDirection::Column,
-                row_gap: px(12),
-                padding: UiRect::new(px(20), px(20), px(24), px(20)),
-                border_radius: BorderRadius::all(px(16)),
-                ..default()
-            },
-        ))
+        .spawn(button_base(UiAction::Start(b.start), look, node))
         .with_children(|c| {
             if b.start == Start::Vents {
                 c.spawn((

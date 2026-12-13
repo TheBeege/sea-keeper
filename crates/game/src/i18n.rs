@@ -4,8 +4,8 @@
 //! Messages live in `assets/locales/<code>/*.ftl`. English is the base: any message missing from
 //! another language falls back to English. Species names and facts and Olympus's challenges are
 //! written in English in `assets/data/*.ron`; other languages translate them in Fluent with the
-//! ids `species-<id>`, `species-<id>-fact`, `goal-<id>-title`, `goal-<id>-text` and
-//! `goal-<id>-done`.
+//! ids `species-<id>`, `species-<id>-fact`, `goal-<id>-title`, `goal-<id>-text`,
+//! `goal-<id>-done`, and `endgame-<id>-title`, `-text` and `-done`.
 //!
 //! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic, letter
 //! joining and Devanagari conjuncts. The bundled Noto fonts are subsets made by
@@ -15,6 +15,7 @@ use crate::settings::Settings;
 use bevy::prelude::*;
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource};
+use sim::endgame::EndgameDef;
 use sim::goals::GoalDef;
 use sim::{Band, Branch, CommandError, Energy, Season, SpeciesDef, Start};
 use std::path::{Path, PathBuf};
@@ -248,6 +249,18 @@ pub fn goal_done(g: &GoalDef) -> String {
     data_text(&format!("goal-{}-done", g.id), &g.done_line)
 }
 
+pub fn endgame_title(e: &EndgameDef) -> String {
+    data_text(&format!("endgame-{}-title", e.id), &e.title)
+}
+
+pub fn endgame_text(e: &EndgameDef) -> String {
+    data_text(&format!("endgame-{}-text", e.id), &e.text)
+}
+
+pub fn endgame_done(e: &EndgameDef) -> String {
+    data_text(&format!("endgame-{}-done", e.id), &e.done_line)
+}
+
 pub fn season(s: Season) -> String {
     t(match s {
         Season::Spring => "season-spring",
@@ -282,6 +295,7 @@ fn branch_key(b: Branch) -> &'static str {
         Branch::OpenOcean => "open",
         Branch::Kelp => "kelp",
         Branch::Reef => "reef",
+        Branch::WhaleFall => "whalefall",
     }
 }
 
@@ -303,6 +317,7 @@ pub fn start_label(s: Start) -> String {
         Start::OpenOcean => "start-open",
         Start::Kelp => "start-kelp",
         Start::Reef => "start-reef",
+        Start::WhaleFall => "start-whalefall",
     })
 }
 
@@ -492,6 +507,11 @@ mod tests {
             for g in &data.goals {
                 for part in ["title", "text", "done"] {
                     wanted.insert(format!("goal-{}-{part}", g.id));
+                }
+            }
+            for e in &data.endgames.endgames {
+                for part in ["title", "text", "done"] {
+                    wanted.insert(format!("endgame-{}-{part}", e.id));
                 }
             }
             for id in wanted.difference(&ids) {

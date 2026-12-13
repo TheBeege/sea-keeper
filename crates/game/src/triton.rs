@@ -12,6 +12,7 @@ pub fn opening_line(start: Start) -> String {
         Start::OpenOcean => "opening-open",
         Start::Kelp => "opening-kelp",
         Start::Reef => "opening-reef",
+        Start::WhaleFall => "opening-whalefall",
     })
 }
 
@@ -129,6 +130,32 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             None,
             false,
         ),
+        SimEvent::WhaleFall { col } => (
+            LogKind::Life,
+            t("log-whalefall"),
+            t("feed-whalefall"),
+            Some(*col),
+            None,
+            true,
+        ),
+        SimEvent::EndgameWon { endgame } => {
+            let e = &sim.data.endgames.endgames[*endgame];
+            let title = tf(
+                "log-endgame",
+                &targs! {
+                    "title" => i18n::endgame_title(e),
+                    "reward" => e.reward.round() as i64,
+                },
+            );
+            (
+                LogKind::Olympus,
+                title,
+                i18n::endgame_done(e),
+                None,
+                None,
+                true,
+            )
+        }
         SimEvent::GoalCompleted { goal } => {
             let g = &sim.data.goals[*goal];
             let title = tf(

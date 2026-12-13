@@ -1,6 +1,7 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::profile::{Celebration, Profile};
 use crate::settings::{Action, Controls, Settings};
 use crate::triton;
 use bevy::prelude::*;
@@ -283,6 +284,7 @@ fn load_data() -> GameData {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn start_new_game(
     mut commands: Commands,
     req: Res<NewGame>,
@@ -291,8 +293,11 @@ fn start_new_game(
     mut next: ResMut<NextState<AppState>>,
     mut worker: ResMut<SimWorker>,
     size: Res<MapSize>,
+    profile: Res<Profile>,
+    mut party: ResMut<Celebration>,
 ) {
     worker.reset();
+    party.0 = None;
     feed.lines.clear();
     let loaded = match req.0 {
         Some(_) => None,
@@ -323,7 +328,20 @@ fn start_new_game(
             let mut data = data.0.clone();
             data.world.width = size.0;
             data.world.height = size.0;
-            Sim::new(data, seed, start)
+            let mut sim = Sim::new(data, seed, start);
+            let laurels = profile.laurels.len();
+            if laurels > 0 {
+                sim.grant_laurels(laurels);
+                let glory = laurels as f64 * sim.data.endgames.laurel_glory;
+                feed.push(
+                    crate::i18n::tf(
+                        "log-laurels",
+                        &crate::targs! { "count" => laurels as i64, "glory" => glory.round() as i64 },
+                    ),
+                    None,
+                );
+            }
+            sim
         }
     };
     commands.insert_resource(SimRes(sim));
@@ -363,6 +381,7 @@ impl Speed {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_ticks(
     time: Res<Time>,
     mut speed: ResMut<Speed>,
@@ -371,6 +390,8 @@ fn run_ticks(
     mut feed: ResMut<Feed>,
     mut sfx: ResMut<crate::audio::SfxQueue>,
     settings: Res<Settings>,
+    mut profile: ResMut<Profile>,
+    mut party: ResMut<Celebration>,
 ) {
     // Collect a finished batch first, even while paused.
     if worker.busy {
@@ -383,16 +404,15 @@ fn run_ticks(
                 sim.0 = *done.sim;
                 sim.0.pending = pending;
                 for ev in done.events {
-                    sfx.push_event(&ev);
-                    if let Some(line) = triton::describe(&sim.0, &ev) {
-                        feed.add(line);
-                    }
+                    handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
                 }
             }
         }
     }
     // Powers apply on the click, even while paused: pass on what they did.
-    drain(&mut sim, &mut feed, &mut sfx);
+    for ev in sim.0.drain_events() {
+        handle_event(&sim, &ev, &mut feed, &mut sfx, &mut profile, &mut party);
+    }
     if speed.multiplier <= 0.0 {
         return;
     }
@@ -421,13 +441,35 @@ fn run_ticks(
     }
 }
 
-/// Pass the sim's new events to the log and the sound effects.
-fn drain(sim: &mut SimRes, feed: &mut Feed, sfx: &mut crate::audio::SfxQueue) {
-    for ev in sim.0.drain_events() {
-        sfx.push_event(&ev);
-        if let Some(line) = triton::describe(&sim.0, &ev) {
-            feed.add(line);
+/// Pass one of the sim's events to the log, the sound effects and the profile.
+fn handle_event(
+    sim: &SimRes,
+    ev: &sim::SimEvent,
+    feed: &mut Feed,
+    sfx: &mut crate::audio::SfxQueue,
+    profile: &mut Profile,
+    party: &mut Celebration,
+) {
+    sfx.push_event(ev);
+    if let Some(line) = triton::describe(&sim.0, ev) {
+        feed.add(line);
+    }
+    if profile.note(&sim.0, ev) {
+        profile.save();
+        if matches!(ev, sim::SimEvent::Established { .. }) {
+            feed.add(FeedLine {
+                kind: LogKind::Olympus,
+                title: crate::i18n::t("log-whalefall-unlocked"),
+                text: crate::i18n::t("feed-whalefall-unlocked"),
+                col: None,
+                species: None,
+                when: None,
+                toast: true,
+            });
         }
+    }
+    if let sim::SimEvent::EndgameWon { endgame } = ev {
+        party.0 = Some(*endgame);
     }
 }
 

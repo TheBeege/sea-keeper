@@ -93,9 +93,11 @@ pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
     cam.distance = 180.0;
 }
 
-/// Where life starts: the first vent, or else the zone with the most life.
+/// Where life starts: the first vent or whale fall, or else the zone with the most life.
 pub fn start_col(s: &sim::Sim) -> usize {
-    s.world.vents.first().map(|v| v.col).unwrap_or_else(|| {
+    let first = s.world.vents.first().map(|v| v.col);
+    let first = first.or_else(|| s.world.carcasses.first().map(|c| c.col));
+    first.unwrap_or_else(|| {
         let n = s.world.n_species;
         (0..s.world.columns.len())
             .max_by(|&a, &b| {

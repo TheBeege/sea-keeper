@@ -51,6 +51,7 @@ fn parse_args() -> Args {
                     "open" => Start::OpenOcean,
                     "kelp" => Start::Kelp,
                     "reef" => Start::Reef,
+                    "whalefall" => Start::WhaleFall,
                     _ => Start::Vents,
                 }
             }
