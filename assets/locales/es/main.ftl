@@ -1,0 +1,350 @@
+# Poseidon: Español (Spanish)
+
+language-name = Español
+
+## Main menu
+
+menu-title = POSEIDÓN
+menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
+menu-controls =
+    Arrastrar con clic derecho: girar  |  rueda: zoom  |  WASD: mover  |  R/F: subir/bajar  |  Q/E: girar
+    1-4 poderes  |  Esc cancelar  |  Espacio pausa  |  8/9/0/- velocidad  |  O capas
+    {"[ ]"} corte de profundidad  |  F5/F9 guardar/cargar  |  M silencio
+menu-continue = Continuar donde lo dejaste
+
+## Starting branches
+
+start-vents = Fumarolas
+start-seeps = Filtraciones frías
+start-open = Mar abierto
+start-kelp = Bosque de kelp
+start-reef = Arrecife de coral
+
+## Codex tabs
+
+tab-vents = Fumarolas
+tab-seeps = Filtraciones
+tab-open = Mar abierto
+tab-kelp = Kelp
+tab-reef = Arrecife
+
+## Branch names inside sentences
+
+branch-vents = fumarolas
+branch-seeps = filtraciones frías
+branch-open = mar abierto
+branch-kelp = bosque de kelp
+branch-reef = arrecife de coral
+
+## HUD
+
+hud-challenges = Desafíos del Olimpo
+hud-feed = Noticias de Tritón
+hud-codex = Códice
+btn-pause = Pausa
+btn-overlay = Capas
+btn-shallower = Subir
+btn-deeper = Bajar
+speed-mult = { $mult }x
+top-paused = EN PAUSA
+top-status = Gloria { $glory }   |   { $season }, año { $year }   |   { $speed }   |   Capa: { $overlay }   |   Vista: { $band }   |   Asentadas { $settled }/{ $total }
+top-aiming = Apuntando { $power }: haz clic en una columna (Esc cancela)
+
+## Seasons
+
+season-spring = Primavera
+season-summer = Verano
+season-autumn = Otoño
+season-winter = Invierno
+
+## Depth bands
+
+band-sunlit = Zona iluminada
+band-twilight = Zona crepuscular
+band-midnight = Zona de medianoche
+band-abyss = Abismo
+band-seafloor = Fondo marino
+view-surface = superficie
+view-twilight = zona crepuscular
+view-midnight = zona de medianoche
+view-abyss = abismo
+
+## Overlays
+
+overlay-off = ninguna
+overlay-nitrate = nitrato
+overlay-iron = hierro
+overlay-silica = sílice
+overlay-sulfide = sulfuro
+overlay-temperature = temperatura
+overlay-species = especie elegida
+
+## Powers
+
+power-earth-shake = Terremoto
+power-stir-currents = Agitar corrientes
+power-seed-waters = Sembrar las aguas
+power-raise-seabed = Alzar el lecho
+power-button = { $key } { $name } ({ $cost } Gloria)
+power-button-cooldown =
+    { $key } { $name } ({ $cost })
+    { $weeks ->
+        [one] lista en { $weeks } semana
+       *[other] lista en { $weeks } semanas
+    }
+power-help-earth-shake = Terremoto: alza el fondo marino y abre una fumarola hidrotermal, o sella una apuntándole. Las fumarolas alimentan vida quimiosintética durante décadas y luego se apagan. Las fumarolas reales se agrupan a lo largo de las dorsales oceánicas, así que prueba cerca de la dorsal. Si sacudes un montículo pálido de la ladera oeste, despertarás una filtración fría: metano lento que nunca se agota.
+power-help-stir-currents = Agitar corrientes: refuerza el afloramiento en un área de 5x5 durante dos estaciones. El agua profunda, fría y rica sube hacia la luz, y el plancton la sigue. En la costa poco profunda alimenta el kelp.
+power-help-seed-waters = Sembrar las aguas: esparce hierro y sílice, como ceniza volcánica o polvo del desierto, en un área de 3x3. Las diatomeas necesitan ambos, y en buena parte del océano real el hierro es el ingrediente que falta.
+power-help-raise-seabed = Alzar el lecho: eleva el fondo marino hasta la mitad de su profundidad (los vecinos, un cuarto). Es caro, pero crea nuevos bajíos donde pueden instalarse el kelp, el coral y las nutrias. Los bancos poco profundos están entre los caladeros más ricos de la Tierra.
+
+## Why a power failed
+
+cant-do = Tritón: No puedo hacer eso, Señor. { $reason }.
+err-not-enough-glory = No hay Gloria suficiente ({ $have } de { $need })
+err-cooldown =
+    { $ticks ->
+        [one] Aún se está recargando (falta { $ticks } semana)
+       *[other] Aún se está recargando (faltan { $ticks } semanas)
+    }
+err-out-of-bounds = Esa columna está fuera del mapa
+err-no-sunlit-water = Solo se puede sembrar donde hay agua iluminada por el sol
+err-already-shallow = Aquí el lecho ya está tan alto como Poseidón puede alzarlo
+
+## Olympus's challenges
+
+goals-all-done = Todos los desafíos cumplidos. Al Olimpo se le acabaron las ideas y, la verdad, está un poco celoso.
+goal-line = * { $title } (+{ $reward }): { $text }
+
+## Codex and species page
+
+state-locked = bloqueada
+state-eligible = podría llegar
+state-establishing = asentándose
+state-established = asentada
+state-cooldown = se fue, puede volver
+codex-entry = { $mark } T{ $tier } { $name }
+info-species-header = { $name } (nivel { $tier }, { $branch }): { $state }
+info-biomass = Biomasa { $biomass } (necesita { $mvp } para quedarse)
+info-scouts = Exploradores: { $count } de { $needed } buenas estaciones. La mejor zona tiene el { $percent } % del alimento que quieren.
+info-settling = Asentándose: { $count } de { $needed } estaciones por encima de { $mvp }.
+info-eats = Come: { $food }
+info-eaten-by = Se la comen: { $eaters }
+info-nobody-yet = nadie todavía
+info-lives-in = Vive en: { $bands }, de { $low } a { $high } °C
+info-on-vent = , sobre una fumarola
+info-near-vent =
+    { $zones ->
+        [one] , a { $zones } zona de una fumarola como máximo
+       *[other] , a { $zones } zonas de una fumarola como máximo
+    }
+info-fact = Aunque no lo creas: { $fact }
+list-sep = ,{" "}
+food-producer = { $energy } y nutrientes
+food-symbiont = sulfuro, gracias a bacterias que viven en su interior
+energy-light = Luz
+energy-sulfide = Sulfuro
+energy-methane = Metano
+
+## Zone inspector
+
+zone-header = Zona ({ $x }, { $y }), profundidad { $depth } m
+zone-active-vent = , FUMAROLA ACTIVA
+zone-layer = { $band }: { $temp } °C, N { $n }, Fe { $fe }, Si { $si }, H2S { $h2s }{ $methane }. { $life }
+zone-empty = vacía
+info-help =
+    Pasa el ratón sobre una zona para inspeccionarla o elige una especie abajo.
+
+    Marcas del códice: # asentada, + asentándose, ? podría llegar, x se fue (puede volver), . bloqueada.
+
+## Saves
+
+save-done = Guardado. Hasta a los dioses les gustan los puntos de control.
+save-failed = No se pudo guardar: { $error }
+load-done = Cargado. El mar recuerda.
+load-failed = No se pudo cargar: { $error }
+load-none = Todavía no hay guardado rápido. Pulsa F5 para guardar.
+welcome-back = Bienvenido de nuevo, Señor. El mar siguió adelante sin ti, más o menos.
+
+## Triton's feed
+
+opening-vents = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Al menos la fumarola de la dorsal está caliente y las bacterias ya se mudaron.
+opening-seeps = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Allá abajo, en la ladera, sale gas natural del barro y los microbios se lo están comiendo. Lento, constante y con olor a huevo podrido. ¡Hogar, dulce hogar!
+opening-open = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Un poco de sol, unas cuantas diatomeas. Algo es algo.
+opening-kelp = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Pero la costa es fresca y rocosa, y el kelp ha echado raíces. Cuidado con los erizos.
+opening-reef = Tritón: Señor, el mar está vacío y el Olimpo se ríe. Allá en el sur el agua es cálida y clara, y los corales se han instalado. Atento a las olas de calor y a las estrellas de mar con ambiciones.
+feed-season = { $season }, año { $year }. { $flavor }
+flavor-spring = Perséfone ha vuelto. Se viene una floración de plancton.
+flavor-summer = Verano. Helios está en plena forma y el agua de la superficie se queda quieta.
+flavor-autumn = Perséfone vuelve a bajar. El agua empieza a mezclarse otra vez.
+flavor-winter = Invierno. Deméter está de morros y las tormentas revuelven las profundidades.
+feed-arrived = Tritón toca la caracola: ¡se avistó { $species }! Mantenlas alimentadas hasta que se asienten.
+feed-established = { $species } se instaló como en casa. El Olimpo está levemente impresionado.
+feed-failed = { $species } se rindió y se fue. Faltaba algo: comida, calor o espacio.
+feed-collapsed = { $species } se está desplomando. Zeus se ríe tanto que se le cayó un rayo.
+feed-recolonizing = Hemos perdido hasta el último ejemplar de { $species }. Puede que vuelvan si vuelve la comida.
+feed-vent-opened = La tierra tiembla y una nueva fumarola empieza a eructar sulfuro. Precioso.
+feed-seep-woken = La ladera se estremece y el barro se agrieta. El gas natural empieza a filtrarse, despacio, como lo hará durante miles de años. Paciencia, Señor.
+feed-vent-sealed = Sellaste una fumarola. Sus vecinos no están nada contentos.
+feed-vent-waning = Señor, una fumarola está jadeando. ¿Sacudimos una nueva por aquí cerca?
+feed-vent-died = Una fumarola se ha enfriado. Sus gusanos tubícolas no durarán mucho.
+feed-storm = Tu hermano está otra vez tirándole rayos a nuestro plancton. (Una tormenta revuelve el agua.)
+feed-heatwave = Helios está presumiendo. Una ola de calor marina este verano; las anchovetas están sudando.
+feed-goal-done = Desafío cumplido: { $title } (+{ $reward } Gloria). { $line }
+feed-stir = Las corrientes se agitan. Los nutrientes profundos suben hacia la luz.
+feed-seed = Llueven hierro y sílice. Las diatomeas te mandan sus gracias.
+feed-raise = El lecho marino se levanta. En algún lugar, un lenguado confundido de repente está tomando el sol.
+
+## Species
+
+species-sulfur_bacteria = Bacterias oxidantes de azufre
+species-sulfur_bacteria-fact = Bacterias como Beggiatoa forman tapetes blancos sobre las rocas de las fumarolas y obtienen su energía del sulfuro de hidrógeno en lugar de la luz solar.
+species-vent_archaea = Arqueas termófilas
+species-vent_archaea-fact = Algunos microbios de las fumarolas prosperan por encima de 100 °C. Uno de ellos, Methanopyrus kandleri, ha crecido a 122 °C en el laboratorio.
+species-giant_tubeworm = Gusano tubícola gigante
+species-giant_tubeworm-fact = Riftia pachyptila no tiene boca ni intestino. Las bacterias que viven dentro de su cuerpo convierten las sustancias químicas de la fumarola en su alimento.
+species-vent_mussel = Mejillón de fumarola
+species-vent_mussel-fact = Los mejillones Bathymodiolus guardan en sus branquias bacterias que los alimentan, y aun así también pueden filtrar comida del agua.
+species-vent_shrimp = Camarón de fumarola
+species-vent_shrimp-fact = Los camarones Rimicaris pululan sobre las chimeneas. Casi ciegos de adultos, perciben el tenue brillo infrarrojo de las fumarolas calientes.
+species-pompeii_worm = Gusano de Pompeya
+species-pompeii_worm-fact = Alvinella pompejana vive en tubos sobre las paredes de chimeneas ardientes y es uno de los animales más resistentes al calor que se conocen. Un vellón de bacterias le cubre la espalda.
+species-vent_limpet = Lapa de fumarola
+species-vent_limpet-fact = Las lapas de fumarola raspan las películas de bacterias de las rocas y pueden alfombrar las superficies alrededor de una fumarola.
+species-yeti_crab = Cangrejo yeti
+species-yeti_crab-fact = Los cangrejos yeti Kiwa cultivan bacterias en sus brazos peludos y los agitan en el agua de la fumarola para cosechar su propia comida.
+species-vent_crab = Cangrejo de fumarola
+species-vent_crab-fact = Los cangrejos Bythograea son los grandes depredadores de muchas fumarolas del Pacífico y les arrancan a mordiscos los penachos rojos a los gusanos tubícolas.
+species-vent_eelpout = Viruela de fumarola
+species-vent_eelpout-fact = La viruela de fumarola Thermarces cerberus debe su nombre a Cerbero, el perro de tres cabezas que guarda el inframundo de Hades.
+species-vent_octopus = Pulpo de fumarola
+species-vent_octopus-fact = Vulcanoctopus hydrothermalis es un pulpo pequeño, pálido y casi ciego que caza en los campos de fumarolas de la dorsal del Pacífico Oriental.
+species-squat_lobster = Langostilla
+species-squat_lobster-fact = Las langostillas Munidopsis carroñean alrededor de las fumarolas y por todo el fondo profundo, y se comen lo que caiga.
+species-methane_archaea = Arqueas comedoras de metano
+species-methane_archaea-fact = Las arqueas ANME se asocian con bacterias reductoras de sulfato en diminutos grumos que convierten el metano en sulfuro. En el barro del fondo se comen casi todo el metano antes de que escape.
+species-seep_tubeworm = Gusano tubícola de filtración
+species-seep_tubeworm-fact = Los gusanos Lamellibrachia de las filtraciones del golfo de México crecen tan despacio que se cree que los más grandes superan los 250 años. Sus raíces enterradas extraen sulfuro del barro.
+species-seep_mussel = Mejillón de filtración
+species-seep_mussel-fact = Los mejillones Bathymodiolus childressi guardan en sus branquias bacterias que comen metano. En la práctica, funcionan a gas natural.
+species-seep_clam = Almeja blanca gigante
+species-seep_clam-fact = Las almejas vesicómidas hunden el pie en el barro para absorber sulfuro para las bacterias de sus branquias. A diferencia de la mayoría de las almejas, su sangre es roja por la hemoglobina.
+species-ice_worm = Gusano de hielo
+species-ice_worm-fact = Los gusanos de hielo se descubrieron en 1997 excavando en montículos de hielo de metano en el fondo del golfo de México, donde pastan microbios.
+species-hagfish = Mixino
+species-hagfish-fact = Si agarras un mixino, suelta una baba que se hincha unas 10 000 veces su volumen en menos de medio segundo. Luego se hace un nudo a sí mismo para limpiarse.
+species-seep_sea_star = Estrella de mar de filtración
+species-seep_sea_star-fact = Las estrellas de mar se comen los mejillones abriéndoles un poco la concha, metiendo su propio estómago dentro y digiriéndolos en su concha.
+species-diatoms = Diatomeas
+species-diatoms-fact = Las diatomeas fabrican conchas de vidrio con sílice y, entre todas, producen aproximadamente una quinta parte del oxígeno que se genera en la Tierra cada año.
+species-coccolithophores = Cocolitofóridos
+species-coccolithophores-fact = Los cocolitofóridos se acorazan con placas de caliza. Los acantilados blancos de Dover están hechos en gran parte de sus restos antiguos.
+species-dinoflagellates = Dinoflagelados
+species-dinoflagellates-fact = Algunos dinoflagelados brillan en azul cuando se los perturba, y eso es lo que hace que las olas centelleen de noche.
+species-prochlorococcus = Prochlorococcus
+species-prochlorococcus-fact = Prochlorococcus es el organismo fotosintético más pequeño y abundante de la Tierra, con unas 3 mil cuatrillones de células.
+species-copepods = Copépodos
+species-copepods-fact = Los copépodos, crustáceos diminutos del tamaño de un grano de arroz, quizá sean los animales más numerosos de la Tierra.
+species-krill = Kril
+species-krill-fact = El kril antártico podría ser la especie de animal salvaje con mayor peso total: cientos de millones de toneladas.
+species-salps = Salpas
+species-salps-fact = Las salpas generan por gemación largas cadenas de clones, así que un enjambre puede extenderse por enormes áreas del océano en semanas.
+species-anchovy = Anchoveta
+species-anchovy-fact = La anchoveta peruana sostiene una de las mayores pesquerías de una sola especie del planeta.
+species-sardine = Sardina
+species-sardine-fact = Cada invierno, miles de millones de sardinas suben por la costa este de Sudáfrica en el Sardine Run, perseguidas por delfines, tiburones y aves marinas.
+species-lanternfish = Pez linterna
+species-lanternfish-fact = Los peces linterna hacen la mayor migración diaria de la Tierra: suben cientos de metros para comer de noche y se hunden de día.
+species-moon_jelly = Medusa luna
+species-moon_jelly-fact = La medusa luna no tiene cerebro, corazón ni sangre, y aun así prospera en mares donde los peces han sido sobreexplotados.
+species-humboldt_squid = Calamar de Humboldt
+species-humboldt_squid-fact = El calamar de Humboldt hace destellar su piel en rojo y blanco a toda velocidad; por eso los pescadores mexicanos los llaman diablos rojos.
+species-bluefin_tuna = Atún rojo
+species-bluefin_tuna-fact = El atún rojo mantiene sus músculos natatorios más calientes que el agua que lo rodea, un truco raro entre los peces que le permite cazar en mares fríos.
+species-leatherback = Tortuga laúd
+species-leatherback-fact = La tortuga laúd se alimenta casi solo de medusas y puede bucear a más de 1000 metros de profundidad para encontrarlas.
+species-grenadier = Granadero
+species-grenadier-fact = Los granaderos, también llamados colas de rata, están entre los peces más abundantes del fondo profundo y encuentran comida en parte por el olfato.
+species-giant_kelp = Kelp gigante
+species-giant_kelp-fact = El kelp gigante puede crecer unos 60 centímetros en un solo día, uno de los ritmos de crecimiento más rápidos de cualquier ser vivo.
+species-sea_lettuce = Lechuga de mar
+species-sea_lettuce-fact = La lechuga de mar es un alga verde tan fina como el papel de seda: sus láminas tienen solo dos células de grosor.
+species-purple_urchin = Erizo morado
+species-purple_urchin-fact = Sin depredadores cerca, los erizos morados pueden podar un bosque de kelp hasta la roca desnuda, un desierto de erizos que puede durar décadas.
+species-red_abalone = Abulón rojo
+species-red_abalone-fact = Los abulones forran sus conchas con nácar, hecho de diminutas teselas de caliza apiladas como ladrillos con mortero.
+species-sea_otter = Nutria marina
+species-sea_otter-fact = Las nutrias marinas tienen el pelaje más denso de todos los animales, hasta un millón de pelos por pulgada cuadrada, porque no tienen grasa.
+species-sheephead = Vieja de California
+species-sheephead-fact = Todas las viejas de California nacen hembras. Las hembras más grandes se convierten después en machos, con colores nuevos incluidos.
+species-harbor_seal = Foca común
+species-harbor_seal-fact = Cuando la foca común bucea, su ritmo cardíaco puede bajar a una décima parte del normal para ahorrar oxígeno.
+species-reef_coral = Coral formador de arrecifes
+species-reef_coral-fact = Los corales de arrecife son animales que cultivan algas dentro de sus propias células. Si el agua se calienta uno o dos grados de más, expulsan las algas y se vuelven blancos: eso es el blanqueamiento del coral.
+species-turf_algae = Algas de césped
+species-turf_algae-fact = Las algas de césped son praderas de algas cortas y de crecimiento rápido. Si nada las pasta, asfixian a los corales jóvenes.
+species-parrotfish = Pez loro
+species-parrotfish-fact = El pez loro raspa las algas del coral con dientes en forma de pico y tritura la roca con ellas. Uno grande puede expulsar en sus heces cientos de kilos de arena blanca y fina al año.
+species-crown_of_thorns = Estrella corona de espinas
+species-crown_of_thorns-fact = La estrella corona de espinas come coral sacando el estómago por la boca y digiriendo el tejido vivo allí mismo.
+species-sea_cucumber = Pepino de mar
+species-sea_cucumber-fact = Algunos pepinos de mar se defienden lanzando hilos pegajosos, o incluso sus propias tripas, y después los regeneran.
+species-giant_triton = Tritón gigante
+species-giant_triton-fact = El tritón gigante es uno de los pocos animales que comen estrellas corona de espinas, y la gente ha soplado su concha como trompeta durante miles de años.
+species-humphead_wrasse = Pez Napoleón
+species-humphead_wrasse-fact = El pez Napoleón puede llegar a medir unos dos metros y es uno de los pocos peces que se comen las tóxicas estrellas corona de espinas.
+species-reef_shark = Tiburón de puntas negras
+species-reef_shark-fact = El tiburón de puntas negras caza en lagunas tan poco profundas que sus aletas dorsales de punta negra suelen asomar fuera del agua.
+
+## Olympus's challenges
+
+goal-first_life-title = Hágase el moco
+goal-first_life-text = Consigue que cualquier especie se asiente para siempre.
+goal-first_life-done = ¡Vida! Técnicamente. Zeus dice que las bacterias no cuentan. Zeus se equivoca: ellas inventaron la fotosíntesis y la quimiosíntesis.
+goal-try_powers-title = Calentando músculos
+goal-try_powers-text = Usa una vez cada uno: Terremoto, Agitar corrientes y Sembrar las aguas.
+goal-try_powers-done = El fondo tembló, las corrientes se agitaron, el agua brilló. Anfitrite te pide que limpies el tridente.
+goal-second_vent-title = Rompe la corteza
+goal-second_vent-text = Ten dos fumarolas abiertas al mismo tiempo.
+goal-second_vent-done = Dos fumarolas. Los campos de fumarolas reales se agrupan a lo largo de las dorsales, así que los vecinos se sentirán como en casa.
+goal-grazers-title = Algo que se come algo
+goal-grazers-text = Asienta cualquier especie de nivel 2.
+goal-grazers-done = Una cadena alimentaria de dos eslabones. Hades la llama "pareja alimentaria".
+goal-tubeworms-title = Penachos rojos
+goal-tubeworms-text = Asienta gusanos tubícolas gigantes.
+goal-tubeworms-done = Los gusanos tubícolas no tienen boca ni intestino. Dejan que las bacterias de su interior coman por ellos. Muy de la realeza.
+goal-five-title = Un mar modesto
+goal-five-text = Ten cinco especies asentadas a la vez.
+goal-five-done = Cinco especies. El Olimpo ha dejado de reírse y ha empezado a entornar los ojos.
+goal-krill-title = Llegó el kril
+goal-krill-text = Asienta el kril.
+goal-krill-done = Ha llegado el kril. En algún lugar, una ballena siente una vaga esperanza.
+goal-both-title = Dos mundos
+goal-both-text = Asienta tres especies en las fumarolas y tres en mar abierto.
+goal-both-done = La luz del sol y el sulfuro, ambos trabajando para ti. Helios está molesto por ser solo la mitad de la historia.
+goal-three_vents-title = Anillo de fuego
+goal-three_vents-text = Ten tres fumarolas abiertas a la vez.
+goal-three_vents-done = Tres fumarolas. Hefesto quiere saber quién ha estado usando su fragua.
+goal-faces-title = Algo con cara
+goal-faces-text = Asienta cualquier especie de nivel 3.
+goal-faces-done = ¡Un depredador! Zeus ha dejado de mandar rayos y ha empezado a mandar notitas.
+goal-otters-title = Nutrias, por favor
+goal-otters-text = Asienta nutrias marinas en la costa del kelp.
+goal-otters-done = Las nutrias se comen los erizos, los erizos dejan de comerse el kelp y el kelp vuelve. Los ecólogos lo llaman cascada trófica. Las nutrias lo llaman almuerzo.
+goal-lanternfish-title = Turno de noche
+goal-lanternfish-text = Asienta peces linterna.
+goal-lanternfish-done = Los peces linterna suben cada noche por miles de millones. Hubo operadores de sonar que los confundieron con el fondo marino.
+goal-ten-title = Un mar como es debido
+goal-ten-text = Ten diez especies asentadas a la vez.
+goal-ten-done = Diez especies. Deméter pregunta si aceptas aprendices.
+goal-raise-title = Paisajismo
+goal-raise-text = Alza el lecho marino en algún lugar. Los nuevos bajíos son nuevos hogares para el kelp y el coral.
+goal-raise-done = En los mitos arrancaste un pedazo de Cos para lanzárselo a un gigante, y se convirtió en la isla de Nísiros. Un banco poco profundo es más amable con los vecinos. Los reales, como el banco de Georges, son puntos calientes de pesca.
+goal-triton-title = Tocayo
+goal-triton-text = Asienta tritones gigantes en el arrecife.
+goal-triton-done = ¡Tritones gigantes! Se comen las estrellas corona de espinas, y sus conchas son una trompeta excelente. Algo sé de eso, Señor.
+goal-three_gardens-title = Cinco jardines
+goal-three_gardens-text = Asienta tres especies en cada uno: fumarolas, filtraciones, mar abierto, kelp y arrecife.
+goal-three_gardens-done = Fumarolas, filtraciones, mar abierto, kelp y arrecife, todo tuyo. Anfitrite ha empezado a llamarlo "nuestro" océano.
+goal-fifteen-title = Rebosante
+goal-fifteen-text = Ten quince especies asentadas a la vez.
+goal-fifteen-done = Quince especies. El Olimpo ha dejado de reírse oficialmente.

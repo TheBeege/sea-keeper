@@ -5,6 +5,7 @@
 
 mod audio;
 mod camera;
+mod i18n;
 mod sim_plugin;
 mod triton;
 mod ui;
@@ -40,6 +41,7 @@ fn main() {
         .init_state::<AppState>()
         .insert_resource(ClearColor(Color::srgb(0.02, 0.06, 0.12)))
         .add_plugins((
+            i18n::I18nPlugin,
             sim_plugin::SimPlugin,
             camera::CameraPlugin,
             view::ViewPlugin,
