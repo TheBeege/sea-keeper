@@ -1,0 +1,38 @@
+// Olympus drops by. A god visits when something it cares about happens, hovers over a patch
+// for `visit_ticks`, and any settled species with a prank on that god that lives within
+// `radius` zones starts scheming. The player taps it to give the okay.
+// when: Storm, HeatWave, Season(Summer), FullMoon, WhaleFall, VentDied, VentOpened, Power(EarthShake)
+// place: Event (where it happened), Warmest, Garden (most plant life), Pranksters (where this
+//        god's pranksters are most plentiful).
+// Prank Glory is paid in full the first time in a game, `repeat_share` of it after that.
+(
+    visit_ticks: 13,
+    gap_ticks: 10,
+    radius: 2,
+    min_biomass: 0.3,
+    repeat_share: 0.5,
+    gods: [
+        (id: "zeus", when: [Storm], place: Event, chance: 0.6),
+        (id: "hades", when: [WhaleFall, VentDied], place: Event, chance: 1.0),
+        (id: "helios", when: [HeatWave, Season(Summer)], place: Warmest, chance: 0.6),
+        (id: "selene", when: [FullMoon], place: Pranksters, chance: 0.08),
+        (id: "demeter", when: [Season(Winter)], place: Garden, chance: 0.6),
+        (id: "hephaestus", when: [VentOpened, Power(EarthShake), Power(SerpentineVent)], place: Event, chance: 0.7),
+    ],
+    pranks: [
+        (id: "otter_bolt", species: "sea_otter", god: "zeus", glory: 20.0),
+        (id: "cucumber_guts", species: "sea_cucumber", god: "zeus", glory: 15.0),
+        (id: "krill_scales", species: "krill", god: "zeus", glory: 12.0),
+        (id: "sperm_whale_click", species: "sperm_whale", god: "zeus", glory: 40.0),
+        (id: "hagfish_slime", species: "hagfish", god: "hades", glory: 15.0),
+        (id: "osedax_mail", species: "osedax", god: "hades", glory: 15.0),
+        (id: "lanternfish_glow", species: "lanternfish", god: "helios", glory: 15.0),
+        (id: "copepod_blush", species: "copepods", god: "selene", glory: 10.0),
+        (id: "leatherback_fans", species: "leatherback", god: "selene", glory: 25.0),
+        (id: "coral_party", species: "reef_coral", god: "selene", glory: 10.0),
+        (id: "kelp_wheat", species: "giant_kelp", god: "demeter", glory: 10.0),
+        (id: "tubeworm_farm", species: "giant_tubeworm", god: "demeter", glory: 12.0),
+        (id: "yeti_dance", species: "yeti_crab", god: "hephaestus", glory: 15.0),
+        (id: "pompeii_bath", species: "pompeii_worm", god: "hephaestus", glory: 12.0),
+    ],
+)

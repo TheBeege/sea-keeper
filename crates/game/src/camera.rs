@@ -190,6 +190,15 @@ fn orbit_controls(
         cam.focus.x = cam.focus.x.clamp(-hx, hx);
         cam.focus.z = cam.focus.z.clamp(-hz, hz);
     }
+    // Reduced motion: cut straight to where the camera is going.
+    if crate::access::reduce_motion() {
+        if let Some(t) = cam.target.take() {
+            cam.focus = t;
+        }
+        if let Some(d) = cam.target_distance.take() {
+            cam.distance = d;
+        }
+    }
     if let Some(t) = cam.target {
         let f = cam.focus;
         cam.focus = f.lerp(t, (dt * 4.0).min(1.0));

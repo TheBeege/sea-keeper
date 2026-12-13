@@ -128,6 +128,29 @@ pub enum SimEvent {
     EndgameWon {
         endgame: usize,
     },
+    /// A god comes down to hover over a zone.
+    GodVisits {
+        god: usize,
+        col: usize,
+    },
+    /// The god went home un-pranked.
+    GodLeft {
+        god: usize,
+    },
+    /// A creature near the visiting god is scheming; it waits for the player's okay.
+    PrankReady {
+        prank: usize,
+        col: usize,
+    },
+    /// The player said yes and the prank played.
+    Prank {
+        prank: usize,
+        god: usize,
+        col: usize,
+        /// The first time this prank was played in this game.
+        first: bool,
+        glory: f64,
+    },
 }
 
 /// What Proteus foresees for the coming season.
@@ -140,6 +163,8 @@ pub struct Prophecy {
     pub dying_vents: Vec<usize>,
     /// Species whose founders are one good season away.
     pub arrivals: Vec<usize>,
+    /// Gods likely to drop by next season.
+    pub visitors: Vec<usize>,
 }
 
 /// The weather Zeus has in store for one season, rolled a season ahead so Proteus can see it.
@@ -282,6 +307,8 @@ pub struct Sim {
     pub forecast: Option<Weather>,
     /// Aeolus's prevailing wind, while it blows.
     pub wind: Option<Wind>,
+    /// Visiting gods and the pranks played on them.
+    pub olympus: crate::gods::Olympus,
     pub rng: ChaCha8Rng,
     #[serde(skip)]
     pub pending: Vec<Command>,
@@ -318,7 +345,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 8;
+pub const SAVE_VERSION: u32 = 9;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -375,6 +402,7 @@ impl Sim {
             unlocked: vec![false; Power::COUNT],
             forecast: None,
             wind: None,
+            olympus: crate::gods::Olympus::default(),
             rng,
             pending: Vec::new(),
             events: Vec::new(),
@@ -607,6 +635,7 @@ impl Sim {
                         && self.rules[s].attraction_count + 1 >= self.attraction_needed(s)
                 })
                 .collect(),
+            visitors: self.foretold_visitors(),
         }
     }
 
@@ -621,8 +650,10 @@ impl Sim {
     /// Goals are checked straight after, so a challenge it finishes pays out at once.
     pub fn apply_now(&mut self, cmd: Command) -> Result<(), CommandError> {
         self.check_command(&cmd)?;
+        let from = self.events.len();
         self.apply_command(cmd);
         self.check_goals();
+        self.olympus_step(from, false);
         Ok(())
     }
 
@@ -856,6 +887,7 @@ impl Sim {
 
     /// Advance one tick (one game week).
     pub fn step(&mut self) {
+        let from = self.events.len();
         let cmds = std::mem::take(&mut self.pending);
         for c in cmds {
             self.apply_command(c);
@@ -875,6 +907,7 @@ impl Sim {
             self.season_end();
         }
         self.check_goals();
+        self.olympus_step(from, true);
     }
 
     /// Advance one tick and report how long each phase took (benchmarks only).
@@ -887,6 +920,7 @@ impl Sim {
             out[i] = (name, t.elapsed());
             *t = Instant::now();
         };
+        let from = self.events.len();
         let cmds = std::mem::take(&mut self.pending);
         for c in cmds {
             self.apply_command(c);
@@ -914,6 +948,7 @@ impl Sim {
         }
         lap(7, "season_end", &mut t);
         self.check_goals();
+        self.olympus_step(from, true);
         lap(8, "goals", &mut t);
         out
     }

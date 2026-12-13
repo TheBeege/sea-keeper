@@ -46,6 +46,11 @@ pub fn alpha(c: Color, a: f32) -> Color {
 /// The bundled line icons (white, tinted when drawn). See `tools/gen_icons.py`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Icon {
+    Bolt,
+    Helm,
+    Crescent,
+    Wheat,
+    Hammer,
     Trident,
     Vents,
     Ocean,
@@ -103,6 +108,11 @@ impl Icon {
     pub fn path(self) -> &'static str {
         use Icon::*;
         match self {
+            Bolt => "icons/bolt.png",
+            Helm => "icons/helm.png",
+            Crescent => "icons/crescent.png",
+            Wheat => "icons/wheat.png",
+            Hammer => "icons/hammer.png",
             Trident => "icons/trident.png",
             Vents => "icons/vents.png",
             Ocean => "icons/ocean.png",
@@ -159,9 +169,14 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 50] = {
+pub const ALL_ICONS: [Icon; 55] = {
     use Icon::*;
     [
+        Bolt,
+        Helm,
+        Crescent,
+        Wheat,
+        Hammer,
         Trident,
         Vents,
         Ocean,
@@ -526,6 +541,17 @@ pub fn species_icon(sim: &sim::Sim, sp: usize) -> Icon {
 /// Short state word and colour for a species.
 pub fn state_look(state: sim::SpeciesState) -> (String, Color) {
     use sim::SpeciesState as S;
+    if crate::access::colour_safe() {
+        use crate::access::okabe;
+        let (key, c) = match state {
+            S::Locked => ("state-locked", QUIET),
+            S::Eligible => ("state-eligible", BODY),
+            S::Establishing { .. } => ("state-establishing", okabe::SKY),
+            S::Established => ("state-established", okabe::GREEN),
+            S::Cooldown { .. } => ("state-cooldown", okabe::VERMILLION),
+        };
+        return (crate::i18n::t(key), c);
+    }
     let (key, c) = match state {
         S::Locked => ("state-locked", QUIET),
         S::Eligible => ("state-eligible", BODY),
