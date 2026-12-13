@@ -252,6 +252,8 @@ pub struct Sim {
     #[serde(skip)]
     pub data: GameData,
     pub seed: u64,
+    /// The branch the player started on. Picks which of Olympus's challenges apply.
+    pub start: Start,
     pub tick: u64,
     pub world: World,
     pub rules: Vec<SpeciesRules>,
@@ -312,7 +314,7 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 7;
+pub const SAVE_VERSION: u32 = 8;
 
 #[derive(Serialize, Deserialize)]
 struct SaveFile {
@@ -352,6 +354,7 @@ impl Sim {
             .collect();
         let mut sim = Sim {
             seed,
+            start,
             tick: 0,
             world,
             rules,

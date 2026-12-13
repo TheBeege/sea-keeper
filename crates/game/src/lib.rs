@@ -13,6 +13,7 @@ mod camera;
 mod devshot;
 mod i18n;
 mod mobile;
+mod moments;
 mod profile;
 mod settings;
 mod sim_plugin;
@@ -54,6 +55,7 @@ pub fn main() {
         .add_plugins((
             i18n::I18nPlugin,
             sim_plugin::SimPlugin,
+            moments::MomentsPlugin,
             profile::ProfilePlugin,
             camera::CameraPlugin,
             view::ViewPlugin,

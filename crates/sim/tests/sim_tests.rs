@@ -12,8 +12,31 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert!(d.species.len() >= 55);
-    assert!(d.species.iter().any(|s| s.tier == 4));
+    assert!(d.species.len() >= 65);
+    for t in 1..=6 {
+        assert!(d.species.iter().any(|s| s.tier == t), "no tier {t} species");
+    }
+    // Ids other threads (endgames, whale fall) depend on.
+    for id in [
+        "giant_squid",
+        "elephant_seal",
+        "swordfish",
+        "mahi_mahi",
+        "sea_lion",
+        "sperm_whale",
+        "cuvier_beaked_whale",
+        "blue_whale",
+        "humpback_whale",
+        "common_dolphin",
+        "mako_shark",
+        "blue_shark",
+        "great_white",
+        "tiger_shark",
+        "bottlenose_dolphin",
+        "orca",
+    ] {
+        assert!(d.species.iter().any(|s| s.id == id), "missing {id}");
+    }
     assert!(!d.goals.is_empty());
 }
 
@@ -477,6 +500,47 @@ fn earth_shake_wakes_a_dormant_seep() {
     assert!(s.world.cells[World::cell_index(col, SEAFLOOR)].methane > 0.0);
 }
 
+#[test]
+fn big_animals_wait_for_the_tier_below() {
+    let mut s = Sim::new(data(), 1, Start::OpenOcean);
+    let whale = s.species_index("blue_whale").unwrap();
+    let krill = s.species_index("krill").unwrap();
+    let seal = s.species_index("sea_lion").unwrap();
+    // Plenty of krill is not enough on its own.
+    s.rules[krill].state = SpeciesState::Established;
+    assert!(!s.tier_gate_open(whale));
+    s.rules[seal].state = SpeciesState::Established;
+    assert!(s.tier_gate_open(whale));
+    // Tier 4 and below are never gated.
+    let tuna = s.species_index("bluefin_tuna").unwrap();
+    let fresh = Sim::new(data(), 1, Start::OpenOcean);
+    assert!(fresh.tier_gate_open(tuna));
+}
+
+#[test]
+fn divers_feed_in_the_bands_below() {
+    // A sperm whale at the surface of a deep zone eats grenadiers on the seafloor
+    // far below it; without the whale they are left alone.
+    let run = |with_whale: bool| {
+        let mut s = Sim::new(data(), 3, Start::Vents);
+        let col = (0..s.world.columns.len())
+            .find(|&c| (0..SLOTS).all(|k| s.world.cells[World::cell_index(c, k)].exists))
+            .expect("a deep zone");
+        let gren = s.species_index("grenadier").unwrap();
+        let whale = s.species_index("sperm_whale").unwrap();
+        let floor = World::cell_index(col, SEAFLOOR);
+        *s.world.pop_mut(floor, gren) = 60.0;
+        if with_whale {
+            *s.world.pop_mut(World::cell_index(col, 0), whale) = 5.0;
+        }
+        s.step();
+        s.world.pop(floor, gren)
+    };
+    let alone = run(false);
+    let hunted = run(true);
+    assert!(hunted < alone - 0.01, "grenadiers {hunted} vs {alone}");
+}
+
 /// A sim with every power unlocked and plenty of Glory.
 fn unlocked_sim(start: Start) -> Sim {
     let mut s = Sim::new(data(), 11, start);
@@ -738,6 +802,91 @@ fn proteus_foretells_the_next_seasons_storms() {
     });
     // Triton reports the first storm block; Proteus named them all.
     assert_eq!(storm, prophecy.storms.first().copied());
+}
+
+#[test]
+fn challenges_follow_the_start() {
+    let reef = Sim::new(data(), 1, Start::Reef);
+    let ids = |s: &Sim| -> Vec<String> {
+        s.active_goals()
+            .iter()
+            .map(|&g| s.data.goals[g].id.clone())
+            .collect()
+    };
+    // No vents on a reef start, so the vent challenges stay out of the way.
+    for id in ids(&reef) {
+        let g = reef.data.goals.iter().find(|g| g.id == id).unwrap();
+        assert!(
+            g.starts.is_empty() || g.starts.contains(&Start::Reef),
+            "{id}"
+        );
+    }
+    assert!(ids(&reef).contains(&"parrotfish".to_string()));
+    let vents = Sim::new(data(), 1, Start::Vents);
+    assert!(ids(&vents).contains(&"second_vent".to_string()));
+    // Every start has a challenge of its own.
+    for start in [
+        Start::Vents,
+        Start::Seeps,
+        Start::OpenOcean,
+        Start::Kelp,
+        Start::Reef,
+        Start::WhaleFall,
+    ] {
+        let s = Sim::new(data(), 1, start);
+        assert!(
+            s.data.goals.iter().any(|g| g.starts == vec![start]),
+            "{start:?}"
+        );
+    }
+}
+
+#[test]
+fn a_goal_further_down_the_list_still_counts() {
+    let mut s = Sim::new(data(), 1, Start::Kelp);
+    let otter = s.species_index("sea_otter").unwrap();
+    s.rules[otter].state = SpeciesState::Established;
+    let g = s.data.goals.iter().position(|g| g.id == "otters").unwrap();
+    assert!(!s.active_goals().contains(&g), "not shown yet");
+    s.run(13);
+    assert!(
+        s.goals_done[g],
+        "met goals pay out even before they are shown"
+    );
+}
+
+#[test]
+fn prey_refuge_keeps_a_grazed_mat_alive() {
+    // Starve-proof grazers on a tiny bacterial mat: without a refuge they strip it bare.
+    let run = |refuge: f64| {
+        let mut d = data();
+        d.world.prey_refuge = refuge;
+        let mut s = Sim::new(d, 3, Start::Vents);
+        let bact = s.species_index("sulfur_bacteria").unwrap();
+        let limpet = s.species_index("vent_limpet").unwrap();
+        let cells: Vec<usize> = (0..s.world.n_cells())
+            .filter(|&c| s.world.pop(c, bact) > 0.0)
+            .collect();
+        for &c in &cells {
+            *s.world.pop_mut(c, limpet) += 50.0;
+        }
+        s.run(13);
+        cells.iter().map(|&c| s.world.pop(c, bact)).sum::<f64>()
+    };
+    let bare = run(0.0);
+    let kept = run(0.03);
+    assert!(kept > bare, "refuge {kept} vs none {bare}");
+    assert!(kept > 1.0);
+}
+
+#[test]
+fn tritons_conch_arrives_with_the_first_animals() {
+    let mut s = Sim::new(data(), 5, Start::OpenOcean);
+    assert!(!s.is_unlocked(Power::TritonsConch));
+    let copepods = s.species_index("copepods").unwrap();
+    s.rules[copepods].state = SpeciesState::Established;
+    s.step();
+    assert!(s.is_unlocked(Power::TritonsConch));
 }
 
 // ---------- Endgames and whale falls ----------

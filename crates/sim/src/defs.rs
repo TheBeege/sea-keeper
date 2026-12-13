@@ -188,6 +188,10 @@ pub enum Movement {
     Sessile { larval_share: f64 },
     /// Lives in its band but also feeds in the band above.
     Migrator,
+    /// Lives in its band, swims toward food like a swimmer, and dives to feed in every band
+    /// below it in the same column (whales, seals, deep squid). Prey below is reachable at
+    /// `WorldConfig::diver_reach`.
+    Diver,
 }
 
 /// One entry of a diet list.
@@ -306,6 +310,10 @@ pub struct WorldConfig {
     pub unsuitable_death: f64,
     pub extinction_floor: f64,
     pub max_eaten_share: f64,
+    /// Share of a prey's space cap in each cell that predators can't reach (cracks, burrows,
+    /// mats too thin to graze). Keeps founders from wiping out a small prey pool.
+    #[serde(default)]
+    pub prey_refuge: f64,
     pub migrator_reach: f64,
     pub larval_radius: i32,
     pub band_temperature: [f64; 4],
@@ -335,12 +343,12 @@ pub struct WorldConfig {
     #[serde(default = "two")]
     pub attraction_radius: i32,
     /// Extra attraction multiple per tier (index = tier). Higher tiers need a bigger prey base.
-    #[serde(default = "ones5")]
-    pub tier_attraction_multiple: [f64; 5],
+    #[serde(default = "ones")]
+    pub tier_attraction_multiple: [f64; TIERS],
     /// Seasons of sustained surplus needed before founders arrive (index = tier).
     /// Falls back to `attraction_seasons` where zero.
     #[serde(default)]
-    pub tier_attraction_seasons: [u32; 5],
+    pub tier_attraction_seasons: [u32; TIERS],
     /// Methane a cold seep leaks into its seafloor cell per tick (neighbors get a third).
     /// Seeps never die: slow and steady, unlike vents.
     #[serde(default)]
@@ -352,6 +360,13 @@ pub struct WorldConfig {
     /// sediments, archaea and sulfate-reducing bacteria turn methane into sulfide together.
     #[serde(default)]
     pub methane_to_sulfide: f64,
+    /// Share of the prey in deeper bands of its column that a diver can reach per tick.
+    #[serde(default)]
+    pub diver_reach: f64,
+    /// Species of this tier and above need a species of the tier below settled first
+    /// (0 = no gate).
+    #[serde(default)]
+    pub tier_gate: u8,
     /// Ticks in one lunar cycle (new, waxing, full, waning). A tick is about a week and a
     /// real lunar month is 29.5 days, so 4.
     #[serde(default = "four")]
@@ -362,6 +377,9 @@ fn four() -> u32 {
     4
 }
 
+/// Tiers 0 (energy) to 6 (apex).
+pub const TIERS: usize = 7;
+
 fn one() -> f64 {
     1.0
 }
@@ -370,8 +388,8 @@ fn two() -> i32 {
     2
 }
 
-fn ones5() -> [f64; 5] {
-    [1.0; 5]
+fn ones() -> [f64; TIERS] {
+    [1.0; TIERS]
 }
 
 /// Season modifiers, indexed Spring, Summer, Autumn, Winter.
