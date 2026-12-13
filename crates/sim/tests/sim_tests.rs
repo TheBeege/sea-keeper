@@ -1381,7 +1381,8 @@ fn a_full_grudge_brings_a_warned_meddle() {
     let (mut s, col) = hephaestus_visit();
     let heph = s.god_index("hephaestus").unwrap();
     assert!(s.approve_prank());
-    assert!(s.grudge(heph) > 0.4 && s.grudge(heph) < 0.6);
+    let one = s.data.gods.grudge_per_prank / s.data.gods.grudge_max;
+    assert!((s.grudge(heph) - one.min(1.0)).abs() < 0.05);
     assert!(s.can_offer(heph));
     // Second prank: the meter fills.
     s.olympus.grudges[heph] = s.data.gods.grudge_max;
