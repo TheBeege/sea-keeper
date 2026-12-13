@@ -1,5 +1,6 @@
-//! Sound: a quiet sea bed, distant animal calls scattered over it, and short cues for what
-//! the sim reports. Built by `tools/gen_audio.py` (sources in `assets/audio/CREDITS.md`).
+//! Sound: a quiet sea bed that comes alive as species settle (each sound group fades in a
+//! layer of real reef, fish or vent sounds), distant whale calls once big animals arrive,
+//! and short cues for what the sim reports. Built by `tools/gen_audio.py` (sources in `assets/audio/CREDITS.md`).
 //! Volumes and mute come from the player's settings; the mute key (M by default) toggles mute.
 //!
 //! Cues pick one of several variations and get a small random pitch nudge, rest a moment
@@ -8,9 +9,10 @@
 
 use crate::AppState;
 use crate::settings::{Action, Settings, SettingsScreen};
+use crate::sim_plugin::SimRes;
 use bevy::audio::{AudioSinkPlayback, Volume};
 use bevy::prelude::*;
-use sim::{Power, SimEvent};
+use sim::{Power, Sim, SimEvent, SpeciesState};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Sfx {
@@ -190,12 +192,14 @@ impl Plugin for AudioFxPlugin {
         app.init_resource::<SfxQueue>()
             .init_resource::<CueClock>()
             .init_resource::<CallClock>()
+            .init_resource::<LifeMix>()
             .insert_resource(ForceMute(std::env::var_os("POSEIDON_MUTE").is_some()))
             .add_systems(OnEnter(AppState::Playing), start_ambient)
             .add_systems(Update, sync_ambient_volume)
             .add_systems(
                 Update,
-                (play_cues, play_calls, mute_key).run_if(in_state(AppState::Playing)),
+                (play_cues, play_calls, life_layers, life_voices, mute_key)
+                    .run_if(in_state(AppState::Playing)),
             );
     }
 }
@@ -220,6 +224,14 @@ fn start_ambient(
         AudioPlayer::new(assets.load("audio/ambient.ogg")),
         PlaybackSettings::LOOP.with_volume(Volume::Linear(AMBIENT_BASE * level)),
     ));
+    // Every life layer loops from the start, silent until its species settle.
+    for (i, layer) in Life::LAYERS.iter().enumerate() {
+        commands.spawn((
+            LifeLayer(i),
+            AudioPlayer::new(assets.load(layer.loop_file())),
+            PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
+        ));
+    }
 }
 
 /// Follow volume and mute changes from the settings screen and the mute key.
@@ -271,7 +283,7 @@ fn play_cues(
     }
 }
 
-/// Every 10 to 28 seconds, a distant animal calls: random call (never the same twice
+/// Once tier 3 animals have settled, every 10 to 28 seconds, a distant animal calls: random call (never the same twice
 /// running), random loudness, and a random pitch, so the sea never loops audibly.
 fn play_calls(
     mut commands: Commands,
@@ -280,6 +292,7 @@ fn play_calls(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    sim: Option<Res<SimRes>>,
 ) {
     let now = time.elapsed_secs();
     if now < clock.next {
@@ -287,7 +300,12 @@ fn play_calls(
     }
     clock.next = now + 10.0 + fastrand::f32() * 18.0;
     let level = music_level(&settings, &force);
-    if level <= 0.0 {
+    // Whales and big fish come by once the sea has tier 3 animals for them to notice.
+    let big_life = sim.is_some_and(|s| {
+        let s = &s.0;
+        (0..s.data.species.len()).any(|i| s.data.species[i].tier >= 3 && established(s, i))
+    });
+    if level <= 0.0 || !big_life {
         return;
     }
     let mut pick = fastrand::usize(..CALLS.len());
@@ -312,5 +330,270 @@ fn mute_key(
     // Not `Controls`: that reads Settings, and this system writes it.
     if !screen.open && keys.just_pressed(settings.bindings.key(Action::Mute)) {
         settings.muted = !settings.muted;
+    }
+}
+
+// ---------------------------------------------------------------- the sea comes alive
+
+/// What a settled species adds to the soundscape. Many real species are silent (sharks,
+/// jellies, turtles, microbes, kelp), so they add nothing; the ones that do are grouped
+/// by the sound their kind really makes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Life {
+    /// Snapping shrimp, crabs, lobsters and grazers crunching: the crackle of a living floor.
+    Crackle,
+    /// Fish that grunt, drum and knock with their swim bladders.
+    Fish,
+    /// A vent or seep field thick with worms and shellfish: gurgling water and bubbles.
+    Vent,
+    /// Schools of small fish, krill and hunters turning: soft swishes.
+    School,
+    /// Sea otters cracking shells on a chest-stone (one-off sounds, not a loop).
+    Otter,
+    /// Seals calling (one-off sounds, not a loop).
+    Seal,
+}
+
+impl Life {
+    const LAYERS: [Life; 4] = [Life::Crackle, Life::Fish, Life::Vent, Life::School];
+    const VOICES: [Life; 2] = [Life::Otter, Life::Seal];
+
+    fn of(species_id: &str) -> Option<Life> {
+        Some(match species_id {
+            "vent_shrimp" | "yeti_crab" | "vent_crab" | "squat_lobster" | "purple_urchin"
+            | "parrotfish" => Life::Crackle,
+            "vent_eelpout" | "grenadier" | "sheephead" | "humphead_wrasse" => Life::Fish,
+            "giant_tubeworm" | "vent_mussel" | "pompeii_worm" | "vent_limpet" | "seep_tubeworm"
+            | "seep_mussel" | "seep_clam" | "ice_worm" => Life::Vent,
+            "krill" | "anchovy" | "sardine" | "lanternfish" | "bluefin_tuna" | "humboldt_squid" => {
+                Life::School
+            }
+            "sea_otter" => Life::Otter,
+            "harbor_seal" => Life::Seal,
+            _ => return None,
+        })
+    }
+
+    fn loop_file(self) -> &'static str {
+        match self {
+            Life::Crackle => "audio/life/crackle.ogg",
+            Life::Fish => "audio/life/fish.ogg",
+            Life::Vent => "audio/life/vent.ogg",
+            Life::School => "audio/life/school.ogg",
+            Life::Otter | Life::Seal => unreachable!("voices have no loop"),
+        }
+    }
+
+    fn voice_files(self) -> &'static [&'static str] {
+        match self {
+            Life::Otter => &[
+                "audio/life/otter_1.ogg",
+                "audio/life/otter_2.ogg",
+                "audio/life/otter_3.ogg",
+            ],
+            Life::Seal => &[
+                "audio/life/seal_1.ogg",
+                "audio/life/seal_2.ogg",
+                "audio/life/seal_3.ogg",
+            ],
+            _ => &[],
+        }
+    }
+}
+
+/// Life layers sit just under the bed at full strength; several together lift the sea.
+const LIFE_BASE: f32 = 0.9;
+const VOICE_BASE: f32 = 0.7;
+
+#[derive(Component)]
+struct LifeLayer(usize);
+
+/// Current loudness of each life layer (they fade, never jump) and when each voice is due.
+#[derive(Resource, Default)]
+struct LifeMix {
+    gain: [f32; 4],
+    voice_next: [f32; 2],
+}
+
+fn established(sim: &Sim, i: usize) -> bool {
+    matches!(sim.rules[i].state, SpeciesState::Established)
+}
+
+/// How many settled species belong to each sound group.
+fn life_counts(sim: &Sim) -> [u32; 6] {
+    let mut counts = [0; 6];
+    for (i, def) in sim.data.species.iter().enumerate() {
+        if let Some(life) = Life::of(&def.id)
+            && established(sim, i)
+        {
+            counts[life as usize] += 1;
+        }
+    }
+    counts
+}
+
+/// The first species in a group brings its layer in at a little over half strength; each
+/// further one adds more, up to full.
+fn layer_target(count: u32) -> f32 {
+    if count == 0 {
+        0.0
+    } else {
+        (0.55 + 0.2 * (count - 1) as f32).min(1.0)
+    }
+}
+
+fn life_layers(
+    sim: Option<Res<SimRes>>,
+    time: Res<Time<Real>>,
+    settings: Res<Settings>,
+    force: Res<ForceMute>,
+    mut mix: ResMut<LifeMix>,
+    mut layers: Query<(&LifeLayer, &mut AudioSink)>,
+) {
+    let counts = sim.map(|s| life_counts(&s.0)).unwrap_or_default();
+    // About four seconds to fade a layer in or out.
+    let k = 1.0 - (-time.delta_secs() / 1.5).exp();
+    for (i, layer) in Life::LAYERS.iter().enumerate() {
+        let target = layer_target(counts[*layer as usize]);
+        mix.gain[i] += (target - mix.gain[i]) * k;
+    }
+    let level = music_level(&settings, &force);
+    for (layer, mut sink) in &mut layers {
+        let want = Volume::Linear(LIFE_BASE * level * mix.gain[layer.0]);
+        if sink.volume() != want {
+            sink.set_volume(want);
+        }
+    }
+}
+
+/// Settled otters and seals make themselves heard every 12 to 30 seconds.
+fn life_voices(
+    mut commands: Commands,
+    assets: Res<AssetServer>,
+    sim: Option<Res<SimRes>>,
+    time: Res<Time<Real>>,
+    settings: Res<Settings>,
+    force: Res<ForceMute>,
+    mut mix: ResMut<LifeMix>,
+) {
+    let counts = sim.map(|s| life_counts(&s.0)).unwrap_or_default();
+    let now = time.elapsed_secs();
+    let level = music_level(&settings, &force);
+    for (i, voice) in Life::VOICES.iter().enumerate() {
+        if counts[*voice as usize] == 0 {
+            // Not here (yet): the first call comes a few seconds after they settle.
+            mix.voice_next[i] = now + 3.0 + fastrand::f32() * 5.0;
+            continue;
+        }
+        if now < mix.voice_next[i] {
+            continue;
+        }
+        mix.voice_next[i] = now + 12.0 + fastrand::f32() * 18.0;
+        if level <= 0.0 {
+            continue;
+        }
+        let files = voice.voice_files();
+        commands.spawn((
+            AudioPlayer::new(assets.load(files[fastrand::usize(..files.len())])),
+            PlaybackSettings::DESPAWN
+                .with_volume(Volume::Linear(
+                    VOICE_BASE * level * (0.6 + fastrand::f32() * 0.4),
+                ))
+                .with_speed(jitter(0.05)),
+        ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn data() -> sim::GameData {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/data");
+        sim::data::load_dir(dir).expect("game data loads")
+    }
+
+    #[test]
+    fn every_sound_file_exists() {
+        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let mut files: Vec<&str> = Sfx::ALL
+            .iter()
+            .flat_map(|c| c.files().iter().copied())
+            .collect();
+        files.extend(CALLS);
+        files.extend(Life::LAYERS.iter().map(|l| l.loop_file()));
+        files.extend(
+            Life::VOICES
+                .iter()
+                .flat_map(|v| v.voice_files().iter().copied()),
+        );
+        files.push("audio/ambient.ogg");
+        for f in files {
+            assert!(assets.join(f).is_file(), "missing {f}");
+        }
+    }
+
+    #[test]
+    fn life_groups_name_real_species() {
+        let data = data();
+        let ids: Vec<&str> = data.species.iter().map(|s| s.id.as_str()).collect();
+        let named = [
+            "vent_shrimp",
+            "yeti_crab",
+            "vent_crab",
+            "squat_lobster",
+            "purple_urchin",
+            "parrotfish",
+            "vent_eelpout",
+            "grenadier",
+            "sheephead",
+            "humphead_wrasse",
+            "giant_tubeworm",
+            "vent_mussel",
+            "pompeii_worm",
+            "vent_limpet",
+            "seep_tubeworm",
+            "seep_mussel",
+            "seep_clam",
+            "ice_worm",
+            "krill",
+            "anchovy",
+            "sardine",
+            "lanternfish",
+            "bluefin_tuna",
+            "humboldt_squid",
+            "sea_otter",
+            "harbor_seal",
+        ];
+        for id in named {
+            assert!(ids.contains(&id), "{id} is not a species");
+            assert!(Life::of(id).is_some());
+        }
+    }
+
+    #[test]
+    fn starting_species_are_silent() {
+        // The sea starts featureless; life is earned.
+        for id in [
+            "sulfur_bacteria",
+            "methane_archaea",
+            "diatoms",
+            "prochlorococcus",
+            "giant_kelp",
+            "sea_lettuce",
+            "reef_coral",
+            "turf_algae",
+        ] {
+            assert!(Life::of(id).is_none(), "{id} should be silent");
+        }
+    }
+
+    #[test]
+    fn layers_fade_in_with_more_species() {
+        assert_eq!(layer_target(0), 0.0);
+        assert!(layer_target(1) > 0.0);
+        assert!(layer_target(3) > layer_target(1));
+        assert_eq!(layer_target(10), 1.0);
     }
 }

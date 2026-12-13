@@ -29,6 +29,15 @@ SOURCES = {
     "toadfish": "gr01/sanctsound_gr01_01_sound_clips/data/SanctSound_GR01_01_toadfish_20190327T080530Z.wav",
     "graywhale": "ci02/sanctsound_ci02_02_sound_clips/data/SanctSound_CI02_02_graywhale_20190425T012924Z_33dBgain.wav",
     "grouper": "fk01/sanctsound_fk01_01_sound_clips/data/SanctSound_FK01_01_blackgrouper_20190120T115740Z.wav",
+    "shrimp_gr": "gr01/sanctsound_gr01_01_sound_clips/data/SanctSound_GR01_01_snappingshrimp_20181228T004950Z.wav",
+    "shrimp_hi": "hi06/sanctsound_hi06_01_sound_clips/data/SanctSound_HI06_01_snappingshrimp_20200630T151547Z.wav",
+    "shrimp_ci": "ci01/sanctsound_ci01_01_sound_clips/data/SanctSound_CI01_01_snappingshrimp_20181101T080448Z.wav",
+    "chorus_fk": "fk02/sanctsound_fk02_01_sound_clips/data/SanctSound_FK02_01_fishchorus_20190416T004332Z.wav",
+    "chorus_gr": "gr01/sanctsound_gr01_02_sound_clips/data/SanctSound_GR01_02_fishchorus_20190902T004059Z.wav",
+    "chorus_hi": "hi06/sanctsound_hi06_01_sound_clips/data/SanctSound_HI06_01_fishchorus_20200615T031758Z.wav",
+    "bocaccio": "mb02/sanctsound_mb02_04_sound_clips/data/SanctSound_MB02_04_bocaccio_20200320T101052Z.wav",
+    "pinniped": "mb01/sanctsound_mb01_05_sound_clips/data/SanctSound_MB01_05_pinnipedbark_20200717T173702Z.wav",
+    "sealion": "ci02/sanctsound_ci02_05_sound_clips/data/SanctSound_CI02_05_sealionbark_20200613T042112Z.wav",
     "shrimp": "fk02/sanctsound_fk02_03_sound_clips/data/SanctSound_FK02_03_snappingshrimp_20191103T014035Z.wav",
 }
 
@@ -210,43 +219,131 @@ def brown(n, seed):
     return band(x - np.mean(x), 20, None)
 
 
-# ---------------------------------------------------------------- the instrument
+# ---------------------------------------------------------------- the instruments
 #
 # Game-feedback rules this palette follows:
 # - Every cue starts with a clear transient and is over in well under a second, except
 #   the rare big ones (challenge met, seabed shake).
-# - One family of sounds: a soft "shell marimba" in D major pentatonic plus tuned bubbles.
-#   Good news rises and is consonant; bad news falls, is muffled and a little detuned.
+# - One family of sounds, all ancient Greek: the lyre (plucked gut strings over a tortoise-
+#   shell soundbox), krotala (wooden clappers), kymbala (finger cymbals), the tympanon (frame
+#   drum) and Triton's conch. Tuned in Pythagorean intonation (pure 3:2 fifths), in the
+#   E mode the Greeks called Dorian. Plus tuned bubbles, because we're underwater.
+# - Good news rises and lands on consonant fourths and fifths; bad news falls by the
+#   mode's semitone (F to E, the Dorian cadence), damped and muffled.
 # - Frequent cues (arrivals) are the quietest and plainest; rare ones are bigger.
-# - Each cue has several variations, and the game also nudges their pitch, so nothing
-#   repeats exactly.
-# - Real recordings stay out of the feedback cues. They live in the ambience as distant,
-#   occasional animal calls, where a hydrophone's character is a feature, not noise.
+# - Each cue has several variations, and the game also nudges their pitch.
+# - Real recordings stay out of the feedback cues. They live in the ambience.
 
-NOTE = {"D3": 146.83, "A3": 220.0, "D4": 293.66, "E4": 329.63, "F#4": 369.99, "A4": 440.0,
-        "B4": 493.88, "C#5": 554.37, "D5": 587.33, "E5": 659.25, "F#5": 739.99, "G5": 783.99,
-        "A5": 880.0, "B5": 987.77, "D6": 1174.66, "E6": 1318.51, "F#6": 1479.98, "A6": 1760.0}
+# Pythagorean ratios over E for the Dorian harmonia (E F G A B C D).
+_RATIO = {"E": 1, "F": 256 / 243, "G": 32 / 27, "A": 4 / 3, "B": 3 / 2, "C": 128 / 81, "D": 16 / 9}
 
 
-def shell(note, dur=0.6, decay=0.22, bright=1.0, detune_cents=0.0, seed=0):
-    """A soft mallet on a hollow shell: fundamental, the 4th and 10th partials that
-    give a marimba its wood, a tiny downward pitch blip ('bloop') and a click of noise."""
-    f = NOTE[note] if isinstance(note, str) else note
-    f *= 2 ** (detune_cents / 1200)
-    tt = t(dur)
-    blip = 1 + 0.03 * np.exp(-tt / 0.012)
-    ph = 2 * np.pi * np.cumsum(f * blip) / SR
-    tone = (np.sin(ph) * np.exp(-tt / decay)
-            + 0.30 * bright * np.sin(4 * ph) * np.exp(-tt / (decay / 4))
-            + 0.08 * bright * np.sin(10 * ph) * np.exp(-tt / (decay / 10)))
+def hz(note):
+    """'E4', 'B3', 'C5'... in Pythagorean tuning (E4 = 329.63 Hz)."""
+    if not isinstance(note, str):
+        return note
+    name, octave = note[0], int(note[1:])
+    base = 329.63 * _RATIO[name] * 2 ** (octave - 4)
+    # C and D sit above E in this scale, but scientific pitch numbers octaves from C.
+    return base * (0.5 if name in "CD" else 1)
+
+
+def lyre(note, dur=1.0, damp=0.996, bright=0.5, pluck_pos=0.18, seed=0):
+    """A plucked gut string (Karplus-Strong, with an all-pass for exact tuning) through a
+    small resonant soundbox."""
+    f = hz(note)
     r = np.random.default_rng(seed)
-    click = band(r.standard_normal(len(tt)), f * 2, min(f * 12, 15000)) * np.exp(-tt / 0.003) * 0.25 * bright
-    return (tone + click) * env(len(tt), 0.002, 0.05)
+    n = int(SR * dur)
+    a = 0.5 + 0.45 * bright  # loss filter y = a*x + (1-a)*x_prev; brighter = less loss
+    period = SR / f - (1 - a)  # the loss filter delays by (1-a) samples
+    L = int(period - 0.1)
+    d = period - L  # left over for the all-pass, in [0.1, 1.1)
+    c = (1 - d) / (1 + d)
+    burst = r.uniform(-1, 1, L)
+    k = max(1, int(L * pluck_pos))  # plucking point removes harmonics with a node there
+    burst = burst - np.roll(burst, k)
+    burst = band(np.tile(burst, 8), None, 1500 + 6000 * bright)[:L]
+    buf = list(burst)
+    out = np.zeros(n)
+    prev = 0.0
+    ap_x = ap_y = 0.0
+    idx = 0
+    for i in range(n):
+        x = buf[idx]
+        out[i] = x
+        lp = damp * (a * x + (1 - a) * prev)
+        prev = x
+        ap = c * lp + ap_x - c * ap_y
+        ap_x, ap_y = lp, ap
+        buf[idx] = ap
+        idx = idx + 1 if idx + 1 < L else 0
+    # Tortoise-shell soundbox: gentle resonances around 230 Hz and 480 Hz.
+    body = band(out, 180, 300, slope=0.5) * 0.5 + band(out, 400, 600, slope=0.5) * 0.3
+    return (out + body) * env(n, 0.001, min(0.08, dur / 3))
+
+
+def strum(notes, gap=0.03, dur=1.2, **kw):
+    out = np.zeros(int(SR * (dur + gap * len(notes))))
+    for i, nn in enumerate(notes):
+        place(out, lyre(nn, dur, seed=kw.pop("seed", 0) + i, **kw), i * gap)
+    return out
+
+
+def krotala(hits=2, gap=0.03, seed=0):
+    """Wooden clappers: short knocks with a hollow ring near 1.1 kHz."""
+    r = np.random.default_rng(seed)
+    out = np.zeros(int(SR * (0.08 + gap * hits)))
+    for h in range(hits):
+        tt = t(0.05)
+        knock = band(r.standard_normal(len(tt)), 700, 5000) * np.exp(-tt / 0.006)
+        ring = np.sin(2 * np.pi * (1100 + 90 * h) * tt) * np.exp(-tt / 0.012) * 0.6
+        place(out, (knock + ring) * (1 - 0.3 * h), h * gap)
+    return out
+
+
+def kymbala(f=2600, dur=1.4, seed=0):
+    """Finger cymbals: a bright 'ting' of inharmonic partials with a long shimmer."""
+    tt = t(dur)
+    r = np.random.default_rng(seed)
+    out = np.zeros(len(tt))
+    for ratio, amp, dec in [(1, 1, 0.9), (2.32, 0.6, 0.6), (4.07, 0.4, 0.35), (6.21, 0.25, 0.2)]:
+        ff = f * ratio * (1 + r.uniform(-0.004, 0.004))
+        beat = 1 + 0.15 * np.sin(2 * np.pi * r.uniform(3, 7) * tt)  # two cymbals, slightly apart
+        out += amp * np.sin(2 * np.pi * ff * tt + r.uniform(0, 6)) * np.exp(-tt / dec) * beat
+    strike = band(r.standard_normal(len(tt)), 3000, 12000) * np.exp(-tt / 0.002) * 0.4
+    return (out + strike) * env(len(tt), 0.0005, 0.1)
+
+
+def tympanon(f0=72, dur=1.0, seed=0):
+    """Frame drum: a membrane's inharmonic modes plus the slap of the hand."""
+    tt = t(dur)
+    r = np.random.default_rng(seed)
+    out = np.zeros(len(tt))
+    for ratio, amp, dec in [(1, 1, 0.35), (1.59, 0.5, 0.2), (2.14, 0.3, 0.12), (2.65, 0.2, 0.08)]:
+        ff = f0 * ratio * (1 + 0.06 * np.exp(-tt / 0.03))
+        out += amp * np.sin(2 * np.pi * np.cumsum(ff) / SR) * np.exp(-tt / dec)
+    slap = band(r.standard_normal(len(tt)), 200, 2500) * np.exp(-tt / 0.008) * 0.5
+    return (out + slap) * env(len(tt), 0.001, 0.1)
+
+
+def conch(note="E3", dur=1.0, swell=0.12):
+    """Triton's conch: a shell trumpet. Few harmonics, a breathy edge, a lip-driven
+    upward bend at the start, and a nasal resonance near 900 Hz."""
+    f = hz(note)
+    tt = t(dur)
+    bend = 1 - 0.05 * np.exp(-tt / 0.06)
+    vib = 1 + 0.004 * np.sin(2 * np.pi * 5.2 * tt) * np.clip(tt / 0.3, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f * bend * vib) / SR
+    tone = sum((0.62 ** (k - 1)) * np.sin(k * ph) for k in range(1, 9))
+    tone = tone + 1.2 * band(tone, 700, 1200, slope=0.4)
+    breath = band(rng.standard_normal(len(tt)), 600, 3000) * 0.06
+    e = env(len(tt), swell, 0.25)
+    return saturate((tone / 4 + breath) * e, 1.5)
 
 
 def tuned_bubble(note, dur=0.18, rise=0.35, amp=1.0):
     """A bubble pinned to a scale note: rings at the note and glides up as it leaves."""
-    f = NOTE[note] if isinstance(note, str) else note
+    f = hz(note)
     tt = t(dur)
     fr = f * (1 + rise * (1 - np.exp(-tt / 0.05)))
     ph = 2 * np.pi * np.cumsum(fr) / SR
@@ -300,85 +397,78 @@ def loud(y, target, ceiling=0.89):
 
 # Loudness targets (LUFS). Frequent cues sit lowest; the ambience sits far under everything.
 TARGET = {"arrived": -24, "settled": -21, "left": -24, "goal": -17, "rumble": -18, "swirl": -21,
-          "sparkle": -21, "ambient": -33, "call": -26}
+          "sparkle": -21, "ambient": -33, "call": -26, "layer": -31, "voice": -28}
 
 
 # ---------------------------------------------------------------- the cues
 
-ARRIVED = [("A4", "D5"), ("F#4", "A4"), ("D5", "E5"), ("B4", "D5")]
+ARRIVED = [("B3", "E4"), ("E4", "A4"), ("A4", "D5"), ("D4", "G4")]  # up a perfect fourth
 
 
 def arrived(v):
-    """A newcomer: two quick rising notes and a bubble. Plain and quiet; it plays a lot."""
+    """A newcomer: two plucks rising a fourth, and a bubble. Plain and quiet; it plays a lot."""
     a, b = ARRIVED[v]
-    ev = [(0.0, shell(a, 0.5, 0.16, 0.8, seed=v), 0.45),
-          (0.075, shell(b, 0.6, 0.2, 0.8, seed=v + 9), 0.55),
-          (0.09, tuned_bubble(b, 0.15, amp=0.35), 0.6)]
-    return room(seq(ev, 0.75), 0.5, 0.1)
+    ev = [(0.0, lyre(a, 0.7, 0.99, 0.45, seed=v), 0.45),
+          (0.085, lyre(b, 0.8, 0.991, 0.5, seed=v + 9), 0.55),
+          (0.1, tuned_bubble(hz(b) * 2, 0.14, amp=0.15), 0.6)]
+    return room(seq(ev, 0.9), 0.5, 0.1)
 
 
-SETTLED = [("D5", "F#5", "A5"), ("A4", "D5", "F#5"), ("B4", "D5", "F#5"), ("F#4", "A4", "D5")]
+SETTLED = [("A3", "E4", "A4"), ("E4", "B4", "E5"), ("D4", "A4", "D5"), ("G3", "D4", "G4")]  # fifth + octave
 
 
 def settled(v):
-    """A species takes hold: a woody 'clack' (locking into place), a rising major arpeggio
-    and two bubbles."""
+    """A species takes hold: a double knock of krotala (locking into place), a rising
+    strum of fifth and octave, and two bubbles."""
     notes = SETTLED[v]
-    tt = t(0.04)
-    r = np.random.default_rng(100 + v)
-    clack = (np.sin(2 * np.pi * 620 * tt) * 0.6 + band(r.standard_normal(len(tt)), 1200, 4000)) * np.exp(-tt / 0.008)
-    ev = [(0.0, clack * 0.5, 0.5)]
-    for i, n in enumerate(notes):
-        ev.append((0.02 + i * 0.055, shell(n, 0.7, 0.26, 1.0, seed=v * 3 + i), 0.35 + 0.15 * i))
-    ev += [(0.16, tuned_bubble(notes[-1], 0.16, amp=0.4), 0.7), (0.22, tuned_bubble(NOTE[notes[-1]] * 1.5, 0.12, amp=0.25), 0.3)]
-    return room(seq(ev, 0.95), 0.6, 0.12)
+    ev = [(0.0, krotala(2, 0.035, seed=v) * 0.45, 0.5)]
+    for i, nn in enumerate(notes):
+        ev.append((0.05 + i * 0.045, lyre(nn, 1.0, 0.993, 0.6, seed=v * 3 + i), 0.35 + 0.15 * i))
+    ev += [(0.18, tuned_bubble(hz(notes[-1]) * 2, 0.14, amp=0.18), 0.7)]
+    return room(seq(ev, 1.1), 0.6, 0.12)
 
 
-LEFT = [("A4", "F#4"), ("F#4", "D4"), ("E4", "B4"), ("D5", "A4")]
+LEFT = [("F4", "E4"), ("C5", "B4"), ("F3", "E3"), ("C4", "B3")]  # the falling semitone
 
 
 def left(v):
-    """A species gives up: two falling, muffled notes, the second a little flat, and a
-    bubble that sinks instead of rising. Gentle, because it can happen often."""
+    """A species gives up: the Dorian cadence, a semitone falling onto the home note,
+    on damped strings, with a bubble that sinks instead of rising."""
     a, b = LEFT[v]
-    if NOTE[b] > NOTE[a]:
-        b = NOTE[b] / 2
-    y = seq([(0.0, shell(a, 0.45, 0.14, 0.5, seed=v), 0.5),
-             (0.12, shell(b, 0.6, 0.22, 0.4, detune_cents=-35, seed=v + 5), 0.5),
-             (0.13, tuned_bubble(NOTE[a], 0.22, rise=-0.3, amp=0.3), 0.5)], 0.85)
-    y = np.stack([band(y[:, 0], None, 1800), band(y[:, 1], None, 1800)], axis=1)
+    y = seq([(0.0, lyre(a, 0.5, 0.985, 0.3, seed=v), 0.5),
+             (0.13, lyre(b, 0.7, 0.988, 0.25, seed=v + 5), 0.5),
+             (0.14, tuned_bubble(hz(a), 0.22, rise=-0.3, amp=0.12), 0.5)], 0.9)
+    y = np.stack([band(y[:, 0], None, 2200), band(y[:, 1], None, 2200)], axis=1)
     return room(y, 0.5, 0.1)
 
 
 def goal():
-    """A challenge met: a rising arpeggio to the octave, a shimmering chord, a burst of
-    tuned bubbles, and a humpback 'whup' from far below as the sea's own applause."""
-    ev = []
-    for i, n in enumerate(["D5", "F#5", "A5", "D6"]):
-        ev.append((i * 0.08, shell(n, 1.2, 0.35, 1.0, seed=40 + i), 0.3 + 0.13 * i))
-    for n, c in [("D5", 0), ("F#5", 7), ("A5", -6), ("D6", 4)]:
-        ev.append((0.32, shell(n, 1.4, 0.55, 0.6, detune_cents=c, seed=50) * 0.45, 0.2 if c < 0 else 0.8))
+    """A challenge met: Triton sounds his conch, a lyre runs up the mode, finger cymbals
+    ring, bubbles burst, and a humpback answers from far below."""
+    ev = [(0.0, conch("E3", 1.1) * 0.8, 0.5)]
+    for i, nn in enumerate(["E4", "G4", "A4", "B4", "D5", "E5"]):
+        ev.append((0.35 + i * 0.06, lyre(nn, 1.4, 0.996, 0.65, seed=40 + i) * 0.7, 0.3 + 0.08 * i))
+    ev.append((0.72, kymbala(2600, 1.4, seed=1) * 0.35, 0.35))
+    ev.append((0.76, kymbala(2650, 1.4, seed=2) * 0.3, 0.65))
     r = np.random.default_rng(60)
-    for i, n in enumerate(["A5", "B5", "D6", "E6", "F#6", "A6", "D6", "E6"]):
-        ev.append((0.34 + i * 0.045 + r.uniform(0, 0.02), tuned_bubble(n, 0.12, amp=0.25), r.uniform(0.15, 0.85)))
-    y = seq(ev, 2.0)
+    for i, nn in enumerate(["E5", "A5", "B5", "E6"]):
+        ev.append((0.75 + i * 0.05 + r.uniform(0, 0.02), tuned_bubble(nn, 0.12, amp=0.15), r.uniform(0.15, 0.85)))
+    y = seq(ev, 2.3)
     whup = denoise(band(clip(fetch("humpback_whup"), 0.8, 2.15), 200, 1500), amount=2.5)
     whup = fade(norm(whup, 1), 0.08, 0.4)
-    place(y[:, 0], whup * 0.16, 0.25)
-    place(y[:, 1], whup * 0.16, 0.25)
+    place(y[:, 0], whup * 0.12, 0.6)
+    place(y[:, 1], whup * 0.12, 0.6)
     return room(y, 1.0, 0.16)
 
 
 def rumble(v):
-    """The seabed shakes: a punchy thump that drops in pitch, a growl with harmonics so
-    small speakers hear it, tumbling grit, then escaping bubbles."""
+    """The seabed shakes: a frame-drum strike, a growl with harmonics so small speakers
+    hear it, tumbling grit, then escaping bubbles."""
     sec = 1.6
     n = int(SR * sec)
     tt = t(sec)
-    f = 38 + 55 * np.exp(-tt / 0.08)
-    thump = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / 0.28)
+    drum = tympanon(62 + 8 * v, 1.2, seed=200 + v)
     r = np.random.default_rng(200 + v)
-    thump[: int(SR * 0.006)] += r.standard_normal(int(SR * 0.006)) * 0.3
     growl = saturate(norm(band(brown(n, 210 + v), 30, 180), 1) * np.exp(-tt / 0.45) * env(n, 0.02, 0.3), 3.0)
     grit = np.zeros(n)
     for _ in range(60):
@@ -386,16 +476,19 @@ def rumble(v):
         if at < sec - 0.05:
             k = int(SR * 0.012)
             place(grit, band(r.standard_normal(k), 400, 3000) * np.exp(-np.arange(k) / 90) * r.uniform(0.1, 0.5) * np.exp(-at * 2), at)
-    mono = norm(thump, 1) * 0.9 + growl * 0.45 + norm(grit, 1) * 0.2
+    mono = np.zeros(n)
+    place(mono, norm(drum, 1) * 0.9, 0.0)
+    place(mono, norm(drum, 1) * 0.45, 0.16)  # the drummer's second stroke
+    mono += growl * 0.4 + norm(grit, 1) * 0.18
     y = stereo(mono)
     y += bubbles(sec, 25, 2.0, 6.0, start=0.25, spread=0.8, rise=0.06, seed=220 + v) * 0.3
     return room(y, 0.8, 0.12, bright=2500)
 
 
 def swirl(v):
-    """Stir the currents: a whoosh that swells and sweeps across the stereo field,
-    trailing a little run of tuned bubbles."""
-    sec = 1.1
+    """Stir the currents: a whoosh that sweeps across the stereo field while a hand
+    sweeps across the lyre's strings."""
+    sec = 1.3
     n = int(SR * sec)
     tt = t(sec)
     noise = brown(n, 300 + v) + 0.04 * np.random.default_rng(301 + v).standard_normal(n)
@@ -407,24 +500,27 @@ def swirl(v):
     whoosh = norm(istft(X * G, length), 1) * env(n, 0.25, 0.45)
     d = 1 if v % 2 == 0 else -1
     pan = 0.5 + 0.42 * d * np.sin(np.pi * (tt / sec) - np.pi / 2)
-    y = np.stack([whoosh * np.sqrt(1 - pan), whoosh * np.sqrt(pan)], axis=1)
-    run = [["D5", "E5", "F#5", "A5"], ["A4", "B4", "D5", "E5"], ["F#5", "A5", "B5", "D6"]][v]
-    y += seq([(0.45 + 0.07 * i, tuned_bubble(nn, 0.12, amp=0.18), 0.5 + 0.3 * d * (i / 3 - 0.5)) for i, nn in enumerate(run)], sec)
+    y = np.stack([whoosh * np.sqrt(1 - pan), whoosh * np.sqrt(pan)], axis=1) * 0.8
+    run = [["E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5"], ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"],
+           ["B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5"]][v]
+    if d < 0:
+        run = run[::-1]
+    y += seq([(0.25 + 0.055 * i, lyre(nn, 0.8, 0.993, 0.5, seed=310 + i) * 0.35, 0.5 + 0.35 * d * (i / 7 - 0.5))
+              for i, nn in enumerate(run)], sec)
     return room(y, 0.6, 0.1)
 
 
 def sparkle(v):
-    """Seed the waters: a glittering upward cascade of tuned bubbles over a soft fizz."""
-    sec = 1.2
+    """Seed the waters: finger cymbals and an upward glitter of tuned bubbles."""
+    sec = 1.4
     r = np.random.default_rng(400 + v)
-    scale = ["D5", "E5", "F#5", "A5", "B5", "D6", "E6", "F#6", "A6"]
-    ev = []
-    for i in range(14):
-        k = min(len(scale) - 1, int(i * len(scale) / 14 + r.integers(0, 2)))
-        ev.append((i * 0.04 + r.uniform(0, 0.015), tuned_bubble(scale[k], 0.14, amp=r.uniform(0.5, 0.9)), r.uniform(0.2, 0.8)))
-    ev.append((0.0, shell("D6", 0.8, 0.3, 0.6, seed=410 + v) * 0.35, 0.5))
+    scale = ["E5", "G5", "A5", "B5", "D6", "E6", "G6", "A6"]
+    ev = [(0.0, kymbala(2500 + 150 * v, 1.3, seed=410 + v) * 0.5, 0.4)]
+    for i in range(12):
+        k = min(len(scale) - 1, int(i * len(scale) / 12 + r.integers(0, 2)))
+        ev.append((0.05 + i * 0.045 + r.uniform(0, 0.015), tuned_bubble(scale[k], 0.14, amp=r.uniform(0.35, 0.6)), r.uniform(0.2, 0.8)))
     y = seq(ev, sec)
-    y += bubbles(sec, 40, 0.7, 1.4, start=0.0, spread=0.7, rise=0.15, seed=420 + v) * 0.12
+    y += bubbles(sec, 30, 0.7, 1.4, start=0.0, spread=0.7, rise=0.15, seed=420 + v) * 0.1
     y *= env(len(y), 0.0, 0.35)[:, None]
     return room(y, 0.7, 0.15)
 
@@ -432,9 +528,8 @@ def sparkle(v):
 # ---------------------------------------------------------------- the ambience
 
 def ambient(sec=48.0):
-    """The bed: a dark, slowly swelling sea (synthesized), a faint snapping-shrimp
-    crackle from a real Florida Keys reef, and the odd lazy bubble. Deliberately quiet
-    and featureless so it never tires; the animal calls are layered over it by the game."""
+    """The bed: a dark, slowly swelling sea. Deliberately quiet and featureless. Life is
+    added on top by the layers below as species settle."""
     xf = 4.0
     n = int(SR * (sec + xf))
     tt = np.arange(n) / SR
@@ -443,16 +538,115 @@ def ambient(sec=48.0):
     lowR = norm(band(brown(n, 42), 30, 220), 1) * swell
     hr = np.random.default_rng(43)
     hush = [band(hr.standard_normal(n), 300, 1400) for _ in range(2)]
-    shrimp = denoise(band(fetch("shrimp"), 2000, 9000), amount=1.2, floor=0.1)
-    shrimp = np.tile(shrimp, int(np.ceil(n / len(shrimp))) + 2)
-    shL, shR = norm(shrimp[:n], 1), norm(shrimp[int(SR * 2.1):int(SR * 2.1) + n], 1)
-    y = np.stack([lowL * 0.6 + norm(hush[0], 1) * 0.05 + shL * 0.05,
-                  lowR * 0.6 + norm(hush[1], 1) * 0.05 + shR * 0.05], axis=1)
-    y += bubbles(sec + xf, 14, 2.5, 6.0, start=2.0, spread=sec - 4, rise=0.05, seed=44) * 0.06
+    y = np.stack([lowL * 0.6 + norm(hush[0], 1) * 0.05, lowR * 0.6 + norm(hush[1], 1) * 0.05], axis=1)
+    return seamless(y, xf)
+
+
+def seamless(y, xf):
     f = int(SR * xf)
     ramp = np.linspace(0, 1, f)[:, None]
     y[:f] = y[:f] * np.sqrt(ramp) + y[-f:] * np.sqrt(1 - ramp)
     return y[:-f]
+
+
+def texture(sources, sec, seed, lo, hi, chunk=(0.4, 1.4), denoise_amt=1.5):
+    """A long, non-repeating loop from short real recordings: cut them into chunks and
+    lay the chunks end to end in random order with short crossfades, one shuffle per ear."""
+    clips = [denoise(band(fetch(s), lo, hi), amount=denoise_amt, floor=0.08) for s in sources]
+    clips = [norm(c, 1) for c in clips]
+    r = np.random.default_rng(seed)
+    xf = 2.0
+    n = int(SR * (sec + xf))
+    ears = []
+    ov = 0.3  # long, overlapping crossfades so the seams between recordings blur
+    for _ in range(2):
+        out = np.zeros(n + SR * 3)
+        for stream in range(2):  # two interleaved streams for density
+            pos = int(SR * r.uniform(0, 0.5)) - SR
+            while pos < n:
+                c = clips[r.integers(len(clips))]
+                ln = int(SR * r.uniform(*chunk)) + int(SR * ov)
+                st = r.integers(0, len(c) - ln)
+                piece = c[st:st + ln] * np.sin(np.pi * np.linspace(0, 1, ln)) ** 0.5
+                if pos >= 0:
+                    place(out, piece, pos / SR)
+                else:
+                    place(out, piece[-pos:], 0.0)
+                pos += ln - int(SR * ov)
+        ears.append(out[:n])
+    return seamless(np.stack(ears, axis=1), xf)
+
+
+def layer_crackle():
+    """Snapping shrimp, crabs and urchins: the crackle of a living seafloor. Snapping
+    shrimp pop bubbles with a claw so fast the collapse briefly reaches thousands of degrees."""
+    return texture(["shrimp", "shrimp_gr", "shrimp_hi", "shrimp_ci"], 24, 501, 1500, 12000, denoise_amt=1.0)
+
+
+def layer_fish():
+    """A fish chorus: grunts, drums and knocks from swim-bladder muscles."""
+    return texture(["chorus_fk", "chorus_gr", "chorus_hi", "bocaccio"], 30, 502, 120, 3000, chunk=(0.8, 2.0))
+
+
+def layer_vent(sec=30.0):
+    """A vent field busy with life: shimmering, gurgling water at the chimneys."""
+    xf = 2.0
+    n = int(SR * (sec + xf))
+    tt = np.arange(n) / SR
+    out = []
+    for ch in range(2):
+        r = np.random.default_rng(504 + ch)
+        g = band(r.standard_normal(n), 150, 900)
+        g *= 0.6 + 0.4 * np.sin(2 * np.pi * tt * 4 / sec + ch) ** 2
+        out.append(norm(g, 1) * 0.5)
+    y = np.stack(out, axis=1)
+    y += bubbles(sec + xf, 160, 1.5, 5.0, start=0.0, spread=sec + xf - 0.3, rise=0.08, seed=505) * 0.5
+    return seamless(y, xf)
+
+
+def layer_school(sec=30.0):
+    """Schools of fish turning: soft swishes of water now and then."""
+    xf = 2.0
+    n = int(SR * (sec + xf))
+    y = np.zeros((n, 2))
+    r = np.random.default_rng(506)
+    at = 0.5
+    while at < sec:
+        ln = r.uniform(0.6, 1.4)
+        m = int(SR * ln)
+        sw = band(brown(m, int(r.integers(1e6))), 200, 2500) * np.sin(np.pi * np.linspace(0, 1, m)) ** 2
+        sw = norm(sw, 1) * r.uniform(0.3, 1.0)
+        pan = r.uniform(0.15, 0.85)
+        place(y[:, 0], sw * np.sqrt(1 - pan), at)
+        place(y[:, 1], sw * np.sqrt(pan), at)
+        at += r.uniform(1.0, 3.5)
+    return seamless(y, xf)
+
+
+# One-shot voices that species add (played now and then while they're settled).
+def voice_otter(v):
+    """A sea otter cracking a shell on the stone it keeps on its chest: tap-tap-tap."""
+    r = np.random.default_rng(600 + v)
+    taps = int(r.integers(3, 7))
+    out = np.zeros(int(SR * (0.3 + taps * 0.2)))
+    at = 0.0
+    for i in range(taps):
+        tt = t(0.06)
+        f = 1700 + r.uniform(-150, 150)
+        tap = (band(r.standard_normal(len(tt)), 800, 6000) * np.exp(-tt / 0.004)
+               + 0.5 * np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.01))
+        place(out, tap * r.uniform(0.6, 1.0), at)
+        at += r.uniform(0.14, 0.22)
+    y = reverb(band(out, None, 3500), 0.8, 0.3, seed=7)
+    return y
+
+
+def voice_seal(v):
+    """Pinnipeds calling (California sea lions and seals, Monterey Bay and Channel Islands)."""
+    src, a, b = [("pinniped", 0.4, 2.6), ("pinniped", 2.6, 5.2), ("sealion", 0.15, 2.45)][v]
+    x = denoise(band(clip(fetch(src), a, b), 250, 1900), amount=2.2)
+    x = band(fade(norm(x, 1), 0.05, 0.3), None, 1700)
+    return reverb(x, 2.0, 0.45, seed=8, bright=1600)
 
 
 # Distant animal calls the game scatters over the bed at random times, pans and pitches.
@@ -491,12 +685,21 @@ def build(out):
         jobs.append((f"sparkle_{v + 1}", lambda v=v: sparkle(v), "sparkle"))
     for name, src, a, b in CALLS:
         jobs.append((f"calls/{name}", lambda s=src, a=a, b=b: call(s, a, b), "call"))
+    for name, fn in [("crackle", layer_crackle), ("fish", layer_fish), ("vent", layer_vent),
+                     ("school", layer_school)]:
+        jobs.append((f"life/{name}", fn, "layer"))
+    for name, fn, count in [("otter", voice_otter, 3), ("seal", voice_seal, 3)]:
+        for v in range(count):
+            jobs.append((f"life/{name}_{v + 1}", lambda fn=fn, v=v: fn(v), "voice"))
     os.makedirs(os.path.join(out, "calls"), exist_ok=True)
+    os.makedirs(os.path.join(out, "life"), exist_ok=True)
     only = sys.argv[2:]
     for name, fn, kind in jobs:
         if only and not any(name.startswith(o) for o in only):
             continue
         y = loud(fn(), TARGET[kind])
+        if kind not in ("ambient", "layer"):
+            y *= env(len(y), 0.0, 0.06)[:, None]  # never end on a cut
         write(os.path.join(out, name + ".ogg"), y)
         print(f"wrote {name:22s} {len(y) / SR:5.2f} s")
 
