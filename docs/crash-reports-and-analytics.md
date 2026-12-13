@@ -52,7 +52,7 @@ PostHog events are sent as anonymous events (no person profiles, GeoIP off).
 
 Keys are read when the game is **built**, from environment variables, so they never live in
 the source. The release workflow passes them from the repository's Actions *variables*
-(Settings > Secrets and variables > Actions > Variables). Pull request builds never get them.
+(Settings > Secrets and variables > Actions > Variables; secrets with the same names work too). Pull request builds never get them.
 
 | variable | what |
 |---|---|
