@@ -457,6 +457,29 @@ action-quicksave = حفظ سريع
 action-quickload = تحميل سريع
 action-mute = كتم الصوت
 key-space = Space
+action-tilt-up = إمالة للأعلى
+action-tilt-down = إمالة للأسفل
+action-prev-power = القوة السابقة
+action-next-power = القوة التالية
+action-cycle-speed = تغيير السرعة
+action-drawer = فتح اللوحة الجانبية أو إغلاقها
+action-codex = الموسوعة
+settings-controls-keyboard = لوحة المفاتيح والفأرة
+settings-controls-controller = يد التحكم
+settings-controller-connected = يد التحكم المتصلة: { $name }
+settings-controller-none = لا توجد يد تحكم. صِلها أو اقرنها وستعمل فورًا.
+settings-controller-cursor = سرعة المؤشر
+settings-controller-swap = تبديل العصوين
+settings-controller-layout =
+    العصا اليسرى: المؤشر (ادفعه إلى الحافة للتحريك)  |  العصا اليمنى: تحريك، أو تمرير لوحة  |  LT/RT: تكبير
+    A: نقر  |  B: رجوع  |  Start: القائمة
+settings-controller-layout-swapped =
+    العصا اليمنى: المؤشر (ادفعه إلى الحافة للتحريك)  |  العصا اليسرى: تحريك، أو تمرير لوحة  |  LT/RT: تكبير
+    A: نقر  |  B: رجوع  |  Start: القائمة
+settings-controller-press = اضغط زرًا...
+settings-controller-help =
+    انقر على إجراء ثم اضغط الزر الجديد (B للإلغاء). الزر المستخدم مسبقًا يتبادل المكان، و × يزيله.
+    الأسماء حسب يد Xbox: A = ×، B = ○، X = □، Y = △.
 
 ## New interface (Sea Keeper UI)
 

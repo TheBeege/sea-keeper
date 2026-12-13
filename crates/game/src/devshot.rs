@@ -50,9 +50,30 @@ impl Plugin for DevShotPlugin {
             .init_resource::<StartFocus>()
             .add_systems(
                 OnEnter(AppState::Playing),
-                prepare.after(crate::camera::focus_start),
+                (prepare.after(crate::camera::focus_start), dev_input),
             )
             .add_systems(Update, (shoot, hide_ui).run_if(in_state(AppState::Playing)));
+    }
+}
+
+/// `SETTINGS=controls` or `controls-pad` opens the Controls page (keys or controller), and
+/// `PAD_CURSOR=x,y` shows the controller's cursor there, for screenshots.
+fn dev_input(
+    mut screen: ResMut<crate::settings::SettingsScreen>,
+    mut pad: ResMut<crate::gamepad::PadState>,
+) {
+    if let Ok(page) = crate::appenv::var("SETTINGS") {
+        screen.open = true;
+        screen.tab = crate::settings::Tab::Controls;
+        screen.pad_view = page == "controls-pad";
+    }
+    if let Some((x, y)) = crate::appenv::var("PAD_CURSOR")
+        .ok()
+        .and_then(|v| v.split_once(',').map(|(a, b)| (a.parse(), b.parse())))
+        .and_then(|(a, b)| Some((a.ok()?, b.ok()?)))
+    {
+        pad.active = true;
+        pad.cursor = Vec2::new(x, y);
     }
 }
 

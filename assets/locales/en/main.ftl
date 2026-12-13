@@ -402,6 +402,29 @@ action-quicksave = Quicksave
 action-quickload = Quickload
 action-mute = Mute
 key-space = Space
+action-tilt-up = Tilt up
+action-tilt-down = Tilt down
+action-prev-power = Previous power
+action-next-power = Next power
+action-cycle-speed = Change speed
+action-drawer = Open/close drawer
+action-codex = Codex
+settings-controls-keyboard = Keyboard and mouse
+settings-controls-controller = Controller
+settings-controller-connected = Controller connected: { $name }
+settings-controller-none = No controller found. Plug one in or pair it, and it works right away.
+settings-controller-cursor = Cursor speed
+settings-controller-swap = Swap sticks
+settings-controller-layout =
+    Left stick: cursor (push into an edge to pan)  |  Right stick: pan, or scroll a panel  |  LT/RT: zoom
+    A: click  |  B: back  |  Start: menu
+settings-controller-layout-swapped =
+    Right stick: cursor (push into an edge to pan)  |  Left stick: pan, or scroll a panel  |  LT/RT: zoom
+    A: click  |  B: back  |  Start: menu
+settings-controller-press = Press a button...
+settings-controller-help =
+    Click an action, then press the new button (B cancels). A button already in use swaps places, and the × clears one.
+    Names follow the Xbox layout: A = Cross, B = Circle, X = Square, Y = Triangle.
 
 ## New powers: names, help, errors, feed lines
 

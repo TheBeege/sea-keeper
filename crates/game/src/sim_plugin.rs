@@ -480,6 +480,17 @@ fn speed_keys(controls: Controls, mut speed: ResMut<Speed>) {
     if controls.just_pressed(Action::Pause) {
         speed.toggle_pause();
     }
+    if controls.just_pressed(Action::CycleSpeed) {
+        // 1x -> 3x -> 10x -> 30x -> 1x; from pause, resume at 1x.
+        let next = match speed.multiplier {
+            m if m <= 0.0 => 1.0,
+            m if m < 3.0 => 3.0,
+            m if m < 10.0 => 10.0,
+            m if m < 30.0 => 30.0,
+            _ => 1.0,
+        };
+        speed.set(next);
+    }
     for (action, m) in [
         (Action::Speed1, 1.0),
         (Action::Speed3, 3.0),

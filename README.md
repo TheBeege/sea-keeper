@@ -54,11 +54,22 @@ every language has every message and that the fonts have a glyph for every chara
 
 ## Controls
 
-Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
-1-4 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
-Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
+Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, T/G tilt, middle-drag pan, C center on zone.
+1-4 pick a power (, and . step through them), left-click a zone to use it (Shift keeps aiming), Esc cancels.
+Space pause, 8/9/0/- = 1x/3x/10x/30x (= steps through them), O cycles overlays, [ ] depth slice,
+Tab opens or closes the drawer, K the codex, F5/F9 quicksave/load, M mute.
 Esc (when not aiming) opens the game menu: resume, save, load one of this world's saves,
-Settings (where every key above can be rebound), or save and quit to the title screen.
+Settings (where every key above can be rebound or cleared), or save and quit to the title screen.
+
+### Controller
+
+Any controller the system sees works at once, menus included. The left stick moves a cursor
+that acts as the mouse (push it into a screen edge to pan), A clicks, B goes back and Start
+opens the menu. The right stick pans the camera, or scrolls the panel under the cursor, and
+LT/RT zoom. By default the D-pad turns and tilts, LB/RB step through the powers, X centers
+on the zone, Y opens the drawer, Back pauses, L3 cycles overlays and R3 changes speed. Every
+one of those, and any other action, can be rebound on Settings > Controls > Controller,
+which also has cursor speed and a stick swap.
 
 ## Settings
 

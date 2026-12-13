@@ -1,4 +1,5 @@
-//! Orbit camera: wheel zooms, right-drag rotates, middle-drag or WASD pans, Q/E turn.
+//! Orbit camera: wheel zooms, right-drag rotates, middle-drag or WASD pans, Q/E turn, T/G
+//! tilt. A controller pans with a stick and zooms with the triggers (see `gamepad.rs`).
 //! Keys and speeds come from the player's settings.
 
 use crate::settings::{Action, Controls};
@@ -123,6 +124,7 @@ fn orbit_controls(
     scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
     ui_hover: Res<crate::ui::UiHover>,
+    pad: Res<crate::gamepad::PadState>,
     sim: Option<Res<SimRes>>,
 ) {
     // Map size, for the zoom and pan limits (the classic size before a game starts).
@@ -143,6 +145,17 @@ fn orbit_controls(
         let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
         cam.target_distance = None;
+    }
+    if controls.active() && pad.zoom != 0.0 {
+        let factor = (1.0 - pad.zoom * 1.6 * zoom * dt).clamp(0.5, 1.5);
+        cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
+        cam.target_distance = None;
+    }
+    if controls.pressed(Action::TiltUp) {
+        cam.pitch = (cam.pitch + 1.0 * turn * dt).clamp(0.09, 1.55);
+    }
+    if controls.pressed(Action::TiltDown) {
+        cam.pitch = (cam.pitch - 1.0 * turn * dt).clamp(0.09, 1.55);
     }
     let forward = Vec3::new(-cam.yaw.sin(), 0.0, -cam.yaw.cos());
     let right = Vec3::new(cam.yaw.cos(), 0.0, -cam.yaw.sin());
@@ -171,6 +184,9 @@ fn orbit_controls(
     }
     if controls.pressed(Action::TurnRight) {
         cam.yaw -= 1.5 * turn * dt;
+    }
+    if controls.active() {
+        pan += right * pad.pan.x + forward * pad.pan.y;
     }
     if controls.mouse_pressed(MouseButton::Middle) {
         let k = cam.distance * 0.002;

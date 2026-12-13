@@ -12,6 +12,7 @@ mod art;
 mod audio;
 mod camera;
 mod devshot;
+mod gamepad;
 mod i18n;
 mod light;
 mod moments;
@@ -62,6 +63,7 @@ fn main() {
             ui::UiPlugin,
             audio::AudioFxPlugin,
             settings::SettingsPlugin,
+            gamepad::GamepadPlugin,
             devshot::DevShotPlugin,
             devshot::BenchPlugin,
         ))

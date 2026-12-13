@@ -451,6 +451,29 @@ action-quicksave = Salvamento rápido
 action-quickload = Carregamento rápido
 action-mute = Mudo
 key-space = Espaço
+action-tilt-up = Inclinar para cima
+action-tilt-down = Inclinar para baixo
+action-prev-power = Poder anterior
+action-next-power = Próximo poder
+action-cycle-speed = Mudar velocidade
+action-drawer = Abrir ou fechar a gaveta
+action-codex = Códice
+settings-controls-keyboard = Teclado e mouse
+settings-controls-controller = Controle
+settings-controller-connected = Controle conectado: { $name }
+settings-controller-none = Nenhum controle encontrado. Conecte ou pareie um e ele funciona na hora.
+settings-controller-cursor = Velocidade do cursor
+settings-controller-swap = Trocar analógicos
+settings-controller-layout =
+    Analógico esquerdo: cursor (empurre até a borda para mover)  |  Analógico direito: mover, ou rolar um painel  |  LT/RT: zoom
+    A: clicar  |  B: voltar  |  Start: menu
+settings-controller-layout-swapped =
+    Analógico direito: cursor (empurre até a borda para mover)  |  Analógico esquerdo: mover, ou rolar um painel  |  LT/RT: zoom
+    A: clicar  |  B: voltar  |  Start: menu
+settings-controller-press = Aperte um botão...
+settings-controller-help =
+    Clique numa ação e aperte o botão novo (B cancela). Um botão já em uso troca de lugar, e o × o remove.
+    Os nomes seguem o controle do Xbox: A = X, B = Bola, X = Quadrado, Y = Triângulo.
 
 ## New interface (Sea Keeper UI)
 
