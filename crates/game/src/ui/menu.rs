@@ -15,6 +15,7 @@ use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
+use bevy::window::{Ime, PrimaryWindow};
 use sim::Start;
 
 pub struct MenuPlugin;
@@ -35,10 +36,15 @@ impl Plugin for MenuPlugin {
             )
             .add_systems(
                 Update,
-                (update_map_specs, type_name, show_name).run_if(in_state(AppState::Menu)),
+                (update_map_specs, ime_window, type_name, show_name)
+                    .chain()
+                    .run_if(in_state(AppState::Menu)),
             )
             .add_observer(on_menu_activate)
-            .add_systems(OnExit(AppState::Menu), despawn_all::<MenuRoot>);
+            .add_systems(
+                OnExit(AppState::Menu),
+                (despawn_all::<MenuRoot>, ime_off, clear_typing),
+            );
     }
 }
 
@@ -82,6 +88,11 @@ pub struct NameInput {
     /// The new world's name; empty means "name it after where life begins".
     pub new_name: String,
     pub rename: String,
+    /// Text an IME is still composing (such as a Hangul syllable being built), shown after the
+    /// name but not part of it yet.
+    pub preedit: String,
+    /// The IME has sent text while editing, so it (not key presses) supplies characters.
+    pub ime_seen: bool,
 }
 
 /// Longest world name, in characters.
@@ -369,46 +380,122 @@ fn finish_rename(state: &mut MenuState, input: &NameInput, store: &Store) {
     state.editing = None;
 }
 
-/// Typing into the name being edited. Enter keeps it; Esc is handled with the other Esc uses
-/// in settings.rs.
+/// Turn the window's input method (IME) on while a name is being edited, so Korean, Chinese
+/// and other composed scripts can be typed, and put its candidate box under the field.
+fn ime_window(
+    state: Res<MenuState>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
+    fields: Query<(&NameText, &ComputedNode, &UiGlobalTransform)>,
+) {
+    let Ok(mut window) = windows.single_mut() else {
+        return;
+    };
+    let on = state.editing.is_some();
+    if window.ime_enabled != on {
+        window.ime_enabled = on;
+    }
+    if let Some(editing) = state.editing
+        && let Some((_, node, t)) = fields.iter().find(|(n, ..)| n.0 == editing)
+    {
+        // Node positions are physical pixels at the node's centre; the IME wants logical
+        // pixels from the window's top left.
+        let scale = window.scale_factor().max(0.1);
+        let size = node.size();
+        let at = Vec2::new(
+            t.translation.x - size.x / 2.0,
+            t.translation.y + size.y / 2.0,
+        ) / scale;
+        if window.ime_position.distance(at) > 1.0 {
+            window.ime_position = at;
+        }
+    }
+}
+
+fn ime_off(mut windows: Query<&mut Window, With<PrimaryWindow>>) {
+    for mut w in &mut windows {
+        if w.ime_enabled {
+            w.ime_enabled = false;
+        }
+    }
+}
+
+fn clear_typing(mut state: ResMut<MenuState>, mut input: ResMut<NameInput>) {
+    state.editing = None;
+    input.preedit.clear();
+    input.ime_seen = false;
+}
+
+/// Typing into the name being edited: committed IME text, or plain key presses where no IME is
+/// running. Enter keeps the name; Esc is handled with the other Esc uses in settings.rs.
 fn type_name(
     mut keys: MessageReader<KeyboardInput>,
+    mut ime: MessageReader<Ime>,
     mut state: ResMut<MenuState>,
     mut input: ResMut<NameInput>,
 ) {
     let Some(editing) = state.editing else {
         keys.clear();
+        ime.clear();
+        if !input.preedit.is_empty() || input.ime_seen {
+            input.preedit.clear();
+            input.ime_seen = false;
+        }
         return;
     };
+    let input = &mut *input;
+    let buf = match editing {
+        Editing::NewName => &mut input.new_name,
+        Editing::Rename(_) => &mut input.rename,
+    };
+    let push = |buf: &mut String, text: &str| {
+        for c in text.chars().filter(|c| !c.is_control()) {
+            if buf.chars().count() < NAME_MAX {
+                buf.push(c);
+            }
+        }
+    };
+    // Whether a composition was under way before this frame's IME events: keys pressed while
+    // composing (Backspace, Enter) belong to the IME.
+    let was_composing = !input.preedit.is_empty();
+    for ev in ime.read() {
+        match ev {
+            Ime::Preedit { value, .. } => {
+                input.ime_seen = true;
+                input.preedit.clone_from(value);
+            }
+            Ime::Commit { value, .. } => {
+                input.ime_seen = true;
+                input.preedit.clear();
+                push(buf, value);
+            }
+            Ime::Enabled { .. } | Ime::Disabled { .. } => {}
+        }
+    }
     let mut done = false;
     for k in keys.read() {
-        if k.state != ButtonState::Pressed {
+        if k.state != ButtonState::Pressed || was_composing || !input.preedit.is_empty() {
             continue;
         }
-        let buf = match editing {
-            Editing::NewName => &mut input.new_name,
-            Editing::Rename(_) => &mut input.rename,
-        };
         match &k.logical_key {
             Key::Enter => done = true,
             Key::Backspace => {
                 buf.pop();
             }
+            // With an IME running, characters arrive as commits above; taking them here too
+            // would type each one twice.
+            _ if input.ime_seen => {}
             _ => {
                 if let Some(text) = &k.text {
-                    for c in text.chars().filter(|c| !c.is_control()) {
-                        if buf.chars().count() < NAME_MAX {
-                            buf.push(c);
-                        }
-                    }
+                    push(buf, text);
                 }
             }
         }
     }
     if done {
+        input.preedit.clear();
         match editing {
             Editing::NewName => state.editing = None,
-            Editing::Rename(_) => finish_rename(&mut state, &input, &Store::open()),
+            Editing::Rename(_) => finish_rename(&mut state, input, &Store::open()),
         }
     }
 }
@@ -432,7 +519,7 @@ fn show_name(
             Editing::Rename(_) => &input.rename,
         };
         let (s, c) = if editing {
-            (format!("{buf}{caret}"), INK)
+            (format!("{buf}{}{caret}", input.preedit), INK)
         } else if buf.is_empty() {
             (t("world-name-placeholder"), QUIET)
         } else {

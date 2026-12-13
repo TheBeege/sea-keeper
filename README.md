@@ -47,10 +47,10 @@ Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<cod
 English as the base and fallback. Species names and facts and Olympus's challenges stay in English
 in `assets/data/*.ron` and are translated in Fluent as `species-<id>`, `species-<id>-fact` and
 `goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic right to left with
-joined letters and Hindi with proper conjuncts; the bundled Noto font subsets in `assets/fonts`
-cover every script. `cargo test -p sea-keeper` checks that every language has every message and that
-the fonts have a glyph for every character; after editing translations, rerun
-`python3 tools/subset_fonts.py` (see `assets/fonts/README.md`).
+joined letters and Hindi with proper conjuncts; the bundled Noto fonts in `assets/fonts`
+are the full character sets (built by `tools/subset_fonts.py`, see `assets/fonts/README.md`), so
+any text, including names typed through an IME, has glyphs. `cargo test -p sea-keeper` checks that
+every language has every message and that the fonts have a glyph for every character.
 
 ## Controls
 
