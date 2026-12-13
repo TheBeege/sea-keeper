@@ -2,10 +2,21 @@ name: Release
 
 # Publish a GitHub release with a tag like v0.2.0 (on the Releases page, or by pushing the
 # tag and drafting a release from it). This workflow then builds the game for every platform
-# and attaches the downloads. The tag must match `version` in the root Cargo.toml.
+# and attaches the installers and archives. The tag must match `version` in the root
+# Cargo.toml.
+#
+# Pull requests that touch packaging, and manual runs (Actions > Release > Run workflow),
+# build everything the same way and keep the files as workflow artifacts, without
+# publishing anything.
 on:
   release:
     types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - packaging/**
+      - crates/game/Cargo.toml
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,7 +26,7 @@ env:
 
 jobs:
   check-version:
-    name: Tag matches Cargo version
+    name: Version
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -24,7 +35,7 @@ jobs:
       - id: v
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          if [ "${{ github.event_name }}" = "release" ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
             exit 1
           fi
@@ -43,6 +54,8 @@ jobs:
           - { os: windows-latest, target: x86_64-pc-windows-msvc, archive: zip }
           - { os: macos-latest, target: aarch64-apple-darwin, archive: tar.gz }
           - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -57,36 +70,94 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - name: Build
         run: cargo build --release --locked -p poseidon --target ${{ matrix.target }}
-      - name: Package
+      - name: Archive
         shell: bash
         run: |
-          name="poseidon-${{ needs.check-version.outputs.version }}-${{ matrix.target }}"
+          name="poseidon-$VERSION-${{ matrix.target }}"
           mkdir -p "dist/$name"
           exe=poseidon
           if [ "${{ runner.os }}" = "Windows" ]; then exe=poseidon.exe; fi
           cp "target/${{ matrix.target }}/release/$exe" "dist/$name/"
           cp -R assets LICENSE README.md CHANGELOG.md "dist/$name/"
-          cd dist
+          echo "STAGE=dist/$name" >> "$GITHUB_ENV"
+          mkdir -p out
           if [ "${{ matrix.archive }}" = "zip" ]; then
-            7z a -tzip "$name.zip" "$name" > /dev/null
+            (cd dist && 7z a -tzip "../out/$name.zip" "$name" > /dev/null)
           else
-            tar -czf "$name.tar.gz" "$name"
+            tar -czf "out/$name.tar.gz" -C dist "$name"
           fi
-          echo "ASSET=dist/$name.${{ matrix.archive }}" >> "$GITHUB_ENV"
+
+      # Linux: .deb and .rpm from the metadata in crates/game/Cargo.toml.
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+          cargo deb -p poseidon --no-build --target ${{ matrix.target }} -o out/
+          cargo generate-rpm -p crates/game --target ${{ matrix.target }} -o out/
+          dpkg-deb --info out/*.deb
+          dpkg-deb --contents out/*.deb | grep -E 'usr/bin/poseidon|species.mvp.ron'
+          rpm -qip out/*.rpm
+          rpm -qlp out/*.rpm | grep -E '/usr/bin/poseidon|species.mvp.ron'
+
+      # Windows: MSI with WiX v5 (MS-RL; v6 and later add a maintenance-fee EULA).
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          wix build packaging/windows/poseidon.wxs -arch x64 -ext WixToolset.UI.wixext \
+            -d Version="$VERSION" -d StageDir="$(cygpath -w "$PWD/$STAGE")" \
+            -o "out/Poseidon-$VERSION-windows-x64.msi"
+          rm -f out/*.wixpdb
+
+      # macOS: keep the bare binary so the dmg job can make one universal app.
+      - name: Keep macOS binary
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macbin-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/poseidon
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}
-          path: ${{ env.ASSET }}
+          name: pkg-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  dmg:
+    name: Build macOS disk image
+    needs: [check-version, build]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macbin-*
+          path: bin
+      - run: |
+          packaging/macos/make-dmg.sh "$VERSION" \
+            bin/macbin-aarch64-apple-darwin/poseidon bin/macbin-x86_64-apple-darwin/poseidon \
+            "Poseidon-$VERSION-macos-universal.dmg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pkg-dmg
+          path: Poseidon-*.dmg
           if-no-files-found: error
 
   publish:
     name: Publish release
-    needs: [check-version, build]
+    if: github.event_name == 'release'
+    needs: [check-version, build, dmg]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          pattern: pkg-*
           path: dist
           merge-multiple: true
       - name: Release notes from CHANGELOG.md
@@ -99,11 +170,11 @@ jobs:
           cat >> notes.md <<'NOTES'
 
           ### Downloads
-          - **Windows:** `x86_64-pc-windows-msvc.zip`. Unzip and run `poseidon.exe`.
-          - **macOS:** `aarch64-apple-darwin` for Apple silicon, `x86_64-apple-darwin` for Intel. The app is not signed: after unpacking, right-click `poseidon` and choose Open, or run `xattr -dr com.apple.quarantine` on the folder.
-          - **Linux:** `x86_64-unknown-linux-gnu.tar.gz`. Needs Vulkan drivers and ALSA (`libasound2`).
+          - **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `poseidon.exe`). The installer isn't signed yet, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**.
+          - **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Poseidon to Applications. The app isn't notarized yet, so the first launch is blocked: open **System Settings > Privacy & Security** and choose **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Poseidon.app`). The `.tar.gz` archives are the same game without the app wrapper.
+          - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Poseidon to your app menu: `sudo apt install ./poseidon_*.deb` or `sudo dnf install ./poseidon-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
 
-          Keep the `assets` folder next to the executable.
+          The archives keep the `assets` folder next to the executable; leave it there.
           NOTES
           cat notes.md
       - uses: softprops/action-gh-release@v3
