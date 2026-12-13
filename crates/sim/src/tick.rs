@@ -450,6 +450,10 @@ impl Sim {
         const BLOCK_COLS: usize = 32;
         let det_stride = BLOCK_COLS * SLOTS;
         let this = &*self;
+        let refuge: Vec<f64> = (0..n)
+            .map(|j| wc.prey_refuge * this.data.species[j].space_cap)
+            .collect();
+        let reach = |cell: usize, j: usize| (pop[cell * n + j] - refuge[j]).max(0.0);
         let parts: Vec<Vec<crate::engine::Ask>> = {
             use rayon::prelude::*;
             demand
@@ -480,7 +484,7 @@ impl Sim {
                             for &(food, pref) in &this.diets[i] {
                                 match food {
                                     Food::Species(j) => {
-                                        sources.push((food, cell, pop[cell * n + j], pref));
+                                        sources.push((food, cell, reach(cell, j), pref));
                                         if migr
                                             && let Some(a) = above
                                             && this.world.cells[a].exists
@@ -488,7 +492,7 @@ impl Sim {
                                             sources.push((
                                                 food,
                                                 a,
-                                                pop[a * n + j] * wc.migrator_reach,
+                                                reach(a, j) * wc.migrator_reach,
                                                 pref,
                                             ));
                                         }
@@ -542,7 +546,10 @@ impl Sim {
         };
         for &(_, _, food, src, _) in &asks {
             match food {
-                Food::Species(j) => share(&mut demand[src * n + j], pop[src * n + j]),
+                Food::Species(j) => share(
+                    &mut demand[src * n + j],
+                    (pop[src * n + j] - refuge[j]).max(0.0),
+                ),
                 Food::Detritus => share(&mut det_demand[src], self.world.cells[src].detritus),
                 Food::Sulfide => {}
             }

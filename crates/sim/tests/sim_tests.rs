@@ -740,6 +740,91 @@ fn proteus_foretells_the_next_seasons_storms() {
     assert_eq!(storm, prophecy.storms.first().copied());
 }
 
+#[test]
+fn challenges_follow_the_start() {
+    let reef = Sim::new(data(), 1, Start::Reef);
+    let ids = |s: &Sim| -> Vec<String> {
+        s.active_goals()
+            .iter()
+            .map(|&g| s.data.goals[g].id.clone())
+            .collect()
+    };
+    // No vents on a reef start, so the vent challenges stay out of the way.
+    for id in ids(&reef) {
+        let g = reef.data.goals.iter().find(|g| g.id == id).unwrap();
+        assert!(
+            g.starts.is_empty() || g.starts.contains(&Start::Reef),
+            "{id}"
+        );
+    }
+    assert!(ids(&reef).contains(&"parrotfish".to_string()));
+    let vents = Sim::new(data(), 1, Start::Vents);
+    assert!(ids(&vents).contains(&"second_vent".to_string()));
+    // Every start has a challenge of its own.
+    for start in [
+        Start::Vents,
+        Start::Seeps,
+        Start::OpenOcean,
+        Start::Kelp,
+        Start::Reef,
+        Start::WhaleFall,
+    ] {
+        let s = Sim::new(data(), 1, start);
+        assert!(
+            s.data.goals.iter().any(|g| g.starts == vec![start]),
+            "{start:?}"
+        );
+    }
+}
+
+#[test]
+fn a_goal_further_down_the_list_still_counts() {
+    let mut s = Sim::new(data(), 1, Start::Kelp);
+    let otter = s.species_index("sea_otter").unwrap();
+    s.rules[otter].state = SpeciesState::Established;
+    let g = s.data.goals.iter().position(|g| g.id == "otters").unwrap();
+    assert!(!s.active_goals().contains(&g), "not shown yet");
+    s.run(13);
+    assert!(
+        s.goals_done[g],
+        "met goals pay out even before they are shown"
+    );
+}
+
+#[test]
+fn prey_refuge_keeps_a_grazed_mat_alive() {
+    // Starve-proof grazers on a tiny bacterial mat: without a refuge they strip it bare.
+    let run = |refuge: f64| {
+        let mut d = data();
+        d.world.prey_refuge = refuge;
+        let mut s = Sim::new(d, 3, Start::Vents);
+        let bact = s.species_index("sulfur_bacteria").unwrap();
+        let limpet = s.species_index("vent_limpet").unwrap();
+        let cells: Vec<usize> = (0..s.world.n_cells())
+            .filter(|&c| s.world.pop(c, bact) > 0.0)
+            .collect();
+        for &c in &cells {
+            *s.world.pop_mut(c, limpet) += 50.0;
+        }
+        s.run(13);
+        cells.iter().map(|&c| s.world.pop(c, bact)).sum::<f64>()
+    };
+    let bare = run(0.0);
+    let kept = run(0.03);
+    assert!(kept > bare, "refuge {kept} vs none {bare}");
+    assert!(kept > 1.0);
+}
+
+#[test]
+fn tritons_conch_arrives_with_the_first_animals() {
+    let mut s = Sim::new(data(), 5, Start::OpenOcean);
+    assert!(!s.is_unlocked(Power::TritonsConch));
+    let copepods = s.species_index("copepods").unwrap();
+    s.rules[copepods].state = SpeciesState::Established;
+    s.step();
+    assert!(s.is_unlocked(Power::TritonsConch));
+}
+
 // ---------- Endgames and whale falls ----------
 
 fn settle(sim: &mut Sim, id: &str) {

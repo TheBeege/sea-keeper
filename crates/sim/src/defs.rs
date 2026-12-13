@@ -306,6 +306,10 @@ pub struct WorldConfig {
     pub unsuitable_death: f64,
     pub extinction_floor: f64,
     pub max_eaten_share: f64,
+    /// Share of a prey's space cap in each cell that predators can't reach (cracks, burrows,
+    /// mats too thin to graze). Keeps founders from wiping out a small prey pool.
+    #[serde(default)]
+    pub prey_refuge: f64,
     pub migrator_reach: f64,
     pub larval_radius: i32,
     pub band_temperature: [f64; 4],

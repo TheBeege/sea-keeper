@@ -31,6 +31,8 @@
     unsuitable_death: 0.5,
     extinction_floor: 0.001,
     max_eaten_share: 0.9,
+    // Share of each prey's space cap per cell that predators can't reach.
+    prey_refuge: 0.03,
     migrator_reach: 0.5,
     larval_radius: 3,
     // Sunlit, Twilight, Midnight, Abyss, in degrees C.
@@ -57,5 +59,6 @@
     // Index = tier. Higher tiers need a denser prey patch.
     tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0, 1.5),
     // Seasons of sustained prey surplus before founders arrive. A lean season costs 2.
-    tier_attraction_seasons: (3, 3, 6, 32, 40),
+    // Triton's conch counts each season twice, so a player who sings to the patch halves the wait.
+    tier_attraction_seasons: (3, 3, 6, 40, 40),
 )
