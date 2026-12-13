@@ -52,3 +52,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - run: cargo clippy -p sea-keeper -- -D warnings
+      # The game's own tests (translations complete, settings, saves, UI logic).
+      # Linux only: they don't depend on the platform, and this keeps CI time down.
+      - name: Game tests
+        if: runner.os == 'Linux'
+        run: cargo test -p sea-keeper
