@@ -146,7 +146,7 @@ pub struct Critter {
 }
 
 #[derive(Resource)]
-struct Palette {
+pub(crate) struct Palette {
     haze: Vec<Handle<StandardMaterial>>,
     ramp: Vec<Handle<StandardMaterial>>,
     chimney: Handle<Mesh>,
@@ -156,7 +156,7 @@ struct Palette {
     bones: Handle<Mesh>,
     flesh: Handle<Mesh>,
     bone_mat: Handle<SeaMaterial>,
-    looks: Vec<Option<Look>>,
+    pub(crate) looks: Vec<Option<Look>>,
 }
 
 /// Depths the seafloor mesh was last built from.
