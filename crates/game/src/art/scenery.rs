@@ -140,9 +140,10 @@ pub fn light_shaft(len: f32, width: f32) -> Mesh {
 }
 
 /// Marine snow: drifting specks spread through a box. The shader makes them fall and wrap.
-pub fn marine_snow(half: Vec2, depth: f32, count: usize) -> Mesh {
+/// `seed` picks one of several independent scatterings (0 is the original one).
+pub fn marine_snow(half: Vec2, depth: f32, count: usize, seed: u32) -> Mesh {
     let mut mb = Mb::new();
-    let mut rng = Rng(555);
+    let mut rng = Rng(555 + seed * 7919);
     for _ in 0..count {
         let x = rng.r(-half.x, half.x);
         let z = rng.r(-half.y, half.y);

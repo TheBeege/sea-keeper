@@ -166,6 +166,7 @@ dependencies = [
  "ndk-context",
  "ndk-sys",
  "num_enum",
+ "simd_cesu8",
  "thiserror 2.0.21",
 ]
 
@@ -5194,6 +5195,7 @@ dependencies = [
  "fastrand",
  "fluent-bundle",
  "fluent-syntax",
+ "ndk",
  "ron 0.10.1",
  "serde",
  "sim",

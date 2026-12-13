@@ -49,6 +49,14 @@ impl Plugin for CameraPlugin {
     }
 }
 
+/// The soft glow on vents, lanternfish and krill (off on the Low graphics preset).
+pub fn bloom() -> Bloom {
+    Bloom {
+        intensity: 0.12,
+        ..Bloom::NATURAL
+    }
+}
+
 fn spawn_camera(mut commands: Commands) {
     commands.spawn((
         MainCamera,
@@ -61,10 +69,7 @@ fn spawn_camera(mut commands: Commands) {
         }),
         // HDR and a soft bloom so vent mouths, lanternfish and krill glow.
         Hdr,
-        Bloom {
-            intensity: 0.12,
-            ..Bloom::NATURAL
-        },
+        bloom(),
         DistanceFog {
             color: Color::srgb(0.03, 0.11, 0.19),
             falloff: FogFalloff::Linear {
@@ -183,6 +188,15 @@ fn orbit_controls(
         let (hx, hz) = (w as f32 * COL / 2.0, h as f32 * COL / 2.0);
         cam.focus.x = cam.focus.x.clamp(-hx, hx);
         cam.focus.z = cam.focus.z.clamp(-hz, hz);
+    }
+    // Reduced motion: cut straight to where the camera is going.
+    if crate::access::reduce_motion() {
+        if let Some(t) = cam.target.take() {
+            cam.focus = t;
+        }
+        if let Some(d) = cam.target_distance.take() {
+            cam.distance = d;
+        }
     }
     if let Some(t) = cam.target {
         let f = cam.focus;

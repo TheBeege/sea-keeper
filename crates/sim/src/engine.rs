@@ -128,6 +128,29 @@ pub enum SimEvent {
     EndgameWon {
         endgame: usize,
     },
+    /// A god comes down to hover over a zone.
+    GodVisits {
+        god: usize,
+        col: usize,
+    },
+    /// The god went home un-pranked.
+    GodLeft {
+        god: usize,
+    },
+    /// A creature near the visiting god is scheming; it waits for the player's okay.
+    PrankReady {
+        prank: usize,
+        col: usize,
+    },
+    /// The player said yes and the prank played.
+    Prank {
+        prank: usize,
+        god: usize,
+        col: usize,
+        /// The first time this prank was played in this game.
+        first: bool,
+        glory: f64,
+    },
 }
 
 /// What Proteus foresees for the coming season.
@@ -140,6 +163,8 @@ pub struct Prophecy {
     pub dying_vents: Vec<usize>,
     /// Species whose founders are one good season away.
     pub arrivals: Vec<usize>,
+    /// Gods likely to drop by next season.
+    pub visitors: Vec<usize>,
 }
 
 /// The weather Zeus has in store for one season, rolled a season ahead so Proteus can see it.
@@ -282,6 +307,8 @@ pub struct Sim {
     pub forecast: Option<Weather>,
     /// Aeolus's prevailing wind, while it blows.
     pub wind: Option<Wind>,
+    /// Visiting gods and the pranks played on them.
+    pub olympus: crate::gods::Olympus,
     pub rng: ChaCha8Rng,
     /// Population and Glory over time, and the timeline. Saved after the rest of the sim (see
     /// [`Sim::save`]) so saves from before it existed still load.
@@ -322,11 +349,11 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 9;
+pub const SAVE_VERSION: u32 = 10;
 
-/// The oldest save version that still loads. Version 8 saves have no history; it starts
+/// The oldest save version that still loads. Version 9 saves have no history; it starts
 /// when they are loaded.
-pub const OLDEST_SAVE_VERSION: u32 = 8;
+pub const OLDEST_SAVE_VERSION: u32 = 9;
 
 #[derive(Serialize)]
 struct SaveFileOut<'a> {
@@ -344,9 +371,9 @@ struct SaveFile {
     history: crate::history::History,
 }
 
-/// A save from before history was kept (version 8).
+/// A save from before history was kept (version 9).
 #[derive(Deserialize)]
-struct SaveFileV8 {
+struct SaveFileV9 {
     version: u32,
     species_ids: Vec<String>,
     sim: Sim,
@@ -400,6 +427,7 @@ impl Sim {
             unlocked: vec![false; Power::COUNT],
             forecast: None,
             wind: None,
+            olympus: crate::gods::Olympus::default(),
             rng,
             history: Default::default(),
             pending: Vec::new(),
@@ -634,6 +662,7 @@ impl Sim {
                         && self.rules[s].attraction_count + 1 >= self.attraction_needed(s)
                 })
                 .collect(),
+            visitors: self.foretold_visitors(),
         }
     }
 
@@ -648,8 +677,10 @@ impl Sim {
     /// Goals are checked straight after, so a challenge it finishes pays out at once.
     pub fn apply_now(&mut self, cmd: Command) -> Result<(), CommandError> {
         self.check_command(&cmd)?;
+        let from = self.events.len();
         self.apply_command(cmd);
         self.check_goals();
+        self.olympus_step(from, false);
         Ok(())
     }
 
@@ -883,6 +914,7 @@ impl Sim {
 
     /// Advance one tick (one game week).
     pub fn step(&mut self) {
+        let from = self.events.len();
         let cmds = std::mem::take(&mut self.pending);
         for c in cmds {
             self.apply_command(c);
@@ -903,6 +935,7 @@ impl Sim {
             self.season_end();
         }
         self.check_goals();
+        self.olympus_step(from, true);
         self.record_history(first_event, glory);
     }
 
@@ -924,6 +957,7 @@ impl Sim {
             out[i] = (name, t.elapsed());
             *t = Instant::now();
         };
+        let from = self.events.len();
         let cmds = std::mem::take(&mut self.pending);
         for c in cmds {
             self.apply_command(c);
@@ -952,6 +986,7 @@ impl Sim {
         }
         lap(7, "season_end", &mut t);
         self.check_goals();
+        self.olympus_step(from, true);
         self.record_history(first_event, glory);
         lap(8, "goals", &mut t);
         out
@@ -1012,9 +1047,9 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
-        let (species_ids, sim, history) = if version == 8 {
-            let f: SaveFileV8 = postcard::from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, 8);
+        let (species_ids, sim, history) = if version == 9 {
+            let f: SaveFileV9 = postcard::from_bytes(&raw).map_err(corrupt)?;
+            debug_assert_eq!(f.version, 9);
             (f.species_ids, f.sim, None)
         } else {
             let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;

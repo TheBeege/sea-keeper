@@ -6,13 +6,28 @@ files or balance.
 
 ## [Unreleased]
 
+- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
+  labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
+  native speaker's review.
+- Audio settings split into Master, Ambient sea (the water's hum and distant calls), Sea life
+  (the sounds of settled species) and Sound effects, plus Mute in the background. Your old
+  ambient volume carries over.
+- A new Graphics settings page: a Low, Medium or High quality preset, render resolution
+  (50-100%, drawn smaller and stretched while text stays sharp), smooth edges (MSAA), glow,
+  marine snow and light shafts, creature draw distance, creatures per zone, distance haze,
+  a frame rate limit, and a lower frame rate while the game is in the background. Everything
+  applies at once. High is the game's existing look and stays the default.
+- Accessibility settings (Settings, Accessibility): a colour-blind safe palette for the map
+  layers, the log's event colours and species states; captions for sounds and animal calls;
+  reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
+  high-contrast interface.
 - World stats and history: a new screen (the chart button in the top bar, the in-game menu
   or the codex) with graphs of each tier's biomass over the years, each tier's species, Glory
   in hand and Glory earned per season, with a crosshair that reads off every value. Beside
   them, a timeline of the world's story: every first arrival and settling, new tiers,
   collapses and species dying out, returns, challenges, new powers, endgames, the first
   whale fall, heat waves and vents going cold. Click an entry to see that species or zone.
-  The history is saved with the world (saves are now version 9; version 8 saves still load
+  The history is saved with the world (saves are now version 10; version 9 saves still load
   and start their history from that point). It is sampled once a season and thins itself
   out on very long games, so saves stay small.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
@@ -35,6 +50,13 @@ files or balance.
   one; the Achievements screen opens from the main menu and the codex. They are saved in
   their own `achievements.ron` next to the settings, apart from world saves, with stable ids
   ready to mirror to Steam later.
+- Olympus drops by. Zeus, Hades, Helios, Selene, Demeter and Hephaestus visit the sea when
+  something they care about happens (storms, whale falls, summer, the full moon, winter, a
+  cracking seafloor). If one of your settled creatures lives nearby, it schemes behind the
+  god; tap it to give the okay, Poseidon whispers "psst", and the prank plays for a little
+  Glory. Fourteen pranks, each built on a true animal fact, collected in a new Book of
+  Pranks tab in the codex that carries over between games. Ask Proteus also foretells
+  visitors. Placeholder art for now. Saves from earlier versions can't be loaded.
 - The installed app and its files are now called Sea Keeper too (you are still Poseidon in
   the game). The Windows installer, macOS app (`Sea Keeper.app`) and Linux app menu entry say
   Sea Keeper, and the command is `sea-keeper`. Downloads are named `sea-keeper-<version>-…`.

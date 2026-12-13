@@ -46,6 +46,11 @@ pub fn alpha(c: Color, a: f32) -> Color {
 /// The bundled line icons (white, tinted when drawn). See `tools/gen_icons.py`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Icon {
+    Bolt,
+    Helm,
+    Crescent,
+    Wheat,
+    Hammer,
     Trident,
     Vents,
     Ocean,
@@ -67,6 +72,7 @@ pub enum Icon {
     Cutaway,
     Codex,
     Gear,
+    EyeOff,
     Globe,
     Close,
     ChevronRight,
@@ -103,6 +109,11 @@ impl Icon {
     pub fn path(self) -> &'static str {
         use Icon::*;
         match self {
+            Bolt => "icons/bolt.png",
+            Helm => "icons/helm.png",
+            Crescent => "icons/crescent.png",
+            Wheat => "icons/wheat.png",
+            Hammer => "icons/hammer.png",
             Trident => "icons/trident.png",
             Vents => "icons/vents.png",
             Ocean => "icons/ocean.png",
@@ -124,6 +135,7 @@ impl Icon {
             Cutaway => "icons/cutaway.png",
             Codex => "icons/codex.png",
             Gear => "icons/gear.png",
+            EyeOff => "icons/eye-off.png",
             Globe => "icons/globe.png",
             Close => "icons/close.png",
             ChevronRight => "icons/chevron-right.png",
@@ -159,9 +171,14 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 50] = {
+pub const ALL_ICONS: [Icon; 56] = {
     use Icon::*;
     [
+        Bolt,
+        Helm,
+        Crescent,
+        Wheat,
+        Hammer,
         Trident,
         Vents,
         Ocean,
@@ -183,6 +200,7 @@ pub const ALL_ICONS: [Icon; 50] = {
         Cutaway,
         Codex,
         Gear,
+        EyeOff,
         Globe,
         Close,
         ChevronRight,
@@ -291,7 +309,11 @@ pub fn heading(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
 pub fn label(s: impl Into<String>, color: Color) -> impl Bundle {
     let mut f = font(11.0);
     f.weight = FontWeight::SEMIBOLD;
-    (Text::new(s.into().to_uppercase()), f, TextColor(color))
+    (
+        Text::new(crate::i18n::upper(&s.into())),
+        f,
+        TextColor(color),
+    )
 }
 
 /// A pill-shaped chip: outlined (for tiers) or filled with a tint (for kinds).
@@ -526,6 +548,17 @@ pub fn species_icon(sim: &sim::Sim, sp: usize) -> Icon {
 /// Short state word and colour for a species.
 pub fn state_look(state: sim::SpeciesState) -> (String, Color) {
     use sim::SpeciesState as S;
+    if crate::access::colour_safe() {
+        use crate::access::okabe;
+        let (key, c) = match state {
+            S::Locked => ("state-locked", QUIET),
+            S::Eligible => ("state-eligible", BODY),
+            S::Establishing { .. } => ("state-establishing", okabe::SKY),
+            S::Established => ("state-established", okabe::GREEN),
+            S::Cooldown { .. } => ("state-cooldown", okabe::VERMILLION),
+        };
+        return (crate::i18n::t(key), c);
+    }
     let (key, c) = match state {
         S::Locked => ("state-locked", QUIET),
         S::Eligible => ("state-eligible", BODY),
