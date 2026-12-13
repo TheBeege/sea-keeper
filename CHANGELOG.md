@@ -6,6 +6,9 @@ files or balance.
 
 ## [Unreleased]
 
+- Greek (Ελληνικά), the eighth language, with the gods under their Greek names. All-caps
+  labels drop Greek accents, as Greek typesetting does. The translation is waiting for a
+  native speaker's review.
 - Worlds and saves. The title screen now has New game (name your sea, then choose where life
   begins), Continue (the newest save anywhere) and Worlds and saves (every world with its
   saves: load, rename, delete). Each world keeps its newest three autosaves, a quicksave

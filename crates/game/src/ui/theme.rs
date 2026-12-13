@@ -288,7 +288,11 @@ pub fn heading(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
 pub fn label(s: impl Into<String>, color: Color) -> impl Bundle {
     let mut f = font(11.0);
     f.weight = FontWeight::SEMIBOLD;
-    (Text::new(s.into().to_uppercase()), f, TextColor(color))
+    (
+        Text::new(crate::i18n::upper(&s.into())),
+        f,
+        TextColor(color),
+    )
 }
 
 /// A pill-shaped chip: outlined (for tiers) or filled with a tint (for kinds).
