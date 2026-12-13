@@ -27,6 +27,14 @@ files or balance.
   layers, the log's event colours and species states; captions for sounds and animal calls;
   reduce motion (the camera cuts instead of gliding and power ripples hold still); and a
   high-contrast interface.
+- Updates: the game now checks for a new version when it starts and shows a card on the
+  title screen when there is one. Download it from there, and when it's ready choose Install
+  and restart: the Windows installer, macOS app, Linux packages and archives each update in
+  their own way, and every download is checked against its SHA-256 before anything is
+  installed. Nothing downloads or installs until you say so. Turn checks off, or check now,
+  in Settings > General, which also shows the version you have. Because 0.2.0 had no
+  updater, getting 0.3.0 itself is still a manual download; updates after that come to you.
+- Each release now lists `SHA256SUMS` for every download.
 - World stats and history: a new screen (the chart button in the top bar, the in-game menu
   or the codex) with graphs of each tier's biomass over the years, each tier's species, Glory
   in hand and Glory earned per season, with a crosshair that reads off every value. Beside
