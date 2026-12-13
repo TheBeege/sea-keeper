@@ -397,10 +397,10 @@ fn on_activate(
     }
 }
 
-fn power_keys(controls: Controls, mut targeting: ResMut<Targeting>) {
+fn power_keys(controls: Controls, sim: Res<SimRes>, mut targeting: ResMut<Targeting>) {
     // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
     for p in Power::ALL {
-        if controls.just_pressed(Action::power(p.index())) {
+        if sim.0.is_unlocked(p) && controls.just_pressed(Action::power(p.index())) {
             targeting.0 = if targeting.0 == Some(p) {
                 None
             } else {

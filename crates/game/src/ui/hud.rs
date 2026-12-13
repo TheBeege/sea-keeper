@@ -78,6 +78,13 @@ pub fn power_color(p: Power) -> Color {
         Power::StirCurrents => BLUE,
         Power::SeedWaters => GREEN,
         Power::RaiseSeabed => VIOLET,
+        Power::HalcyonDays => TEAL,
+        Power::SpringTide => BLUE,
+        Power::SerpentineVent => ORANGE,
+        Power::ShrugShelf => SAND,
+        Power::AeolusWinds => TEAL,
+        Power::TritonsConch => PINK,
+        Power::Proteus => GOLD,
     }
 }
 
@@ -87,16 +94,18 @@ pub fn power_icon(p: Power) -> Icon {
         Power::StirCurrents => Icon::Stir,
         Power::SeedWaters => Icon::Seed,
         Power::RaiseSeabed => Icon::Raise,
+        Power::HalcyonDays => Icon::Winter,
+        Power::SpringTide => Icon::Spring,
+        Power::SerpentineVent => Icon::Vents,
+        Power::ShrugShelf => Icon::Scavenger,
+        Power::AeolusWinds => Icon::Stir,
+        Power::TritonsConch => Icon::Conch,
+        Power::Proteus => Icon::Trident,
     }
 }
 
 pub fn power_name(p: Power) -> String {
-    t(match p {
-        Power::EarthShake => "power-earth-shake",
-        Power::StirCurrents => "power-stir-currents",
-        Power::SeedWaters => "power-seed-waters",
-        Power::RaiseSeabed => "power-raise-seabed",
-    })
+    i18n::power_name(p)
 }
 
 fn power_help(p: Power) -> String {
@@ -105,6 +114,13 @@ fn power_help(p: Power) -> String {
         Power::StirCurrents => "power-help-stir-currents",
         Power::SeedWaters => "power-help-seed-waters",
         Power::RaiseSeabed => "power-help-raise-seabed",
+        Power::HalcyonDays => "power-help-halcyon-days",
+        Power::SpringTide => "power-help-spring-tide",
+        Power::SerpentineVent => "power-help-serpentine-vent",
+        Power::ShrugShelf => "power-help-shrug-shelf",
+        Power::AeolusWinds => "power-help-aeolus-winds",
+        Power::TritonsConch => "power-help-tritons-conch",
+        Power::Proteus => "power-help-proteus",
     })
 }
 
@@ -114,6 +130,13 @@ fn power_look_for(p: Power) -> String {
         Power::StirCurrents => "aim-look-stir-currents",
         Power::SeedWaters => "aim-look-seed-waters",
         Power::RaiseSeabed => "aim-look-raise-seabed",
+        Power::HalcyonDays => "aim-look-halcyon-days",
+        Power::SpringTide => "aim-look-spring-tide",
+        Power::SerpentineVent => "aim-look-serpentine-vent",
+        Power::ShrugShelf => "aim-look-shrug-shelf",
+        Power::AeolusWinds => "aim-look-aeolus-winds",
+        Power::TritonsConch => "aim-look-tritons-conch",
+        Power::Proteus => "aim-look-proteus",
     })
 }
 
@@ -419,7 +442,12 @@ fn spawn_hud(
             row.spawn((
                 BlocksWorld,
                 Node {
+                    // Up to six cards a row; locked powers stay hidden (see `update_powers`).
+                    max_width: px(6.0 * 196.0 + 5.0 * 10.0 + 22.0),
+                    flex_wrap: FlexWrap::Wrap,
+                    justify_content: JustifyContent::Center,
                     column_gap: px(10),
+                    row_gap: px(10),
                     padding: UiRect::all(px(10)),
                     border: UiRect::all(px(1)),
                     border_radius: BorderRadius::all(px(16)),
@@ -658,13 +686,20 @@ fn update_status(
             ),
         );
     }
+    let moon = t(match s.moon_phase() {
+        sim::MoonPhase::New => "moon-new",
+        sim::MoonPhase::Waxing => "moon-waxing",
+        sim::MoonPhase::Full => "moon-full",
+        sim::MoonPhase::Waning => "moon-waning",
+    });
     for mut t in texts.p2().iter_mut() {
         set_text(
             &mut t,
             tf(
                 "top-season",
                 &targs! { "season" => i18n::season(s.season()), "year" => s.year() as i64 },
-            ),
+            ) + " · "
+                + &moon,
         );
     }
     let count = |f: fn(&SpeciesState) -> bool| s.rules.iter().filter(|r| f(&r.state)).count();
@@ -740,8 +775,20 @@ fn update_powers(
     sim: Res<SimRes>,
     mut costs: Query<(&PowerCost, &mut Text, &mut TextColor)>,
     mut tiles: Query<(&PowerTile, &mut BackgroundColor, &mut BorderColor)>,
+    mut cards: Query<(&UiAction, &mut Node)>,
 ) {
     let s = &sim.0;
+    for (action, mut node) in &mut cards {
+        let UiAction::Power(p) = action else { continue };
+        let display = if s.is_unlocked(*p) {
+            Display::Flex
+        } else {
+            Display::None
+        };
+        if node.display != display {
+            node.display = display;
+        }
+    }
     let tps = s.ticks_per_season().max(1);
     for (pc, mut t, mut color) in &mut costs {
         let p = pc.0;

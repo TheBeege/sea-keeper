@@ -321,7 +321,30 @@ pub fn command_error(e: &CommandError) -> String {
         CommandError::OutOfBounds => t("err-out-of-bounds"),
         CommandError::NoSunlitWater => t("err-no-sunlit-water"),
         CommandError::AlreadyShallow => t("err-already-shallow"),
+        CommandError::Locked => t("err-locked"),
+        CommandError::WrongSeason(s) => tf("err-wrong-season", &targs! { "season" => season(*s) }),
+        CommandError::NeedsSpringTide => t("err-needs-spring-tide"),
+        CommandError::NoSlope => t("err-no-slope"),
+        CommandError::VentHere => t("err-vent-here"),
     }
+}
+
+/// A power's short name.
+pub fn power_name(p: sim::Power) -> String {
+    use sim::Power::*;
+    t(match p {
+        EarthShake => "power-earth-shake",
+        StirCurrents => "power-stir-currents",
+        SeedWaters => "power-seed-waters",
+        RaiseSeabed => "power-raise-seabed",
+        HalcyonDays => "power-halcyon-days",
+        SpringTide => "power-spring-tide",
+        SerpentineVent => "power-serpentine-vent",
+        ShrugShelf => "power-shrug-shelf",
+        AeolusWinds => "power-aeolus-winds",
+        TritonsConch => "power-tritons-conch",
+        Proteus => "power-proteus",
+    })
 }
 
 /// The language the game is showing, for change detection.
@@ -497,6 +520,7 @@ mod tests {
             "methane" => "", "life" => "l", "error" => "e", "flavor" => "f",
             "species" => "s", "line" => "l", "income" => 5, "arriving" => 1, "could" => 2,
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
+            "lines" => "l",
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
         };

@@ -594,3 +594,76 @@ guide-scout-title = Veja quem pode vir
 guide-scout = Abra o códice, ou clique numa espécie no painel lateral, para ver de que comida ela precisa antes de se mudar.
 guide-done-title = O mar é seu
 guide-done = Siga o próximo desafio no canto superior esquerdo. O registro de Tritão conta o que aconteceu, e Me mostra leva você até lá.
+## Poderes novos: nomes, ajuda, erros, avisos
+
+power-halcyon-days = Dias halcyônicos
+power-spring-tide = Maré de sizígia
+power-serpentine-vent = Fonte serpentina
+power-shrug-shelf = Sacudir a plataforma
+power-aeolus-winds = Ventos de Éolo
+power-tritons-conch = Concha de Tritão
+power-proteus = Consultar Proteu
+power-help-halcyon-days = Dias halcyônicos (só no inverno): nenhuma tempestade numa área de 7x7 por uma estação. No mito, Éolo acalmava os ventos por 14 dias em torno do solstício de inverno para que sua filha Alcíone, transformada em martim-pescador, fizesse ninho no mar. Use para proteger as algas e os recém-chegados frágeis.
+power-help-spring-tide = Maré de sizígia (só na lua nova ou cheia): mistura forte de maré na plataforma rasa de uma área de 7x7 por duas semanas, e um pouco em águas profundas. Na lua nova e na cheia o sol e a lua puxam alinhados, e a maré solar, cerca de metade da lunar, se soma. Veja a lua na barra de cima.
+power-help-serpentine-vent = Fonte serpentina: abre uma fonte fria e alcalina, sem magma, onde a água do mar reage com rocha do manto. Rende cerca de um terço de uma fumarola negra, mas nunca morre. O campo real de Lost City está ativo há mais de 120 mil anos, e sua maior chaminé se chama Poseidon.
+power-help-shrug-shelf = Sacudir a plataforma: mire na borda da plataforma para mandar uma avalanche de lama submarina ladeira abaixo. Quase todo o detrito dali, e metade da vida do fundo, despenca na coluna vizinha mais funda como comida para necrófagos. Em 1929 uma delas, perto da Terra Nova, correu a 60-100 km/h e rompeu 12 cabos transatlânticos.
+power-help-aeolus-winds = Ventos de Éolo: clique na metade do mapa que deve ter ressurgência. Por um ano o vento empurra a água da superfície para o largo, e água funda e rica sobe para substituí-la, como na Califórnia e no Peru. A outra metade recebe menos.
+power-help-tritons-conch = Concha de Tritão: Tritão toca o som de um recife saudável sobre uma área de 5x5 por duas estações. Ali, os fundadores contam as boas estações duas vezes mais rápido. Tocar gravações de recifes saudáveis em recifes danificados de fato dobrou os peixes que chegaram.
+power-help-proteus = Consultar Proteu: o velho do mar, que pastoreia as focas de Poseidon, tem que dizer a verdade se você o segurar enquanto ele muda de forma. Ele prevê as tempestades e ondas de calor da próxima estação, as fontes prestes a morrer e quais fundadores estão a uma boa estação de chegar.
+err-locked = Esse poder ainda não foi desbloqueado
+err-wrong-season = Isso só funciona no { $season }
+err-needs-spring-tide = Isso só funciona na lua nova ou cheia
+err-no-slope = Não há água mais funda ao lado para a lama escorregar
+err-vent-here = Já existe uma fonte aqui
+moon-new = Lua nova (sizígia)
+moon-waxing = Lua crescente
+moon-full = Lua cheia (sizígia)
+moon-waning = Lua minguante
+feed-halcyon = O vento cai. Em algum lugar um martim-pescador faz ninho em alto-mar, que não é assim que martins-pescadores funcionam, mas é um mito.
+feed-spring-tide = O sol e a lua puxam juntos. A maré inunda a plataforma e a revira de cima a baixo.
+feed-shrug = A borda da plataforma desaba. Um rio de lama desce trovejando a ladeira, e os necrófagos lá embaixo põem a mesa.
+feed-aeolus = Éolo abre seu odre de ventos. Uma costa vai ter ressurgência o ano todo; a outra vai ficar emburrada.
+feed-conch = Tritão sopra a concha. Soa como camarões-pistola e peixes resmungões, o que para uma larva quer dizer lar.
+unlock-line-raise = Agora o próprio leito do mar é seu para erguer.
+unlock-line-halcyon = Éolo ficou impressionado por você usar três poderes sem quebrar nada. Ele te empresta mares calmos de inverno.
+unlock-line-spring-tide = Selene reparou no quanto você remexe o mar. Ela vai alinhar a lua para você.
+unlock-line-serpentine = Você aprendeu o jeito lento de fazer uma fonte: jogue água do mar em rocha do manto e espere.
+unlock-line-shrug = Alguma coisa lá no fundo quer lama. Você pode atender.
+unlock-line-aeolus = Dez espécies assentadas. Éolo vai te emprestar o vento dominante, um ano de cada vez.
+unlock-line-conch = Tritão achou uma concha nova. As de tritão-gigante são as melhores, e esses caramujos ainda comem estrelas-coroa-de-espinhos.
+unlock-line-proteus = Proteu decidiu que seu mar merece ser vigiado. Segure firme e ele contará o futuro.
+feed-prophecy = Proteu, depois de virar leão, serpente e leopardo: "{ $lines }"
+prophecy-no-storms = Nenhuma tempestade na próxima estação.
+prophecy-storms =
+    { $count ->
+        [one] Uma tempestade na próxima estação.
+       *[other] { $count } tempestades na próxima estação.
+    }
+prophecy-heatwave = Uma onda de calor está chegando.
+prophecy-vents =
+    { $count ->
+        [one] Uma fonte vai morrer em até duas estações.
+       *[other] { $count } fontes vão morrer em até duas estações.
+    }
+prophecy-arrivals = Quase aqui: { $species }.
+action-power-5 = Dias halcyônicos
+action-power-6 = Maré de sizígia
+action-power-7 = Fonte serpentina
+action-power-8 = Sacudir a plataforma
+action-power-9 = Ventos de Éolo
+action-power-10 = Concha de Tritão
+action-power-11 = Consultar Proteu
+aim-look-halcyon-days = Procure: algas ou recém-chegados que uma tempestade de inverno destruiria.
+aim-look-spring-tide = Procure: água rasa de plataforma, na lua nova ou cheia.
+aim-look-serpentine-vent = Procure: qualquer fundo profundo sem fonte. Ela é fraca, então ponha perto de algo que precise dela.
+aim-look-shrug-shelf = Procure: a borda onde a plataforma cai para águas profundas.
+aim-look-aeolus-winds = Procure: a metade do mapa que você quer rica o ano todo.
+aim-look-tritons-conch = Procure: a área onde você quer que fundadores cheguem.
+aim-look-proteus = Procure: qualquer lugar. Ele vê o mar inteiro.
+log-halcyon = Dias halcyônicos
+log-spring-tide = Maré de sizígia
+log-shrug = A plataforma deslizou
+log-aeolus = Sopram os ventos de Éolo
+log-conch = Concha de Tritão
+log-power-unlocked = Poder novo: { $name }
+log-prophecy = Proteu fala

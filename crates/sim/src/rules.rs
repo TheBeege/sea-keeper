@@ -4,10 +4,9 @@
 use crate::defs::*;
 use crate::engine::{Food, Sim, SimEvent, SpeciesState};
 use crate::world::{SEAFLOOR, SLOTS, World};
-use rand::Rng;
 
 /// Zones along each side of a storm's block.
-const STORM_BLOCK: usize = 12;
+pub(crate) const STORM_BLOCK: usize = 12;
 
 impl Sim {
     /// Food a candidate species could count on per season in the best patch of the map
@@ -266,6 +265,15 @@ impl Sim {
                     let patch = (supply.is_finite()).then_some(center);
                     if supply >= multiple * self.founder_needs(s) {
                         self.rules[s].attraction_count += 1;
+                        // Larvae navigate partly by sound: a singing reef draws them twice as fast.
+                        if patch.is_some_and(|c| {
+                            self.world
+                                .within(c, wc.attraction_radius)
+                                .iter()
+                                .any(|&(k, _)| self.world.columns[k].song_ticks > 0)
+                        }) {
+                            self.rules[s].attraction_count += 1;
+                        }
                     } else {
                         // A lean season sets the scouts back, but does not erase all progress.
                         self.rules[s].attraction_count =
@@ -355,12 +363,17 @@ impl Sim {
         earned += wc.glory_per_species * count;
         self.glory += earned;
 
-        // Events for the coming season.
+        // Events for the coming season, rolled a season ahead so Proteus can foresee them.
         let next = self.season();
-        let ev = self.data.events.clone();
-        self.heatwave = false;
-        if next == Season::Summer && self.rng.random_bool(ev.heatwave_chance) {
-            self.heatwave = true;
+        let storm_ticks = self.data.events.storm_ticks;
+        let weather = match self.forecast.take() {
+            Some(w) => w,
+            None => self.roll_weather(next),
+        };
+        let after = Season::from_index(next.index() + 1);
+        self.forecast = Some(self.roll_weather(after));
+        self.heatwave = weather.heatwave;
+        if weather.heatwave {
             self.events.push(SimEvent::HeatWave);
         }
         // Storms strike 12 x 12-zone blocks (the quarters of the classic map), each with
@@ -369,17 +382,25 @@ impl Sim {
         let (bw, bh) = (w.div_ceil(STORM_BLOCK), h.div_ceil(STORM_BLOCK));
         let mut first_storm = None;
         for block in 0..bw * bh {
-            if self.rng.random_bool(ev.storm_chance) {
+            if weather.storms.get(block).copied().unwrap_or(false) {
                 let (bx, by) = (block % bw, block / bw);
                 let (x0, y0) = (bx * w / bw, by * h / bh);
                 let (x1, y1) = ((bx + 1) * w / bw, (by + 1) * h / bh);
+                let mut hit = false;
                 for y in y0..y1 {
                     for x in x0..x1 {
                         let col = self.world.col_index(x, y);
-                        self.world.columns[col].storm_ticks = ev.storm_ticks;
+                        let c = &mut self.world.columns[col];
+                        // Halcyon days: Aeolus keeps the wind off these zones.
+                        if c.calm_ticks == 0 {
+                            c.storm_ticks = storm_ticks;
+                            hit = true;
+                        }
                     }
                 }
-                first_storm.get_or_insert(self.world.col_index((x0 + x1) / 2, (y0 + y1) / 2));
+                if hit {
+                    first_storm.get_or_insert(self.world.col_index((x0 + x1) / 2, (y0 + y1) / 2));
+                }
             }
         }
         // One word from Triton per season, however many storms.

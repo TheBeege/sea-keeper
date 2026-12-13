@@ -156,6 +156,14 @@ pub fn reasonable_policy(sim: &mut Sim) {
     {
         return;
     }
+    // Newer powers, once unlocked: shield the patch in winter, sing to it, ride spring tides.
+    for power in [Power::HalcyonDays, Power::TritonsConch, Power::SpringTide] {
+        if sim.glory >= 100.0 + sim.power_cost(power)
+            && sim.queue(Command { power, col: center }).is_ok()
+        {
+            return;
+        }
+    }
     let reserve = if active.len() < 3 {
         sim.power_cost(Power::EarthShake)
     } else {
@@ -247,6 +255,7 @@ fn main() {
     let mut first_arrival: Option<u64> = None;
     // Tier 4+ species and the tick each first established.
     let mut est_at: Vec<(usize, u64)> = Vec::new();
+    let mut unlocks: Vec<(Power, u64)> = Vec::new();
     let mut first_t3: [Option<u64>; 5] = [None; 5];
     // first_est[branch][tier]
     let mut first_est: [[Option<u64>; sim::TIERS]; 5] = [[None; sim::TIERS]; 5];
@@ -296,6 +305,7 @@ fn main() {
                     glory_spent += sim.power_cost(*power);
                     powers_used += 1;
                 }
+                SimEvent::PowerUnlocked { power } => unlocks.push((*power, sim.tick)),
                 _ => {}
             }
             if !args.quiet {
@@ -521,6 +531,11 @@ fn main() {
         "glory: spent {glory_spent:.0} on {powers_used} powers, balance {:.0} at the end",
         sim.glory
     );
+    let unlocked: Vec<String> = unlocks
+        .iter()
+        .map(|(p, t)| format!("{p:?} {:.0}min", *t as f64 * spt / 60.0))
+        .collect();
+    println!("powers unlocked: {}", unlocked.join(", "));
 
     if args.check {
         let mut failures = Vec::new();

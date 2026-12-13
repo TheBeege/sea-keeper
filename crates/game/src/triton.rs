@@ -148,7 +148,23 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             )
         }
         SimEvent::PowerUsed { power, col } => match power {
-            Power::EarthShake => return None,
+            // The vent event tells the story for these two, and Proteus's own event carries
+            // the prophecy.
+            Power::EarthShake | Power::SerpentineVent | Power::Proteus => return None,
+            Power::HalcyonDays
+            | Power::SpringTide
+            | Power::ShrugShelf
+            | Power::AeolusWinds
+            | Power::TritonsConch => {
+                let (title, text) = match power {
+                    Power::HalcyonDays => ("log-halcyon", "feed-halcyon"),
+                    Power::SpringTide => ("log-spring-tide", "feed-spring-tide"),
+                    Power::ShrugShelf => ("log-shrug", "feed-shrug"),
+                    Power::AeolusWinds => ("log-aeolus", "feed-aeolus"),
+                    _ => ("log-conch", "feed-conch"),
+                };
+                (LogKind::Earth, t(title), t(text), Some(*col), None, false)
+            }
             Power::StirCurrents => (
                 LogKind::Earth,
                 t("log-stir"),
@@ -174,6 +190,34 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
                 false,
             ),
         },
+        SimEvent::PowerUnlocked { power } => (
+            LogKind::Olympus,
+            tf(
+                "log-power-unlocked",
+                &targs! { "name" => i18n::power_name(*power) },
+            ),
+            t(match power {
+                Power::HalcyonDays => "unlock-line-halcyon",
+                Power::SpringTide => "unlock-line-spring-tide",
+                Power::SerpentineVent => "unlock-line-serpentine",
+                Power::ShrugShelf => "unlock-line-shrug",
+                Power::AeolusWinds => "unlock-line-aeolus",
+                Power::TritonsConch => "unlock-line-conch",
+                Power::Proteus => "unlock-line-proteus",
+                _ => "unlock-line-raise",
+            }),
+            None,
+            None,
+            true,
+        ),
+        SimEvent::Prophecy(p) => (
+            LogKind::Olympus,
+            t("log-prophecy"),
+            prophecy(sim, p),
+            p.storms.first().copied(),
+            None,
+            true,
+        ),
     };
     Some(FeedLine {
         kind,
@@ -184,4 +228,34 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
         when: Some((sim.season(), sim.year())),
         toast,
     })
+}
+
+/// Proteus's words, assembled from what he foresees.
+fn prophecy(sim: &Sim, p: &sim::Prophecy) -> String {
+    let mut parts = Vec::new();
+    if p.storms.is_empty() {
+        parts.push(t("prophecy-no-storms"));
+    } else {
+        parts.push(tf(
+            "prophecy-storms",
+            &targs! { "count" => p.storms.len() as i64 },
+        ));
+    }
+    if p.heatwave {
+        parts.push(t("prophecy-heatwave"));
+    }
+    if !p.dying_vents.is_empty() {
+        parts.push(tf(
+            "prophecy-vents",
+            &targs! { "count" => p.dying_vents.len() as i64 },
+        ));
+    }
+    if !p.arrivals.is_empty() {
+        let names: Vec<String> = p.arrivals.iter().map(|&s| name(sim, s)).collect();
+        parts.push(tf(
+            "prophecy-arrivals",
+            &targs! { "species" => names.join(", ") },
+        ));
+    }
+    tf("feed-prophecy", &targs! { "lines" => parts.join(" ") })
 }

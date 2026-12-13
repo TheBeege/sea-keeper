@@ -14,11 +14,38 @@ impl Sim {
         let tps = wc.ticks_per_season;
 
         // Columns: upwelling and clarity.
-        for col in &mut self.world.columns {
+        let width = self.world.width;
+        let wind = self.wind;
+        if let Some(w) = &mut self.wind {
+            w.ticks = w.ticks.saturating_sub(1);
+            if w.ticks == 0 {
+                self.wind = None;
+            }
+        }
+        for (i, col) in self.world.columns.iter_mut().enumerate() {
             let mut up = wc.upwelling_base + seasons.mixing[season];
             if col.stir_ticks > 0 {
                 up += col.stir_bonus;
                 col.stir_ticks -= 1;
+            }
+            if col.tide_ticks > 0 {
+                up += col.tide_bonus;
+                col.tide_ticks -= 1;
+            }
+            // Wind along a coast pushes surface water offshore and deep water rises to
+            // replace it (Ekman transport); the far side gets the opposite.
+            if let Some(w) = wind {
+                let west = i % width < width / 2;
+                up += if west == w.west {
+                    w.strength
+                } else {
+                    -0.5 * w.strength
+                };
+            }
+            col.song_ticks = col.song_ticks.saturating_sub(1);
+            if col.calm_ticks > 0 {
+                col.calm_ticks -= 1;
+                col.storm_ticks = 0;
             }
             col.clarity = 1.0;
             if col.storm_ticks > 0 {
@@ -31,7 +58,12 @@ impl Sim {
 
         // Vents age and wane.
         let mut changed = false;
-        for v in self.world.vents.iter_mut().filter(|v| v.active) {
+        for v in self
+            .world
+            .vents
+            .iter_mut()
+            .filter(|v| v.active && !v.serpentine)
+        {
             v.age += 1;
             let left = v.remaining_ticks();
             let wane = wc.vent_wane_seasons * tps;

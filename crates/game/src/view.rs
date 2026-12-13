@@ -466,6 +466,8 @@ fn spawn_gallery(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let origin = Vec3::new(400.0, -4.0, 0.0);
+    // `POSEIDON_GALLERY=big` shows only tier 5 and 6, spread out to fit whales.
+    let big = std::env::var("POSEIDON_GALLERY").is_ok_and(|v| v == "big");
     let ground = art::material::sea(
         &mut sea,
         art::material::base(1.0, 0.95),
@@ -473,12 +475,14 @@ fn spawn_gallery(
     );
     commands.spawn((
         Scenery,
-        Mesh3d(meshes.add(scenery::sand_patch(Vec2::new(60.0, 40.0)))),
+        Mesh3d(meshes.add(scenery::sand_patch(if big {
+            Vec2::new(240.0, 30.0)
+        } else {
+            Vec2::new(60.0, 40.0)
+        }))),
         MeshMaterial3d(ground),
-        Transform::from_translation(origin),
+        Transform::from_translation(origin + if big { Vec3::X * 105.0 } else { Vec3::ZERO }),
     ));
-    // `POSEIDON_GALLERY=big` shows only tier 5 and 6, spread out to fit whales.
-    let big = std::env::var("POSEIDON_GALLERY").is_ok_and(|v| v == "big");
     let mut k = 0;
     for (sp, look) in palette.looks.iter().enumerate() {
         let Some(look) = look else { continue };

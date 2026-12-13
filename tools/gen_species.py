@@ -282,7 +282,7 @@ sp(id="humphead_wrasse", name="Humphead wrasse", branch="Reef", tier=3, role="Co
    fact="Humphead wrasse can grow to about two meters long, and they are among the few fish that will eat toxic crown-of-thorns starfish.")
 sp(id="reef_shark", name="Blacktip reef shark", branch="Reef", tier=4, role="Consumer",
    diet=[("parrotfish",1.0),("humphead_wrasse",0.2),("sardine",0.3)],
-   bands=LIGHT, temp_range=(18.0,32.0), movement="Swimmer", mass=15000.0, breed=["Summer"], off=0.5,
+   bands=LIGHT, temp_range=(15.0,32.0), movement="Swimmer", mass=15000.0, breed=["Summer"], off=0.5,
    fact="Blacktip reef sharks hunt in lagoons so shallow that their black-tipped dorsal fins often stick out of the water.", **T4)
 
 # ---------- Tiers 5 and 6: large predators and the apex, where every route ends ----------
@@ -306,7 +306,7 @@ sp(id="swordfish", name="Swordfish", branch="OpenOcean", tier=5, role="Consumer"
    fact="Swordfish have a heater organ beside their eyes that keeps their eyes and brain up to 15 °C warmer than the water, so they see sharply in the cold deep. Grown-ups have no teeth and no scales, just the sword.", **T5)
 sp(id="mahi_mahi", name="Mahi-mahi", branch="OpenOcean", tier=5, role="Consumer",
    diet=[("anchovy",1.0),("sardine",0.8),("humboldt_squid",0.2)],
-   bands=LIGHT, temp_range=(18.0,32.0), movement="Swimmer", mass=15000.0, breed=["Spring","Summer"], off=0.7,
+   bands=LIGHT, temp_range=(15.0,32.0), movement="Swimmer", mass=15000.0, breed=["Spring","Summer"], off=0.7,
    fact="Mahi-mahi are among the fastest-growing fish in the sea and can breed at four or five months old. They loiter under anything that floats, from logs to drifting rubbish, so fishers build rafts just for them to hang around.", **T5)
 sp(id="sea_lion", name="California sea lion", branch="Kelp", tier=5, role="Consumer",
    diet=[("sardine",1.0),("anchovy",1.0),("sheephead",0.4),("humboldt_squid",0.3)],
