@@ -201,6 +201,7 @@ sp-cooldown =
        *[other] Gone for now. May try again in { $seasons } seasons.
     }
 sp-locked = Its food has to settle in first.
+sp-locked-tier = Big animals only come to a sea where a tier { $tier } species has already settled.
 sp-biomass = Biomass { $biomass } (needs { $mvp } to stay)
 sp-food = Food:
 sp-food-plenty = plenty ({ $percent }%)

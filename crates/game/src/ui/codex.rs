@@ -209,7 +209,7 @@ fn tabs(p: &mut ChildSpawnerCommands, s: &sim::Sim, ui: &UiState, icons: &Icons)
         for b in BRANCH_ORDER {
             let (icon, color) = branch_look(b);
             let in_branch: Vec<usize> = (0..s.data.species.len())
-                .filter(|&i| s.data.species[i].branch == b)
+                .filter(|&i| in_tab(s, i, b))
                 .collect();
             let settled = in_branch
                 .iter()
@@ -345,6 +345,26 @@ fn legend(p: &mut ChildSpawnerCommands) {
     });
 }
 
+/// Does species `i` belong on branch tab `b`? Its own branch always; from tier 4 up, also
+/// every branch of its route, and of any route whose tier 4+ animals it eats (orcas show
+/// up everywhere).
+fn in_tab(s: &sim::Sim, i: usize, b: Branch) -> bool {
+    let def = &s.data.species[i];
+    if def.branch == b {
+        return true;
+    }
+    if def.tier < 4 {
+        return false;
+    }
+    def.branch.route() == b.route()
+        || def.diet.iter().any(|d| {
+            s.data
+                .species
+                .iter()
+                .any(|o| o.id == d.food && o.tier >= 4 && o.branch.route() == b.route())
+        })
+}
+
 fn tier_rows(
     p: &mut ChildSpawnerCommands,
     s: &sim::Sim,
@@ -353,7 +373,7 @@ fn tier_rows(
     icons: &Icons,
 ) {
     let in_branch: Vec<usize> = (0..s.data.species.len())
-        .filter(|&i| s.data.species[i].branch == branch)
+        .filter(|&i| in_tab(s, i, branch))
         .collect();
     let mut tiers: Vec<u8> = in_branch.iter().map(|&i| s.data.species[i].tier).collect();
     tiers.sort_unstable();

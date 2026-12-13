@@ -12,8 +12,31 @@ fn data() -> GameData {
 #[test]
 fn data_loads_and_validates() {
     let d = data();
-    assert!(d.species.len() >= 55);
-    assert!(d.species.iter().any(|s| s.tier == 4));
+    assert!(d.species.len() >= 65);
+    for t in 1..=6 {
+        assert!(d.species.iter().any(|s| s.tier == t), "no tier {t} species");
+    }
+    // Ids other threads (endgames, whale fall) depend on.
+    for id in [
+        "giant_squid",
+        "elephant_seal",
+        "swordfish",
+        "mahi_mahi",
+        "sea_lion",
+        "sperm_whale",
+        "cuvier_beaked_whale",
+        "blue_whale",
+        "humpback_whale",
+        "common_dolphin",
+        "mako_shark",
+        "blue_shark",
+        "great_white",
+        "tiger_shark",
+        "bottlenose_dolphin",
+        "orca",
+    ] {
+        assert!(d.species.iter().any(|s| s.id == id), "missing {id}");
+    }
     assert!(!d.goals.is_empty());
 }
 
@@ -475,6 +498,47 @@ fn earth_shake_wakes_a_dormant_seep() {
     assert!(s.drain_events().contains(&SimEvent::SeepWoken { col }));
     s.run(2);
     assert!(s.world.cells[World::cell_index(col, SEAFLOOR)].methane > 0.0);
+}
+
+#[test]
+fn big_animals_wait_for_the_tier_below() {
+    let mut s = Sim::new(data(), 1, Start::OpenOcean);
+    let whale = s.species_index("blue_whale").unwrap();
+    let krill = s.species_index("krill").unwrap();
+    let seal = s.species_index("sea_lion").unwrap();
+    // Plenty of krill is not enough on its own.
+    s.rules[krill].state = SpeciesState::Established;
+    assert!(!s.tier_gate_open(whale));
+    s.rules[seal].state = SpeciesState::Established;
+    assert!(s.tier_gate_open(whale));
+    // Tier 4 and below are never gated.
+    let tuna = s.species_index("bluefin_tuna").unwrap();
+    let fresh = Sim::new(data(), 1, Start::OpenOcean);
+    assert!(fresh.tier_gate_open(tuna));
+}
+
+#[test]
+fn divers_feed_in_the_bands_below() {
+    // A sperm whale at the surface of a deep zone eats grenadiers on the seafloor
+    // far below it; without the whale they are left alone.
+    let run = |with_whale: bool| {
+        let mut s = Sim::new(data(), 3, Start::Vents);
+        let col = (0..s.world.columns.len())
+            .find(|&c| (0..SLOTS).all(|k| s.world.cells[World::cell_index(c, k)].exists))
+            .expect("a deep zone");
+        let gren = s.species_index("grenadier").unwrap();
+        let whale = s.species_index("sperm_whale").unwrap();
+        let floor = World::cell_index(col, SEAFLOOR);
+        *s.world.pop_mut(floor, gren) = 60.0;
+        if with_whale {
+            *s.world.pop_mut(World::cell_index(col, 0), whale) = 5.0;
+        }
+        s.step();
+        s.world.pop(floor, gren)
+    };
+    let alone = run(false);
+    let hunted = run(true);
+    assert!(hunted < alone - 0.01, "grenadiers {hunted} vs {alone}");
 }
 
 /// A sim with every power unlocked and plenty of Glory.

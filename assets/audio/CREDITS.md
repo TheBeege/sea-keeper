@@ -13,7 +13,8 @@ Transactions on Applied Perception, 2005).
 
 ## Hydrophone recordings (public domain)
 
-The distant animal calls in `calls/`, the `life/crackle`, `life/fish` and `life/seal_*` sounds,
+The distant animal calls in `calls/`, the `life/crackle`, `life/fish`, `life/seal_*`,
+`life/dolphin_*`, `life/sperm_*` and `life/orca_*` sounds,
 and the faint humpback under `goal.ogg` come from NOAA's SanctSound project: hydrophones
 moored in U.S. National Marine Sanctuaries. They are U.S. Government data in the public
 domain. Clips were trimmed, band-limited, de-noised, reshuffled into loops where needed, and
@@ -36,3 +37,7 @@ deployment are in each file name).
 | `life/crackle` | Snapping shrimp: `SanctSound_FK02_03_snappingshrimp_20191103T014035Z.wav`, `SanctSound_GR01_01_snappingshrimp_20181228T004950Z.wav`, `SanctSound_HI06_01_snappingshrimp_20200630T151547Z.wav`, `SanctSound_CI01_01_snappingshrimp_20181101T080448Z.wav` |
 | `life/fish` | Fish choruses: `SanctSound_FK02_01_fishchorus_20190416T004332Z.wav`, `SanctSound_GR01_02_fishchorus_20190902T004059Z.wav`, `SanctSound_HI06_01_fishchorus_20200615T031758Z.wav`; bocaccio, `SanctSound_MB02_04_bocaccio_20200320T101052Z.wav` |
 | `life/seal_*` | Pinnipeds, `SanctSound_MB01_05_pinnipedbark_20200717T173702Z.wav`; California sea lion, `SanctSound_CI02_05_sealionbark_20200613T042112Z.wav` |
+| `calls/bluewhale_1`–`2` | Blue whale B call, sped up 8x by NOAA so it can be heard, `SanctSound_MB01_04_bluewhaleBcall_20200118T042613Z_8xSpeed.wav` |
+| `life/dolphin_*` | Dolphin whistles: `SanctSound_MB01_05_odontocetewhistle_20200423T003211Z.wav`, `SanctSound_CI04_05_dolphins_20200921T232749Z.wav` |
+| `life/sperm_*` | Sperm whale clicks, `SanctSound_HI03_02_spermwhale_20191216T115715Z.wav`, `SanctSound_HI03_02_spermwhale2_20191216T115715Z.wav` |
+| `life/orca_*` | Killer whale calls: `SanctSound_MB01_05_killerwhale_20200423T164427Z.wav`, `SanctSound_MB02_04_killerwhales_20200414T081659Z.wav`, `SanctSound_OC03_02_killerwhale_20191128T091339Z.wav` |

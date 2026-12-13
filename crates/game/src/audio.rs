@@ -86,17 +86,28 @@ impl Sfx {
     }
 }
 
-/// Distant animal calls laid over the ambient bed. Each is a real hydrophone recording.
-const CALLS: [&str; 9] = [
-    "audio/calls/humpback_1.ogg",
-    "audio/calls/humpback_2.ogg",
-    "audio/calls/humpback_3.ogg",
-    "audio/calls/humpback_4.ogg",
-    "audio/calls/humpback_whup.ogg",
-    "audio/calls/minke_boing.ogg",
-    "audio/calls/graywhale.ogg",
-    "audio/calls/toadfish.ogg",
-    "audio/calls/grouper.ogg",
+/// Distant animal calls laid over the ambient bed. Each is a real hydrophone recording,
+/// with the species that must be settled before it can be heard (any one of them). Fish
+/// calls need no species: they come once the sea has tier 3 animals.
+const CALLS: [(&str, &[&str]); 11] = [
+    ("audio/calls/humpback_1.ogg", &["humpback_whale"]),
+    ("audio/calls/humpback_2.ogg", &["humpback_whale"]),
+    ("audio/calls/humpback_3.ogg", &["humpback_whale"]),
+    ("audio/calls/humpback_4.ogg", &["humpback_whale"]),
+    ("audio/calls/humpback_whup.ogg", &["humpback_whale"]),
+    // Minke and gray whales aren't in the game; they pass through once whales feed here.
+    (
+        "audio/calls/minke_boing.ogg",
+        &["humpback_whale", "blue_whale"],
+    ),
+    (
+        "audio/calls/graywhale.ogg",
+        &["humpback_whale", "blue_whale"],
+    ),
+    ("audio/calls/bluewhale_1.ogg", &["blue_whale"]),
+    ("audio/calls/bluewhale_2.ogg", &["blue_whale"]),
+    ("audio/calls/toadfish.ogg", &[]),
+    ("audio/calls/grouper.ogg", &[]),
 ];
 
 /// Cues waiting to be played this frame.
@@ -276,7 +287,8 @@ fn play_cues(
     }
 }
 
-/// Once tier 3 animals have settled, every 10 to 28 seconds, a distant animal calls: random call (never the same twice
+/// Once tier 3 animals have settled, every 10 to 28 seconds, a distant animal calls (whales only
+/// once they have settled): random call (never the same twice
 /// running), random loudness, and a random pitch, so the sea never loops audibly.
 fn play_calls(
     mut commands: Commands,
@@ -293,22 +305,29 @@ fn play_calls(
     }
     clock.next = now + 10.0 + fastrand::f32() * 18.0;
     let level = music_level(&settings, &force);
-    // Whales and big fish come by once the sea has tier 3 animals for them to notice.
-    let big_life = sim.is_some_and(|s| {
-        let s = &s.0;
-        (0..s.data.species.len()).any(|i| s.data.species[i].tier >= 3 && established(s, i))
-    });
+    // Fish start calling once the sea has tier 3 animals; whales only once they live here.
+    let Some(sim) = sim else {
+        return;
+    };
+    let s = &sim.0;
+    let big_life =
+        (0..s.data.species.len()).any(|i| s.data.species[i].tier >= 3 && established(s, i));
     if level <= 0.0 || !big_life {
         return;
     }
-    let mut pick = fastrand::usize(..CALLS.len());
-    if pick == clock.last {
-        pick = (pick + 1) % CALLS.len();
+    let settled = |id: &str| s.species_index(id).is_some_and(|i| established(s, i));
+    let open: Vec<usize> = (0..CALLS.len())
+        .filter(|&i| CALLS[i].1.is_empty() || CALLS[i].1.iter().any(|id| settled(id)))
+        .collect();
+    let mut pick = open[fastrand::usize(..open.len())];
+    if pick == clock.last && open.len() > 1 {
+        let at = open.iter().position(|&i| i == pick).unwrap_or(0);
+        pick = open[(at + 1) % open.len()];
     }
     clock.last = pick;
     let loudness = 0.45 + fastrand::f32() * 0.55;
     commands.spawn((
-        AudioPlayer::new(assets.load(CALLS[pick])),
+        AudioPlayer::new(assets.load(CALLS[pick].0)),
         PlaybackSettings::DESPAWN
             .with_volume(Volume::Linear(CALL_BASE * level * loudness))
             .with_speed(jitter(0.1)),
@@ -343,13 +362,25 @@ enum Life {
     School,
     /// Sea otters cracking shells on a chest-stone (one-off sounds, not a loop).
     Otter,
-    /// Seals calling (one-off sounds, not a loop).
+    /// Seals and sea lions calling (one-off sounds, not a loop).
     Seal,
+    /// Dolphin whistles.
+    Dolphin,
+    /// Sperm whale clicks.
+    Sperm,
+    /// Orca calls.
+    Orca,
 }
 
 impl Life {
     const LAYERS: [Life; 4] = [Life::Crackle, Life::Fish, Life::Vent, Life::School];
-    const VOICES: [Life; 2] = [Life::Otter, Life::Seal];
+    const VOICES: [Life; 5] = [
+        Life::Otter,
+        Life::Seal,
+        Life::Dolphin,
+        Life::Sperm,
+        Life::Orca,
+    ];
 
     fn of(species_id: &str) -> Option<Life> {
         Some(match species_id {
@@ -358,11 +389,13 @@ impl Life {
             "vent_eelpout" | "grenadier" | "sheephead" | "humphead_wrasse" => Life::Fish,
             "giant_tubeworm" | "vent_mussel" | "pompeii_worm" | "vent_limpet" | "seep_tubeworm"
             | "seep_mussel" | "seep_clam" | "ice_worm" => Life::Vent,
-            "krill" | "anchovy" | "sardine" | "lanternfish" | "bluefin_tuna" | "humboldt_squid" => {
-                Life::School
-            }
+            "krill" | "anchovy" | "sardine" | "lanternfish" | "bluefin_tuna" | "humboldt_squid"
+            | "swordfish" | "mahi_mahi" => Life::School,
             "sea_otter" => Life::Otter,
-            "harbor_seal" => Life::Seal,
+            "harbor_seal" | "sea_lion" | "elephant_seal" => Life::Seal,
+            "common_dolphin" | "bottlenose_dolphin" => Life::Dolphin,
+            "sperm_whale" => Life::Sperm,
+            "orca" => Life::Orca,
             _ => return None,
         })
     }
@@ -373,7 +406,7 @@ impl Life {
             Life::Fish => "audio/life/fish.ogg",
             Life::Vent => "audio/life/vent.ogg",
             Life::School => "audio/life/school.ogg",
-            Life::Otter | Life::Seal => unreachable!("voices have no loop"),
+            _ => unreachable!("voices have no loop"),
         }
     }
 
@@ -388,6 +421,21 @@ impl Life {
                 "audio/life/seal_1.ogg",
                 "audio/life/seal_2.ogg",
                 "audio/life/seal_3.ogg",
+            ],
+            Life::Dolphin => &[
+                "audio/life/dolphin_1.ogg",
+                "audio/life/dolphin_2.ogg",
+                "audio/life/dolphin_3.ogg",
+            ],
+            Life::Sperm => &[
+                "audio/life/sperm_1.ogg",
+                "audio/life/sperm_2.ogg",
+                "audio/life/sperm_3.ogg",
+            ],
+            Life::Orca => &[
+                "audio/life/orca_1.ogg",
+                "audio/life/orca_2.ogg",
+                "audio/life/orca_3.ogg",
             ],
             _ => &[],
         }
@@ -405,7 +453,7 @@ struct LifeLayer(usize);
 #[derive(Resource, Default)]
 struct LifeMix {
     gain: [f32; 4],
-    voice_next: [f32; 2],
+    voice_next: [f32; 5],
 }
 
 fn established(sim: &Sim, i: usize) -> bool {
@@ -413,8 +461,8 @@ fn established(sim: &Sim, i: usize) -> bool {
 }
 
 /// How many settled species belong to each sound group.
-fn life_counts(sim: &Sim) -> [u32; 6] {
-    let mut counts = [0; 6];
+fn life_counts(sim: &Sim) -> [u32; 9] {
+    let mut counts = [0; 9];
     for (i, def) in sim.data.species.iter().enumerate() {
         if let Some(life) = Life::of(&def.id)
             && established(sim, i)
@@ -459,7 +507,8 @@ fn life_layers(
     }
 }
 
-/// Settled otters and seals make themselves heard every 12 to 30 seconds.
+/// Settled otters, seals, dolphins, sperm whales and orcas make themselves heard every 12
+/// to 30 seconds.
 fn life_voices(
     mut commands: Commands,
     assets: Res<AssetServer>,
@@ -514,7 +563,7 @@ mod tests {
             .iter()
             .flat_map(|c| c.files().iter().copied())
             .collect();
-        files.extend(CALLS);
+        files.extend(CALLS.iter().map(|c| c.0));
         files.extend(Life::LAYERS.iter().map(|l| l.loop_file()));
         files.extend(
             Life::VOICES
@@ -558,6 +607,14 @@ mod tests {
             "humboldt_squid",
             "sea_otter",
             "harbor_seal",
+            "swordfish",
+            "mahi_mahi",
+            "sea_lion",
+            "elephant_seal",
+            "common_dolphin",
+            "bottlenose_dolphin",
+            "sperm_whale",
+            "orca",
         ];
         for id in named {
             assert!(ids.contains(&id), "{id} is not a species");
@@ -579,6 +636,31 @@ mod tests {
             "turf_algae",
         ] {
             assert!(Life::of(id).is_none(), "{id} should be silent");
+        }
+    }
+
+    #[test]
+    fn sharks_and_squid_are_silent() {
+        // Actually true: sharks have no voice, and beaked whales click too high for us to hear.
+        for id in [
+            "great_white",
+            "tiger_shark",
+            "mako_shark",
+            "blue_shark",
+            "giant_squid",
+            "cuvier_beaked_whale",
+        ] {
+            assert!(Life::of(id).is_none(), "{id} should be silent");
+        }
+    }
+
+    #[test]
+    fn whale_calls_name_real_species() {
+        let data = data();
+        for (_, needs) in CALLS {
+            for id in needs {
+                assert!(data.species.iter().any(|s| s.id == *id), "{id}");
+            }
         }
     }
 
