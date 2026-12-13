@@ -1,6 +1,7 @@
 //! Owns the `Sim`, ticks it in real time, and turns its events into Triton's feed.
 
 use crate::AppState;
+use crate::settings::{Action, Controls, Settings};
 use crate::triton;
 use bevy::prelude::*;
 use sim::{GameData, Sim, Start};
@@ -149,17 +150,17 @@ fn start_new_game(
     next.set(AppState::Playing);
 }
 
-fn speed_keys(keys: Res<ButtonInput<KeyCode>>, mut speed: ResMut<Speed>) {
-    if keys.just_pressed(KeyCode::Space) {
+fn speed_keys(controls: Controls, mut speed: ResMut<Speed>) {
+    if controls.just_pressed(Action::Pause) {
         speed.toggle_pause();
     }
-    for (key, m) in [
-        (KeyCode::Digit8, 1.0),
-        (KeyCode::Digit9, 3.0),
-        (KeyCode::Digit0, 10.0),
-        (KeyCode::Minus, 30.0),
+    for (action, m) in [
+        (Action::Speed1, 1.0),
+        (Action::Speed3, 3.0),
+        (Action::Speed10, 10.0),
+        (Action::Speed30, 30.0),
     ] {
-        if keys.just_pressed(key) {
+        if controls.just_pressed(action) {
             speed.set(m);
         }
     }
@@ -187,6 +188,7 @@ fn run_ticks(
     mut sim: ResMut<SimRes>,
     mut feed: ResMut<Feed>,
     mut sfx: ResMut<crate::audio::SfxQueue>,
+    settings: Res<Settings>,
 ) {
     if speed.multiplier <= 0.0 {
         return;
@@ -198,7 +200,7 @@ fn run_ticks(
         speed.acc -= 1.0;
         steps += 1;
         sim.0.step();
-        if sim.0.tick.is_multiple_of(sim.0.ticks_per_season()) {
+        if settings.autosave && sim.0.tick.is_multiple_of(sim.0.ticks_per_season()) {
             let _ = std::fs::create_dir_all(save_dir());
             let _ = std::fs::write(autosave_path(), sim.0.save());
         }
@@ -236,12 +238,12 @@ pub fn autosave_path() -> PathBuf {
 }
 
 fn save_keys(
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: Controls,
     mut sim: ResMut<SimRes>,
     data: Res<DataRes>,
     mut feed: ResMut<Feed>,
 ) {
-    if keys.just_pressed(KeyCode::F5) {
+    if controls.just_pressed(Action::QuickSave) {
         let path = save_path();
         let _ = std::fs::create_dir_all(save_dir());
         match std::fs::write(&path, sim.0.save()) {
@@ -249,7 +251,7 @@ fn save_keys(
             Err(e) => feed.push(format!("Could not save: {e}"), None),
         }
     }
-    if keys.just_pressed(KeyCode::F9) {
+    if controls.just_pressed(Action::QuickLoad) {
         match std::fs::read(save_path()) {
             Ok(bytes) => match Sim::load(&bytes, data.0.clone()) {
                 Ok(loaded) => {
@@ -258,7 +260,13 @@ fn save_keys(
                 }
                 Err(e) => feed.push(format!("Could not load: {e}"), None),
             },
-            Err(_) => feed.push("No quicksave yet. Press F5 to save.", None),
+            Err(_) => feed.push(
+                format!(
+                    "No quicksave yet. Press {} to save.",
+                    controls.settings().bindings.label(Action::QuickSave)
+                ),
+                None,
+            ),
         }
     }
 }

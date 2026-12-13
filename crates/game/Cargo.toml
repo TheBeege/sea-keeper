@@ -8,3 +8,5 @@ license.workspace = true
 bevy = "=0.20.1"
 sim = { path = "../sim" }
 dirs = "6"
+serde.workspace = true
+ron.workspace = true

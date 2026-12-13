@@ -22,6 +22,16 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 Right-drag rotate, wheel zoom, WASD pan, R/F up/down, Q/E turn, middle-drag pan, C center on zone.
 1-4 pick a power, left-click a zone to use it (Shift keeps aiming), Esc cancels.
 Space pause, 8/9/0/- = 1x/3x/10x/30x, O cycles overlays, [ ] depth slice, F5/F9 quicksave/load, M mute.
+Esc (when not aiming) opens Settings, where every key above can be rebound.
+
+## Settings
+
+Settings (menu, top bar, or Esc) has volume for master, the ambient sea and sound effects;
+window mode (windowed, borderless, fullscreen), window size, vsync and interface size; camera
+turn/zoom/pan speed and inverted drag; key bindings; and the seasonal autosave. Opening it
+pauses the sim. Changes apply at once and are saved to `settings.ron` in your config folder
+(`~/.config/poseidon` on Linux, `~/Library/Application Support/poseidon` on macOS,
+`%APPDATA%\poseidon` on Windows; `POSEIDON_CONFIG_DIR` overrides it).
 
 ## Layout
 
@@ -62,7 +72,7 @@ Tending pays off:
   and somewhere to spend late-game Glory.
 - Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
 
-Known gaps: no localisation files yet; art is primitive shapes; the menu has no settings screen.
+Known gaps: no localisation files yet; art is primitive shapes.
 
 ## Download
 

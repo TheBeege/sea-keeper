@@ -2,6 +2,7 @@
 
 use crate::AppState;
 use crate::camera::OrbitCam;
+use crate::settings::{Action, Controls, ControlsHint, Settings, SettingsAction};
 use crate::sim_plugin::{Feed, NewGame, SimRes, Speed};
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
@@ -17,17 +18,20 @@ const POWER_BAR_W: f32 = 846.0;
 const GOALS_W: f32 = 330.0;
 const GOALS_H: f32 = 130.0;
 
-const BG: Color = Color::srgba(0.02, 0.05, 0.1, 0.88);
-const BTN: Color = Color::srgb(0.1, 0.2, 0.32);
-const BTN_HOVER: Color = Color::srgb(0.16, 0.3, 0.46);
-const BTN_PRESS: Color = Color::srgb(0.3, 0.5, 0.7);
-const BTN_ACTIVE: Color = Color::srgb(0.55, 0.42, 0.12);
-const INK: Color = Color::srgb(0.92, 0.95, 1.0);
-const QUIET: Color = Color::srgb(0.6, 0.7, 0.8);
+pub(crate) const BG: Color = Color::srgba(0.02, 0.05, 0.1, 0.88);
+pub(crate) const BTN: Color = Color::srgb(0.1, 0.2, 0.32);
+pub(crate) const BTN_HOVER: Color = Color::srgb(0.16, 0.3, 0.46);
+pub(crate) const BTN_PRESS: Color = Color::srgb(0.3, 0.5, 0.7);
+pub(crate) const BTN_ACTIVE: Color = Color::srgb(0.55, 0.42, 0.12);
+pub(crate) const INK: Color = Color::srgb(0.92, 0.95, 1.0);
+pub(crate) const QUIET: Color = Color::srgb(0.6, 0.7, 0.8);
 
 /// Is the cursor over a UI panel (so the world should ignore it)?
-pub fn cursor_over_ui(p: Vec2, window: &Window) -> bool {
-    let (w, h) = (window.width(), window.height());
+/// `ui_scale` is the current `UiScale`, which grows or shrinks every panel.
+pub fn cursor_over_ui(p: Vec2, window: &Window, ui_scale: f32) -> bool {
+    let scale = ui_scale.max(0.1);
+    let p = p / scale;
+    let (w, h) = (window.width() / scale, window.height() / scale);
     p.y < TOP_BAR
         || p.x > w - PANEL_W
         || (p.y > h - POWER_BAR_H && p.x < POWER_BAR_W)
@@ -107,7 +111,7 @@ fn despawn<T: Component>(mut commands: Commands, q: Query<Entity, With<T>>) {
     }
 }
 
-fn font(size: f32) -> TextFont {
+pub(crate) fn font(size: f32) -> TextFont {
     TextFont {
         font_size: FontSize::Px(size),
         ..default()
@@ -118,7 +122,13 @@ fn button(action: UiAction, label: &str, width: f32) -> impl Bundle {
     sized_button(action, label, width, 14.0, 30.0)
 }
 
-fn sized_button(action: UiAction, label: &str, width: f32, size: f32, min_h: f32) -> impl Bundle {
+pub(crate) fn sized_button<A: Component>(
+    action: A,
+    label: impl Into<String>,
+    width: f32,
+    size: f32,
+    min_h: f32,
+) -> impl Bundle {
     (
         Button,
         Hovered::default(),
@@ -133,11 +143,16 @@ fn sized_button(action: UiAction, label: &str, width: f32, size: f32, min_h: f32
             ..default()
         },
         BackgroundColor(BTN),
-        children![(ButtonLabel, Text::new(label), font(size), TextColor(INK))],
+        children![(
+            ButtonLabel,
+            Text::new(label.into()),
+            font(size),
+            TextColor(INK)
+        )],
     )
 }
 
-fn spawn_menu(mut commands: Commands) {
+fn spawn_menu(mut commands: Commands, settings: Res<Settings>) {
     commands.spawn((
         MenuRoot,
         Node {
@@ -182,11 +197,14 @@ fn spawn_menu(mut commands: Commands) {
                         button(UiAction::Start(Start::Reef), "Coral reef", 112.0),
                     ]
                 ),
+                crate::settings::settings_button(
+                    SettingsAction::Open,
+                    crate::settings::text("settings-open"),
+                    160.0
+                ),
                 (
-                    Text::new(
-                        "Right-drag rotate  |  wheel zoom  |  WASD pan  |  R/F up/down  |  Q/E turn\n\
-                         1-4 powers  |  Esc cancel  |  Space pause  |  8/9/0/- speed  |  O overlay  |  [ ] depth slice  |  F5/F9 save/load  |  M mute"
-                    ),
+                    ControlsHint,
+                    Text::new(crate::settings::controls_hint(&settings)),
                     font(13.0),
                     TextColor(QUIET),
                 ),
@@ -301,6 +319,11 @@ fn spawn_hud(
             button(UiAction::Overlay, "Overlay", 90.0),
             button(UiAction::SliceUp, "Shallower", 100.0),
             button(UiAction::SliceDown, "Deeper", 80.0),
+            crate::settings::settings_button(
+                SettingsAction::Open,
+                crate::settings::text("settings-open"),
+                90.0
+            ),
         ],
     ));
     // Power bar.
@@ -496,14 +519,15 @@ fn on_activate(
     }
 }
 
-fn power_keys(keys: Res<ButtonInput<KeyCode>>, mut targeting: ResMut<Targeting>) {
-    for (k, p) in [
-        (KeyCode::Digit1, Power::EarthShake),
-        (KeyCode::Digit2, Power::StirCurrents),
-        (KeyCode::Digit3, Power::SeedWaters),
-        (KeyCode::Digit4, Power::RaiseSeabed),
+fn power_keys(controls: Controls, mut targeting: ResMut<Targeting>) {
+    // Esc (cancel aiming) is handled with the settings screen's Esc in settings.rs.
+    for p in [
+        Power::EarthShake,
+        Power::StirCurrents,
+        Power::SeedWaters,
+        Power::RaiseSeabed,
     ] {
-        if keys.just_pressed(k) {
+        if controls.just_pressed(Action::power(p.index())) {
             targeting.0 = if targeting.0 == Some(p) {
                 None
             } else {
@@ -511,21 +535,17 @@ fn power_keys(keys: Res<ButtonInput<KeyCode>>, mut targeting: ResMut<Targeting>)
             };
         }
     }
-    if keys.just_pressed(KeyCode::Escape) {
-        targeting.0 = None;
-    }
 }
 
 fn world_click(
-    buttons: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: Controls,
     pointer: Res<Pointer>,
     mut targeting: ResMut<Targeting>,
     mut selection: ResMut<Selection>,
     mut sim: ResMut<SimRes>,
     mut feed: ResMut<Feed>,
 ) {
-    if !buttons.just_pressed(MouseButton::Left) {
+    if !controls.mouse_just_pressed(MouseButton::Left) {
         return;
     }
     let Some(col) = pointer.hovered_col else {
@@ -534,7 +554,9 @@ fn world_click(
     match targeting.0 {
         Some(power) => match sim.0.queue(Command { power, col }) {
             Ok(()) => {
-                if !keys.pressed(KeyCode::ShiftLeft) {
+                if !controls.key_pressed(KeyCode::ShiftLeft)
+                    && !controls.key_pressed(KeyCode::ShiftRight)
+                {
                     targeting.0 = None;
                 }
             }
@@ -618,6 +640,7 @@ fn update_top(
 
 fn update_powers(
     sim: Res<SimRes>,
+    settings: Res<Settings>,
     buttons: Query<(&UiAction, &Children)>,
     mut labels: Query<&mut Text, With<ButtonLabel>>,
 ) {
@@ -625,7 +648,7 @@ fn update_powers(
     for (action, children) in &buttons {
         let UiAction::Power(p) = action else { continue };
         let cd = s.cooldowns[p.index()];
-        let key = p.index() + 1;
+        let key = settings.bindings.label(Action::power(p.index()));
         let txt = if cd > 0 {
             format!(
                 "{key} {} ({:.0})\nready in {cd} weeks",
@@ -735,7 +758,7 @@ fn update_info(
     selection: Res<Selection>,
     pointer: Res<Pointer>,
     mut cam: ResMut<OrbitCam>,
-    keys: Res<ButtonInput<KeyCode>>,
+    controls: Controls,
     mut text: Query<&mut Text, With<InfoText>>,
     mut bars: Query<(&ChartBar, &mut Node)>,
     targeting: Res<Targeting>,
@@ -876,7 +899,7 @@ fn update_info(
                 }
             ));
         }
-        if keys.just_pressed(KeyCode::KeyC) {
+        if controls.just_pressed(Action::CenterZone) {
             let c = col_center(w, col);
             cam.target = Some(Vec3::new(c.x, depth_to_y(depth) * 0.5, c.z));
         }
