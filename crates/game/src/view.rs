@@ -464,6 +464,7 @@ fn build_scene(
         let z = rng.r(-size.y * 0.45, size.y * 0.45);
         commands.spawn((
             Scenery,
+            crate::graphics::LightShaft,
             Mesh3d(mesh),
             MeshMaterial3d(shaft_mat.clone()),
             Transform::from_xyz(x, 0.0, z).with_rotation(
@@ -488,16 +489,22 @@ fn build_scene(
             drift: 0.4,
         }),
     );
-    commands.spawn((
-        Scenery,
-        Mesh3d(meshes.add(scenery::marine_snow(
-            size * 0.5,
-            70.0,
-            (2500.0 * area).min(20_000.0) as usize,
-        ))),
-        MeshMaterial3d(snow_mat),
-        Transform::IDENTITY,
-    ));
+    // In four layers, so the graphics settings can show fewer without rebuilding.
+    let flakes = (2500.0 * area).min(20_000.0) as usize;
+    for layer in 0..4 {
+        commands.spawn((
+            Scenery,
+            crate::graphics::SnowLayer(layer),
+            Mesh3d(meshes.add(scenery::marine_snow(
+                size * 0.5,
+                70.0,
+                flakes / 4,
+                layer as u32,
+            ))),
+            MeshMaterial3d(snow_mat.clone()),
+            Transform::IDENTITY,
+        ));
+    }
     commands.insert_resource(palette);
 }
 
@@ -863,12 +870,10 @@ fn hash(a: usize, b: usize, i: usize) -> f32 {
 }
 
 /// Creatures are only modeled near where the camera looks, so their number (and their
-/// triangles) stays the same however big the map is. Within `LIFE_NEAR` zones of the focus
-/// every zone gets its full crowd; out to `LIFE_FAR` a zone shows one stand-in, its most
-/// plentiful creature; beyond that the haze and overlays show where life is.
-const LIFE_NEAR: i64 = 12;
-const LIFE_FAR: i64 = 24;
-
+/// triangles) stays the same however big the map is. Within the near ring every zone gets
+/// its full crowd; out to the far ring a zone shows one stand-in, its most plentiful
+/// creature; beyond that the haze and overlays show where life is. The rings (12 and 24
+/// zones at High) and the crowd cap come from the graphics settings.
 fn sync_life(
     mut commands: Commands,
     time: Res<Time>,
@@ -876,14 +881,17 @@ fn sync_life(
     palette: Res<Palette>,
     cam: Res<crate::camera::OrbitCam>,
     mut life: ResMut<LifeVisuals>,
+    settings: Res<crate::settings::Settings>,
 ) {
+    let (life_near, life_far) = settings.graphics.creature_rings();
+    let crowd_cap = settings.graphics.crowd_cap();
     life.timer -= time.delta_secs();
     let s = &sim.0;
     let world = &s.world;
     let (fx, fz) = col_at(world, cam.focus);
     // Refresh twice a second, or at once when the camera has moved a few zones.
     let moved = (fx - life.center.0).abs().max((fz - life.center.1).abs()) >= 3;
-    if life.timer > 0.0 && !moved {
+    if life.timer > 0.0 && !moved && !settings.is_changed() {
         return;
     }
     life.timer = 0.5;
@@ -893,7 +901,7 @@ fn sync_life(
     life.entities.retain(|&(cell, _), list| {
         let col = (cell / SLOTS) as i64;
         let d = (col % w - fx).abs().max((col / w - fz).abs());
-        if d > LIFE_FAR {
+        if d > life_far {
             for e in list.drain(..) {
                 commands.entity(e).despawn();
             }
@@ -902,10 +910,10 @@ fn sync_life(
             true
         }
     });
-    for z in (fz - LIFE_FAR).max(0)..=(fz + LIFE_FAR).min(h - 1) {
-        for x in (fx - LIFE_FAR).max(0)..=(fx + LIFE_FAR).min(w - 1) {
+    for z in (fz - life_far).max(0)..=(fz + life_far).min(h - 1) {
+        for x in (fx - life_far).max(0)..=(fx + life_far).min(w - 1) {
             let col = (z * w + x) as usize;
-            let near = (x - fx).abs().max((z - fz).abs()) <= LIFE_NEAR;
+            let near = (x - fx).abs().max((z - fz).abs()) <= life_near;
             // Out in the far ring a zone shows a single stand-in: its most plentiful
             // creature.
             let stand_in = (!near).then(|| {
@@ -925,7 +933,7 @@ fn sync_life(
                 let cell = World::cell_index(col, slot);
                 if world.cells[cell].exists {
                     let only = stand_in.map(|(c, sp)| if c == cell { sp } else { usize::MAX });
-                    sync_cell(&mut commands, s, &palette, &mut life, cell, only);
+                    sync_cell(&mut commands, s, &palette, &mut life, cell, only, crowd_cap);
                 }
             }
         }
@@ -951,6 +959,8 @@ fn sync_cell(
     cell: usize,
     // In the far ring: the one species to show here, as a single model.
     only: Option<usize>,
+    // Most models of one species here (graphics setting).
+    crowd_cap: usize,
 ) {
     let world = &s.world;
     let n = world.n_species;
@@ -963,7 +973,7 @@ fn sync_cell(
             };
             let b = world.pop(cell, sp);
             let mut want = if b > 0.05 {
-                ((1.0 + (1.0 + b * 4.0).log2()).min(8.0) as usize).min(look.crowd)
+                ((1.0 + (1.0 + b * 4.0).log2()).min(8.0) as usize).min(look.crowd.min(crowd_cap))
             } else {
                 0
             };
@@ -1231,6 +1241,7 @@ fn pick_column(
     let Ok((camera, cam_t)) = cams.single() else {
         return;
     };
+    let cursor = crate::graphics::cursor_in_view(window, camera, cursor);
     let Ok(ray) = camera.viewport_to_world(cam_t, cursor) else {
         return;
     };

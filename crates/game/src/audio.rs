@@ -8,6 +8,7 @@
 //! speed doesn't turn into a slot machine.
 
 use crate::AppState;
+use crate::graphics::InBackground;
 use crate::settings::{Action, Settings, SettingsScreen};
 use crate::sim_plugin::SimRes;
 use bevy::audio::{AudioSinkPlayback, Volume};
@@ -208,8 +209,27 @@ impl Plugin for AudioFxPlugin {
     }
 }
 
-fn music_level(settings: &Settings, force: &ForceMute) -> f32 {
-    if force.0 { 0.0 } else { settings.music_level() }
+/// Channel volumes after the player's settings, forced mute and muting in the background.
+struct Levels {
+    ambience: f32,
+    life: f32,
+    effects: f32,
+}
+
+fn levels(settings: &Settings, force: &ForceMute, bg: &InBackground) -> Levels {
+    if force.0 || (bg.on && settings.mute_in_background) {
+        Levels {
+            ambience: 0.0,
+            life: 0.0,
+            effects: 0.0,
+        }
+    } else {
+        Levels {
+            ambience: settings.ambience_level(),
+            life: settings.life_level(),
+            effects: settings.effects_level(),
+        }
+    }
 }
 
 fn start_ambient(
@@ -217,12 +237,13 @@ fn start_ambient(
     assets: Res<AssetServer>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
     existing: Query<(), With<Ambient>>,
 ) {
     if !existing.is_empty() {
         return;
     }
-    let level = music_level(&settings, &force);
+    let level = levels(&settings, &force, &bg).ambience;
     commands.spawn((
         Ambient,
         AudioPlayer::new(assets.load("audio/ambient.ogg")),
@@ -242,9 +263,10 @@ fn start_ambient(
 fn sync_ambient_volume(
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
     mut ambient: Query<&mut AudioSink, With<Ambient>>,
 ) {
-    let level = music_level(&settings, &force);
+    let level = levels(&settings, &force, &bg).ambience;
     for mut sink in &mut ambient {
         let want = Volume::Linear(AMBIENT_BASE * level);
         if sink.volume() != want {
@@ -253,6 +275,7 @@ fn sync_ambient_volume(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn play_cues(
     mut commands: Commands,
     assets: Res<AssetServer>,
@@ -261,12 +284,9 @@ fn play_cues(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
 ) {
-    let level = if force.0 {
-        0.0
-    } else {
-        settings.effects_level()
-    };
+    let level = levels(&settings, &force, &bg).effects;
     let now = time.elapsed_secs();
     let top = queue.0.iter().map(|c| c.weight()).max().unwrap_or(0);
     for cue in queue.0.drain(..) {
@@ -290,6 +310,7 @@ fn play_cues(
 /// Once tier 3 animals have settled, every 10 to 28 seconds, a distant animal calls (whales only
 /// once they have settled): random call (never the same twice
 /// running), random loudness, and a random pitch, so the sea never loops audibly.
+#[allow(clippy::too_many_arguments)]
 fn play_calls(
     mut commands: Commands,
     assets: Res<AssetServer>,
@@ -297,6 +318,7 @@ fn play_calls(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
     sim: Option<Res<SimRes>>,
 ) {
     let now = time.elapsed_secs();
@@ -304,7 +326,7 @@ fn play_calls(
         return;
     }
     clock.next = now + 10.0 + fastrand::f32() * 18.0;
-    let level = music_level(&settings, &force);
+    let level = levels(&settings, &force, &bg).ambience;
     // Fish start calling once the sea has tier 3 animals; whales only once they live here.
     let Some(sim) = sim else {
         return;
@@ -488,6 +510,7 @@ fn life_layers(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
     mut mix: ResMut<LifeMix>,
     mut layers: Query<(&LifeLayer, &mut AudioSink)>,
 ) {
@@ -498,7 +521,7 @@ fn life_layers(
         let target = layer_target(counts[*layer as usize]);
         mix.gain[i] += (target - mix.gain[i]) * k;
     }
-    let level = music_level(&settings, &force);
+    let level = levels(&settings, &force, &bg).life;
     for (layer, mut sink) in &mut layers {
         let want = Volume::Linear(LIFE_BASE * level * mix.gain[layer.0]);
         if sink.volume() != want {
@@ -509,6 +532,7 @@ fn life_layers(
 
 /// Settled otters, seals, dolphins, sperm whales and orcas make themselves heard every 12
 /// to 30 seconds.
+#[allow(clippy::too_many_arguments)]
 fn life_voices(
     mut commands: Commands,
     assets: Res<AssetServer>,
@@ -516,11 +540,12 @@ fn life_voices(
     time: Res<Time<Real>>,
     settings: Res<Settings>,
     force: Res<ForceMute>,
+    bg: Res<InBackground>,
     mut mix: ResMut<LifeMix>,
 ) {
     let counts = sim.map(|s| life_counts(&s.0)).unwrap_or_default();
     let now = time.elapsed_secs();
-    let level = music_level(&settings, &force);
+    let level = levels(&settings, &force, &bg).life;
     for (i, voice) in Life::VOICES.iter().enumerate() {
         if counts[*voice as usize] == 0 {
             // Not here (yet): the first call comes a few seconds after they settle.

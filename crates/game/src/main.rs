@@ -12,6 +12,7 @@ mod art;
 mod audio;
 mod camera;
 mod devshot;
+mod graphics;
 mod i18n;
 mod light;
 mod moments;
@@ -58,6 +59,7 @@ fn main() {
             profile::ProfilePlugin,
             achievements::AchievementsPlugin,
             camera::CameraPlugin,
+            graphics::GraphicsPlugin,
             view::ViewPlugin,
             ui::UiPlugin,
             audio::AudioFxPlugin,
