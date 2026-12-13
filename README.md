@@ -5,7 +5,7 @@ seafloor, stir the currents and seed the water. Build the conditions, and life w
 
 Scientifically accurate, mildly ridiculous. Rust + Bevy 0.20 (wgpu: Vulkan, Metal, DX12, WebGPU).
 
-![screenshot](docs/screenshot.png)
+![screenshot](docs/art-vents.png)
 
 ## Run
 
@@ -89,7 +89,30 @@ Tending pays off:
   and somewhere to spend late-game Glory.
 - Without a player the sea settles about 18-22 of 49 species; with steady tending about 31-38.
 
-Known gaps: no localisation files yet; art is primitive shapes.
+## Art
+
+Everything you see is built in code at startup; there are no model or texture files.
+`crates/game/src/art/` holds a small mesh builder, body plans (fish, crabs, stars, shells,
+jellies, worms) and one recipe per species in `species.rs`. A single material, `SeaMaterial`
+(`art/sea.wesl`), animates creatures on the GPU (swimming waves, swaying kelp and plumes,
+pulsing jellies, waving arms, falling marine snow), adds bioluminescent glow, sunlight
+caustics, and a blue fade with depth. The seafloor is one faceted heightfield that keeps each
+zone's sim depth as a plateau.
+
+| | |
+|---|---|
+| ![seeps](docs/art-seeps.png) | ![ocean](docs/art-ocean.png) |
+| ![gallery](docs/art-gallery-1.png) | ![gallery](docs/art-gallery-2.png) |
+
+For art work, the game can render screenshots on its own:
+
+```sh
+POSEIDON_START=vents POSEIDON_GALLERY=1 POSEIDON_HIDE_UI=1 \
+  POSEIDON_SHOT="gallery.png@400,-3,0,0,0.5,40" cargo run --release -p poseidon
+```
+
+See `crates/game/src/devshot.rs` for the other switches (`POSEIDON_SEASONS`,
+`POSEIDON_SHOWCASE`, `POSEIDON_FOCUS_SPECIES`, several shots in one run).
 
 ## Download
 

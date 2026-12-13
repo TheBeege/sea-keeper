@@ -4,8 +4,10 @@
 use crate::settings::{Action, Controls};
 use crate::view::{col_center, depth_to_y};
 use crate::{AppState, sim_plugin::SimRes};
+use bevy::camera::Hdr;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::pbr::{DistanceFog, FogFalloff};
+use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
 #[derive(Resource)]
@@ -49,8 +51,14 @@ fn spawn_camera(mut commands: Commands) {
         MainCamera,
         Camera3d::default(),
         Transform::from_xyz(0.0, 120.0, 220.0).looking_at(Vec3::ZERO, Vec3::Y),
+        // HDR and a soft bloom so vent mouths, lanternfish and krill glow.
+        Hdr,
+        Bloom {
+            intensity: 0.12,
+            ..Bloom::NATURAL
+        },
         DistanceFog {
-            color: Color::srgb(0.02, 0.07, 0.14),
+            color: Color::srgb(0.03, 0.11, 0.19),
             falloff: FogFalloff::Linear {
                 start: 200.0,
                 end: 650.0,
@@ -72,7 +80,7 @@ fn spawn_camera(mut commands: Commands) {
     });
 }
 
-fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
+pub fn focus_start(mut cam: ResMut<OrbitCam>, sim: Res<SimRes>) {
     let s = &sim.0;
     let col = s
         .world
