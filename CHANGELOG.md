@@ -20,7 +20,6 @@ files or balance.
   otters cracking shells and seals calling. Distant whales pass once tier 3 animals settle.
   Animal sounds are real NOAA hydrophone recordings (public domain; see
   `assets/audio/CREDITS.md`).
-
 - Procedural art pass: every species has its own low-poly model built in code, animated on
   the GPU (swimming, swaying, pulsing, crawling). Schools of anchovy, sardines and krill;
   glowing lanternfish, krill and vent mouths.
