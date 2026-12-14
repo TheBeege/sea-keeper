@@ -8,6 +8,10 @@ files or balance.
 
 ### Added
 
+- A soundtrack, synthesized on the game's ancient Greek instruments: water organ chords, lyre
+  and aulos, with a frame drum only when trouble comes. A title theme, two pieces for each
+  biome in its own Greek mode, and two uneasy pieces for when species die out or a god meddles.
+  Pieces are spaced out with long quiet gaps. New Music volume slider; captions mark the music.
 - The rest of Olympus visits: Aeolus, Proteus, Athena, Hermes, Aphrodite and Apollo, each with
   pranks to fall for and a revenge of their own. Nineteen new pranks in all, every one on a true fact.
 - Two new reef species, the snapping shrimp and the pearlfish.

@@ -1,6 +1,7 @@
 # Audio credits
 
-Everything here is built by `tools/gen_audio.py`.
+Everything here is built by `tools/gen_audio.py`, except the soundtrack in `music/`, which
+`tools/gen_music.py` builds.
 
 ## Synthesized (MIT, like the rest of the repository)
 
@@ -10,6 +11,11 @@ are synthesized. The instruments are models of ancient Greek ones: the lyre (Kar
 plucked string with a soundbox), krotala, kymbala, tympanon and a conch, in Pythagorean
 tuning. Bubbles follow van den Doel, "Physically based models for liquid sounds" (ACM
 Transactions on Applied Perception, 2005).
+
+The soundtrack in `music/` is synthesized too, with no samples: the same lyre, krotala,
+kymbala, tympanon and syrinx, plus a hydraulis (Ctesibius's water organ) and an aulos (double
+reed with a drone pipe). Each biome plays in its own ancient Greek harmonia over the same
+Pythagorean pitch set, so the music stays in tune with the cues.
 
 ## Hydrophone recordings (public domain)
 

@@ -411,6 +411,7 @@ settings-general-language = Idioma
 settings-general-autosave = Salvamento automático
 settings-general-where = As configurações são salvas em:
 settings-audio-master = Volume geral
+settings-audio-music = Música
 settings-audio-ambience = Mar ambiente
 settings-audio-effects = Efeitos sonoros
 settings-audio-mute = Silenciar tudo
@@ -1232,6 +1233,8 @@ caption-life-seal = As focas latem
 caption-life-dolphin = Os golfinhos assobiam
 caption-life-sperm = Cliques de cachalote
 caption-life-orca = As orcas chamam
+caption-music-calm = Toca uma música tranquila
+caption-music-trouble = Música inquieta: algo está errado
 # Crash reports and play statistics
 settings-tab-privacy = Privacidade
 consent-title = Quer ajudar a melhorar o Sea Keeper?
