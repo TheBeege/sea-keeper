@@ -626,6 +626,7 @@ mod tests {
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
             "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g", "pct" => 50,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
+            "prev" => "LB", "next" => "RB",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
             "file" => "f", "wanted" => "w", "loaded" => "l",

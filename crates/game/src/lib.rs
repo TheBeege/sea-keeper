@@ -28,6 +28,7 @@ mod saves;
 mod settings;
 mod sim_plugin;
 mod telemetry;
+mod touch;
 mod triton;
 mod ui;
 mod update;
@@ -104,6 +105,7 @@ pub fn main() {
             update::UpdatePlugin,
             gamepad::GamepadPlugin,
             mods::ModsPlugin,
+            touch::TouchPlugin,
         ))
         .run();
 }

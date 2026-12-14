@@ -3,6 +3,7 @@
 
     <application
         android:label="Sea Keeper"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.AppCompat.NoActionBar">
         <activity
             android:name=".MainActivity"

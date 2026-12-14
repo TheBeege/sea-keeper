@@ -1290,6 +1290,38 @@ mods-open-folder = Abrir pasta de mods
 mods-where = Pasta de mods:
 mods-list-none = nenhum mod
 
+## A lição de Tritão: o mar de treino guiado
+menu-tutorial = Aprenda com Tritão
+menu-tutorial-sub = Um mar de treino curto e guiado para a primeira vez
+lesson-opening = Aqui é Tritão, Poseidon. Este é um mar de treino em mar aberto. Nada aqui é salvo, então pode bagunçar à vontade.
+lesson-step = Lição de Tritão, { $n } de { $total }
+lesson-waiting = Tritão espera você experimentar.
+lesson-skip-step = Pular esta etapa
+lesson-leave = Sair da lição
+lesson-new-sea = Começar meu próprio mar
+lesson-stay = Ficar mais um pouco
+lesson-welcome-title = Um mar de treino
+lesson-welcome = Neste pedaço de mar aberto só vivem diatomáceas e outras algas à deriva, que produzem alimento com a luz do sol. Sua tarefa é construir uma cadeia alimentar sobre elas, de pequenos herbívoros até baleias. Você não pode colocar um único animal: você molda a água, e a vida decide se vem.
+lesson-look-title = Olhe em volta
+lesson-look = Segure o botão direito do mouse e arraste para girar a vista, e use a roda para aproximar. { $pan } movem a vista e { $turn } a giram. Experimente agora.
+lesson-look-pad = Mova o analógico direito para deslocar a vista e aperte os gatilhos para aproximar. O analógico esquerdo move o cursor. Experimente agora.
+lesson-chain-title = A cadeia alimentar
+lesson-chain = Abra o Códice no alto da tela (ele brilha). Ele lista cada espécie por nível: algas embaixo, depois os herbívoros que as comem, peixes pequenos, caçadores e, no topo, as grandes baleias. Cada nível vive do nível de baixo.
+lesson-species-title = Quem come o quê
+lesson-species = Escolha qualquer espécie no Códice. O verde marca o que ela come e o vermelho o que a come, e o painel lateral diz quanta comida ela encontra e quanto falta para ela vir. Herbívoros como os copépodes precisam de algas de sobra. Feche o Códice quando terminar.
+lesson-seed-title = Alimente as algas
+lesson-seed = Aqui as algas têm pouco ferro. Escolha Semear as águas na barra de poderes (ela brilha) e clique no mar perto das algas. Ela solta poeira rica em ferro, como as tempestades do deserto fazem de verdade. Cada poder custa Glória, mostrada no alto.
+lesson-seed-pad = Aqui as algas têm pouco ferro. Aperte { $prev } ou { $next } para escolher Semear as águas (ela brilha), aponte para o mar perto das algas e aperte A. Ela solta poeira rica em ferro, como as tempestades do deserto fazem de verdade. Cada poder custa Glória, mostrada no alto.
+lesson-speed-title = Deixe o tempo correr
+lesson-speed = Até agora o tempo ficou parado. A vida anda em estações. Acelere o tempo para 3x ou mais com os botões no canto superior direito (eles brilham). Você pode pausar quando quiser.
+lesson-newcomers-title = Espere os recém-chegados
+lesson-newcomers = Quando as algas têm comida de sobra, os herbívoros percebem e mandam fundadores. Deixe o tempo correr e acompanhe o registro de Tritão à esquerda. Num mar de verdade isso leva algumas estações; aqui eu apressei um pouco.
+lesson-settle-title = Ajude a se estabelecer
+lesson-settle = Os fundadores ainda não se estabeleceram. Eles precisam manter o número acima de um mínimo por algumas estações. Continue alimentando as algas embaixo deles: Agitar correntes (ela brilha) traz água rica do fundo. Se sumirem, outros tentam de novo mais tarde.
+lesson-glory-title = Glória e desafios
+lesson-glory = Cada espécie estabelecida rende Glória a cada estação, e uma espécie próspera rende mais. Gaste em poderes. Os desafios do Olimpo, no canto superior esquerdo, dão recompensas, e novos poderes se abrem conforme sua cadeia alimentar cresce.
+lesson-done-title = Fim da lição
+lesson-done = Você já sabe o básico: moldar a água, deixar o tempo correr e ajudar os recém-chegados a se estabelecer. Comece seu próprio mar quando quiser, ou fique jogando aqui. Este mar de treino não é salvo.
 ## Polar seas and the deep water column
 
 start-polar = Mares polares

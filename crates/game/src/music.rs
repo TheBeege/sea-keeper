@@ -40,6 +40,8 @@ fn biome(start: Start) -> &'static str {
         Start::Kelp => "kelp",
         Start::Reef => "reef",
         Start::WhaleFall => "whalefall",
+        // No polar pieces yet: the open ocean's music fits the cold open water best.
+        Start::Polar => "ocean",
     }
 }
 

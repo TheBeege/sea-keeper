@@ -245,7 +245,31 @@ pub enum NewGame {
         world: String,
         save: String,
     },
+    /// Triton's lesson: a small practice sea with a quick food chain, never saved.
+    Tutorial,
 }
+
+/// The practice sea of Triton's lesson: open water on the classic small map, with a fixed seed
+/// so every player gets the same first newcomers.
+pub const TUTORIAL_START: Start = Start::OpenOcean;
+pub const TUTORIAL_SIZE: usize = 24;
+pub const TUTORIAL_SEED: u64 = 7;
+
+/// Make the game data quicker for the lesson: more Glory to try powers with, and grazers and
+/// small fish that answer a food surplus in a season or two instead of three to six. Other
+/// producers keep their usual pace, so the first newcomers aren't lost in a crowd of algae.
+pub fn tutorial_data(data: &mut GameData) {
+    data.world.width = TUTORIAL_SIZE;
+    data.world.height = TUTORIAL_SIZE;
+    data.world.starting_glory = data.world.starting_glory.max(150.0);
+    let seasons = &mut data.world.tier_attraction_seasons;
+    seasons[2] = 1;
+    seasons[3] = seasons[3].min(4);
+}
+
+/// Is the game running Triton's lesson (the practice sea)?
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq)]
+pub struct TutorialSea(pub bool);
 
 /// The world being played, if it is kept on disk.
 #[derive(Resource, Clone, Debug, Default)]
@@ -269,7 +293,12 @@ impl Plugin for SimPlugin {
         let size = crate::appenv::var("MAP_SIZE")
             .ok()
             .and_then(|v| v.parse().ok())
-            .unwrap_or(data.world.width)
+            // Phones start on the Medium map: the bigger ones need a desktop processor.
+            .unwrap_or(if cfg!(any(target_os = "android", target_os = "ios")) {
+                data.world.width.min(48)
+            } else {
+                data.world.width
+            })
             .clamp(8, 256);
         app.insert_resource(MapSize(size))
             .insert_resource(DataRes(data))
@@ -279,6 +308,7 @@ impl Plugin for SimPlugin {
             .init_resource::<ActiveWorld>()
             .init_resource::<AutosaveClock>()
             .init_resource::<MenuNotice>()
+            .init_resource::<TutorialSea>()
             .add_systems(OnExit(AppState::Playing), leave_game)
             .add_systems(Update, start_new_game.run_if(resource_exists::<NewGame>))
             .add_systems(
@@ -362,9 +392,11 @@ fn start_new_game(
     mut clock: ResMut<AutosaveClock>,
     mut notice: ResMut<MenuNotice>,
     mut ach: ResMut<Achievements>,
+    mut tutorial: ResMut<TutorialSea>,
 ) {
     commands.remove_resource::<NewGame>();
     let store = Store::open();
+    tutorial.0 = matches!(*req, NewGame::Tutorial);
     let sim = match req.clone() {
         NewGame::Load { world, save } => {
             let Some(entry) = store.world(&world) else {
@@ -462,6 +494,22 @@ fn start_new_game(
                 }
             }
             sim
+        }
+        NewGame::Tutorial => {
+            feed.lines.clear();
+            feed.add(FeedLine {
+                kind: LogKind::Note,
+                title: crate::i18n::t("log-note"),
+                text: crate::i18n::t("lesson-opening"),
+                col: None,
+                species: None,
+                when: None,
+                toast: false,
+            });
+            let mut data = data.0.clone();
+            tutorial_data(&mut data);
+            active.0 = None;
+            Sim::new(data, TUTORIAL_SEED, TUTORIAL_START)
         }
     };
     worker.reset();
@@ -770,5 +818,64 @@ fn save_keys(
                 None,
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim::SpeciesState;
+
+    fn tutorial_sim() -> Sim {
+        let mut data = sim::data::load_dir(data_dir()).expect("game data");
+        tutorial_data(&mut data);
+        Sim::new(data, TUTORIAL_SEED, TUTORIAL_START)
+    }
+
+    /// Seasons until a species not there at the start is trying to settle, and until one has.
+    fn newcomer_seasons(sim: &mut Sim) -> (Option<u64>, Option<u64>) {
+        let base: Vec<SpeciesState> = sim.rules.iter().map(|r| r.state).collect();
+        let tps = sim.ticks_per_season();
+        let (mut arrived, mut settled) = (None, None);
+        for season in 1..=30u64 {
+            sim.run(tps);
+            for (r, b) in sim.rules.iter().zip(&base) {
+                let new = *b != SpeciesState::Established;
+                if !new {
+                    continue;
+                }
+                if arrived.is_none() && matches!(r.state, SpeciesState::Establishing { .. }) {
+                    arrived = Some(season);
+                }
+                if r.state == SpeciesState::Established {
+                    arrived.get_or_insert(season);
+                    settled.get_or_insert(season);
+                }
+            }
+            if settled.is_some() {
+                break;
+            }
+        }
+        (arrived, settled)
+    }
+
+    /// The lesson's "wait for newcomers" and "help them settle" steps must not drag: even a
+    /// player who does nothing sees grazers arrive and settle within a few minutes at 3x.
+    #[test]
+    fn tutorial_newcomers_come_quickly() {
+        let mut sim = tutorial_sim();
+        let (arrived, settled) = newcomer_seasons(&mut sim);
+        let present: Vec<&str> = sim
+            .rules
+            .iter()
+            .zip(&sim.data.species)
+            .filter(|(r, _)| r.state != SpeciesState::Locked && r.state != SpeciesState::Eligible)
+            .map(|(_, d)| d.id.as_str())
+            .collect();
+        eprintln!(
+            "tutorial: arrived after {arrived:?} seasons, settled after {settled:?}: {present:?}"
+        );
+        assert!(arrived.is_some_and(|s| s <= 4), "arrived {arrived:?}");
+        assert!(settled.is_some_and(|s| s <= 10), "settled {settled:?}");
     }
 }
