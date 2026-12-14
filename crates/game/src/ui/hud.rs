@@ -535,6 +535,9 @@ fn spawn_hud(
     // Power bar, centred at the bottom. It comes in three looks, all laid out but only one
     // shown: full cards, named tiles and icon tiles. `choose_bar_look` shows the roomiest
     // one that fits on one row (locked powers stay hidden, see `update_powers`).
+    // Each look's root is a full-width row that stays visible (hide.rs owns it), stacked on
+    // the others: it must let clicks through, or the last one swallows every press meant for
+    // the bar that's shown (only the hidden rows skip picking, not their visible roots).
     for look in BarLook::ALL {
         commands
             .spawn((
@@ -546,6 +549,7 @@ fn spawn_hud(
                     justify_content: JustifyContent::Center,
                     ..default()
                 },
+                Pickable::IGNORE,
             ))
             .with_children(|row| {
                 row.spawn((
@@ -696,6 +700,8 @@ fn spawn_hud(
             justify_content: JustifyContent::Center,
             ..default()
         },
+        // Full width: without this it blocks the panels under it while a toast shows.
+        Pickable::IGNORE,
     ));
 }
 
