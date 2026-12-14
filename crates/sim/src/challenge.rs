@@ -295,7 +295,9 @@ mod tests {
         let a = SeaCode::daily(day);
         assert_eq!(a, SeaCode::daily(day));
         assert_eq!(a.size, DAILY_SIZE);
-        let starts: Vec<Start> = (0..DAILY_STARTS.len() as i64).map(|d| SeaCode::daily(day + d).start).collect();
+        let starts: Vec<Start> = (0..DAILY_STARTS.len() as i64)
+            .map(|d| SeaCode::daily(day + d).start)
+            .collect();
         for s in DAILY_STARTS {
             assert!(starts.contains(&s));
         }
