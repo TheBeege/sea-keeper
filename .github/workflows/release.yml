@@ -20,6 +20,8 @@ on:
       - .github/workflows/release.yml
       - packaging/**
       - crates/game/Cargo.toml
+      - crates/game/build.rs
+      - crates/game/src/steam.rs
       - tools/release_manifest.py
   workflow_dispatch:
     inputs:
@@ -27,6 +29,14 @@ on:
         description: Publish a release tagged v<version> from Cargo.toml (main only)
         type: boolean
         default: false
+      steam_upload:
+        description: Upload the Steam builds to Steam (needs the Steam secrets; see docs/steam.md)
+        type: boolean
+        default: false
+      steam_branch:
+        description: Steam branch to set the upload live on (not the default branch, which stays a click in Steamworks)
+        type: string
+        default: beta
 
 permissions:
   contents: write
@@ -179,6 +189,140 @@ jobs:
           name: pkg-dmg
           path: sea-keeper-*.dmg
           if-no-files-found: error
+
+  # Steam builds: the `steam` feature instead of the updater (Steam updates the game), the
+  # Steam API library next to the game, and install-kind `steam`. Kept as workflow artifacts
+  # (steam-windows, steam-macos, steam-linux), one folder per depot; the steam-upload job
+  # sends them to Steam. See docs/steam.md.
+  steam:
+    name: Steam build ${{ matrix.depot }}
+    needs: check-version
+    runs-on: ${{ matrix.os }}
+    # Linux builds inside Valve's Steam Runtime 3 (sniper) SDK so the game runs in the
+    # runtime Steam starts it in, on every distro and on the Steam Deck.
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { depot: linux, os: ubuntu-latest, targets: x86_64-unknown-linux-gnu, container: "registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest" }
+          - { depot: windows, os: windows-latest, targets: x86_64-pc-windows-msvc, container: "" }
+          - { depot: macos, os: macos-latest, targets: "aarch64-apple-darwin,x86_64-apple-darwin", container: "" }
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      # The app id is public (it's in the store page's address), so a variable, not a secret.
+      SEA_KEEPER_STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+      SEA_KEEPER_CRASH_DSN: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_CRASH_DSN || secrets.SEA_KEEPER_CRASH_DSN) || '' }}
+      SEA_KEEPER_ANALYTICS_KEY: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_KEY || secrets.SEA_KEEPER_ANALYTICS_KEY) || '' }}
+      SEA_KEEPER_ANALYTICS_HOST: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_HOST || secrets.SEA_KEEPER_ANALYTICS_HOST) || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: ${{ matrix.targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: steam-${{ matrix.depot }}
+      - name: Build
+        shell: bash
+        run: |
+          for t in ${TARGETS//,/ }; do
+            cargo build --release --locked -p sea-keeper --no-default-features --features steam --target "$t"
+          done
+        env:
+          TARGETS: ${{ matrix.targets }}
+      - name: Stage depot
+        shell: bash
+        run: |
+          set -euo pipefail
+          steamlib() { find "target/$1/release/build" -path '*steamworks-sys-*/out/*' -name "$2" | head -1; }
+          out="steam/${{ matrix.depot }}"
+          mkdir -p "$out"
+          case "${{ matrix.depot }}" in
+            linux)
+              t=x86_64-unknown-linux-gnu
+              cp "target/$t/release/sea-keeper" "$out/"
+              cp "$(steamlib $t libsteam_api.so)" "$out/"
+              cp -R assets LICENSE README.md CHANGELOG.md "$out/"
+              res="$out/assets"
+              # Finds libsteam_api.so next to itself, and runs on the runtime's glibc.
+              readelf -d "$out/sea-keeper" | grep -E 'R(UN)?PATH.*\$ORIGIN'
+              (cd "$out" && ldd ./sea-keeper | grep libsteam_api | grep -v 'not found')
+              echo "Needs glibc $(objdump -T "$out/sea-keeper" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+              ;;
+            windows)
+              t=x86_64-pc-windows-msvc
+              cp "target/$t/release/sea-keeper.exe" "$out/"
+              cp "$(steamlib $t steam_api64.dll)" "$out/"
+              cp -R assets LICENSE README.md CHANGELOG.md "$out/"
+              res="$out/assets"
+              ;;
+            macos)
+              app="$out/Sea Keeper.app"
+              mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+              bin="$app/Contents/MacOS/sea-keeper"
+              lipo -create -output "$bin" \
+                target/aarch64-apple-darwin/release/sea-keeper target/x86_64-apple-darwin/release/sea-keeper
+              # Valve's dylib is already universal.
+              cp "$(steamlib aarch64-apple-darwin libsteam_api.dylib)" "$app/Contents/MacOS/"
+              old=$(otool -L "$bin" | awk '/libsteam_api/ {print $1; exit}')
+              install_name_tool -change "$old" @executable_path/libsteam_api.dylib "$bin"
+              otool -L "$bin" | grep '@executable_path/libsteam_api.dylib'
+              sed "s/@VERSION@/$VERSION/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
+              cp packaging/icons/sea-keeper.icns "$app/Contents/Resources/"
+              cp -R assets "$app/Contents/Resources/assets"
+              cp LICENSE README.md CHANGELOG.md "$app/Contents/Resources/"
+              res="$app/Contents/Resources/assets"
+              ;;
+          esac
+          # Steam updates the game: the in-game updater stays off (and isn't even built).
+          printf steam > "$res/install-kind"
+          if [ "${{ matrix.depot }}" = macos ]; then
+            codesign --force --deep --sign - "$app"
+            codesign --verify --deep --strict "$app"
+          fi
+          find "$out" -maxdepth 3 -not -path '*/assets/*' | sort
+      - uses: actions/upload-artifact@v7
+        with:
+          name: steam-${{ matrix.depot }}
+          path: steam/${{ matrix.depot }}
+          if-no-files-found: error
+
+  # Sends the three depots to Steam and sets the build live on a branch (beta by default).
+  # Runs for a published release, or a manual run with "steam_upload" ticked, and only once
+  # the Steam secrets and variables exist. Making a build live on the default branch (what
+  # players get) stays a click in Steamworks.
+  steam-upload:
+    name: Upload to Steam
+    if: >-
+      vars.STEAM_APP_ID != '' &&
+      (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.steam_upload))
+    needs: [check-version, steam]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: steam-*
+          path: steam
+      - name: Executable bits (artifacts drop them)
+        run: |
+          chmod +x steam/steam-linux/sea-keeper "steam/steam-macos/Sea Keeper.app/Contents/MacOS/sea-keeper"
+          ls steam
+      - uses: game-ci/steam-deploy@v3
+        with:
+          username: ${{ secrets.STEAM_USERNAME }}
+          configVdf: ${{ secrets.STEAM_CONFIG_VDF }}
+          appId: ${{ vars.STEAM_APP_ID }}
+          buildDescription: v${{ needs.check-version.outputs.version }} (${{ github.sha }})
+          rootPath: steam
+          depot1Path: steam-windows
+          depot1Id: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          depot2Path: steam-macos
+          depot2Id: ${{ vars.STEAM_DEPOT_MACOS }}
+          depot3Path: steam-linux
+          depot3Id: ${{ vars.STEAM_DEPOT_LINUX }}
+          releaseBranch: ${{ github.event_name == 'workflow_dispatch' && inputs.steam_branch || 'beta' }}
 
   # Checksums for every file, and latest.json for the game's updater. The game finds the
   # newest release's latest.json at releases/latest/download/latest.json and checks each
