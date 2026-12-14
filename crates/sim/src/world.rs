@@ -42,6 +42,9 @@ pub struct Column {
     pub upwelling: f64,
     /// Water clarity, 0 to 1 (computed each tick).
     pub clarity: f64,
+    /// Sea ice covers this zone (computed each tick; only ever true in the polar sea).
+    #[serde(default)]
+    pub ice: bool,
 }
 
 /// Environment of one cell.
@@ -303,6 +306,7 @@ impl World {
                     song_ticks: 0,
                     upwelling: cfg.upwelling_base,
                     clarity: 1.0,
+                    ice: false,
                 });
             }
         }
@@ -348,6 +352,34 @@ impl World {
                     let peak = top + (4300.0 - top) * t * t * (3.0 - 2.0 * t);
                     let c = &mut columns[y * w + x];
                     c.depth = c.depth.min(peak + rng.random_range(0.0..12.0));
+                }
+            }
+        }
+        // A shallow polar shelf sea in the north-west, like the Chukchi and Barents seas.
+        // Shaped without the RNG so the rest of the map doesn't shift.
+        if let Some(p) = &cfg.polar {
+            let rows = (h as f64 * p.rows * 0.8).max(1.0);
+            let reach = (w as f64 * p.shelf_width).max(6.0);
+            for y in 0..h {
+                let fy = y as f64 / rows;
+                if fy >= 1.0 {
+                    continue;
+                }
+                for x in 0..w {
+                    let cx = x.saturating_sub(coast_shift(y)) as f64;
+                    // Edge of the shelf: wobbly, further out in the far north.
+                    let edge = reach
+                        * (1.0 - fy * fy)
+                        * (1.0 + 0.12 * (y as f64 * 0.7 + ridge_phase).sin());
+                    if cx < 4.0 || cx > edge + 2.0 {
+                        continue;
+                    }
+                    let t = ((cx - edge) / 2.0).clamp(0.0, 1.0);
+                    let wobble =
+                        0.5 + 0.5 * ((x as f64 * 1.3 + y as f64 * 0.9 + ridge_phase).sin());
+                    let shelf = p.shelf_depth * (0.6 + 0.8 * wobble);
+                    let c = &mut columns[y * w + x];
+                    c.depth = c.depth.min(shelf + (c.depth - shelf).max(0.0) * t * t);
                 }
             }
         }

@@ -325,6 +325,7 @@ fn branch_key(b: Branch) -> &'static str {
         Branch::Kelp => "kelp",
         Branch::Reef => "reef",
         Branch::WhaleFall => "whalefall",
+        Branch::Polar => "polar",
     }
 }
 
@@ -347,6 +348,7 @@ pub fn start_label(s: Start) -> String {
         Start::Kelp => "start-kelp",
         Start::Reef => "start-reef",
         Start::WhaleFall => "start-whalefall",
+        Start::Polar => "start-polar",
     })
 }
 
@@ -611,6 +613,7 @@ mod tests {
             "seasons" => 2, "cores" => 4, "ram" => 8, "gpu" => "g",
             "lines" => "l", "ago" => "a", "start" => "s", "size" => "8x8", "minutes" => 5, "god" => "g", "gods" => "g", "pct" => 50,
             "pan" => "WASD", "updown" => "R/F", "turn" => "Q/E", "powers" => "1-4",
+            "prev" => "LB", "next" => "RB",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
             "file" => "f",

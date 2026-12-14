@@ -32,6 +32,7 @@ jobs:
           cargo run --release -p sim-cli -- --years 40 --start kelp --size 24 --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start reef --size 24 --check --quiet
           cargo run --release -p sim-cli -- --years 40 --start whalefall --size 24 --check --quiet
+          cargo run --release -p sim-cli -- --years 40 --start polar --size 24 --check --quiet
           cargo run --release -p sim-cli -- --years 30 --policy none --size 24 --check --quiet
       - name: Balance check on the default 96x96 map
         run: cargo run --release -p sim-cli -- --years 12 --start vents --check --quiet

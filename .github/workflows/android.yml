@@ -1,19 +1,23 @@
 name: Android
 
 # Builds a debug APK of the game for Android phones and tablets (arm64) and the emulator
-# (x86_64), then boots it on an emulator and keeps a screenshot and the log.
-# This is an early spike: touch controls and a phone layout don't exist yet.
+# (x86_64), then plays it by touch on an emulator (mobile/android/ci-playtest.sh) and keeps
+# the screenshots and the log. Also builds a release App Bundle (.aab) for Google Play, signed
+# when the upload-key secrets are set (see mobile/README.md).
 on:
   push:
-    branches: ['claude/**']
+    branches: [main, 'claude/**']
     paths:
       - .github/workflows/android.yml
-      - mobile/**
-      - crates/game/**
+      - mobile/android/**
+      - crates/**
+      - assets/**
+      - Cargo.lock
   pull_request:
     paths:
       - .github/workflows/android.yml
       - mobile/**
+      - crates/game/**
   workflow_dispatch:
 
 env:
@@ -46,20 +50,38 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: '8.6'
-      - name: Build the APK
+          gradle-version: '8.11.1'
+      - name: Build the APK and the App Bundle
         working-directory: mobile/android
-        run: gradle --no-daemon assembleDebug
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          SEA_KEEPER_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          SEA_KEEPER_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          SEA_KEEPER_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export SEA_KEEPER_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
+            echo "Signing the App Bundle with the upload key."
+          else
+            echo "No upload key secrets: the App Bundle is unsigned."
+          fi
+          gradle --no-daemon assembleDebug bundleRelease
       - uses: actions/upload-artifact@v7
         with:
           name: sea-keeper-android-debug
           path: mobile/android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sea-keeper-android-bundle
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
 
   boot:
-    name: Boot on an emulator
+    name: Boot and play by touch on an emulator
     needs: apk
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: sea-keeper-android-debug
@@ -76,23 +98,9 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            adb install -r app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.thebeege.seakeeper/.MainActivity
-            sleep 45
-            adb exec-out screencap -p > boot.png
-            adb logcat -d > logcat.txt
-            adb shell pidof com.thebeege.seakeeper > pid.txt || true
-            echo "Game process: $(cat pid.txt)"
-            adb shell dumpsys activity activities | grep -iE "seakeeper|mResumedActivity|topResumed" | head -20 || true
-            grep -E "RustStdoutStderr|sea_keeper|ActivityManager|ActivityTaskManager|AndroidRuntime|DEBUG|panicked|FATAL|ANR" logcat.txt | tail -200 || true
-            # The screenshot, inline, so it can be read from the job log as well as the artifact.
-            echo "BOOT_PNG_BASE64_BEGIN"; base64 -w 0 boot.png; echo; echo "BOOT_PNG_BASE64_END"
+          script: mobile/android/ci-playtest.sh app-debug.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: sea-keeper-android-boot
-          path: |
-            boot.png
-            logcat.txt
+          name: sea-keeper-android-playtest
+          path: playtest/

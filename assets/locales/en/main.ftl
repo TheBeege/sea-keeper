@@ -928,3 +928,45 @@ credits-software-body = { $count ->
    *[other] Sea Keeper is built on { $count } open-source Rust crates. Thank you to their authors.
 }
 credits-licenses-file = The full text of every license is in { $file }, next to the game.
+
+## Triton's lesson: the guided practice sea
+menu-tutorial = Learn with Triton
+menu-tutorial-sub = A short guided practice sea for your first time
+lesson-opening = Triton here, Poseidon. This is a practice sea of open water. Nothing here is saved, so feel free to make a mess of it.
+lesson-step = Triton's lesson, { $n } of { $total }
+lesson-waiting = Triton waits until you try it.
+lesson-skip-step = Skip this step
+lesson-leave = Leave the lesson
+lesson-new-sea = Start my own sea
+lesson-stay = Stay here a while
+lesson-welcome-title = A practice sea
+lesson-welcome = This patch of open ocean holds only diatoms and other drifting algae, which make food from sunlight. Your job is to grow a food chain on top of them, from tiny grazers up to whales. You can't place a single animal: you shape the water, and life decides whether to come.
+lesson-look-title = Look around
+lesson-look = Hold the right mouse button and drag to turn the view, and scroll to zoom. { $pan } move the view and { $turn } turn it. Try it now.
+lesson-look-pad = Push the right stick to move the view and pull the triggers to zoom. The left stick moves your cursor. Try it now.
+lesson-chain-title = The food chain
+lesson-chain = Open the Codex at the top of the screen (it glows). It lists every species by tier: algae at the bottom, then the grazers that eat them, small fish, hunters, and the great whales at the top. Each tier lives on the one below.
+lesson-species-title = Who eats what
+lesson-species = Pick any species in the Codex. Green marks what it eats and red what eats it, and the side panel says how much food it finds and how close it is to coming. Grazers such as copepods need a surplus of algae. Close the Codex when you're done.
+lesson-seed-title = Feed the algae
+lesson-seed = Out here the algae are short of iron. Pick Seed the waters in the power bar (it glows), then click the sea near the algae. It drops iron-rich dust, just as desert storms really do. Each power costs Glory, shown at the top.
+lesson-seed-pad = Out here the algae are short of iron. Press { $prev } or { $next } to pick Seed the waters (it glows), then point at the sea near the algae and press A. It drops iron-rich dust, just as desert storms really do. Each power costs Glory, shown at the top.
+lesson-speed-title = Let time run
+lesson-speed = Time has stood still so far. Life moves in seasons. Speed time up to 3x or faster with the buttons at the top right (they glow). You can pause whenever you like.
+lesson-newcomers-title = Wait for newcomers
+lesson-newcomers = When the algae have food to spare, grazers notice and send founders. Keep time running and watch Triton's log on the left. In a real sea this takes a few seasons; I've hurried it along here.
+lesson-settle-title = Help them settle
+lesson-settle = Founders are not settled yet. They must keep their numbers above a minimum for a few seasons. Keep the algae under them fed: Stir the currents (it glows) brings rich water up from the deep. If they die out, more will try again later.
+lesson-glory-title = Glory and challenges
+lesson-glory = Every settled species earns you Glory each season, and a thriving one earns more. Spend it on powers. Olympus's challenges at the top left give rewards, and new powers unlock as your food chain grows taller.
+lesson-done-title = That's the lesson
+lesson-done = You know the basics: shape the water, let time run, and help newcomers settle. Start your own sea when you're ready, or stay and play here. This practice sea isn't saved.
+## Polar seas and the deep water column
+
+start-polar = Polar seas
+tab-polar = Polar
+branch-polar = polar seas
+branch-blurb-polar = The frozen far north. Algae grow on the underside of the sea ice, and everything waits for spring.
+branch-energy-polar = sunlight through the ice
+opening-polar = Triton: Lord, the sea is empty and Olympus is laughing. Up north the water is freezing and the winter sun barely rises, but algae are growing on the underside of the ice. Wrap up warm.
+guide-welcome-polar = Your sea starts in the far north, where algae grow under the sea ice. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.

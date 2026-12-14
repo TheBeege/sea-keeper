@@ -1,7 +1,7 @@
 # Steam store page draft
 
 Draft text for the Steamworks store page (Store Admin > Description). Edit freely; nothing here
-is live until it's pasted into Steamworks. Facts match 0.3.0. Steam's limits are noted where
+is live until it's pasted into Steamworks. Facts match main as of 2026-12-14 (after 0.3.0: polar seas, tutorial, soundtrack, touch). Steam's limits are noted where
 they bite.
 
 ## Name
@@ -22,7 +22,8 @@ You are Poseidon, god of the sea, and you have a problem: nobody down here liste
 place a single fish. What you *can* do is shake the seafloor open, stir up cold, rich water,
 seed the shallows and raise new reefs, and then watch what decides to move in.
 
-Start at a hydrothermal vent, a cold seep, the open ocean, a kelp forest or a coral reef. Feed
+Start at a hydrothermal vent, a cold seep, the open ocean, a kelp forest, a coral reef or the
+polar seas. Feed
 the bacteria and plankton, and grazers follow. Keep the grazers fed, and hunters come. Keep
 *those* going long enough, and one day a sperm whale dives past your vents looking for giant
 squid.
@@ -43,7 +44,7 @@ about happens, and set you challenges worth Glory. Your creatures don't respect 
 give the okay and a sea otter or a hagfish will pull a prank on a visiting god. Fill the
 Book of Pranks, but mind the grudges.
 
-**Four endgames.** Rule the deep, the open sea or the coast, or take on the hardest: the
+**Five endgames.** Rule the deep, the open sea, the coast or the ice, or take on the hardest: the
 Wolves of the sea. Win one and the sea keeps going. Every win adds laurels to your next world.
 
 **Take your time.** Pause, speed up to 30x, or switch on photo mode and fly a free camera
@@ -51,14 +52,16 @@ through your reef.
 
 ### Features
 
-- Six starting branches, including the whale fall: a carcass on the abyssal plain, unlocked
+- Seven starting branches, including the whale fall: a carcass on the abyssal plain, unlocked
   once you've raised a whale.
-- 39 achievements, from "Something stuck" to "The whole Book of Pranks".
+- 42 achievements, from "Something stuck" to "The whole Book of Pranks".
 - Worlds with as many saves as you like, plus autosaves.
 - Graphs and a timeline of every world's history.
 - Full controller support, rebindable keys, colour-blind palette, captions, reduced motion and
   high contrast.
-- Sound built from real NOAA hydrophone recordings and Greek instruments.
+- Learn with Triton: a guided first sea that teaches the powers and the food chain.
+- Sound built from real NOAA hydrophone recordings, and a soundtrack played on ancient Greek
+  instruments, with its own pieces for each biome.
 - Playable in English, Korean, Simplified Chinese, Spanish, Arabic, Brazilian Portuguese,
   Greek and Hindi.
 
@@ -113,4 +116,4 @@ screenshots and the page background.
 - At least 5 screenshots, 1920x1080. Photo mode is the easy way to take them; good candidates
   are in the project's art-pass, tier56 and photo-mode folders.
 - A trailer is optional but helps a lot.
-- 39 achievement icons, 256x256, each in an earned and a grey version.
+- 42 achievement icons, 256x256, each in an earned and a grey version.

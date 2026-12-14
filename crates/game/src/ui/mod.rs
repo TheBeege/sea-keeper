@@ -217,21 +217,32 @@ pub(crate) fn despawn_all<T: Component>(mut commands: Commands, q: Query<Entity,
     }
 }
 
+/// The interface nodes that keep clicks off the 3D world.
+pub type WorldBlockers<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static ComputedNode,
+        &'static UiGlobalTransform,
+        &'static InheritedVisibility,
+    ),
+    With<BlocksWorld>,
+>;
+
+/// Is this point (physical pixels) on a node marked `BlocksWorld`?
+pub fn blocks_world_at(nodes: &WorldBlockers, p: Vec2) -> bool {
+    nodes
+        .iter()
+        .any(|(n, t, v)| v.get() && n.size().min_element() > 0.0 && n.contains_point(*t, p))
+}
+
 /// Track whether the cursor is over any node marked `BlocksWorld`.
-fn ui_hover(
-    windows: Query<&Window>,
-    nodes: Query<(&ComputedNode, &UiGlobalTransform, &InheritedVisibility), With<BlocksWorld>>,
-    mut hover: ResMut<UiHover>,
-) {
+fn ui_hover(windows: Query<&Window>, nodes: WorldBlockers, mut hover: ResMut<UiHover>) {
     let over = windows
         .iter()
         .next()
         .and_then(|w| w.physical_cursor_position())
-        .is_some_and(|p| {
-            nodes
-                .iter()
-                .any(|(n, t, v)| v.get() && n.size().min_element() > 0.0 && n.contains_point(*t, p))
-        });
+        .is_some_and(|p| blocks_world_at(&nodes, p));
     if hover.0 != over {
         hover.0 = over;
     }
@@ -331,6 +342,7 @@ pub fn home_branch(start: Start) -> Branch {
         Start::Seeps => Branch::Seeps,
         Start::Reef => Branch::Reef,
         Start::WhaleFall => Branch::WhaleFall,
+        Start::Polar => Branch::Polar,
     }
 }
 

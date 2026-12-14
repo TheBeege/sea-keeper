@@ -120,6 +120,7 @@ table again from `assets/data/achievements.ron`.
 | `ocean_tier_3` | Blue yonder | Reach tier 3 in a game started in the open ocean. |
 | `kelp_tier_3` | Forest keeper | Reach tier 3 in a game started in the kelp forest. |
 | `reef_tier_3` | Reef builder | Reach tier 3 in a game started on the coral reef. |
+| `polar_tier_3` | Thin ice | Reach tier 3 in a game started in the polar seas. |
 | `whalefall_osedax` | Bone eaters | Settle Osedax worms in a game started on a whale fall. |
 | `species_25` | Field notes | Settle 25 different species across all your games. |
 | `species_all` | Complete codex | Settle every species at least once. |
@@ -131,8 +132,10 @@ table again from `assets/data/achievements.ron`.
 | `endgame_ocean_giant` | Lord of the open sea | Win the Ocean giant endgame. |
 | `endgame_coastal_ruler` | Lord of the coast | Win the Coastal ruler endgame. |
 | `endgame_orca_capstone` | The orca's sea | Win the Wolves of the sea endgame. |
-| `all_laurels` | Crowned in laurels | Win all four endgames. |
+| `endgame_ice_crown` | Lord of the ice | Win the Crown of ice endgame. |
+| `all_laurels` | Crowned in laurels | Win every endgame. |
 | `sea_bunny` | Hop to it | Settle the sea bunny. |
+| `narwhal` | Unicorn of the sea | Settle narwhals. |
 | `whale_fall_seen` | A gift from above | See a whale carcass reach the seafloor. |
 | `seep_woken` | Wake the seep | Wake a cold seep with Earth-shake. |
 | `vents_5` | Ring of fire | Have five vents open at once. |

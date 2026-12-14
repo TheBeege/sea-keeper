@@ -506,10 +506,15 @@ fn big_animals_wait_for_the_tier_below() {
     let whale = s.species_index("blue_whale").unwrap();
     let krill = s.species_index("krill").unwrap();
     let seal = s.species_index("sea_lion").unwrap();
+    let swordfish = s.species_index("swordfish").unwrap();
     // Plenty of krill is not enough on its own.
     s.rules[krill].state = SpeciesState::Established;
     assert!(!s.tier_gate_open(whale));
+    // The tier below has to be on the same route: a coastal sea lion does not
+    // open the gate for an open-water whale.
     s.rules[seal].state = SpeciesState::Established;
+    assert!(!s.tier_gate_open(whale));
+    s.rules[swordfish].state = SpeciesState::Established;
     assert!(s.tier_gate_open(whale));
     // Tier 4 and below are never gated.
     let tuna = s.species_index("bluefin_tuna").unwrap();

@@ -22,8 +22,16 @@ impl Sim {
                 self.wind = None;
             }
         }
+        let polar_w: Vec<f64> = (0..self.world.columns.len())
+            .map(|c| polar_weight(&wc, &self.world, c))
+            .collect();
+        let freezing = season == Season::Autumn.index() || season == Season::Winter.index();
         for (i, col) in self.world.columns.iter_mut().enumerate() {
             let mut up = wc.upwelling_base + seasons.mixing[season];
+            // As sea ice forms it squeezes out salty brine, which sinks and stirs the water.
+            if freezing && let Some(p) = &wc.polar {
+                up += p.freeze_mixing * polar_w[i];
+            }
             if col.stir_ticks > 0 {
                 up += col.stir_bonus;
                 col.stir_ticks -= 1;
@@ -100,6 +108,7 @@ impl Sim {
                 north + (south - north) * y
             })
             .collect();
+        let mean_off = seasons.surface_temp_offset.iter().sum::<f64>() / 4.0;
         #[allow(clippy::needless_range_loop)]
         for col in 0..self.world.columns.len() {
             let clarity = self.world.columns[col].clarity;
@@ -119,6 +128,21 @@ impl Sim {
                 } else if base_slot == 1 {
                     t += lat[col] * 0.5;
                 }
+                // The polar sea: cold, buffered by ice, dark in winter.
+                let w = polar_w[col];
+                if w > 0.0
+                    && let Some(p) = &wc.polar
+                {
+                    if base_slot == 0 {
+                        let cold = p.surface_temp
+                            + (seasons.surface_temp_offset[season] - mean_off) * p.season_swing
+                            + self.world.columns[col].heat_bonus;
+                        t = t + (cold - t) * w;
+                        t = t.max(SEAWATER_FREEZING);
+                    } else if base_slot == 1 {
+                        t += (p.twilight_temp - t) * w;
+                    }
+                }
                 let env = &mut self.world.cells[cell];
                 env.temperature = t;
                 env.light = if slot == 0 {
@@ -126,6 +150,21 @@ impl Sim {
                 } else {
                     0.0
                 };
+            }
+            if let Some(p) = &wc.polar {
+                let surface = World::cell_index(col, 0);
+                let w = polar_w[col];
+                let ice = w > 0.0
+                    && self.world.cells[surface].exists
+                    && self.world.cells[surface].temperature <= p.ice_temp;
+                self.world.columns[col].ice = ice;
+                let env = &mut self.world.cells[surface];
+                if season == Season::Winter.index() {
+                    env.light *= 1.0 - p.polar_night * w;
+                }
+                if ice {
+                    env.light *= p.ice_light;
+                }
             }
         }
 
@@ -839,5 +878,20 @@ fn nutrient_mut(e: &mut crate::world::CellEnv, n: Nutrient) -> &mut f64 {
         Nutrient::Nitrate => &mut e.nitrate,
         Nutrient::Iron => &mut e.iron,
         Nutrient::Silica => &mut e.silica,
+    }
+}
+
+/// How polar a zone is: 1 in the polar core, fading to 0 at the polar sea's edge.
+pub fn polar_weight(wc: &WorldConfig, world: &World, col: usize) -> f64 {
+    match &wc.polar {
+        Some(p) if p.rows > 0.0 => {
+            let h = world.height.max(2) as f64;
+            let y = (col / world.width) as f64 / (h - 1.0);
+            let f = 1.0 - y / p.rows;
+            let core = p.core.clamp(0.01, 1.0);
+            let s = (f / core).clamp(0.0, 1.0);
+            s * s * (3.0 - 2.0 * s)
+        }
+        _ => 0.0,
     }
 }
