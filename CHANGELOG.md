@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+### Added
+
+- The rest of Olympus visits: Aeolus, Proteus, Athena, Hermes, Aphrodite and Apollo, each with
+  pranks to fall for and a revenge of their own. Nineteen new pranks in all, every one on a true fact.
+- Two new reef species, the snapping shrimp and the pearlfish.
+
 ## [0.3.0] - 2026-12-13
 
 The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,

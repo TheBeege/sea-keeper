@@ -722,7 +722,7 @@ impl Sim {
     }
 
     /// The deepest column next to `col` that is at least 100 m deeper, if any.
-    fn slope_below(&self, col: usize) -> Option<usize> {
+    pub(crate) fn slope_below(&self, col: usize) -> Option<usize> {
         let depth = self.world.columns[col].depth;
         self.world
             .within(col, 1)

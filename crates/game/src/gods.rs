@@ -48,6 +48,9 @@ impl Plugin for GodsPlugin {
     }
 }
 
+/// Athena's olive green.
+const OLIVE: Color = Color::srgb(0.69, 0.78, 0.4);
+
 /// A god's colour and symbol, by id.
 pub fn god_look(id: &str) -> (Icon, Color) {
     match id {
@@ -57,6 +60,12 @@ pub fn god_look(id: &str) -> (Icon, Color) {
         "selene" => (Icon::Crescent, BLUE),
         "demeter" => (Icon::Wheat, GREEN),
         "hephaestus" => (Icon::Hammer, RED),
+        "aeolus" => (Icon::Aeolus, TEAL_SOFT),
+        "proteus" => (Icon::Seal, TEAL),
+        "athena" => (Icon::Owl, OLIVE),
+        "hermes" => (Icon::Sandal, GOLD_SOFT),
+        "aphrodite" => (Icon::Shell, PINK),
+        "apollo" => (Icon::Lyre, GOLD),
         _ => (Icon::Glory, GOLD),
     }
 }

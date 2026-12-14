@@ -223,6 +223,57 @@ pub fn recipe(id: &str) -> Option<Recipe> {
                 speed: 0.5,
             },
         ),
+        "snapping_shrimp" => Recipe::new(
+            build(|mb| {
+                school(mb, 5, Vec3::new(0.4, 0.15, 0.4), 457, |mb, s| {
+                    shrimp(mb, 0.3, rgb(0.95, 0.52, 0.38), false, true, s);
+                    // The one oversized snapping claw.
+                    mb.blob(
+                        Vec3::new(0.06, 0.02, 0.2),
+                        Vec3::new(0.035, 0.03, 0.08),
+                        6,
+                        4,
+                        Paint::new(rgb(0.98, 0.72, 0.5)),
+                    );
+                })
+            }),
+            swim(0.02, 6.0, 4.0, 0.2),
+            Habit::Swim {
+                range: 0.5,
+                speed: 0.4,
+            },
+        ),
+        "pearlfish" => Recipe::new(
+            build(|mb| {
+                school(mb, 2, Vec3::new(0.3, 0.1, 0.3), 463, |mb, s| {
+                    fish(
+                        mb,
+                        &Fish {
+                            len: 0.9,
+                            height: 0.09,
+                            width: 0.06,
+                            peak: 0.15,
+                            snout: 0.4,
+                            peduncle: 0.05,
+                            tail: Tail::Round(0.3),
+                            dorsal: vec![(0.3, 0.98, 0.25, 0.0)],
+                            anal: vec![(0.25, 0.98, 0.3, 0.0)],
+                            pectoral: 0.05,
+                            back: rgb(0.86, 0.84, 0.8),
+                            belly: rgb(0.96, 0.94, 0.92),
+                            fin: rgb(0.85, 0.8, 0.78),
+                            eye: 0.12,
+                            lite: true,
+                            ..default()
+                        },
+                        s,
+                    )
+                })
+            }),
+            swim(0.08, 4.0, 7.0, 0.15),
+            SWIM_SLOW,
+        )
+        .shiny(0.6),
         "pompeii_worm" => Recipe::new(
             build(|mb| {
                 tube_cluster(

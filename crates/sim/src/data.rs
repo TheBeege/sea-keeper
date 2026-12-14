@@ -122,6 +122,24 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
             ));
         }
     }
+    for g in &data.gods.gods {
+        for t in &g.when {
+            if let crate::gods::Trigger::Settled(id) = t
+                && !species.iter().any(|s| &s.id == id)
+            {
+                return Err(DataError::BadValue(
+                    g.id.clone(),
+                    format!("god waits for unknown species '{id}'"),
+                ));
+            }
+        }
+        if g.picky && !data.gods.pranks.iter().any(|p| p.god == g.id) {
+            return Err(DataError::BadValue(
+                g.id.clone(),
+                "a picky god needs at least one prank".into(),
+            ));
+        }
+    }
     crate::achievements::validate(data).map_err(DataError::BadAchievement)?;
     for p in crate::engine::Power::ALL {
         check_unlock(data, &format!("{p:?}"), &power_def(&data.powers, p).unlock)?;

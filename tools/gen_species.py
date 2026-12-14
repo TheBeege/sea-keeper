@@ -280,6 +280,18 @@ sp(id="sea_bunny", name="Sea bunny", branch="Reef", tier=3, role="Consumer",
    bands=LIGHT, temp_range=(14.0,31.0), movement=("Sessile",0.04), mass=0.5, breed=ALL, off=1.0,
    mvp=3.0, founder=6.0, est=4, glory=1.5, max_depth=REEF_DEPTH,
    fact="Jorunna parva is a sea slug under 2.5 cm long. Its bunny ears are rhinophores that smell the water, its fur is a pile of tiny rod-studded knobs called caryophyllidia, and its fluffy tail is a ring of gills around its bottom. It borrows toxins from the sponges it eats, so this bunny is not a snack.")
+sp(id="snapping_shrimp", name="Snapping shrimp", branch="Reef", tier=2, role="Consumer",
+   diet=[("detritus",1.0),("turf_algae",0.4)],
+   attack=0.1, handling=3.0, efficiency=0.25, mortality=0.02, crowding=0.001,
+   bands=LIGHT, temp_range=(16.0,32.0), movement="Swimmer", mass=5.0, breed=ALL, off=1.0,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
+   fact="Snapping shrimp shut one oversized claw so fast that it shoots out a jet of water and a collapsing bubble that stuns small prey. A colony crackles so loudly that navies once used the noise to hide submarines from sonar.")
+sp(id="pearlfish", name="Pearlfish", branch="Reef", tier=3, role="Consumer",
+   diet=[("snapping_shrimp",1.0),("sea_cucumber",0.2)],
+   attack=0.1, handling=4.0, efficiency=0.25, mortality=0.008, crowding=0.002,
+   bands=LIGHT, temp_range=(18.0,31.0), movement="Swimmer", mass=20.0, breed=ALL, off=1.0,
+   mvp=3.0, founder=6.0, est=4, glory=1.5, max_depth=60.0,
+   fact="Pearlfish are slim, scaleless fish that spend the day hiding inside a sea cucumber, slipping in through its back end. They come out at night to hunt small shrimps, and a few species eat their host from the inside instead.")
 sp(id="giant_triton", name="Giant triton", branch="Reef", tier=3, role="Consumer",
    diet=[("crown_of_thorns",1.0),("sea_cucumber",0.7)],
    attack=0.08, handling=5.0, efficiency=0.2, mortality=0.003, crowding=0.0005,
