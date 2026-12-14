@@ -269,7 +269,12 @@ impl Plugin for SimPlugin {
         let size = crate::appenv::var("MAP_SIZE")
             .ok()
             .and_then(|v| v.parse().ok())
-            .unwrap_or(data.world.width)
+            // Phones start on the Medium map: the bigger ones need a desktop processor.
+            .unwrap_or(if cfg!(any(target_os = "android", target_os = "ios")) {
+                data.world.width.min(48)
+            } else {
+                data.world.width
+            })
             .clamp(8, 256);
         app.insert_resource(MapSize(size))
             .insert_resource(DataRes(data))
