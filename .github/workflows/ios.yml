@@ -59,6 +59,7 @@ jobs:
           tail -100 stdout.txt stderr.txt || true
           xcrun simctl spawn "$udid" log show --last 3m --style compact \
             --predicate 'process == "sea-keeper"' | tail -150 || true
+          set +x
           # The screenshot, inline, so it can be read from the job log as well as the artifact.
           echo "BOOT_PNG_BASE64_BEGIN"; base64 -i boot.png | tr -d '\n'; echo; echo "BOOT_PNG_BASE64_END"
       - uses: actions/upload-artifact@v7

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Install the debug APK on a running emulator and play a little by touch: open New game,
-# start a Classic vents world, skip the tips, drag the camera, pinch-free power cast.
+# start a Classic vents world, skip the tips, drag the camera, cast Earth-shake.
 # Screenshots go to playtest/ and are also printed as base64 between PNG_BASE64 markers, so
-# they can be read from the job log. Tap spots are for a Pixel 6 in landscape (2400x1080,
-# 420 dpi); see the Android workflow.
+# they can be read from the job log. Tap spots are screen pixels for a Pixel 6 in landscape
+# (2400x1080, 420 dpi; the game window starts right of the camera cutout). The emulator draws
+# with a software GPU at a few frames a second, hence the long waits.
 # Usage: mobile/android/ci-playtest.sh <apk>
 set -uo pipefail
 apk=$1
@@ -32,27 +33,29 @@ shot 1-title
 alive "launch" || fail=1
 
 adb shell input tap 1200 650   # New game
-sleep 4
+sleep 10
 shot 2-new-game
 
 adb shell input tap 1378 176   # Classic map size (phones start on Medium)
-sleep 2
+sleep 6
 adb shell input tap 240 660    # Vents card: starts the world
-sleep 25
+sleep 30
 shot 3-in-game
 alive "starting a world" || fail=1
 
-adb shell input tap 1092 812   # Skip the tips
-sleep 2
-adb shell input swipe 1300 250 1700 450 700   # one-finger drag on the sea: pan
-sleep 2
-shot 4-panned
+adb shell input tap 1157 814   # Skip the tips
+sleep 8
+shot 4-tips-skipped
+adb shell input swipe 1300 300 1700 500 3000   # one-finger drag on the sea: pan
+sleep 8
+shot 5-panned
 
-adb shell input tap 790 970    # Earth-shake
-sleep 1
-adb shell input tap 1250 260   # aim it at the sea
-sleep 4
-shot 5-earth-shake
+adb shell input tap 852 970    # Earth-shake
+sleep 6
+shot 6-aiming
+adb shell input tap 1200 360   # cast it on the sea
+sleep 10
+shot 7-earth-shake
 alive "playing by touch" || fail=1
 
 adb logcat -d > "$out/logcat.txt"
