@@ -81,6 +81,8 @@ pub struct MenuState {
     /// A delete waiting for its second click.
     pub confirm: Option<MenuAction>,
     pub editing: Option<Editing>,
+    /// The page to open on the next return to the title screen (instead of the title page).
+    pub return_to: Option<Page>,
 }
 
 /// Typed text, kept apart from `MenuState` so a keystroke doesn't rebuild the page.
@@ -105,6 +107,8 @@ pub enum MenuAction {
     Continue,
     Page(Page),
     Start(Start),
+    /// Triton's lesson in a practice sea.
+    Tutorial,
     EditName,
     SelectWorld(usize),
     /// Play a world from its newest save.
@@ -190,7 +194,7 @@ fn menu_changed(lang: Res<CurrentLang>, state: Res<MenuState>, notice: Res<MenuN
 
 /// Arriving at the title screen (at start, or after quitting a game): start on the title page.
 fn refresh_worlds(mut state: ResMut<MenuState>) {
-    state.page = Page::Title;
+    state.page = state.return_to.take().unwrap_or(Page::Title);
     state.worlds = Store::open().list();
     state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
     state.confirm = None;
@@ -311,6 +315,18 @@ fn on_menu_activate(
                 ..default()
             };
             guide.start(!settings.tutorial_done);
+        }
+        MenuAction::Tutorial => {
+            commands.insert_resource(NewGame::Tutorial);
+            state.editing = None;
+            let home = home_branch(crate::sim_plugin::TUTORIAL_START);
+            *ui = UiState {
+                home,
+                codex_branch: home,
+                ..default()
+            };
+            // The lesson itself starts when the practice sea opens.
+            guide.start(false);
         }
         MenuAction::EditName => state.editing = Some(Editing::NewName),
         MenuAction::SelectWorld(i) => {
@@ -554,6 +570,7 @@ fn spawn_menu(
     data: Res<DataRes>,
     state: Res<MenuState>,
     notice: Res<MenuNotice>,
+    settings: Res<Settings>,
 ) {
     for e in &old {
         commands.entity(e).despawn();
@@ -600,7 +617,15 @@ fn spawn_menu(
             });
         }
         match state.page {
-            Page::Title => title_page(r, &icons, &lang, &profile, &data, &state),
+            Page::Title => title_page(
+                r,
+                &icons,
+                &lang,
+                &profile,
+                &data,
+                &state,
+                settings.tutorial_done,
+            ),
             Page::NewGame => new_game_page(r, &icons, &profile, &state),
             Page::Worlds => worlds_page(r, &icons, &state),
             Page::Credits => {
@@ -688,6 +713,7 @@ fn title_page(
     profile: &Profile,
     data: &DataRes,
     state: &MenuState,
+    tutorial_done: bool,
 ) {
     r.spawn(Node {
         flex_grow: 0.6,
@@ -749,11 +775,29 @@ fn title_page(
                 ON_ACCENT,
             );
         }
+        // A first-time player is offered Triton's lesson first.
+        let first_time = latest.is_none() && !tutorial_done;
+        let lesson = |col: &mut ChildSpawnerCommands, look: ButtonLook, ink: Color| {
+            big_button(
+                col,
+                icons,
+                MenuAction::Tutorial,
+                look,
+                Icon::Conch,
+                t("menu-tutorial"),
+                Some(t("menu-tutorial-sub")),
+                ink,
+            );
+        };
+        if first_time {
+            lesson(col, ButtonLook::PRIMARY, ON_ACCENT);
+        }
+        let quiet_new = latest.is_some() || first_time;
         big_button(
             col,
             icons,
             MenuAction::Page(Page::NewGame),
-            if latest.is_some() {
+            if quiet_new {
                 ButtonLook {
                     normal: alpha(TEAL, 0.14),
                     border: alpha(TEAL, 0.6),
@@ -765,7 +809,7 @@ fn title_page(
             Icon::Plus,
             t("menu-new-game"),
             Some(t("menu-new-game-sub")),
-            if latest.is_some() { INK } else { ON_ACCENT },
+            if quiet_new { INK } else { ON_ACCENT },
         );
         if !state.worlds.is_empty() {
             big_button(
@@ -782,6 +826,16 @@ fn title_page(
                     "menu-worlds-sub",
                     &targs! { "count" => state.worlds.len() as i64 },
                 )),
+                INK,
+            );
+        }
+        if !first_time {
+            lesson(
+                col,
+                ButtonLook {
+                    normal: PANEL,
+                    ..ButtonLook::OUTLINE
+                },
                 INK,
             );
         }

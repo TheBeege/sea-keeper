@@ -1,6 +1,7 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch;
+//!   `tutorial` starts Triton's lesson (`SEA_KEEPER_LESSON=n` opens it at step n).
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
 //! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
@@ -49,15 +50,15 @@ impl Plugin for DevShotPlugin {
         let Ok(start) = crate::appenv::var("START") else {
             return;
         };
-        let start = match start.as_str() {
-            "seeps" => Start::Seeps,
-            "ocean" => Start::OpenOcean,
-            "kelp" => Start::Kelp,
-            "reef" => Start::Reef,
-            "whalefall" => Start::WhaleFall,
-            _ => Start::Vents,
+        let req = if start == "tutorial" {
+            NewGame::Tutorial
+        } else {
+            NewGame::Fresh {
+                start: start_named(&start),
+                name: None,
+            }
         };
-        app.insert_resource(NewGame::Fresh { start, name: None })
+        app.insert_resource(req)
             .insert_resource(ShotTimer(0.0, 0))
             .init_resource::<StartFocus>()
             .add_systems(
@@ -68,6 +69,17 @@ impl Plugin for DevShotPlugin {
                 Update,
                 (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
             );
+    }
+}
+
+fn start_named(name: &str) -> Start {
+    match name {
+        "seeps" => Start::Seeps,
+        "ocean" => Start::OpenOcean,
+        "kelp" => Start::Kelp,
+        "reef" => Start::Reef,
+        "whalefall" => Start::WhaleFall,
+        _ => Start::Vents,
     }
 }
 

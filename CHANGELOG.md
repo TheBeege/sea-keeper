@@ -6,6 +6,14 @@ files or balance.
 
 ## [Unreleased]
 
+### Added
+
+- **Learn with Triton**: a guided practice sea on the title screen. Triton walks new players
+  through the camera, the food chain in the Codex, using a power, letting time run, and
+  helping the first newcomers settle, waiting for each step and making the button it talks
+  about glow. Works with a controller, in all eight languages, can be left at any step, and is
+  never saved. First-time players see it first.
+
 ## [0.3.0] - 2026-12-13
 
 The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,
