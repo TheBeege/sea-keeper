@@ -431,6 +431,7 @@ fn place_key(b: Branch) -> &'static str {
         Branch::Kelp => "guide-welcome-kelp",
         Branch::Reef => "guide-welcome-reef",
         Branch::WhaleFall => "guide-welcome-whalefall",
+        Branch::Polar => "guide-welcome-polar",
     }
 }
 

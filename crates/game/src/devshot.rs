@@ -1,6 +1,6 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch;
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch;
 //!   `tutorial` starts Triton's lesson (`SEA_KEEPER_LESSON=n` opens it at step n).
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
@@ -79,6 +79,7 @@ fn start_named(name: &str) -> Start {
         "kelp" => Start::Kelp,
         "reef" => Start::Reef,
         "whalefall" => Start::WhaleFall,
+        "polar" => Start::Polar,
         _ => Start::Vents,
     }
 }
