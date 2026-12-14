@@ -400,6 +400,7 @@ settings-general-language = भाषा
 settings-general-autosave = ऑटोसेव
 settings-general-where = सेटिंग्स यहाँ सेव होती हैं:
 settings-audio-master = मुख्य आवाज़
+settings-audio-music = संगीत
 settings-audio-ambience = समुद्र की पृष्ठभूमि ध्वनि
 settings-audio-effects = ध्वनि प्रभाव
 settings-audio-mute = सब म्यूट करें
@@ -1100,6 +1101,8 @@ caption-life-seal = सील भौंकती हैं
 caption-life-dolphin = डॉल्फ़िन सीटी बजाती हैं
 caption-life-sperm = स्पर्म व्हेल की क्लिक
 caption-life-orca = ओर्का पुकारती हैं
+caption-music-calm = धीमा संगीत बज रहा है
+caption-music-trouble = बेचैन संगीत: कुछ गड़बड़ है
 # Crash reports and play statistics
 settings-tab-privacy = गोपनीयता
 settings-tab-mods = मॉड

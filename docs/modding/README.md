@@ -94,7 +94,7 @@ Mods can't add a new language yet.
 ### Sounds, icons and fonts
 
 Any other file replaces the game's asset at the same path, such as `audio/ambient.ogg`,
-`audio/calls/humpback_1.ogg` or `icons/bolt.png`. Keep the same format (Ogg Vorbis for sounds, PNG
+`audio/calls/humpback_1.ogg`, `audio/music/reef_1.ogg` or `icons/bolt.png`. Keep the same format (Ogg Vorbis for sounds, PNG
 for icons). New files at new paths aren't used by anything.
 
 ## Load order

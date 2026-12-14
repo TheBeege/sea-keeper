@@ -108,11 +108,12 @@ fn prepare(
     mut captions: ResMut<crate::access::Captions>,
     mut targeting: ResMut<crate::ui::Targeting>,
 ) {
-    // `SETTINGS=access` (or `mods`) opens the settings screen on that page.
+    // `SETTINGS=access`, `audio` or `mods` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
         settings_screen.open = true;
         match tab.as_str() {
             "access" => settings_screen.tab = crate::settings::Tab::Access,
+            "audio" => settings_screen.tab = crate::settings::Tab::Audio,
             "mods" => settings_screen.tab = crate::settings::Tab::Mods,
             _ => {}
         }

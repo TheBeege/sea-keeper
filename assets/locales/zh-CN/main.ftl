@@ -400,6 +400,7 @@ settings-general-language = 语言
 settings-general-autosave = 自动存档
 settings-general-where = 设置保存位置：
 settings-audio-master = 主音量
+settings-audio-music = 音乐
 settings-audio-ambience = 海洋环境音
 settings-audio-effects = 音效
 settings-audio-mute = 全部静音
@@ -1097,6 +1098,8 @@ caption-life-seal = 海豹在吠叫
 caption-life-dolphin = 海豚吹着口哨
 caption-life-sperm = 抹香鲸的咔嗒声
 caption-life-orca = 虎鲸在呼唤
+caption-music-calm = 柔和的音乐响起
+caption-music-trouble = 不安的音乐：出事了
 # Crash reports and play statistics
 settings-tab-privacy = 隐私
 settings-tab-mods = 模组

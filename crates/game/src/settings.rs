@@ -509,9 +509,9 @@ const RESOLUTIONS: [(u32, u32); 7] = [
 #[serde(default)]
 pub struct Settings {
     pub master_volume: f32,
-    /// The sea's own hum and the distant calls. Files from before 0.4 called it
-    /// `music_volume`.
-    #[serde(alias = "music_volume")]
+    /// The soundtrack.
+    pub music_volume: f32,
+    /// The sea's own hum and the distant calls.
     pub ambience_volume: f32,
     /// The life layers: the loops and voices of settled species.
     pub life_volume: f32,
@@ -562,6 +562,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             master_volume: 0.8,
+            music_volume: 0.7,
             ambience_volume: 0.75,
             life_volume: 1.0,
             effects_volume: 1.0,
@@ -609,6 +610,7 @@ impl Settings {
             }
         };
         self.master_volume = unit(self.master_volume);
+        self.music_volume = unit(self.music_volume);
         self.ambience_volume = unit(self.ambience_volume);
         self.life_volume = unit(self.life_volume);
         self.effects_volume = unit(self.effects_volume);
@@ -644,6 +646,11 @@ impl Settings {
     ) -> bool {
         self.bindings.key(a).is_some_and(|k| keys.just_pressed(k))
             || crate::gamepad::just_pressed(pads.iter(), &self.controller, a)
+    }
+
+    /// Volume for the soundtrack (0..1), counting master and mute.
+    pub fn music_level(&self) -> f32 {
+        self.level(self.music_volume)
     }
 
     /// Volume for the ambient bed and distant calls (0..1), counting master and mute.
@@ -904,6 +911,7 @@ pub struct ControlsHint;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Slider {
     Master,
+    Music,
     Ambience,
     Life,
     Effects,
@@ -1156,6 +1164,7 @@ fn on_settings_activate(
                 }
                 Tab::Audio => {
                     s.master_volume = d.master_volume;
+                    s.music_volume = d.music_volume;
                     s.ambience_volume = d.ambience_volume;
                     s.life_volume = d.life_volume;
                     s.effects_volume = d.effects_volume;
@@ -1193,6 +1202,7 @@ fn on_settings_activate(
             let s = &mut *settings;
             let (v, step, lo, hi) = match slider {
                 Slider::Master => (&mut s.master_volume, 0.05, 0.0, 1.0),
+                Slider::Music => (&mut s.music_volume, 0.05, 0.0, 1.0),
                 Slider::Ambience => (&mut s.ambience_volume, 0.05, 0.0, 1.0),
                 Slider::Life => (&mut s.life_volume, 0.05, 0.0, 1.0),
                 Slider::Effects => (&mut s.effects_volume, 0.05, 0.0, 1.0),
@@ -1616,6 +1626,12 @@ fn rebuild_screen(
                             "settings-audio-master",
                             Slider::Master,
                             percent_text(s.master_volume),
+                        );
+                        slider_row(
+                            b,
+                            "settings-audio-music",
+                            Slider::Music,
+                            percent_text(s.music_volume),
                         );
                         slider_row(
                             b,
@@ -2235,11 +2251,11 @@ mod tests {
     }
 
     #[test]
-    fn old_music_volume_becomes_ambience() {
+    fn music_has_its_own_volume() {
         let s = Settings::from_ron("(music_volume: 0.3)").expect("parses");
-        assert_eq!(s.ambience_volume, 0.3);
-        assert_eq!(s.life_volume, 1.0);
-        assert!(!s.to_ron().contains("music_volume"));
+        assert_eq!(s.music_volume, 0.3);
+        assert_eq!(s.ambience_volume, Settings::default().ambience_volume);
+        assert!((s.music_level() - 0.3 * s.master_volume).abs() < 1e-6);
     }
 
     #[test]
