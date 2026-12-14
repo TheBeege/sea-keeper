@@ -32,6 +32,15 @@
             done_line: "Olympus concedes the coast. Bottlenose dolphins each have a signature whistle that works like a name, and they answer when another dolphin copies it. Zeus suspects they have one for him.",
         ),
         (
+            id: "ice_crown",
+            title: "Crown of ice",
+            text: "Settle bowhead whales and polar bears, and narwhals or belugas, in the polar sea.",
+            route: Some(Polar),
+            needs: [["bowhead_whale"], ["polar_bear"], ["narwhal", "beluga"]],
+            reward: 300.0,
+            done_line: "Olympus concedes the ice. Bowheads can live more than 200 years, and hunters have pulled harpoon points from the 1800s out of living ones. Zeus is suddenly very interested in their diet. (Copepods.)",
+        ),
+        (
             id: "orca_capstone",
             title: "Wolves of the sea",
             text: "Settle orcas while every route (deep, open water, coastal) has another top predator settled.",
@@ -43,7 +52,7 @@
     ],
     whale_fall: (
         // Species ids from the tier 6 roster. Ids not in the game are ignored.
-        carcass_species: ["sperm_whale", "cuvier_beaked_whale", "blue_whale", "humpback_whale", "orca"],
+        carcass_species: ["sperm_whale", "cuvier_beaked_whale", "blue_whale", "humpback_whale", "orca", "bowhead_whale"],
         // Natural whale deaths (biomass, map-wide) per carcass that sinks.
         biomass_per_carcass: 1.0,
         max_carcasses: 8,
