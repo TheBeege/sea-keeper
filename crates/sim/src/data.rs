@@ -65,6 +65,11 @@ pub fn load_dir(dir: impl AsRef<Path>) -> Result<GameData, DataError> {
         let extra: SpeciesFile = read(dir, "species.whalefall.ron")?;
         species.species.extend(extra.species);
     }
+    // Polar sea species live in their own file too.
+    if dir.join("species.polar.ron").exists() {
+        let extra: SpeciesFile = read(dir, "species.polar.ron")?;
+        species.species.extend(extra.species);
+    }
     let endgames = if dir.join("endgames.ron").exists() {
         read(dir, "endgames.ron")?
     } else {

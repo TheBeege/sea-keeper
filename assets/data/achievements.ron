@@ -27,6 +27,7 @@
         (id: "ocean_tier_3", title: "Blue yonder", text: "Reach tier 3 in a game started in the open ocean.", kind: StartTier(OpenOcean, 3)),
         (id: "kelp_tier_3", title: "Forest keeper", text: "Reach tier 3 in a game started in the kelp forest.", kind: StartTier(Kelp, 3)),
         (id: "reef_tier_3", title: "Reef builder", text: "Reach tier 3 in a game started on the coral reef.", kind: StartTier(Reef, 3)),
+        (id: "polar_tier_3", title: "Thin ice", text: "Reach tier 3 in a game started in the polar seas.", kind: StartTier(Polar, 3)),
         (id: "whalefall_osedax", title: "Bone eaters", text: "Settle Osedax worms in a game started on a whale fall.", kind: StartSpecies(WhaleFall, "osedax")),
 
         // Naturalist
@@ -44,10 +45,12 @@
         (id: "endgame_ocean_giant", title: "Lord of the open sea", text: "Win the Ocean giant endgame.", kind: Endgame("ocean_giant")),
         (id: "endgame_coastal_ruler", title: "Lord of the coast", text: "Win the Coastal ruler endgame.", kind: Endgame("coastal_ruler")),
         (id: "endgame_orca_capstone", title: "The orca's sea", text: "Win the Wolves of the sea endgame.", kind: Endgame("orca_capstone")),
-        (id: "all_laurels", title: "Crowned in laurels", text: "Win all four endgames.", kind: AllEndgames),
+        (id: "endgame_ice_crown", title: "Lord of the ice", text: "Win the Crown of ice endgame.", kind: Endgame("ice_crown")),
+        (id: "all_laurels", title: "Crowned in laurels", text: "Win every endgame.", kind: AllEndgames),
 
         // Moments
         (id: "sea_bunny", title: "Hop to it", text: "Settle the sea bunny.", kind: Species("sea_bunny")),
+        (id: "narwhal", title: "Unicorn of the sea", text: "Settle narwhals.", kind: Species("narwhal")),
         (id: "whale_fall_seen", title: "A gift from above", text: "See a whale carcass reach the seafloor.", kind: WhaleFall),
         (id: "seep_woken", title: "Wake the seep", text: "Wake a cold seep with Earth-shake.", kind: SeepWoken),
         (id: "vents_5", title: "Ring of fire", text: "Have five vents open at once.", kind: ActiveVents(5)),

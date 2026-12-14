@@ -133,7 +133,7 @@ pub struct BranchLook {
     pub level: usize,
 }
 
-pub const BRANCHES: [BranchLook; 6] = [
+pub const BRANCHES: [BranchLook; 7] = [
     BranchLook {
         start: Start::Vents,
         icon: Icon::Vents,
@@ -173,6 +173,14 @@ pub const BRANCHES: [BranchLook; 6] = [
         blurb: "branch-blurb-reef",
         energy: "branch-energy-reef",
         level: 3,
+    },
+    BranchLook {
+        start: Start::Polar,
+        icon: Icon::Polar,
+        color: ICE,
+        blurb: "branch-blurb-polar",
+        energy: "branch-energy-polar",
+        level: 2,
     },
     BranchLook {
         start: Start::WhaleFall,

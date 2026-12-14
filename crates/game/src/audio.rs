@@ -479,13 +479,15 @@ impl Life {
         Some(match species_id {
             "vent_shrimp" | "yeti_crab" | "vent_crab" | "squat_lobster" | "purple_urchin"
             | "parrotfish" => Life::Crackle,
-            "vent_eelpout" | "grenadier" | "sheephead" | "humphead_wrasse" => Life::Fish,
+            "vent_eelpout" | "grenadier" | "sheephead" | "humphead_wrasse" | "anglerfish" => {
+                Life::Fish
+            }
             "giant_tubeworm" | "vent_mussel" | "pompeii_worm" | "vent_limpet" | "seep_tubeworm"
             | "seep_mussel" | "seep_clam" | "ice_worm" => Life::Vent,
             "krill" | "anchovy" | "sardine" | "lanternfish" | "bluefin_tuna" | "humboldt_squid"
-            | "swordfish" | "mahi_mahi" => Life::School,
+            | "swordfish" | "mahi_mahi" | "arctic_cod" | "bristlemouth" => Life::School,
             "sea_otter" => Life::Otter,
-            "harbor_seal" | "sea_lion" | "elephant_seal" => Life::Seal,
+            "harbor_seal" | "sea_lion" | "elephant_seal" | "ringed_seal" => Life::Seal,
             "common_dolphin" | "bottlenose_dolphin" => Life::Dolphin,
             "sperm_whale" => Life::Sperm,
             "orca" => Life::Orca,

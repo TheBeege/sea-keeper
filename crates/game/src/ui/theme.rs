@@ -34,6 +34,8 @@ pub const SAND: Color = Color::srgb(0.851, 0.78, 0.627);
 pub const SUN: Color = Color::srgb(1.0, 0.827, 0.42);
 /// Whale fall: old bone.
 pub const BONE: Color = Color::srgb(0.902, 0.871, 0.78);
+/// Polar seas: pale sea ice.
+pub const ICE: Color = Color::srgb(0.698, 0.902, 1.0);
 
 /// Ink that reads on a teal or gold button.
 pub const ON_ACCENT: Color = Color::srgb(0.024, 0.133, 0.165);
@@ -58,6 +60,7 @@ pub enum Icon {
     Seeps,
     Reef,
     WhaleFall,
+    Polar,
     Laurel,
     Glory,
     Spring,
@@ -126,6 +129,7 @@ impl Icon {
             Seeps => "icons/seeps.png",
             Reef => "icons/reef.png",
             WhaleFall => "icons/whalefall.png",
+            Polar => "icons/polar.png",
             Laurel => "icons/laurel.png",
             Glory => "icons/glory.png",
             Spring => "icons/spring.png",
@@ -181,7 +185,7 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 61] = {
+pub const ALL_ICONS: [Icon; 62] = {
     use Icon::*;
     [
         Bolt,
@@ -196,6 +200,7 @@ pub const ALL_ICONS: [Icon; 61] = {
         Seeps,
         Reef,
         WhaleFall,
+        Polar,
         Laurel,
         Glory,
         Spring,
@@ -472,6 +477,7 @@ pub fn branch_look(b: sim::Branch) -> (Icon, Color) {
         sim::Branch::Seeps => (Icon::Seeps, VIOLET),
         sim::Branch::Reef => (Icon::Reef, PINK),
         sim::Branch::WhaleFall => (Icon::WhaleFall, BONE),
+        sim::Branch::Polar => (Icon::Polar, ICE),
     }
 }
 

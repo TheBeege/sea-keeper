@@ -109,6 +109,9 @@ struct Haze(usize);
 struct OverlayTile(usize);
 #[derive(Component)]
 struct WaterSurface;
+/// A floe of sea ice on a polar zone; shown while the sim says the zone is frozen.
+#[derive(Component)]
+struct SeaIce(usize);
 #[derive(Component)]
 struct Scenery;
 #[derive(Component)]
@@ -196,6 +199,7 @@ impl Plugin for ViewPlugin {
                 (
                     sync_terrain,
                     sync_haze,
+                    sync_ice,
                     sync_vents,
                     sync_carcasses,
                     animate_plumes,
@@ -251,6 +255,7 @@ fn clear_scene(
             With<Haze>,
             With<OverlayTile>,
             With<WaterSurface>,
+            With<SeaIce>,
             With<VentVisual>,
             With<SeepVisual>,
             With<Critter>,
@@ -281,6 +286,7 @@ fn build_scene(
             With<Haze>,
             With<OverlayTile>,
             With<WaterSurface>,
+            With<SeaIce>,
             With<VentVisual>,
             With<SeepVisual>,
             With<Critter>,
@@ -427,6 +433,42 @@ fn build_scene(
             Visibility::Hidden,
         ));
     }
+    // Sea ice floes over the polar sea: a few irregular slabs per zone, packed close.
+    if let Some(p) = &sim.0.data.world.polar {
+        let rows = (p.rows * world.height as f64).ceil() as usize;
+        let ice_mat = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.88, 0.95, 1.0),
+            perceptual_roughness: 0.55,
+            reflectance: 0.3,
+            ..default()
+        });
+        let floes: Vec<Handle<Mesh>> = (3..7)
+            .map(|n| meshes.add(Cylinder::new(0.5, 1.0).mesh().resolution(n + 2)))
+            .collect();
+        let mut rng = art::meshgen::Rng(9001);
+        for col in 0..world.columns.len().min(rows * world.width) {
+            if !world.cells[World::cell_index(col, 0)].exists {
+                continue;
+            }
+            let c = col_center(world, col);
+            let k = 2 + (col % 2);
+            for i in 0..k {
+                let a = i as f32 / k as f32 * std::f32::consts::TAU + rng.r(0.0, 1.0);
+                let off = Vec3::new(a.cos(), 0.0, a.sin()) * COL * rng.r(0.08, 0.28);
+                let s = COL * rng.r(0.5, 0.72);
+                let mesh = floes[(col + i) % floes.len()].clone();
+                commands.spawn((
+                    SeaIce(col),
+                    Mesh3d(mesh),
+                    MeshMaterial3d(ice_mat.clone()),
+                    Transform::from_translation(c + off + Vec3::Y * rng.r(0.05, 0.2))
+                        .with_rotation(Quat::from_rotation_y(rng.r(0.0, 6.3)))
+                        .with_scale(Vec3::new(s, rng.r(0.25, 0.45), s * rng.r(0.7, 1.0))),
+                    Visibility::Hidden,
+                ));
+            }
+        }
+    }
     let size = Vec2::new(world.width as f32 * COL, world.height as f32 * COL);
     let water_mat = art::material::sea(
         &mut sea,
@@ -526,7 +568,12 @@ fn spawn_gallery(
 ) {
     let origin = Vec3::new(400.0, -4.0, 0.0);
     // `SEA_KEEPER_GALLERY=big` shows only tier 5 and 6, spread out to fit whales.
-    let big = crate::appenv::var("GALLERY").is_ok_and(|v| v == "big");
+    // `SEA_KEEPER_GALLERY=ids:a,b,c` shows just those species, in one row like `big`.
+    let pick: Option<Vec<String>> = crate::appenv::var("GALLERY").ok().and_then(|v| {
+        v.strip_prefix("ids:")
+            .map(|s| s.split(',').map(String::from).collect())
+    });
+    let big = pick.is_some() || crate::appenv::var("GALLERY").is_ok_and(|v| v == "big");
     let ground = art::material::sea(
         &mut sea,
         art::material::base(1.0, 0.95),
@@ -545,8 +592,11 @@ fn spawn_gallery(
     let mut k = 0;
     for (sp, look) in palette.looks.iter().enumerate() {
         let Some(look) = look else { continue };
-        if big && sim.0.data.species[sp].tier < 5 {
-            continue;
+        let id = &sim.0.data.species[sp].id;
+        match &pick {
+            Some(ids) if !ids.contains(id) => continue,
+            None if big && sim.0.data.species[sp].tier < 5 => continue,
+            _ => {}
         }
         let tris: usize = look
             .variants
@@ -659,6 +709,31 @@ fn sync_haze(
         };
         if m.0 != palette.haze[level] {
             m.0 = palette.haze[level].clone();
+        }
+    }
+}
+
+/// Sea ice comes and goes with the polar seasons. Hidden while a map layer or a depth slice is
+/// showing, like the water surface.
+fn sync_ice(
+    sim: Res<SimRes>,
+    slice: Res<DepthSlice>,
+    overlay: Res<Overlay>,
+    mut q: Query<(&SeaIce, &mut Visibility)>,
+) {
+    if !(sim.is_changed() || slice.is_changed() || overlay.is_changed()) {
+        return;
+    }
+    let open = slice.0 == 0 && *overlay == Overlay::None;
+    for (ice, mut vis) in &mut q {
+        let frozen = sim.0.world.columns.get(ice.0).is_some_and(|c| c.ice);
+        let want = if open && frozen {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        };
+        if *vis != want {
+            *vis = want;
         }
     }
 }

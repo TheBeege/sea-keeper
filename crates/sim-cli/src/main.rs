@@ -56,6 +56,7 @@ fn parse_args() -> Args {
                     "kelp" => Start::Kelp,
                     "reef" => Start::Reef,
                     "whalefall" => Start::WhaleFall,
+                    "polar" => Start::Polar,
                     _ => Start::Vents,
                 }
             }
@@ -98,6 +99,7 @@ fn start_branch(start: Start) -> Branch {
         Start::Kelp => Branch::Kelp,
         Start::Reef => Branch::Reef,
         Start::WhaleFall => Branch::WhaleFall,
+        Start::Polar => Branch::Polar,
     }
 }
 
@@ -217,6 +219,12 @@ pub fn focus_policy(sim: &mut Sim, start: Start) {
             }
         }
         Start::OpenOcean => {
+            if try_power(sim, Power::AeolusWinds, center, 25.0) {
+                return;
+            }
+        }
+        Start::Polar => {
+            // The polar bloom runs on winter mixing: blow the winds over it.
             if try_power(sim, Power::AeolusWinds, center, 25.0) {
                 return;
             }
@@ -438,9 +446,9 @@ fn main() {
     let mut est_at: Vec<(usize, u64)> = Vec::new();
     let mut unlocks: Vec<(Power, u64)> = Vec::new();
     let mut goals_done: Vec<(usize, u64)> = Vec::new();
-    let mut first_t3: [Option<u64>; 6] = [None; 6];
+    let mut first_t3 = [None::<u64>; Branch::ALL.len()];
     // first_est[branch][tier]
-    let mut first_est: [[Option<u64>; sim::TIERS]; 6] = [[None; sim::TIERS]; 6];
+    let mut first_est = [[None::<u64>; sim::TIERS]; Branch::ALL.len()];
     let mut probe_acc = [0.0f64; 8];
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
@@ -656,7 +664,7 @@ fn main() {
         Some(t) => format!("{:.0}min", t as f64 * spt / 60.0),
         None => "never".into(),
     };
-    for (b, name) in ["vents", "seeps", "open", "kelp", "reef", "whale"]
+    for (b, name) in ["vents", "seeps", "open", "kelp", "reef", "whale", "polar"]
         .iter()
         .enumerate()
     {

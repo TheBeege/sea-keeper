@@ -336,6 +336,7 @@ fn branch_key(b: Branch) -> &'static str {
         Branch::Kelp => "kelp",
         Branch::Reef => "reef",
         Branch::WhaleFall => "whalefall",
+        Branch::Polar => "polar",
     }
 }
 
@@ -358,6 +359,7 @@ pub fn start_label(s: Start) -> String {
         Start::Kelp => "start-kelp",
         Start::Reef => "start-reef",
         Start::WhaleFall => "start-whalefall",
+        Start::Polar => "start-polar",
     })
 }
 

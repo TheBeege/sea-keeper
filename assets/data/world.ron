@@ -63,6 +63,22 @@
     // Seasons of sustained prey surplus before founders arrive. A lean season costs 2.
     // Triton's conch counts each season twice, so a player who sings to the patch halves the wait.
     tier_attraction_seasons: (3, 3, 6, 40, 40, 24, 32),
+    // The polar sea along the north edge: an Arctic under sea ice. Rows and core are shares of
+    // the map's height. The surface swings less than elsewhere (ice and meltwater buffer it),
+    // freezes over at ice_temp and goes dark in the polar night.
+    polar: Some((
+        rows: 0.2,
+        core: 0.45,
+        surface_temp: -0.6,
+        season_swing: 0.6,
+        twilight_temp: 1.5,
+        ice_temp: -0.9,
+        ice_light: 0.35,
+        polar_night: 0.8,
+        freeze_mixing: 0.6,
+        shelf_depth: 50.0,
+        shelf_width: 0.3,
+    )),
     // Tier 5 and 6 animals only come once a species of the tier below has settled somewhere.
     tier_gate: 5,
 )

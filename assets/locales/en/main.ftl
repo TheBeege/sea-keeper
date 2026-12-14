@@ -943,3 +943,13 @@ mods-restart = Changes to mods take effect the next time you start Sea Keeper.
 mods-open-folder = Open mods folder
 mods-where = Mods folder:
 mods-list-none = no mods
+
+## Polar seas and the deep water column
+
+start-polar = Polar seas
+tab-polar = Polar
+branch-polar = polar seas
+branch-blurb-polar = The frozen far north. Algae grow on the underside of the sea ice, and everything waits for spring.
+branch-energy-polar = sunlight through the ice
+opening-polar = Triton: Lord, the sea is empty and Olympus is laughing. Up north the water is freezing and the winter sun barely rises, but algae are growing on the underside of the ice. Wrap up warm.
+guide-welcome-polar = Your sea starts in the far north, where algae grow under the sea ice. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
