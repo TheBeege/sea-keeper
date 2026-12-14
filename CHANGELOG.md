@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+### Added
+- A soundtrack, synthesized on the game's ancient Greek instruments: water organ chords, lyre
+  and aulos, with a frame drum only when trouble comes. A title theme, two pieces for each
+  biome in its own Greek mode, and two uneasy pieces for when species die out or a god meddles.
+  Pieces are spaced out with long quiet gaps. New Music volume slider; captions mark the music.
+
 ## [0.3.0] - 2026-12-13
 
 The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,
