@@ -7,7 +7,10 @@ files or balance.
 ## [Unreleased]
 
 ### Added
-
+- A soundtrack, synthesized on the game's ancient Greek instruments: water organ chords, lyre
+  and aulos, with a frame drum only when trouble comes. A title theme, two pieces for each
+  biome in its own Greek mode, and two uneasy pieces for when species die out or a god meddles.
+  Pieces are spaced out with long quiet gaps. New Music volume slider; captions mark the music.
 - **Learn with Triton**: a guided practice sea on the title screen. Triton walks new players
   through the camera, the food chain in the Codex, using a power, letting time run, and
   helping the first newcomers settle, waiting for each step and making the button it talks

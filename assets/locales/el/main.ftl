@@ -369,6 +369,7 @@ settings-general-language = Γλώσσα
 settings-general-autosave = Αυτόματη αποθήκευση
 settings-general-where = Οι ρυθμίσεις αποθηκεύονται στο:
 settings-audio-master = Κύρια ένταση
+settings-audio-music = Μουσική
 settings-audio-ambience = Ήχοι της θάλασσας
 settings-audio-life = Θαλάσσια ζωή
 settings-audio-background = Σίγαση στο παρασκήνιο
@@ -1146,6 +1147,8 @@ caption-life-seal = Οι φώκιες γαβγίζουν
 caption-life-dolphin = Τα δελφίνια σφυρίζουν
 caption-life-sperm = Κλικ φυσητήρα
 caption-life-orca = Οι όρκες καλούν
+caption-music-calm = Ακούγεται ήρεμη μουσική
+caption-music-trouble = Ανήσυχη μουσική: κάτι δεν πάει καλά
 
 ## Graphics settings
 settings-tab-graphics = Γραφικά

@@ -147,7 +147,7 @@ const CALLS: [(&str, &[&str]); 11] = [
 
 /// Cues waiting to be played this frame.
 #[derive(Resource, Default)]
-pub struct SfxQueue(Vec<Sfx>);
+pub struct SfxQueue(Vec<Sfx>, u32);
 
 impl SfxQueue {
     /// Queue one cue (at most one of each per frame).
@@ -157,7 +157,18 @@ impl SfxQueue {
         }
     }
 
+    /// How much went wrong in the sea since the music last asked (see `music`): a species
+    /// dying out counts 1, a god meddling 2.
+    pub fn take_trouble(&mut self) -> u32 {
+        std::mem::take(&mut self.1)
+    }
+
     pub fn push_event(&mut self, ev: &SimEvent) {
+        self.1 += match ev {
+            SimEvent::Collapsed { .. } => 1,
+            SimEvent::MeddleComing { .. } => 2,
+            _ => 0,
+        };
         let cue = match ev {
             SimEvent::Arrived { .. } => Sfx::Arrived,
             SimEvent::Established { .. } => Sfx::Settled,
@@ -194,7 +205,7 @@ impl SfxQueue {
 
 /// `SEA_KEEPER_MUTE` silences the game for this run without touching saved settings.
 #[derive(Resource)]
-struct ForceMute(bool);
+pub(crate) struct ForceMute(bool);
 
 /// Loudness before the player's volume settings. The files are already balanced against
 /// each other (see `TARGET` in `tools/gen_audio.py`), so these only set the overall mix.
@@ -250,21 +261,24 @@ impl Plugin for AudioFxPlugin {
 }
 
 /// Channel volumes after the player's settings, forced mute and muting in the background.
-struct Levels {
+pub(crate) struct Levels {
+    pub music: f32,
     ambience: f32,
     life: f32,
     effects: f32,
 }
 
-fn levels(settings: &Settings, force: &ForceMute, bg: &InBackground) -> Levels {
+pub(crate) fn levels(settings: &Settings, force: &ForceMute, bg: &InBackground) -> Levels {
     if force.0 || (bg.on && settings.mute_in_background) {
         Levels {
+            music: 0.0,
             ambience: 0.0,
             life: 0.0,
             effects: 0.0,
         }
     } else {
         Levels {
+            music: settings.music_level(),
             ambience: settings.ambience_level(),
             life: settings.life_level(),
             effects: settings.effects_level(),

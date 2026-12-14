@@ -399,6 +399,7 @@ settings-general-language = 언어
 settings-general-autosave = 자동 저장
 settings-general-where = 설정 저장 위치:
 settings-audio-master = 전체 음량
+settings-audio-music = 음악
 settings-audio-ambience = 바다 배경음
 settings-audio-effects = 효과음
 settings-audio-mute = 모두 음소거
@@ -1096,6 +1097,8 @@ caption-life-seal = 물범이 짖습니다
 caption-life-dolphin = 돌고래가 휘파람을 붑니다
 caption-life-sperm = 향유고래의 딸깍 소리
 caption-life-orca = 범고래가 웁니다
+caption-music-calm = 잔잔한 음악이 흐른다
+caption-music-trouble = 불안한 음악: 무언가 잘못되었다
 # Crash reports and play statistics
 settings-tab-privacy = 개인정보
 consent-title = Sea Keeper 개선을 도와주시겠어요?
