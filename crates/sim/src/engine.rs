@@ -291,6 +291,8 @@ pub enum Start {
     Reef,
     /// Unlocked by the player's first settled whale: starts on a fresh whale carcass.
     WhaleFall,
+    /// The polar sea in the far north, starting from ice algae and a spring bloom.
+    Polar,
 }
 
 /// The whole simulation. Owns no rendering or input state.
@@ -499,6 +501,11 @@ impl Sim {
                     sim.environment_step();
                 }
                 sim.seed_established("whalefall_bacteria");
+            }
+            Start::Polar => {
+                sim.environment_step();
+                sim.seed_established("ice_algae");
+                sim.seed_established("phaeocystis");
             }
         }
         sim.check_unlocks();

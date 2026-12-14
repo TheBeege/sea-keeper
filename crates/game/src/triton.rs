@@ -13,6 +13,7 @@ pub fn opening_line(start: Start) -> String {
         Start::Kelp => "opening-kelp",
         Start::Reef => "opening-reef",
         Start::WhaleFall => "opening-whalefall",
+        Start::Polar => "opening-polar",
     })
 }
 

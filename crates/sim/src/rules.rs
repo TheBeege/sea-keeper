@@ -134,19 +134,21 @@ impl Sim {
     }
 
     /// Big animals only come to a sea that already has the tier below them: a species of
-    /// tier `WorldConfig::tier_gate` or higher needs some species one tier down settled
-    /// first. Without this, whales would turn up as soon as there was enough krill.
+    /// tier `WorldConfig::tier_gate` or higher needs some species one tier down, on its own
+    /// route, settled first. Without this, whales would turn up as soon as there was enough
+    /// krill, and a walrus in the far north would open the way for sea lions down the coast.
     pub fn tier_gate_open(&self, s: usize) -> bool {
         let gate = self.data.world.tier_gate;
         let tier = self.data.species[s].tier;
+        let route = self.data.species[s].branch.route();
         if gate == 0 || tier < gate {
             return true;
         }
-        self.data
-            .species
-            .iter()
-            .enumerate()
-            .any(|(j, o)| o.tier + 1 == tier && self.rules[j].state == SpeciesState::Established)
+        self.data.species.iter().enumerate().any(|(j, o)| {
+            o.tier + 1 == tier
+                && o.branch.route() == route
+                && self.rules[j].state == SpeciesState::Established
+        })
     }
 
     /// Put `amount` of species `s` into its best cells (up to 4), by food score.
@@ -177,7 +179,9 @@ impl Sim {
                 return true;
             }
             let t = self.world.cells[c].temperature - now;
-            t + lo_off >= def.temp_range.0 && t + hi_off <= def.temp_range.1
+            // Open water never cools below freezing, however hard winter bites.
+            (t + lo_off).max(crate::defs::SEAWATER_FREEZING) >= def.temp_range.0
+                && t + hi_off <= def.temp_range.1
         };
         let any_year_round = (0..self.world.n_cells())
             .filter(|&c| in_patch.as_ref().is_none_or(|v| v[c / SLOTS]))

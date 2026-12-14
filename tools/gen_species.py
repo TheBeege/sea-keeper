@@ -193,6 +193,27 @@ sp(id="grenadier", name="Grenadier", branch="Vents", tier=4, role="Consumer",
    bands=["Seafloor"], temp_range=(1.0,20.0), movement="Swimmer", mass=2000.0, breed=ALL, off=1.0,
    fact="Grenadiers, also called rattails, are among the most abundant fishes on the deep seafloor, and they find food partly by smell.", **T4)
 
+# ---------- The deep water column (open-ocean branch): life on marine snow ----------
+# The twilight and midnight zones run on what falls from the sunlit sea above.
+T3 = dict(attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
+          mvp=5.0, founder=10.0, est=4, glory=1.5)
+sp(id="bristlemouth", name="Bristlemouth", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("copepods",1.0),("detritus",0.4),("krill",0.3)],
+   bands=["Twilight"], temp_range=(2.0,20.0), movement="Migrator", mass=1.0, breed=ALL, off=1.0,
+   fact="Bristlemouths are finger-sized fish named for their needle-like teeth, and they may be the most numerous vertebrates on Earth, outnumbering every bird and mammal. Almost nobody has heard of them.", **T3)
+sp(id="vampire_squid", name="Vampire squid", branch="OpenOcean", tier=3, role="Consumer",
+   diet=[("detritus",1.0)],
+   bands=["Midnight"], temp_range=(1.0,10.0), movement="Drifter", mass=300.0, breed=ALL, off=1.0,
+   fact="Despite the name, the vampire squid eats marine snow: dead plankton, droppings and other crumbs drifting down from above. It fishes with a sticky filament up to eight times its body length, then rolls its catch in mucus and eats the ball.", **T3)
+sp(id="anglerfish", name="Deep-sea anglerfish", branch="OpenOcean", tier=4, role="Consumer",
+   diet=[("bristlemouth",1.0),("lanternfish",0.6),("vampire_squid",0.3)],
+   bands=["Midnight"], temp_range=(1.0,12.0), movement="Migrator", mass=500.0, breed=ALL, off=1.0,
+   fact="Female anglerfish dangle a glowing lure lit by bacteria. In some species the tiny males bite onto a female and fuse with her for life, sharing her blood, and they get away with it because those species have dropped part of their immune system.", **T4)
+sp(id="stoplight_loosejaw", name="Stoplight loosejaw", branch="OpenOcean", tier=4, role="Consumer",
+   diet=[("bristlemouth",1.0),("lanternfish",0.6)],
+   bands=["Twilight"], temp_range=(2.0,18.0), movement="Migrator", mass=50.0, breed=ALL, off=1.0,
+   fact="The stoplight loosejaw shines a red searchlight that almost nothing else in the deep can see, and it can see red itself thanks to a pigment it gets, oddly, from chlorophyll in the copepods it eats. Its jaw has no floor, so it can snap shut fast.", **T4)
+
 # ---------- Kelp forest (coastal route): the shallow, cool, nutrient-fed western shelf ----------
 SHALLOW = 50.0  # giant kelp rarely grows deeper than about 40 m
 sp(id="giant_kelp", name="Giant kelp", branch="Kelp", tier=1, role="Producer", energy="Light",
@@ -379,39 +400,114 @@ sp(id="bottlenose_dolphin", name="Bottlenose dolphin", branch="Kelp", tier=6, ro
    fact="Bottlenose dolphins have signature whistles that work like names, and they remember the whistles of old companions after 20 years apart. Most of us can't manage that at a school reunion.", **T6)
 sp(id="orca", name="Orca", branch="OpenOcean", tier=6, role="Consumer",
    diet=[("harbor_seal",1.0),("sea_lion",1.0),("elephant_seal",1.0),("bluefin_tuna",0.4),
-         ("common_dolphin",0.2),("great_white",0.2),("humpback_whale",0.05),("blue_whale",0.02)],
+         ("common_dolphin",0.2),("great_white",0.2),("humpback_whale",0.05),("blue_whale",0.02),
+         ("beluga",0.3),("narwhal",0.3)],
    bands=LIGHT, temp_range=(-2.0,30.0), movement="Swimmer", mass=4000000.0, breed=ALL, off=1.0,
    fact="Orcas hunt seals, sharks, dolphins and even blue whales. Off South Africa, two orcas called Port and Starboard kill great white sharks and eat only the liver, and the great whites have largely moved out.", **T6)
+
+# ---------- Polar seas: the Arctic in the far north, under sea ice ----------
+# Lives in species.polar.ron. Temperatures follow the polar sea (world.ron `polar`).
+POLAR_SHELF = 100.0  # walruses feed on the bottom within about 80 m of the surface
+sp(id="ice_algae", name="Ice algae", branch="Polar", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",1.0,0.15),("Iron",0.02,0.005),("Silica",0.5,0.12)], mu=0.6, k_energy=0.05, space_cap=150.0,
+   efficiency=1.0, mortality=0.06, crowding=0.002, bands=LIGHT, temp_range=(-2.0,3.0), movement=("Sessile",0.05), mass=1e-8,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="The diatom Melosira arctica hangs in strands under the sea ice, some of them several meters long. When the ice melts, clumps of it sink fast and feed the seafloor thousands of meters below.")
+sp(id="phaeocystis", name="Phaeocystis", branch="Polar", tier=1, role="Producer", energy="Light",
+   needs=[("Nitrate",1.0,0.15),("Iron",0.03,0.005)], mu=0.8, k_energy=0.25, space_cap=200.0,
+   efficiency=1.0, mortality=0.08, crowding=0.002, bands=LIGHT, temp_range=(-2.0,8.0), movement="Drifter", mass=1e-9,
+   breed=ALL, off=1.0, mvp=20.0, founder=40.0, est=2, glory=0.5,
+   fact="Phaeocystis cells can live alone or club together in balls of jelly holding thousands of cells, big enough to see. Their blooms help give the sea its smell, which seabirds follow to find food.")
+sp(id="arctic_copepod", name="Arctic copepod", branch="Polar", tier=2, role="Consumer",
+   diet=[("ice_algae",1.0),("phaeocystis",0.6),("diatoms",0.6)], space_cap=40.0,
+   attack=0.2, handling=2.0, efficiency=0.3, mortality=0.02, crowding=0.001,
+   bands=LIGHT, temp_range=(-2.0,10.0), movement="Drifter", mass=0.005, breed=["Spring","Summer"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Arctic Calanus copepods gorge on the spring bloom and store it as oil, which can be more than half their dry weight. Then they sink hundreds of meters, sometimes over a kilometer, and sleep through the winter.")
+sp(id="ice_amphipod", name="Ice amphipod", branch="Polar", tier=2, role="Consumer",
+   diet=[("ice_algae",1.0),("detritus",0.3)], space_cap=40.0,
+   attack=0.15, handling=2.5, efficiency=0.3, mortality=0.03, crowding=0.001,
+   bands=LIGHT, temp_range=(-2.0,4.0), movement="Swimmer", mass=0.5, breed=["Winter","Spring"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5,
+   fact="Gammarus wilkitzkii spends its whole life clinging to the underside of the sea ice, grazing the algae there. It lives nowhere else on Earth, so it rides the ice wherever the ice goes.")
+sp(id="arctic_clam", name="Truncate softshell clam", branch="Polar", tier=2, role="Consumer",
+   diet=[("detritus",1.0)],
+   attack=0.06, handling=3.0, efficiency=0.25, mortality=0.006, crowding=0.0005,
+   bands=["Seafloor"], temp_range=(-2.0,8.0), movement=("Sessile",0.02), mass=60.0, breed=["Summer"], off=0.4,
+   mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=POLAR_SHELF,
+   fact="Mya truncata lives buried in Arctic mud and sips food from the water through a siphon that stretches to four times the length of its shell. Clams like it are the walrus's favorite meal.")
+sp(id="arctic_cod", name="Arctic cod", branch="Polar", tier=3, role="Consumer",
+   diet=[("arctic_copepod",1.0),("ice_amphipod",0.7)],
+   attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
+   bands=LIGHT, temp_range=(-2.0,8.0), movement="Swimmer", mass=50.0, breed=["Winter","Spring"], off=0.3,
+   mvp=5.0, founder=10.0, est=4, glory=1.5,
+   fact="Arctic cod live farther north than any other fish, past 84° N. Antifreeze proteins in their blood stop ice crystals from growing, and young ones hide in cracks in the sea ice. Seals, belugas, narwhals and seabirds all run on them.")
+sp(id="ringed_seal", name="Ringed seal", branch="Polar", tier=4, role="Consumer",
+   diet=[("arctic_cod",1.0)],
+   bands=LIGHT, temp_range=(-2.0,10.0), movement="Swimmer", mass=60000.0, breed=["Spring"], off=0.5,
+   fact="Ringed seals keep breathing holes open all winter by scratching at the ice with their heavy claws. Mothers dig snow caves on top of the ice above a hole, and the pups are born inside.", **T4)
+sp(id="beluga", name="Beluga", branch="Polar", tier=5, role="Consumer",
+   diet=[("arctic_cod",1.0)],
+   bands=LIGHT, temp_range=(-2.0,15.0), movement="Swimmer", mass=1200000.0, breed=["Summer"], off=0.7,
+   fact="Belugas are called the canaries of the sea for their whistles, squeals, chirps and clicks. Unlike most whales, their neck bones aren't fused, so they can nod and turn their heads.", **T5)
+sp(id="narwhal", name="Narwhal", branch="Polar", tier=5, role="Consumer",
+   diet=[("arctic_cod",1.0)],
+   bands=LIGHT, temp_range=(-2.0,8.0), movement="Diver", mass=1300000.0, breed=["Summer"], off=0.7,
+   fact="A narwhal's tusk is a tooth: usually the left one, spiraling out through the upper lip of a male for up to about 3 meters. Narwhals dive to about 1,200 meters to catch cod and halibut.", **T5)
+sp(id="walrus", name="Walrus", branch="Polar", tier=5, role="Consumer",
+   diet=[("arctic_clam",1.0)],
+   bands=LIGHT, temp_range=(-2.0,10.0), movement="Diver", mass=1200000.0, breed=["Spring"], off=0.7, max_depth=POLAR_SHELF,
+   fact="Walruses find clams in the mud with their sensitive whiskers, then suck the soft parts out of the shell without chewing. An adult can eat 3,000 to 6,000 clams in one meal.", **T5)
+sp(id="bowhead_whale", name="Bowhead whale", branch="Polar", tier=6, role="Consumer",
+   diet=[("arctic_copepod",1.0),("krill",0.4),("ice_amphipod",0.2)],
+   bands=LIGHT, temp_range=(-2.0,6.0), movement="Swimmer", mass=75000000.0, breed=["Spring"], off=0.7,
+   fact="Bowheads can live over 200 years. Hunters in Alaska have found stone and iron harpoon points from the 1800s inside living whales, and bowheads break breathing holes through sea ice with their heavy skulls.", **T6)
+sp(id="polar_bear", name="Polar bear", branch="Polar", tier=6, role="Consumer",
+   diet=[("ringed_seal",1.0),("beluga",0.1),("walrus",0.05)],
+   bands=LIGHT, temp_range=(-2.0,6.0), movement="Swimmer", mass=450000.0, breed=["Winter"], off=0.7,
+   fact="Polar bears are officially marine mammals: they spend most of their lives on the sea ice and hunt mainly ringed seals. In the Canadian High Arctic one bear kills about 43 ringed seals a year, many of them pups.", **T6)
+sp(id="greenland_shark", name="Greenland shark", branch="Polar", tier=6, role="Consumer",
+   diet=[("ringed_seal",1.0),("arctic_cod",0.6)],
+   bands=["Twilight"], temp_range=(-2.0,10.0), movement="Migrator", mass=400000.0, breed=["Summer"], off=0.7,
+   fact="Radiocarbon in their eye lenses suggests Greenland sharks live at least 272 years and maybe more than 500, longer than any other animal with a backbone. They grow about a centimeter a year and only mature at around 150.", **T6)
 
 def f(x):
     if isinstance(x,float): return repr(x) if 'e' not in repr(x) else repr(x)
     return str(x)
-out = ["// MVP species. Numbers are tunable starting values, not measurements.","// Facts are real; see the technical design for sources.","(","    species: ["]
-for s in S:
-    L=[]
-    L.append(f'id: "{s["id"]}"'); L.append(f'name: "{s["name"]}"'); L.append(f'branch: {s["branch"]}')
-    L.append(f'tier: {s["tier"]}'); L.append(f'role: {s["role"]}')
-    if "energy" in s: L.append(f'energy: Some({s["energy"]})')
-    if s.get("needs"): L.append('needs: [' + ", ".join(f'(nutrient: {n}, k: {k}, stoich: {st})' for n,k,st in s["needs"]) + ']')
-    for key in ["mu","k_energy","space_cap"]:
-        if key in s: L.append(f'{key}: {float(s[key])}')
-    if s.get("diet"): L.append('diet: [' + ", ".join(f'(food: "{a}", preference: {b})' for a,b in s["diet"]) + ']')
-    for key in ["attack","handling"]:
-        if key in s: L.append(f'{key}: {s[key]}')
-    for key in ["efficiency","mortality","crowding"]: L.append(f'{key}: {s[key]}')
-    L.append('bands: [' + ", ".join(s["bands"]) + ']')
-    L.append(f'temp_range: ({float(s["temp_range"][0])}, {float(s["temp_range"][1])})')
-    if "vent" in s: L.append(f'needs_vent_within: Some({s["vent"]})')
-    if "seep" in s: L.append(f'needs_seep_within: Some({s["seep"]})')
-    if "max_depth" in s: L.append(f'max_depth: Some({float(s["max_depth"])})')
-    m=s["movement"]
-    L.append('movement: ' + (f'Sessile(larval_share: {m[1]})' if isinstance(m,tuple) else m))
-    L.append(f'body_mass_g: {float(s["mass"])}')
-    L.append('breeding_seasons: [' + ", ".join(s["breed"]) + ']')
-    L.append(f'off_season_factor: {float(s["off"])}')
-    L.append(f'mvp: {s["mvp"]}'); L.append(f'founder_biomass: {s["founder"]}'); L.append(f'establish_seasons: {EST_BY_TIER.get(s["tier"], s["est"])}')
-    L.append(f'glory: {s["glory"]}'); L.append('fact: "' + s["fact"].replace('"','\\"') + '"')
-    out.append("        (\n" + ",\n".join("            "+x for x in L) + ",\n        ),")
-out.append("    ],"); out.append(")")
-open(sys.argv[1],"w").write("\n".join(out)+"\n")
-print(len(S))
+def render(species, header):
+  out = header + ["(", "    species: ["]
+  for s in species:
+      L=[]
+      L.append(f'id: "{s["id"]}"'); L.append(f'name: "{s["name"]}"'); L.append(f'branch: {s["branch"]}')
+      L.append(f'tier: {s["tier"]}'); L.append(f'role: {s["role"]}')
+      if "energy" in s: L.append(f'energy: Some({s["energy"]})')
+      if s.get("needs"): L.append('needs: [' + ", ".join(f'(nutrient: {n}, k: {k}, stoich: {st})' for n,k,st in s["needs"]) + ']')
+      for key in ["mu","k_energy","space_cap"]:
+          if key in s: L.append(f'{key}: {float(s[key])}')
+      if s.get("diet"): L.append('diet: [' + ", ".join(f'(food: "{a}", preference: {b})' for a,b in s["diet"]) + ']')
+      for key in ["attack","handling"]:
+          if key in s: L.append(f'{key}: {s[key]}')
+      for key in ["efficiency","mortality","crowding"]: L.append(f'{key}: {s[key]}')
+      L.append('bands: [' + ", ".join(s["bands"]) + ']')
+      L.append(f'temp_range: ({float(s["temp_range"][0])}, {float(s["temp_range"][1])})')
+      if "vent" in s: L.append(f'needs_vent_within: Some({s["vent"]})')
+      if "seep" in s: L.append(f'needs_seep_within: Some({s["seep"]})')
+      if "max_depth" in s: L.append(f'max_depth: Some({float(s["max_depth"])})')
+      m=s["movement"]
+      L.append('movement: ' + (f'Sessile(larval_share: {m[1]})' if isinstance(m,tuple) else m))
+      L.append(f'body_mass_g: {float(s["mass"])}')
+      L.append('breeding_seasons: [' + ", ".join(s["breed"]) + ']')
+      L.append(f'off_season_factor: {float(s["off"])}')
+      L.append(f'mvp: {s["mvp"]}'); L.append(f'founder_biomass: {s["founder"]}'); L.append(f'establish_seasons: {EST_BY_TIER.get(s["tier"], s["est"])}')
+      L.append(f'glory: {s["glory"]}'); L.append('fact: "' + s["fact"].replace('"','\\"') + '"')
+      out.append("        (\n" + ",\n".join("            "+x for x in L) + ",\n        ),")
+  out.append("    ],"); out.append(")")
+  return "\n".join(out)+"\n"
+
+MAIN = [s for s in S if s["branch"] != "Polar"]
+POLAR = [s for s in S if s["branch"] == "Polar"]
+open(sys.argv[1],"w").write(render(MAIN, ["// MVP species. Numbers are tunable starting values, not measurements.","// Facts are real; see the technical design for sources."]))
+# Usage: gen_species.py assets/data/species.mvp.ron assets/data/species.polar.ron
+if len(sys.argv) > 2:
+    open(sys.argv[2],"w").write(render(POLAR, ["// Polar sea species: the Arctic under the sea ice in the far north. Loaded after","// species.mvp.ron. Facts are real; sources in the pull request that added them."]))
+print(len(MAIN), len(POLAR))

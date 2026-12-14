@@ -1,6 +1,6 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
 //! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
@@ -55,6 +55,7 @@ impl Plugin for DevShotPlugin {
             "kelp" => Start::Kelp,
             "reef" => Start::Reef,
             "whalefall" => Start::WhaleFall,
+            "polar" => Start::Polar,
             _ => Start::Vents,
         };
         app.insert_resource(NewGame::Fresh { start, name: None })

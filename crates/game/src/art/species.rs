@@ -1832,9 +1832,795 @@ pub fn recipe(id: &str) -> Option<Recipe> {
             swim(0.06, 0.8, 3.0, 0.05),
             SWIM_SLOW,
         ),
+        // ---------------- The deep water column ----------------
+        "bristlemouth" => Recipe::new(
+            build(|mb| {
+                school(mb, 5, Vec3::new(0.45, 0.25, 0.45), 1301, |mb, s| {
+                    fish(
+                        mb,
+                        &Fish {
+                            len: 0.4,
+                            height: 0.08,
+                            width: 0.05,
+                            peak: 0.3,
+                            snout: 0.7,
+                            peduncle: 0.25,
+                            dorsal: vec![(0.5, 0.62, 0.4, 0.2)],
+                            anal: vec![(0.5, 0.75, 0.4, 0.2)],
+                            back: rgb(0.1, 0.1, 0.12),
+                            belly: rgb(0.2, 0.2, 0.24),
+                            fin: rgb(0.15, 0.15, 0.18),
+                            eye: 0.12,
+                            photophores: 6,
+                            lite: true,
+                            ..default()
+                        },
+                        s,
+                    )
+                })
+            }),
+            swim(0.04, 6.0, 5.0, 0.15),
+            SWIM,
+        )
+        .glow(LinearRgba::rgb(0.3, 1.6, 3.0), 0.5),
+        "vampire_squid" => Recipe::new(
+            build(|mb| vampire_squid(mb, 1311)),
+            Motion::Pulse {
+                amp: 0.1,
+                speed: 0.9,
+                k: 2.0,
+            },
+            Habit::Drift,
+        )
+        .shiny(0.5)
+        .glow(LinearRgba::rgb(0.4, 1.4, 3.5), 0.7)
+        .crowd(3),
+        "anglerfish" => Recipe::new(
+            build(|mb| anglerfish(mb, 1321)),
+            swim(0.03, 1.5, 3.0, 0.2),
+            SWIM_SLOW,
+        )
+        .shiny(0.3)
+        .glow(LinearRgba::rgb(0.6, 2.8, 3.4), 0.6)
+        .crowd(3),
+        "stoplight_loosejaw" => Recipe::new(
+            build(|mb| loosejaw(mb, 1331)),
+            swim(0.06, 3.5, 6.0, 0.05),
+            SWIM,
+        )
+        .shiny(0.3)
+        .glow(LinearRgba::rgb(3.5, 0.3, 0.2), 0.4)
+        .crowd(4),
+
+        // ---------------- Polar seas ----------------
+        // Ice algae and Phaeocystis are drawn as plankton haze, like the other drifting algae.
+        "arctic_copepod" => Recipe::new(
+            build(|mb| copepod_swarm(mb, 10, rgb(0.92, 0.32, 0.18), 1401)),
+            swim(0.015, 8.0, 3.0, 1.0),
+            Habit::Drift,
+        ),
+        "ice_amphipod" => Recipe::new(
+            build(|mb| {
+                school(mb, 4, Vec3::new(0.4, 0.15, 0.4), 1411, |mb, s| {
+                    shrimp(mb, 0.32, rgb(0.95, 0.62, 0.42), false, true, s)
+                })
+            }),
+            swim(0.02, 5.0, 4.0, 0.2),
+            Habit::Swim {
+                range: 0.8,
+                speed: 0.3,
+            },
+        ),
+        "arctic_clam" => Recipe::new(
+            build(|mb| {
+                shell_bed(
+                    mb,
+                    7,
+                    0.42,
+                    0.3,
+                    rgb(0.86, 0.83, 0.76),
+                    rgb(0.58, 0.52, 0.44),
+                    0.35,
+                    1421,
+                );
+                // Siphons poking up out of the mud.
+                let mut rng = Rng(1422);
+                for _ in 0..7 {
+                    let a = rng.r(0.0, TAU);
+                    let r = rng.r(0.05, 0.42);
+                    let base = Vec3::new(a.cos() * r, 0.0, a.sin() * r);
+                    let h = rng.r(0.18, 0.34);
+                    mb.tube(
+                        &[
+                            base,
+                            base + Vec3::new(rng.r(-0.03, 0.03), h, rng.r(-0.03, 0.03)),
+                        ],
+                        |u| 0.035 * (1.0 - 0.2 * u),
+                        5,
+                        true,
+                        |u, _| Paint::new(rgb(0.78, 0.68, 0.6).lerp(rgb(0.5, 0.38, 0.32), u)),
+                        |u| u,
+                    );
+                }
+            }),
+            Motion::Sway {
+                amp: 0.02,
+                speed: 0.8,
+                k: 2.0,
+            },
+            Habit::Bottom,
+        ),
+        "arctic_cod" => Recipe::new(
+            build(|mb| {
+                school(mb, 4, Vec3::new(0.45, 0.2, 0.45), 1431, |mb, s| {
+                    fish(
+                        mb,
+                        &Fish {
+                            len: 0.6,
+                            height: 0.12,
+                            width: 0.08,
+                            peak: 0.3,
+                            snout: 0.35,
+                            peduncle: 0.1,
+                            tail: Tail::Round(0.7),
+                            dorsal: vec![
+                                (0.25, 0.38, 0.35, 0.1),
+                                (0.42, 0.58, 0.3, 0.1),
+                                (0.62, 0.8, 0.3, 0.1),
+                            ],
+                            anal: vec![(0.42, 0.6, 0.3, 0.1), (0.62, 0.8, 0.3, 0.1)],
+                            back: rgb(0.45, 0.4, 0.32),
+                            belly: rgb(0.85, 0.85, 0.82),
+                            fin: rgb(0.4, 0.38, 0.33),
+                            pattern: Pattern::Spots(rgb(0.25, 0.22, 0.18), 0.3),
+                            eye: 0.18,
+                            lite: true,
+                            ..default()
+                        },
+                        s,
+                    )
+                })
+            }),
+            swim(0.05, 5.0, 5.0, 0.12),
+            SWIM,
+        )
+        .shiny(0.35),
+        "ringed_seal" => Recipe::new(
+            build(|mb| {
+                pinniped(
+                    mb,
+                    &Pinniped {
+                        len: 1.5,
+                        girth: 0.5,
+                        back: rgb(0.34, 0.36, 0.38),
+                        belly: rgb(0.7, 0.7, 0.68),
+                        trunk: false,
+                        ears: false,
+                        flipper: 0.14,
+                    },
+                    1441,
+                );
+                // The pale rings on the back that give the seal its name.
+                let mut rng = Rng(1442);
+                for _ in 0..26 {
+                    let z = rng.r(-0.55, 0.45);
+                    let a = rng.r(-1.1, 1.1);
+                    let r = 0.23 * (1.0 - (z / 0.75).powi(2)).max(0.2).sqrt();
+                    let c = Vec3::new(a.sin() * r, a.cos() * r, z);
+                    let n = c.normalize_or_zero();
+                    for k in 0..5 {
+                        let b = k as f32 / 5.0 * TAU;
+                        let tangent = n.cross(Vec3::Z).normalize_or_zero();
+                        let off = (tangent * b.cos() + Vec3::Z * b.sin()) * 0.035;
+                        mb.blob(
+                            c + off + n * 0.01,
+                            Vec3::splat(0.012),
+                            4,
+                            2,
+                            Paint::new(rgb(0.78, 0.78, 0.76)),
+                        );
+                    }
+                }
+            }),
+            swim(0.08, 2.6, 3.0, 0.15),
+            SWIM_WIDE,
+        )
+        .shiny(0.35)
+        .crowd(5),
+        "beluga" => Recipe::new(
+            build(|mb| {
+                whale(
+                    mb,
+                    &Whale {
+                        len: 3.0,
+                        girth: 0.82,
+                        width: 0.78,
+                        peak: 0.38,
+                        snout: 0.35,
+                        back: rgb(0.93, 0.94, 0.93),
+                        belly: rgb(0.96, 0.96, 0.95),
+                        coat: Coat::Plain,
+                        // No dorsal fin, only a low ridge: handy under sea ice.
+                        dorsal: (0.5, 0.0, 0.0),
+                        flipper: 0.12,
+                        fluke: 0.26,
+                        beak: 0.03,
+                        jaw: false,
+                    },
+                    1451,
+                );
+                // The round, squishy melon on the forehead.
+                mb.blob(
+                    Vec3::new(0.0, 0.16, 1.3),
+                    Vec3::new(0.25, 0.24, 0.24),
+                    8,
+                    5,
+                    Paint::new(rgb(0.95, 0.96, 0.95)),
+                );
+            }),
+            fluke(0.08, 1.8, 3.0, 0.08),
+            CRUISE,
+        )
+        .shiny(0.3)
+        .crowd(4),
+        "narwhal" => Recipe::new(
+            build(|mb| {
+                whale(
+                    mb,
+                    &Whale {
+                        len: 3.0,
+                        girth: 0.72,
+                        width: 0.68,
+                        peak: 0.36,
+                        snout: 0.3,
+                        back: rgb(0.32, 0.33, 0.35),
+                        belly: rgb(0.88, 0.88, 0.86),
+                        coat: Coat::Mottled(rgb(0.86, 0.86, 0.84)),
+                        dorsal: (0.5, 0.0, 0.0),
+                        flipper: 0.1,
+                        fluke: 0.27,
+                        beak: 0.0,
+                        jaw: false,
+                    },
+                    1461,
+                );
+                // The tusk: the left canine, spiralling forward out of the upper lip.
+                let path: Vec<Vec3> = (0..=10)
+                    .map(|i| {
+                        let u = i as f32 / 10.0;
+                        Vec3::new(0.06 - 0.02 * u, 0.02 + 0.06 * u, 1.45 + 1.5 * u)
+                    })
+                    .collect();
+                mb.tube(
+                    &path,
+                    |u| 0.05 * (1.0 - 0.8 * u),
+                    6,
+                    true,
+                    |u, a| {
+                        let groove = ((u * 40.0 + a) * 1.0).sin() > 0.3;
+                        Paint::new(if groove {
+                            rgb(0.8, 0.75, 0.62)
+                        } else {
+                            rgb(0.95, 0.92, 0.82)
+                        })
+                    },
+                    |_| 0.0,
+                );
+            }),
+            fluke(0.08, 1.8, 3.0, 0.08),
+            CRUISE,
+        )
+        .shiny(0.35)
+        .crowd(4),
+        "walrus" => Recipe::new(
+            build(|mb| {
+                pinniped(
+                    mb,
+                    &Pinniped {
+                        len: 2.6,
+                        girth: 1.05,
+                        back: rgb(0.62, 0.44, 0.36),
+                        belly: rgb(0.72, 0.52, 0.44),
+                        trunk: false,
+                        ears: false,
+                        flipper: 0.2,
+                    },
+                    1471,
+                );
+                // Whisker pad and tusks.
+                let nose = 1.3;
+                mb.blob(
+                    Vec3::new(0.0, -0.08, nose - 0.04),
+                    Vec3::new(0.26, 0.17, 0.14),
+                    8,
+                    4,
+                    Paint::new(rgb(0.7, 0.55, 0.47)),
+                );
+                let mut rng = Rng(1472);
+                for side in [-1.0f32, 1.0] {
+                    mb.spike(
+                        Vec3::new(side * 0.1, -0.2, nose),
+                        Vec3::new(side * 0.13, -0.78, nose - 0.08),
+                        0.045,
+                        6,
+                        Paint::new(rgb(0.95, 0.92, 0.82)),
+                        0.0,
+                    );
+                    for _ in 0..6 {
+                        let y = rng.r(-0.18, -0.02);
+                        let x = side * rng.r(0.08, 0.24);
+                        mb.spike(
+                            Vec3::new(x, y, nose + 0.08),
+                            Vec3::new(x * 1.3, y - 0.04, nose + 0.16),
+                            0.008,
+                            3,
+                            Paint::new(rgb(0.9, 0.85, 0.7)),
+                            0.0,
+                        );
+                    }
+                }
+            }),
+            swim(0.06, 1.6, 3.0, 0.2),
+            SWIM_WIDE,
+        )
+        .shiny(0.45)
+        .crowd(3),
+        "bowhead_whale" => Recipe::new(
+            build(|mb| {
+                whale(
+                    mb,
+                    &Whale {
+                        len: 6.8,
+                        girth: 1.9,
+                        width: 1.7,
+                        peak: 0.42,
+                        snout: 0.45,
+                        back: rgb(0.06, 0.06, 0.07),
+                        belly: rgb(0.1, 0.1, 0.11),
+                        coat: Coat::Bowhead(rgb(0.93, 0.93, 0.9)),
+                        // No dorsal fin at all.
+                        dorsal: (0.5, 0.0, 0.0),
+                        flipper: 0.12,
+                        fluke: 0.36,
+                        beak: 0.0,
+                        jaw: false,
+                    },
+                    1481,
+                )
+            }),
+            fluke(0.12, 0.8, 2.4, 0.05),
+            CRUISE,
+        )
+        .shiny(0.45)
+        .crowd(2),
+        "polar_bear" => Recipe::new(
+            build(|mb| polar_bear(mb, 1491)),
+            swim(0.04, 1.4, 2.0, 0.5),
+            Habit::Surface,
+        )
+        .crowd(2),
+        "greenland_shark" => Recipe::new(
+            build(|mb| {
+                fish(
+                    mb,
+                    &Fish {
+                        len: 3.8,
+                        height: 0.7,
+                        width: 0.68,
+                        peak: 0.4,
+                        snout: 0.25,
+                        peduncle: 0.16,
+                        tail: Tail::Shark(0.65),
+                        dorsal: vec![(0.42, 0.5, 0.2, 0.3), (0.62, 0.7, 0.2, 0.3)],
+                        anal: vec![],
+                        pectoral: 0.2,
+                        back: rgb(0.33, 0.3, 0.28),
+                        belly: rgb(0.43, 0.4, 0.38),
+                        fin: rgb(0.3, 0.28, 0.26),
+                        pattern: Pattern::Spots(rgb(0.24, 0.22, 0.2), 0.2),
+                        eye: 0.05,
+                        ..default()
+                    },
+                    1501,
+                );
+                // A pale copepod hanging off each eye, as on many real Greenland sharks.
+                for side in [-1.0f32, 1.0] {
+                    mb.tube(
+                        &[
+                            Vec3::new(side * 0.17, 0.08, 1.55),
+                            Vec3::new(side * 0.22, 0.03, 1.45),
+                            Vec3::new(side * 0.24, -0.03, 1.36),
+                        ],
+                        |u| 0.018 * (1.0 - 0.5 * u),
+                        4,
+                        true,
+                        |_, _| Paint::new(rgb(0.95, 0.9, 0.7)),
+                        |_| 0.1,
+                    );
+                }
+            }),
+            swim(0.05, 0.6, 3.0, 0.05),
+            SWIM_SLOW,
+        )
+        .crowd(2),
         _ => return None,
     };
     Some(r)
+}
+
+/// A swarm of copepods: teardrop bodies, long antennae and a red eye spot.
+fn copepod_swarm(mb: &mut Mb, n: usize, body: Vec3, seed: u32) {
+    school(mb, n, Vec3::new(0.5, 0.35, 0.5), seed, |mb, s| {
+        let mut rng = Rng(s);
+        let c = jitter(body, &mut rng, 0.1);
+        mb.with(
+            Transform::from_rotation(Quat::from_rotation_x(FRAC_PI_2)),
+            |mb| {
+                mb.lathe(
+                    &[
+                        (-0.07, 0.0),
+                        (-0.05, 0.03),
+                        (0.0, 0.042),
+                        (0.035, 0.03),
+                        (0.06, 0.0),
+                    ],
+                    5,
+                    false,
+                    |_, _| Paint::new(c),
+                    |_| 0.5,
+                )
+            },
+        );
+        // The oil sac that carries them through the winter.
+        mb.blob(
+            Vec3::new(0.0, 0.012, 0.0),
+            Vec3::new(0.018, 0.016, 0.04),
+            4,
+            2,
+            Paint::new(rgb(1.0, 0.75, 0.25)),
+        );
+        for side in [-1.0f32, 1.0] {
+            mb.tube(
+                &[
+                    Vec3::new(0.0, 0.0, 0.05),
+                    Vec3::new(side * 0.07, 0.02, 0.06),
+                    Vec3::new(side * 0.16, 0.0, 0.0),
+                ],
+                |_| 0.004,
+                3,
+                false,
+                |_, _| Paint::new(c * 0.9),
+                |_| 0.5,
+            );
+        }
+    })
+}
+
+/// Vampire squid: a dark red cape of webbed arms, big blue eyes and two ear-like fins.
+fn vampire_squid(mb: &mut Mb, seed: u32) {
+    let mut rng = Rng(seed);
+    let skin = rgb(0.38, 0.06, 0.08);
+    let web = rgb(0.18, 0.03, 0.05);
+    // Mantle, pointing up.
+    mb.blob_painted(
+        Vec3::new(0.0, 0.3, 0.0),
+        Vec3::new(0.17, 0.26, 0.17),
+        9,
+        6,
+        |u, _| Paint::new(jitter(skin.lerp(skin * 1.3, u), &mut rng, 0.05)),
+        0.0,
+    );
+    for side in [-1.0f32, 1.0] {
+        // Fins like ears.
+        mb.fan(
+            &[
+                Vec3::new(side * 0.12, 0.42, 0.0),
+                Vec3::new(side * 0.32, 0.5, -0.04),
+                Vec3::new(side * 0.3, 0.38, 0.03),
+                Vec3::new(side * 0.13, 0.32, 0.0),
+            ],
+            |_| Paint::new(skin * 1.1),
+            |_| 0.4,
+        );
+        // Big blue eyes.
+        mb.blob(
+            Vec3::new(side * 0.12, 0.12, 0.08),
+            Vec3::splat(0.055),
+            6,
+            4,
+            Paint::new(rgb(0.25, 0.55, 0.95)),
+        );
+    }
+    // Light organs on the fin bases and arm tips glow blue.
+    for side in [-1.0f32, 1.0] {
+        mb.blob(
+            Vec3::new(side * 0.15, 0.36, 0.0),
+            Vec3::splat(0.03),
+            4,
+            2,
+            Paint::glowing(rgb(0.5, 0.85, 1.0), 1.0),
+        );
+    }
+    // The cape: eight arms joined by a web, spread like an umbrella.
+    let arms = 8;
+    let mut tips = Vec::new();
+    for i in 0..arms {
+        let a = i as f32 / arms as f32 * TAU;
+        let dir = Vec3::new(a.cos(), 0.0, a.sin());
+        let path: Vec<Vec3> = (0..=6)
+            .map(|k| {
+                let t = k as f32 / 6.0;
+                dir * (0.08 + t * 0.48) + Vec3::Y * (0.08 - t * 0.3 + 0.1 * (t * 3.0).sin())
+            })
+            .collect();
+        tips.push(*path.last().unwrap());
+        mb.tube(
+            &path,
+            |u| 0.035 * (1.0 - 0.7 * u),
+            4,
+            false,
+            |_, _| Paint::new(web),
+            |u| u,
+        );
+        mb.blob(
+            *path.last().unwrap(),
+            Vec3::splat(0.02),
+            4,
+            2,
+            Paint::glowing(rgb(0.5, 0.85, 1.0), 1.0),
+        );
+    }
+    for i in 0..arms {
+        let (a, b) = (tips[i], tips[(i + 1) % arms]);
+        mb.fan(
+            &[Vec3::new(0.0, 0.08, 0.0), a * 0.92, (a + b) * 0.4, b * 0.92],
+            |_| Paint::new(web).alpha(0.9),
+            |_| 0.8,
+        );
+    }
+    // One of the two long sticky filaments it fishes with.
+    let path: Vec<Vec3> = (0..=8)
+        .map(|k| {
+            let t = k as f32 / 8.0;
+            Vec3::new(
+                0.05 + t * 0.9,
+                -0.05 - t * 0.5 + (t * 6.0).sin() * 0.05,
+                0.1,
+            )
+        })
+        .collect();
+    mb.tube(
+        &path,
+        |_| 0.006,
+        3,
+        false,
+        |_, _| Paint::new(rgb(0.9, 0.85, 0.85)),
+        |u| u,
+    );
+}
+
+/// A female deep-sea anglerfish: a round black body, a huge toothy jaw and a glowing lure.
+fn anglerfish(mb: &mut Mb, seed: u32) {
+    let mut rng = Rng(seed);
+    fish(
+        mb,
+        &Fish {
+            len: 0.9,
+            height: 0.62,
+            width: 0.5,
+            peak: 0.38,
+            snout: 0.75,
+            peduncle: 0.18,
+            tail: Tail::Round(0.7),
+            dorsal: vec![(0.66, 0.78, 0.2, 0.2)],
+            anal: vec![(0.66, 0.78, 0.2, 0.2)],
+            pectoral: 0.12,
+            back: rgb(0.08, 0.07, 0.08),
+            belly: rgb(0.12, 0.1, 0.11),
+            fin: rgb(0.1, 0.09, 0.1),
+            eye: 0.05,
+            ..default()
+        },
+        seed,
+    );
+    // Lower jaw, jutting up and forward, lined with needle teeth.
+    let jz = 0.45;
+    mb.blob(
+        Vec3::new(0.0, -0.12, jz),
+        Vec3::new(0.24, 0.1, 0.14),
+        8,
+        3,
+        Paint::new(rgb(0.1, 0.09, 0.1)),
+    );
+    for i in 0..14 {
+        let a = i as f32 / 13.0 * PI;
+        let base = Vec3::new(a.cos() * 0.2, rng.r(-0.06, -0.02), jz + a.sin() * 0.1);
+        let up = if i % 2 == 0 { 0.13 } else { -0.13 };
+        mb.spike(
+            base + Vec3::Y * (if up > 0.0 { 0.0 } else { 0.14 }),
+            base + Vec3::new(0.0, up + 0.07, 0.02),
+            0.012,
+            3,
+            Paint::new(rgb(0.92, 0.9, 0.85)),
+            0.0,
+        );
+    }
+    // The fishing rod and its glowing bait.
+    let rod = [
+        Vec3::new(0.0, 0.28, 0.25),
+        Vec3::new(0.0, 0.48, 0.32),
+        Vec3::new(0.0, 0.5, 0.52),
+        Vec3::new(0.0, 0.4, 0.64),
+    ];
+    mb.tube(
+        &rod,
+        |u| 0.014 * (1.0 - 0.4 * u),
+        4,
+        false,
+        |_, _| Paint::new(rgb(0.12, 0.1, 0.1)),
+        |_| 0.0,
+    );
+    mb.blob(
+        rod[3] + Vec3::new(0.0, -0.04, 0.0),
+        Vec3::splat(0.045),
+        6,
+        4,
+        Paint::glowing(rgb(0.7, 1.0, 1.0), 1.0),
+    );
+}
+
+/// Stoplight loosejaw: a long black dragonfish with a red light under the eye and a jaw with no
+/// floor.
+fn loosejaw(mb: &mut Mb, seed: u32) {
+    fish(
+        mb,
+        &Fish {
+            len: 1.0,
+            height: 0.14,
+            width: 0.1,
+            peak: 0.22,
+            snout: 0.6,
+            peduncle: 0.25,
+            tail: Tail::Fork(0.6),
+            dorsal: vec![(0.78, 0.9, 0.6, 0.2)],
+            anal: vec![(0.76, 0.9, 0.6, 0.2)],
+            pectoral: 0.05,
+            back: rgb(0.05, 0.04, 0.05),
+            belly: rgb(0.08, 0.06, 0.08),
+            fin: rgb(0.1, 0.08, 0.1),
+            eye: 0.25,
+            photophores: 4,
+            ..default()
+        },
+        seed,
+    );
+    // Long open jaws.
+    for (y, dy) in [(0.02f32, 0.08f32), (-0.03, -0.1)] {
+        mb.tube(
+            &[Vec3::new(0.0, y, 0.42), Vec3::new(0.0, y + dy, 0.66)],
+            |u| 0.018 * (1.0 - 0.5 * u),
+            4,
+            true,
+            |_, _| Paint::new(rgb(0.08, 0.06, 0.08)),
+            |_| 0.0,
+        );
+    }
+    // The red searchlight under the eye, and a smaller green-blue one behind it.
+    for side in [-1.0f32, 1.0] {
+        mb.blob(
+            Vec3::new(side * 0.045, -0.02, 0.42),
+            Vec3::new(0.012, 0.022, 0.03),
+            5,
+            3,
+            Paint::glowing(rgb(1.0, 0.15, 0.1), 1.0),
+        );
+        mb.blob(
+            Vec3::new(side * 0.045, 0.01, 0.38),
+            Vec3::splat(0.012),
+            4,
+            2,
+            Paint::glowing(rgb(0.4, 1.0, 0.9), 0.8),
+        );
+    }
+}
+
+/// A polar bear swimming at the surface: a long cream body, head up, paddling with the forepaws.
+fn polar_bear(mb: &mut Mb, seed: u32) {
+    let mut rng = Rng(seed);
+    let fur = rgb(0.93, 0.91, 0.84);
+    let rings: Vec<_> = (0..=10)
+        .map(|i| {
+            let t = i as f32 / 10.0;
+            let r = 0.3 * (1.0 - (2.0 * t - 0.9).powi(2) * 0.55).max(0.25);
+            (
+                Vec3::new(0.0, 0.0, 0.8 - t * 1.6),
+                Vec3::X * r * 0.95,
+                Vec3::Y * r,
+            )
+        })
+        .collect();
+    mb.rings(
+        &rings,
+        10,
+        true,
+        |_, _| Paint::new(jitter(fur, &mut rng, 0.04)),
+        |u| u,
+    );
+    // Neck and head, held up out of the water.
+    mb.tube(
+        &[
+            Vec3::new(0.0, 0.02, 0.7),
+            Vec3::new(0.0, 0.12, 0.92),
+            Vec3::new(0.0, 0.2, 1.05),
+        ],
+        |u| 0.2 - 0.06 * u,
+        8,
+        false,
+        |_, _| Paint::new(fur),
+        |_| 0.0,
+    );
+    mb.blob(
+        Vec3::new(0.0, 0.22, 1.12),
+        Vec3::new(0.15, 0.14, 0.2),
+        8,
+        5,
+        Paint::new(fur),
+    );
+    mb.blob(
+        Vec3::new(0.0, 0.2, 1.3),
+        Vec3::new(0.08, 0.07, 0.08),
+        6,
+        3,
+        Paint::new(fur * 0.97),
+    );
+    mb.blob(
+        Vec3::new(0.0, 0.23, 1.37),
+        Vec3::new(0.04, 0.03, 0.025),
+        4,
+        2,
+        Paint::new(rgb(0.05, 0.05, 0.05)),
+    );
+    for side in [-1.0f32, 1.0] {
+        mb.blob(
+            Vec3::new(side * 0.08, 0.3, 1.2),
+            Vec3::splat(0.022),
+            4,
+            3,
+            Paint::new(rgb(0.04, 0.04, 0.04)),
+        );
+        mb.blob(
+            Vec3::new(side * 0.11, 0.35, 1.05),
+            Vec3::new(0.04, 0.04, 0.025),
+            5,
+            3,
+            Paint::new(fur * 0.95),
+        );
+        // Big paddling forepaws and trailing hind legs.
+        mb.tube(
+            &[
+                Vec3::new(side * 0.2, -0.08, 0.55),
+                Vec3::new(side * 0.32, -0.25, 0.65),
+                Vec3::new(side * 0.36, -0.36, 0.5),
+            ],
+            |u| 0.09 * (1.0 - 0.2 * u),
+            6,
+            true,
+            |_, _| Paint::new(fur * 0.96),
+            |u| 0.3 + 0.2 * u,
+        );
+        mb.tube(
+            &[
+                Vec3::new(side * 0.16, -0.08, -0.6),
+                Vec3::new(side * 0.24, -0.16, -0.85),
+                Vec3::new(side * 0.25, -0.18, -1.05),
+            ],
+            |u| 0.09 * (1.0 - 0.25 * u),
+            6,
+            true,
+            |_, _| Paint::new(fur * 0.94),
+            |u| 0.8 + 0.2 * u,
+        );
+    }
 }
 
 fn octopus(mb: &mut Mb, skin: Vec3, under: Vec3, seed: u32) {
@@ -2629,6 +3415,10 @@ enum Coat {
     Hourglass(Vec3),
     /// Black with a white belly, eye patch and grey saddle.
     Orca,
+    /// Pale blotches scattered over a dark back (narwhal).
+    Mottled(Vec3),
+    /// All black, with a white chin and a pale band before the flukes (bowhead).
+    Bowhead(Vec3),
 }
 
 struct Whale {
@@ -2729,6 +3519,18 @@ fn whale(mb: &mut Mb, w: &Whale, seed: u32) {
                         } else if (0.46..0.74).contains(&u) && v < 0.3 {
                             c = rgb(0.62, 0.63, 0.66);
                         }
+                    }
+                }
+                Coat::Mottled(spot) => {
+                    if v > -0.5 && rng.f() < 0.22 {
+                        c = c.lerp(spot, 0.75);
+                    }
+                }
+                Coat::Bowhead(white) => {
+                    let chin = u < 0.16 && v < -0.2;
+                    let band = (0.8..0.86).contains(&u) && rng.f() < 0.7;
+                    if chin || band {
+                        c = white;
                     }
                 }
                 Coat::Orca => {

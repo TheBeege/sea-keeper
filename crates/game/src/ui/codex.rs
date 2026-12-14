@@ -27,12 +27,13 @@ struct CodexRoot;
 /// What the open codex was built from: branch, Book of Pranks open, picked species, state hash.
 type CodexKey = (Branch, bool, Option<usize>, u64);
 
-const BRANCH_ORDER: [Branch; 6] = [
+const BRANCH_ORDER: [Branch; 7] = [
     Branch::Vents,
     Branch::OpenOcean,
     Branch::Kelp,
     Branch::Seeps,
     Branch::Reef,
+    Branch::Polar,
     Branch::WhaleFall,
 ];
 
@@ -420,6 +421,7 @@ fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
                 Some(sim::Route::Deep) => ORANGE,
                 Some(sim::Route::OpenWater) => BLUE,
                 Some(sim::Route::Coastal) => GREEN,
+                Some(sim::Route::Polar) => ICE,
                 None => GOLD,
             };
             row.spawn((

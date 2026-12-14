@@ -331,6 +331,7 @@ pub fn home_branch(start: Start) -> Branch {
         Start::Seeps => Branch::Seeps,
         Start::Reef => Branch::Reef,
         Start::WhaleFall => Branch::WhaleFall,
+        Start::Polar => Branch::Polar,
     }
 }
 
