@@ -282,7 +282,7 @@ impl Sim {
         }
         if let Some(t) = e.every_route_tier {
             let named = |d: &SpeciesDef| e.needs.iter().flatten().any(|id| *id == d.id);
-            return Route::ALL.iter().all(|r| {
+            return Route::CLASSIC.iter().all(|r| {
                 self.data.species.iter().enumerate().any(|(s, d)| {
                     d.tier >= t
                         && d.branch.route() == *r
@@ -315,7 +315,7 @@ impl Sim {
         let mut need = e.needs.len();
         if let Some(t) = e.every_route_tier {
             need += 3;
-            have += Route::ALL
+            have += Route::CLASSIC
                 .iter()
                 .filter(|r| {
                     self.data.species.iter().enumerate().any(|(s, d)| {

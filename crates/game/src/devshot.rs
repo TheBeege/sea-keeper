@@ -1,6 +1,6 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch.
 //! - `SEA_KEEPER_CODE=XXXX-XXXX-XXXX` (with `START`, which it overrides) starts that sea code as
 //!   a challenge; `SEA_KEEPER_CODE=daily` starts today's daily sea.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
@@ -57,6 +57,7 @@ impl Plugin for DevShotPlugin {
             "kelp" => Start::Kelp,
             "reef" => Start::Reef,
             "whalefall" => Start::WhaleFall,
+            "polar" => Start::Polar,
             _ => Start::Vents,
         };
         let (start, code, challenge) = match crate::appenv::var("CODE").ok() {
@@ -131,11 +132,13 @@ fn prepare(
     mut captions: ResMut<crate::access::Captions>,
     mut targeting: ResMut<crate::ui::Targeting>,
 ) {
-    // `SETTINGS=access` opens the settings screen on that page.
+    // `SETTINGS=access` or `audio` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
         settings_screen.open = true;
         if tab == "access" {
             settings_screen.tab = crate::settings::Tab::Access;
+        } else if tab == "audio" {
+            settings_screen.tab = crate::settings::Tab::Audio;
         }
     }
     // `CAPTIONS=1` shows a few captions (when captions are on), for a screenshot.

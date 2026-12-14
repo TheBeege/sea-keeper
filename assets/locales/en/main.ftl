@@ -358,6 +358,7 @@ settings-general-language = Language
 settings-general-autosave = Autosave
 settings-general-where = Settings are saved to:
 settings-audio-master = Master volume
+settings-audio-music = Music
 settings-audio-ambience = Ambient sea
 settings-audio-effects = Sound effects
 settings-audio-mute = Mute everything
@@ -804,6 +805,8 @@ caption-life-seal = Seals bark
 caption-life-dolphin = Dolphins whistle
 caption-life-sperm = Sperm whale clicks
 caption-life-orca = Orcas call
+caption-music-calm = Gentle music plays
+caption-music-trouble = Uneasy music: something is wrong
 # Crash reports and play statistics
 settings-tab-privacy = Privacy
 consent-title = Help make Sea Keeper better?
@@ -964,3 +967,13 @@ challenge-done-title = Sea scored
 challenge-done = { $glory } Glory in { $years } years. Share code { $code } and see who does better.
 log-challenge-daily = Today's sea: the same for everyone, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
 log-challenge-code = A shared sea, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
+
+## Polar seas and the deep water column
+
+start-polar = Polar seas
+tab-polar = Polar
+branch-polar = polar seas
+branch-blurb-polar = The frozen far north. Algae grow on the underside of the sea ice, and everything waits for spring.
+branch-energy-polar = sunlight through the ice
+opening-polar = Triton: Lord, the sea is empty and Olympus is laughing. Up north the water is freezing and the winter sun barely rises, but algae are growing on the underside of the ice. Wrap up warm.
+guide-welcome-polar = Your sea starts in the far north, where algae grow under the sea ice. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.

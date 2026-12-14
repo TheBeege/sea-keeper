@@ -35,25 +35,29 @@ pub const DAILY_SIZE: usize = 48;
 pub const SEED_MASK: u64 = (1 << 40) - 1;
 
 /// The branches a daily sea starts on, in turn. Whale fall is left out: it has to be unlocked.
-pub const DAILY_STARTS: [Start; 5] = [
+pub const DAILY_STARTS: [Start; 6] = [
     Start::Vents,
     Start::OpenOcean,
     Start::Kelp,
     Start::Seeps,
     Start::Reef,
+    Start::Polar,
 ];
 
 /// Crockford's base32 alphabet: no I, L, O or U, so codes read aloud and typed by hand stay
 /// unambiguous.
 const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-const STARTS: [Start; 6] = [
+/// Every start, by the index a code stores (3 bits, so room for one more). Only add to the
+/// end: reordering would change what every code means.
+const STARTS: [Start; 7] = [
     Start::Vents,
     Start::Seeps,
     Start::OpenOcean,
     Start::Kelp,
     Start::Reef,
     Start::WhaleFall,
+    Start::Polar,
 ];
 
 /// A sea that can be shared: the same code always starts the same sea.
@@ -291,7 +295,7 @@ mod tests {
         let a = SeaCode::daily(day);
         assert_eq!(a, SeaCode::daily(day));
         assert_eq!(a.size, DAILY_SIZE);
-        let starts: Vec<Start> = (0..5).map(|d| SeaCode::daily(day + d).start).collect();
+        let starts: Vec<Start> = (0..DAILY_STARTS.len() as i64).map(|d| SeaCode::daily(day + d).start).collect();
         for s in DAILY_STARTS {
             assert!(starts.contains(&s));
         }

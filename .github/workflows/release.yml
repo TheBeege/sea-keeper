@@ -76,6 +76,9 @@ jobs:
           - { os: macos-latest, target: x86_64-apple-darwin, archive: tar.gz }
     env:
       VERSION: ${{ needs.check-version.outputs.version }}
+      # Windows code signing with Azure Artifact Signing (docs/code-signing.md). Off until the
+      # AZURE_CLIENT_SECRET secret exists, and never for pull requests.
+      WIN_SIGN: ${{ github.event_name != 'pull_request' && secrets.AZURE_CLIENT_SECRET != '' && vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -96,6 +99,23 @@ jobs:
           SEA_KEEPER_CRASH_DSN: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_CRASH_DSN || secrets.SEA_KEEPER_CRASH_DSN) || '' }}
           SEA_KEEPER_ANALYTICS_KEY: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_KEY || secrets.SEA_KEEPER_ANALYTICS_KEY) || '' }}
           SEA_KEEPER_ANALYTICS_HOST: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_HOST || secrets.SEA_KEEPER_ANALYTICS_HOST) || '' }}
+      # Sign the game itself before it goes into the zip and the MSI.
+      - name: Sign Windows executable
+        if: runner.os == 'Windows' && env.WIN_SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          files: ${{ github.workspace }}\target\${{ matrix.target }}\release\sea-keeper.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: Sea Keeper
+          description-url: https://github.com/thebeege/sea-keeper
       - name: Archive
         shell: bash
         run: |
@@ -142,6 +162,33 @@ jobs:
             -d Version="$VERSION" -d StageDir="$(cygpath -w "$PWD/$STAGE")" \
             -o "out/sea-keeper-$VERSION-windows-x64.msi"
           rm -f out/*.wixpdb
+      - name: Sign Windows installer
+        if: runner.os == 'Windows' && env.WIN_SIGN == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          files: ${{ github.workspace }}\out\sea-keeper-${{ env.VERSION }}-windows-x64.msi
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # The name Windows shows in the install prompt.
+          description: Sea Keeper
+          description-url: https://github.com/thebeege/sea-keeper
+      - name: Check Windows signatures
+        if: runner.os == 'Windows' && env.WIN_SIGN == 'true'
+        shell: pwsh
+        run: |
+          $files = @("$env:STAGE\sea-keeper.exe", "out\sea-keeper-$env:VERSION-windows-x64.msi")
+          foreach ($f in $files) {
+            $sig = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($sig.Status) : $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "$f is not validly signed ($($sig.StatusMessage))" }
+          }
 
       # macOS: keep the bare binary so the dmg job can make one universal app.
       - name: Keep macOS binary
@@ -164,16 +211,63 @@ jobs:
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.check-version.outputs.version }}
+      # Developer ID signing and notarization (docs/code-signing.md). Each turns on once its
+      # secrets exist, and never for pull requests. Without them the app is signed ad hoc.
+      MAC_SIGN: ${{ github.event_name != 'pull_request' && secrets.MACOS_CERT_P12 != '' }}
+      MAC_NOTARIZE: ${{ github.event_name != 'pull_request' && secrets.MACOS_CERT_P12 != '' && secrets.APPLE_API_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           pattern: macbin-*
           path: bin
+      - name: Import Developer ID certificate
+        if: env.MAC_SIGN == 'true'
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          kc_pass=$(openssl rand -hex 24)
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kc_pass" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$kc_pass" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kc_pass" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')
+          if [ -z "$identity" ]; then
+            echo "::error::No Developer ID Application identity in MACOS_CERT_P12"
+            security find-identity -v -p codesigning "$keychain"
+            exit 1
+          fi
+          echo "Signing as: $identity"
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "MACOS_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+      - name: App Store Connect key for notarization
+        if: env.MAC_NOTARIZE == 'true'
+        env:
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          {
+            echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/notary.p8"
+            echo "APPLE_API_KEY_ID=$API_KEY_ID"
+            echo "APPLE_API_ISSUER_ID=$API_ISSUER_ID"
+          } >> "$GITHUB_ENV"
       - run: |
           packaging/macos/make-dmg.sh "$VERSION" \
             bin/macbin-aarch64-apple-darwin/sea-keeper bin/macbin-x86_64-apple-darwin/sea-keeper \
             "sea-keeper-$VERSION-macos-universal.dmg"
+      - name: Remove signing keychain
+        if: always() && env.MACOS_KEYCHAIN != ''
+        run: |
+          security delete-keychain "$MACOS_KEYCHAIN" || true
+          rm -f "$RUNNER_TEMP/notary.p8"
       - uses: actions/upload-artifact@v7
         with:
           name: pkg-dmg
@@ -209,6 +303,10 @@ jobs:
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
     needs: [check-version, build, dmg, manifest]
     runs-on: ubuntu-latest
+    env:
+      # Same switches as the build and dmg jobs, so the notes only explain warnings that apply.
+      WIN_SIGNED: ${{ secrets.AZURE_CLIENT_SECRET != '' && vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
+      MAC_NOTARIZED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_API_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -226,8 +324,18 @@ jobs:
           cat >> notes.md <<'NOTES'
 
           ### Downloads
-          - **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `sea-keeper.exe`). The installer isn't signed yet, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**.
-          - **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Sea Keeper to Applications. The app isn't notarized yet, so the first launch is blocked: open **System Settings > Privacy & Security** and choose **Open Anyway** (or run `xattr -dr com.apple.quarantine "/Applications/Sea Keeper.app"`). The `.tar.gz` archives are the same game without the app wrapper.
+          NOTES
+          if [ "$WIN_SIGNED" = true ]; then
+            echo '- **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `sea-keeper.exe`). Both are signed. A brand-new version can still get a "Windows protected your PC" notice for a few days while Windows gets to know it: choose **More info**, then **Run anyway**.' >> notes.md
+          else
+            echo '- **Windows:** the `.msi` installer, or the `.zip` to run without installing (unzip, run `sea-keeper.exe`). The installer isn'"'"'t signed yet, so Windows may say it "protected your PC": choose **More info**, then **Run anyway**.' >> notes.md
+          fi
+          if [ "$MAC_NOTARIZED" = true ]; then
+            echo '- **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Sea Keeper to Applications. The `.tar.gz` archives are the same game without the app wrapper (not notarized: allow them in **System Settings > Privacy & Security**).' >> notes.md
+          else
+            echo '- **macOS:** the `.dmg` runs on Apple silicon and Intel Macs. Open it and drag Sea Keeper to Applications. The app isn'"'"'t notarized yet, so the first launch is blocked: open **System Settings > Privacy & Security** and choose **Open Anyway** (or run `xattr -dr com.apple.quarantine "/Applications/Sea Keeper.app"`). The `.tar.gz` archives are the same game without the app wrapper.' >> notes.md
+          fi
+          cat >> notes.md <<'NOTES'
           - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Sea Keeper to your app menu: `sudo apt install ./sea-keeper_*.deb` or `sudo dnf install ./sea-keeper-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
 
           The archives keep the `assets` folder next to the executable; leave it there.
