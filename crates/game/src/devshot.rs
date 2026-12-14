@@ -1,6 +1,7 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
-//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch.
+//! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch;
+//!   `tutorial` starts Triton's lesson (`SEA_KEEPER_LESSON=n` opens it at step n).
 //! - `SEA_KEEPER_CODE=XXXX-XXXX-XXXX` (with `START`, which it overrides) starts that sea code as
 //!   a challenge; `SEA_KEEPER_CODE=daily` starts today's daily sea.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
@@ -51,16 +52,17 @@ impl Plugin for DevShotPlugin {
         let Ok(start) = crate::appenv::var("START") else {
             return;
         };
-        let start = match start.as_str() {
-            "seeps" => Start::Seeps,
-            "ocean" => Start::OpenOcean,
-            "kelp" => Start::Kelp,
-            "reef" => Start::Reef,
-            "whalefall" => Start::WhaleFall,
-            "polar" => Start::Polar,
-            _ => Start::Vents,
+        let req = if start == "tutorial" {
+            NewGame::Tutorial
+        } else {
+            NewGame::Fresh {
+                start: start_named(&start),
+                name: None,
+                code: None,
+                challenge: None,
+            }
         };
-        let (start, code, challenge) = match crate::appenv::var("CODE").ok() {
+        let req = match crate::appenv::var("CODE").ok() {
             Some(c) => {
                 let day = crate::challenge::today();
                 let (code, daily) = if c == "daily" {
@@ -71,27 +73,38 @@ impl Plugin for DevShotPlugin {
                         None,
                     )
                 };
-                let ch = crate::saves::ChallengeMeta { daily, score: None };
-                (code.start, Some(code), Some(ch))
+                NewGame::Fresh {
+                    start: code.start,
+                    name: None,
+                    code: Some(code),
+                    challenge: Some(crate::saves::ChallengeMeta { daily, score: None }),
+                }
             }
-            None => (start, None, None),
+            None => req,
         };
-        app.insert_resource(NewGame::Fresh {
-            start,
-            name: None,
-            code,
-            challenge,
-        })
-        .insert_resource(ShotTimer(0.0, 0))
-        .init_resource::<StartFocus>()
-        .add_systems(
-            OnEnter(AppState::Playing),
-            (prepare.after(crate::camera::focus_start), dev_input),
-        )
-        .add_systems(
-            Update,
-            (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
-        );
+        app.insert_resource(req)
+            .insert_resource(ShotTimer(0.0, 0))
+            .init_resource::<StartFocus>()
+            .add_systems(
+                OnEnter(AppState::Playing),
+                (prepare.after(crate::camera::focus_start), dev_input),
+            )
+            .add_systems(
+                Update,
+                (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
+            );
+    }
+}
+
+fn start_named(name: &str) -> Start {
+    match name {
+        "seeps" => Start::Seeps,
+        "ocean" => Start::OpenOcean,
+        "kelp" => Start::Kelp,
+        "reef" => Start::Reef,
+        "whalefall" => Start::WhaleFall,
+        "polar" => Start::Polar,
+        _ => Start::Vents,
     }
 }
 

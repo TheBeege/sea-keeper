@@ -34,13 +34,15 @@ random id per launch, the game's version, OS, architecture and language, and the
 | event | sent when | main properties |
 |---|---|---|
 | `app_started` | the game starts | |
-| `game_started` | a new or loaded game begins | start, map size, new game, laurels, tier |
+| `game_started` | a new or loaded game begins | start, map size, new game, laurels, tier, Triton's lesson or not |
 | `tier_reached` | the first species of a higher tier settles | tier |
 | `power_unlocked` | a power becomes available | power |
 | `power_first_used` | a power is used for the first time in a game | power |
 | `goal_completed` | one of Olympus's challenges is done | goal id |
 | `endgame_won` | an endgame is won | endgame id |
 | `progress` | every 5 minutes of unpaused play | tier, species settled, Glory, challenges done, uses of each power, speed |
+| `lesson_step` | a step of Triton's lesson shows | step name and number |
+| `lesson_left` | the lesson is finished, left, or its sea quit | step reached, finished or not |
 | `game_left` | back to the title, or the game closed | the same as `progress`, and why |
 
 Every event also has the start, year, tick, `game_minutes` (game time at 1x speed, so pacing

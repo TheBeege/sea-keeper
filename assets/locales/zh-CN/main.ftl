@@ -1257,6 +1257,38 @@ challenge-done = { $years } 年获得荣耀 { $glory }。分享代码 { $code }�
 log-challenge-daily = 今日之海：人人相同，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
 log-challenge-code = 共享的海，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
 
+## 特里同的课程：有引导的练习海
+menu-tutorial = 跟特里同学
+menu-tutorial-sub = 第一次玩？来片有引导的小练习海
+lesson-opening = 我是特里同，波塞冬大人。这是一片开阔大洋的练习海。这里什么都不会保存，尽管放开手脚。
+lesson-step = 特里同的课程，第 { $n } 步，共 { $total } 步
+lesson-waiting = 特里同会等你亲手试一下。
+lesson-skip-step = 跳过这一步
+lesson-leave = 离开课程
+lesson-new-sea = 开始我自己的海
+lesson-stay = 在这里再待会儿
+lesson-welcome-title = 一片练习海
+lesson-welcome = 这片开阔大洋里只有硅藻等漂浮的藻类，它们靠阳光制造养分。你的任务是在它们之上建起一条食物链，从小小的食草动物一直到鲸鱼。你不能亲手放下任何一只动物：你只塑造海水，生命自己决定来不来。
+lesson-look-title = 四处看看
+lesson-look = 按住鼠标右键拖动可以转动视角，滚轮缩放。{ $pan } 移动视角，{ $turn } 旋转视角。现在试试吧。
+lesson-look-pad = 推右摇杆移动视角，按扳机键缩放。左摇杆移动光标。现在试试吧。
+lesson-chain-title = 食物链
+lesson-chain = 打开屏幕上方的图鉴（正在发光）。它按层级列出每个物种：最底层是藻类，往上是吃藻类的食草动物、小鱼、猎手，最顶层是巨鲸。每一层都靠下一层生活。
+lesson-species-title = 谁吃什么
+lesson-species = 在图鉴里随便选一个物种。绿色标出它吃的，红色标出吃它的；侧边栏会显示它能找到多少食物，离到来还差多远。桡足类这样的食草动物需要藻类有富余。看完就关上图鉴。
+lesson-seed-title = 喂饱藻类
+lesson-seed = 这里的藻类缺铁。在能力栏里选“播撒海水”（正在发光），然后点击藻类附近的海面。它会撒下富含铁的尘土，就像真实的沙尘暴那样。每种能力都要花荣耀，数值显示在上方。
+lesson-seed-pad = 这里的藻类缺铁。按 { $prev } 或 { $next } 选“播撒海水”（正在发光），然后指向藻类附近的海面按 A。它会撒下富含铁的尘土，就像真实的沙尘暴那样。每种能力都要花荣耀，数值显示在上方。
+lesson-speed-title = 让时间流动
+lesson-speed = 到现在为止，时间一直是暂停的。生命以季节为单位变化。用右上角的按钮（正在发光）把时间加快到 3 倍或更快。随时都可以暂停。
+lesson-newcomers-title = 等待新来客
+lesson-newcomers = 藻类的食物有富余时，食草动物就会察觉并派来开拓者。让时间继续流动，留意左边特里同的日志。真实的海里这要好几个季节，这里我帮你加快了。
+lesson-settle-title = 帮它们定居
+lesson-settle = 开拓者还没有定居。它们的数量要在最低线以上保持几个季节。继续喂饱它们脚下的藻类：“搅动洋流”（正在发光）会把深海的肥沃海水带上来。就算它们消失了，之后还会有别的来尝试。
+lesson-glory-title = 荣耀与挑战
+lesson-glory = 每个定居的物种每季都会为你赚取荣耀，越兴旺赚得越多。荣耀用来施展能力。左上角奥林匹斯的挑战完成后有奖励，食物链越高，解锁的新能力越多。
+lesson-done-title = 课程结束
+lesson-done = 基本功你都会了：塑造海水，让时间流动，帮新来客定居。准备好了就开始你自己的海，或者留在这里继续玩。这片练习海不会保存。
 ## Polar seas and the deep water column
 
 start-polar = 极地海洋
