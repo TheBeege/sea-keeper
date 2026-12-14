@@ -1,7 +1,7 @@
 // Olympus's challenges, shown three at a time in order. Rewards are Glory.
 // Kinds: Established(n), Tier(t), Species("id"), ActiveVents(n), BothBranches(n), AllBranches(n),
 // AllPowers, UsePower(Power), Branch(Branch, n).
-// starts: [Vents, Seeps, OpenOcean, Kelp, Reef] limits a goal to those starts; leave it out for all.
+// starts: [Vents, Seeps, OpenOcean, Kelp, Reef, WhaleFall, Polar] limits a goal to those starts; leave it out for all.
 (
     goals: [
         (
@@ -73,6 +73,15 @@
             reward: 20.0,
             done_line: "Osedax worms have no mouth and no gut. They dissolve whale bone with acid and let bacteria inside their roots do the digesting. Only the females get that big; the males are tiny and live inside them.",
             starts: [WhaleFall],
+        ),
+        (
+            id: "ice_amphipods",
+            title: "Upside-down grazers",
+            text: "Settle ice amphipods.",
+            kind: Species("ice_amphipod"),
+            reward: 15.0,
+            done_line: "Ice amphipods spend their whole lives clinging to the underside of the sea ice and live nowhere else. Their world is upside down, and they seem fine with it.",
+            starts: [Polar],
         ),
         (
             id: "grazers",
@@ -153,6 +162,15 @@
             starts: [Seeps],
         ),
         (
+            id: "polar_four",
+            title: "Garden under the ice",
+            text: "Have four polar sea species settled.",
+            kind: Branch(Polar, 4),
+            reward: 30.0,
+            done_line: "Four species under the ice. Algae growing on the underside of sea ice can make up most of the food in the high Arctic, and they start growing while the sun is barely back.",
+            starts: [Polar],
+        ),
+        (
             id: "three_vents",
             title: "Ring of fire",
             text: "Have three vents open at once.",
@@ -194,6 +212,15 @@
             reward: 25.0,
             done_line: "A hagfish can fill a bucket with slime in seconds. Sharks that bite one tend to back off, gagging.",
             starts: [Seeps],
+        ),
+        (
+            id: "arctic_cod",
+            title: "Antifreeze",
+            text: "Settle Arctic cod.",
+            kind: Species("arctic_cod"),
+            reward: 25.0,
+            done_line: "Arctic cod! Their blood carries antifreeze proteins, and nearly every seal, whale and seabird up here runs on them. Hades asks whether it works on the Styx.",
+            starts: [Polar],
         ),
         (
             id: "otters",

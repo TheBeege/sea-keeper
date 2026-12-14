@@ -15,31 +15,38 @@ pub enum Branch {
     Reef,
     /// Unlocked after the player's first settled whale: life on a sunken carcass.
     WhaleFall,
+    /// The frozen north: sea ice, ice algae, Arctic cod, seals, narwhals and bowheads.
+    Polar,
 }
 
-/// The three roads branches merge into from tier 4 up. Each ends in its own endgame.
+/// The roads branches merge into from tier 4 up. Each ends in its own endgame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Route {
     Deep,
     OpenWater,
     Coastal,
+    /// The polar seas keep to themselves: their big animals need the ice.
+    Polar,
 }
 
 impl Route {
-    pub const ALL: [Route; 3] = [Route::Deep, Route::OpenWater, Route::Coastal];
+    pub const ALL: [Route; 4] = [Route::Deep, Route::OpenWater, Route::Coastal, Route::Polar];
+    /// The three routes the orca capstone asks for (the polar seas are a side trip).
+    pub const CLASSIC: [Route; 3] = [Route::Deep, Route::OpenWater, Route::Coastal];
 }
 
 impl Branch {
-    /// Every branch, including whale fall.
-    pub const ALL: [Branch; 6] = [
+    /// Every branch, including whale fall and the polar seas.
+    pub const ALL: [Branch; 7] = [
         Branch::Vents,
         Branch::Seeps,
         Branch::OpenOcean,
         Branch::Kelp,
         Branch::Reef,
         Branch::WhaleFall,
+        Branch::Polar,
     ];
-    /// The five branches open from the first game.
+    /// The five original branches (the "Five gardens" challenge counts these).
     pub const CLASSIC: [Branch; 5] = [
         Branch::Vents,
         Branch::Seeps,
@@ -53,6 +60,7 @@ impl Branch {
         match self {
             Branch::Vents | Branch::Seeps | Branch::WhaleFall => Route::Deep,
             Branch::OpenOcean => Route::OpenWater,
+            Branch::Polar => Route::Polar,
             Branch::Kelp | Branch::Reef => Route::Coastal,
         }
     }
@@ -70,6 +78,7 @@ impl Branch {
             Branch::Kelp => 'K',
             Branch::Reef => 'R',
             Branch::WhaleFall => 'W',
+            Branch::Polar => 'P',
         }
     }
 
@@ -81,6 +90,7 @@ impl Branch {
             Branch::Kelp => "kelp forest",
             Branch::Reef => "coral reef",
             Branch::WhaleFall => "whale fall",
+            Branch::Polar => "polar seas",
         }
     }
 }
@@ -367,11 +377,46 @@ pub struct WorldConfig {
     /// (0 = no gate).
     #[serde(default)]
     pub tier_gate: u8,
+    /// The polar sea along the north edge. `None` keeps the classic map's climate.
+    #[serde(default)]
+    pub polar: Option<PolarConfig>,
     /// Ticks in one lunar cycle (new, waxing, full, waning). A tick is about a week and a
     /// real lunar month is 29.5 days, so 4.
     #[serde(default = "four")]
     pub lunar_ticks: u32,
 }
+
+/// The polar sea in the far north: cold water, sea ice and long winter nights.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PolarConfig {
+    /// Share of the map's height, from the north edge, that the polar sea reaches into.
+    pub rows: f64,
+    /// Share of those rows that are fully polar; the rest blend into the temperate sea.
+    pub core: f64,
+    /// Yearly mean sunlit temperature in the polar core (C).
+    pub surface_temp: f64,
+    /// Share of the normal seasonal swing the polar surface gets (sea ice buffers it).
+    pub season_swing: f64,
+    /// Twilight water temperature in the core (C). Real Arctic water warms a little below the
+    /// cold surface layer, where Atlantic water slides in underneath.
+    pub twilight_temp: f64,
+    /// Sea ice covers a zone while its surface water is at or below this temperature (C).
+    pub ice_temp: f64,
+    /// Share of sunlight that gets through sea ice and its snow.
+    pub ice_light: f64,
+    /// Share of winter light lost in the core to the polar night.
+    pub polar_night: f64,
+    /// Extra mixing in autumn and winter, when forming ice squeezes out sinking brine.
+    #[serde(default)]
+    pub freeze_mixing: f64,
+    /// A shallow shelf sea in the polar north-west, where walruses dig for clams: its depth (m)
+    /// and how far east it reaches (share of the map's width).
+    pub shelf_depth: f64,
+    pub shelf_width: f64,
+}
+
+/// Seawater freezes at about -1.8 C, so open water never gets colder.
+pub const SEAWATER_FREEZING: f64 = -1.8;
 
 fn four() -> u32 {
     4
