@@ -1275,6 +1275,38 @@ credits-software-body = { $count ->
 }
 credits-licenses-file = El texto completo de cada licencia está en { $file }, junto al juego.
 
+## La lección de Tritón: el mar de práctica guiado
+menu-tutorial = Aprende con Tritón
+menu-tutorial-sub = Un breve mar de práctica guiado para tu primera vez
+lesson-opening = Aquí Tritón, Poseidón. Este es un mar de práctica en mar abierto. Aquí no se guarda nada, así que puedes desordenarlo todo lo que quieras.
+lesson-step = Lección de Tritón, { $n } de { $total }
+lesson-waiting = Tritón espera a que lo pruebes.
+lesson-skip-step = Saltar este paso
+lesson-leave = Dejar la lección
+lesson-new-sea = Empezar mi propio mar
+lesson-stay = Quedarme un rato
+lesson-welcome-title = Un mar de práctica
+lesson-welcome = En este trozo de mar abierto solo viven diatomeas y otras algas a la deriva, que fabrican alimento con la luz del sol. Tu tarea es levantar una cadena trófica sobre ellas, desde diminutos herbívoros hasta ballenas. No puedes colocar ni un solo animal: tú das forma al agua y la vida decide si viene.
+lesson-look-title = Mira a tu alrededor
+lesson-look = Mantén pulsado el botón derecho del ratón y arrastra para girar la vista, y usa la rueda para acercar. { $pan } mueven la vista y { $turn } la giran. Pruébalo ahora.
+lesson-look-pad = Mueve el stick derecho para desplazar la vista y aprieta los gatillos para acercar. El stick izquierdo mueve el cursor. Pruébalo ahora.
+lesson-chain-title = La cadena trófica
+lesson-chain = Abre el Códice arriba en la pantalla (brilla). Muestra cada especie por nivel: algas abajo, luego los herbívoros que se las comen, peces pequeños, cazadores y, arriba del todo, las grandes ballenas. Cada nivel vive del de abajo.
+lesson-species-title = Quién come qué
+lesson-species = Elige cualquier especie en el Códice. El verde marca lo que come y el rojo lo que se la come, y el panel lateral dice cuánta comida encuentra y cuánto le falta para venir. Herbívoros como los copépodos necesitan un excedente de algas. Cierra el Códice cuando termines.
+lesson-seed-title = Alimenta a las algas
+lesson-seed = Aquí a las algas les falta hierro. Elige Sembrar las aguas en la barra de poderes (brilla) y haz clic en el mar cerca de las algas. Suelta polvo rico en hierro, como hacen de verdad las tormentas del desierto. Cada poder cuesta Gloria, que ves arriba.
+lesson-seed-pad = Aquí a las algas les falta hierro. Pulsa { $prev } o { $next } para elegir Sembrar las aguas (brilla), apunta al mar cerca de las algas y pulsa A. Suelta polvo rico en hierro, como hacen de verdad las tormentas del desierto. Cada poder cuesta Gloria, que ves arriba.
+lesson-speed-title = Deja correr el tiempo
+lesson-speed = Hasta ahora el tiempo ha estado detenido. La vida avanza por estaciones. Acelera el tiempo a 3x o más con los botones de arriba a la derecha (brillan). Puedes pausar cuando quieras.
+lesson-newcomers-title = Espera a los recién llegados
+lesson-newcomers = Cuando a las algas les sobra comida, los herbívoros se dan cuenta y envían fundadores. Deja correr el tiempo y mira el registro de Tritón a la izquierda. En un mar de verdad esto tarda unas estaciones; aquí lo he apurado un poco.
+lesson-settle-title = Ayúdalos a asentarse
+lesson-settle = Los fundadores aún no se han asentado. Deben mantener su número por encima de un mínimo durante unas estaciones. Sigue alimentando las algas bajo ellos: Agitar corrientes (brilla) sube agua rica desde el fondo. Si desaparecen, otros volverán a intentarlo más tarde.
+lesson-glory-title = Gloria y desafíos
+lesson-glory = Cada especie asentada te da Gloria cada estación, y una próspera da más. Gástala en poderes. Los desafíos del Olimpo, arriba a la izquierda, dan recompensas, y se desbloquean poderes nuevos a medida que crece tu cadena trófica.
+lesson-done-title = Fin de la lección
+lesson-done = Ya sabes lo básico: da forma al agua, deja correr el tiempo y ayuda a los recién llegados a asentarse. Empieza tu propio mar cuando quieras, o quédate a jugar aquí. Este mar de práctica no se guarda.
 ## Polar seas and the deep water column
 
 start-polar = Mares polares
