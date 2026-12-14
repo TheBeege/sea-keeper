@@ -26,6 +26,7 @@ mod saves;
 mod settings;
 mod sim_plugin;
 mod telemetry;
+mod touch;
 mod triton;
 mod ui;
 mod update;
@@ -94,6 +95,10 @@ pub fn main() {
             devshot::BenchPlugin,
         ))
         .add_plugins(telemetry::TelemetryPlugin)
-        .add_plugins((update::UpdatePlugin, gamepad::GamepadPlugin))
+        .add_plugins((
+            update::UpdatePlugin,
+            gamepad::GamepadPlugin,
+            touch::TouchPlugin,
+        ))
         .run();
 }

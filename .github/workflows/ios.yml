@@ -1,0 +1,90 @@
+name: iOS
+
+# Builds the game for iPhone and iPad. The Simulator build is booted on an iPhone simulator and
+# screenshotted; the device build is packed as an UNSIGNED .ipa (signing needs an Apple
+# Developer account, see mobile/README.md).
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - .github/workflows/ios.yml
+      - mobile/ios/**
+      - crates/**
+      - assets/**
+      - Cargo.lock
+  pull_request:
+    paths:
+      - .github/workflows/ios.yml
+      - mobile/**
+      - crates/game/**
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  simulator:
+    name: Build and boot on the iOS Simulator
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ios-sim
+      - name: Build the app
+        run: mobile/ios/make-app.sh simulator build/ios-sim
+      - name: Boot it on a simulator
+        run: |
+          set -x
+          # The newest iPhone the runner has.
+          udid=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys
+          d=json.load(sys.stdin)["devices"]
+          ios=[(k,v) for k,v in d.items() if "iOS" in k]
+          ios.sort(key=lambda kv: [int(x) for x in kv[0].rsplit("iOS-",1)[1].split("-")])
+          phones=[x for x in ios[-1][1] if x["name"].startswith("iPhone")]
+          print(phones[-1]["udid"])')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "build/ios-sim/Sea Keeper.app"
+          xcrun simctl launch --stdout="$PWD/stdout.txt" --stderr="$PWD/stderr.txt" \
+            "$udid" com.thebeege.seakeeper
+          sleep 60
+          xcrun simctl io "$udid" screenshot boot.png
+          echo "Game process:"; xcrun simctl spawn "$udid" launchctl list | grep -i seakeeper || true
+          tail -100 stdout.txt stderr.txt || true
+          xcrun simctl spawn "$udid" log show --last 3m --style compact \
+            --predicate 'process == "sea-keeper"' | tail -150 || true
+          # The screenshot, inline, so it can be read from the job log as well as the artifact.
+          echo "BOOT_PNG_BASE64_BEGIN"; base64 -i boot.png | tr -d '\n'; echo; echo "BOOT_PNG_BASE64_END"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sea-keeper-ios-simulator
+          path: |
+            boot.png
+            stdout.txt
+            stderr.txt
+
+  device:
+    name: Build for iPhone and iPad (unsigned)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ios-device
+      - name: Build the app
+        run: mobile/ios/make-app.sh device build/ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sea-keeper-ios-unsigned
+          path: build/ios/sea-keeper-unsigned.ipa
