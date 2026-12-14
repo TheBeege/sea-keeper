@@ -1,7 +1,8 @@
 """Draw the Sea Keeper app icon (a golden trident over deep water) for the installers.
 
-Writes packaging/icons/sea-keeper.png (512 px, Linux), sea-keeper.ico (Windows) and
-sea-keeper.icns (macOS). Needs Pillow: `python3 tools/gen_icon.py`.
+Writes packaging/icons/sea-keeper.png (512 px, Linux), sea-keeper.ico (Windows),
+sea-keeper.icns (macOS), sea-keeper-ios.png (1024 px, iOS) and the Android launcher icons in
+mobile/android/app/src/main/res. Needs Pillow: `python3 tools/gen_icon.py`.
 """
 
 from pathlib import Path
@@ -79,12 +80,20 @@ def draw():
     ImageDraw.Draw(mask).rounded_rectangle([m, m, S - m, S - m], radius=200, fill=255)
     icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     icon.paste(bg.resize((S - 2 * m, S - 2 * m), Image.LANCZOS), (m, m), mask.crop((m, m, S - m, S - m)))
-    return icon
+    return icon, bg
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    icon = draw()
+    icon, square = draw()
+    # iOS rounds the corners itself and refuses icons with transparency: full square, no alpha.
+    square.convert("RGB").save(OUT / "sea-keeper-ios.png", optimize=True)
+    # Android launcher icons, one per screen density.
+    res = OUT.parent.parent / "mobile" / "android" / "app" / "src" / "main" / "res"
+    for name, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        d = res / f"mipmap-{name}"
+        d.mkdir(parents=True, exist_ok=True)
+        icon.resize((px, px), Image.LANCZOS).save(d / "ic_launcher.png", optimize=True)
     icon.resize((512, 512), Image.LANCZOS).save(OUT / "sea-keeper.png", optimize=True)
     icon.save(OUT / "sea-keeper.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     icon.save(OUT / "sea-keeper.icns")
