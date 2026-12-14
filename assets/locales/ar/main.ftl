@@ -413,6 +413,7 @@ settings-general-language = اللغة
 settings-general-autosave = الحفظ التلقائي
 settings-general-where = تُحفظ الإعدادات في:
 settings-audio-master = مستوى الصوت العام
+settings-audio-music = الموسيقى
 settings-audio-ambience = صوت البحر المحيط
 settings-audio-effects = المؤثرات الصوتية
 settings-audio-mute = كتم كل الأصوات
@@ -1116,6 +1117,8 @@ caption-life-seal = الفقمات تنبح
 caption-life-dolphin = الدلافين تصفّر
 caption-life-sperm = طقطقات حوت العنبر
 caption-life-orca = الحيتان القاتلة تنادي
+caption-music-calm = موسيقى هادئة
+caption-music-trouble = موسيقى قلقة: هناك خطب ما
 # Crash reports and play statistics
 settings-tab-privacy = الخصوصية
 consent-title = هل تساعد في تحسين Sea Keeper؟

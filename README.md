@@ -19,7 +19,8 @@ Each [release](https://github.com/TheBeege/sea-keeper/releases) has:
 
 The installers aren't code-signed yet, so Windows SmartScreen asks you to confirm ("More info",
 then "Run anyway"), and macOS blocks the first launch until you choose "Open Anyway" in
-System Settings > Privacy & Security.
+System Settings > Privacy & Security. The release workflow is ready to sign them once the
+signing accounts exist: see [docs/code-signing.md](docs/code-signing.md).
 
 The game looks for its `assets` folder next to the executable, in `../Resources/assets` (macOS
 app), in `../share/sea-keeper/assets` (Linux packages), or in the working directory.
