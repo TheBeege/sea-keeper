@@ -33,6 +33,8 @@ pub enum DataError {
     UnknownGoalSpecies(String, String),
     #[error("{0}")]
     BadAchievement(String),
+    #[error("{0}: not a data file a mod can change (see docs/modding/README.md)")]
+    UnknownModFile(String),
     #[error("species '{0}': {1}")]
     BadValue(String, String),
 }
@@ -127,6 +129,14 @@ pub fn validate(data: &GameData) -> Result<(), DataError> {
         check_unlock(data, &format!("{p:?}"), &power_def(&data.powers, p).unlock)?;
     }
     for s in species {
+        if let Some(other) = &s.looks_like
+            && !species.iter().any(|o| &o.id == other)
+        {
+            return Err(DataError::BadValue(
+                s.id.clone(),
+                format!("looks_like names unknown species '{other}'"),
+            ));
+        }
         if s.bands.is_empty() {
             return Err(DataError::NoBands(s.id.clone()));
         }

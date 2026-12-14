@@ -329,11 +329,9 @@ pub fn assets_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("assets"))
 }
 
+/// The game's data with this run's mods applied (see `crate::mods`).
 fn load_data() -> GameData {
-    match sim::data::load_dir(data_dir()) {
-        Ok(d) => d,
-        Err(e) => panic!("Could not load game data: {e}"),
-    }
+    crate::mods::get().data.clone()
 }
 
 /// Move the old single autosave and quicksave into worlds, once.
@@ -381,10 +379,28 @@ fn start_new_game(
                     sim
                 }
                 Err(e) => {
-                    notice.0 = Some(crate::i18n::tf(
-                        "load-failed",
-                        &crate::targs! { "error" => e },
-                    ));
+                    let loaded = crate::mods::get().active_ids();
+                    notice.0 = Some(if entry.meta.mods != loaded {
+                        // Most likely why: the world was made with other mods.
+                        let none = || crate::i18n::t("mods-list-none");
+                        let list = |ids: &[String]| {
+                            if ids.is_empty() {
+                                none()
+                            } else {
+                                ids.join(", ")
+                            }
+                        };
+                        crate::i18n::tf(
+                            "load-failed-mods",
+                            &crate::targs! {
+                                "error" => e,
+                                "wanted" => list(&entry.meta.mods),
+                                "loaded" => list(&loaded),
+                            },
+                        )
+                    } else {
+                        crate::i18n::tf("load-failed", &crate::targs! { "error" => e })
+                    });
                     return;
                 }
             }
@@ -430,6 +446,7 @@ fn start_new_game(
                     seed,
                     created: now,
                     last_played: now,
+                    mods: crate::mods::get().active_ids(),
                 };
                 // Write a first save so the world shows in the list (and Continue works)
                 // even before the first autosave.

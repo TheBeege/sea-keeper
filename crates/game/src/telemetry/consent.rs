@@ -331,7 +331,7 @@ fn on_privacy_activate(
 }
 
 /// Show a folder in the system's file manager, making it first so there is something to show.
-fn open_folder(dir: &std::path::Path) {
+pub(crate) fn open_folder(dir: &std::path::Path) {
     let _ = std::fs::create_dir_all(dir);
     let program = if cfg!(target_os = "windows") {
         "explorer"

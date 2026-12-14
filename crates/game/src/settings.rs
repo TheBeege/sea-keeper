@@ -553,6 +553,9 @@ pub struct Settings {
     pub access: crate::access::AccessSettings,
     /// Crash reports and play statistics: off until the player says yes.
     pub privacy: crate::telemetry::Privacy,
+    /// Mods in load order, and which are switched on. Mods in the folder but not listed here
+    /// load after these (see `crate::mods::order`).
+    pub mods: Vec<crate::mods::ModChoice>,
 }
 
 impl Default for Settings {
@@ -583,6 +586,7 @@ impl Default for Settings {
             graphics: crate::graphics::Graphics::default(),
             access: crate::access::AccessSettings::default(),
             privacy: crate::telemetry::Privacy::default(),
+            mods: Vec::new(),
         }
     }
 }
@@ -842,10 +846,11 @@ pub enum Tab {
     Moments,
     Access,
     Privacy,
+    Mods,
 }
 
 impl Tab {
-    const ALL: [Tab; 8] = [
+    const ALL: [Tab; 9] = [
         Tab::General,
         Tab::Audio,
         Tab::Display,
@@ -854,6 +859,7 @@ impl Tab {
         Tab::Moments,
         Tab::Access,
         Tab::Privacy,
+        Tab::Mods,
     ];
 
     fn text_id(self) -> &'static str {
@@ -866,6 +872,7 @@ impl Tab {
             Tab::Moments => "settings-tab-moments",
             Tab::Access => "settings-tab-access",
             Tab::Privacy => "settings-tab-privacy",
+            Tab::Mods => "settings-tab-mods",
         }
     }
 }
@@ -955,6 +962,12 @@ pub enum SettingsAction {
     OpenCrashFolder,
     /// Make a new anonymous statistics id (handled in `telemetry`).
     ResetAnalyticsId,
+    /// Switch the mod at this place in the load order on or off.
+    ModToggle(u8),
+    /// Move the mod at this place in the load order up (-1) or down (1).
+    ModMove(u8, i8),
+    /// Show the mods folder in the file manager (handled in `mods`).
+    OpenModsFolder,
 }
 
 pub struct SettingsPlugin;
@@ -1170,6 +1183,8 @@ fn on_settings_activate(
                     s.privacy.crash_reports = false;
                     s.privacy.analytics = false;
                 }
+                // Every mod in the folder on, in folder order.
+                Tab::Mods => s.mods = d.mods,
             }
             screen.capturing = None;
         }
@@ -1303,7 +1318,12 @@ fn on_settings_activate(
                 Some(a)
             };
         }
-        SettingsAction::OpenCrashFolder | SettingsAction::ResetAnalyticsId => {}
+        SettingsAction::ModToggle(_) | SettingsAction::ModMove(..) => {
+            crate::mods::apply_action(&mut settings, *action)
+        }
+        SettingsAction::OpenCrashFolder
+        | SettingsAction::ResetAnalyticsId
+        | SettingsAction::OpenModsFolder => {}
     }
 }
 
@@ -1651,6 +1671,7 @@ fn rebuild_screen(
                     Tab::Moments => moments_page(b, s),
                     Tab::Access => access_page(b, s),
                     Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
+                    Tab::Mods => crate::mods::mods_page(b, s),
                 });
                 panel
                     .spawn(Node {

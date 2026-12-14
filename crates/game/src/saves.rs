@@ -45,6 +45,9 @@ pub struct WorldMeta {
     /// When it was made and last saved, ms since the epoch.
     pub created: u64,
     pub last_played: u64,
+    /// Ids of the mods loaded when it was made, in load order. Its saves need the same ones.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mods: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -323,6 +326,7 @@ impl Store {
                         seed: sim.seed,
                         created: written,
                         last_played: written,
+                        mods: Vec::new(),
                     };
                     let Ok(w) = self.create_world(meta) else {
                         continue;
@@ -398,6 +402,7 @@ mod tests {
             seed: sim.seed,
             created: now_ms(),
             last_played: now_ms(),
+            mods: Vec::new(),
         }
     }
 
