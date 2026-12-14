@@ -443,6 +443,7 @@ fn game_started(
     mut track: ResMut<GameTrack>,
     mut a: ResMut<Analytics>,
     profile: Res<crate::profile::Profile>,
+    tutorial: Res<crate::sim_plugin::TutorialSea>,
 ) {
     let Some(sim) = sim else {
         return;
@@ -452,6 +453,7 @@ fn game_started(
     props.insert("new_game".into(), json!(sim.0.tick == 0));
     props.insert("max_tier".into(), json!(track.max_tier));
     props.insert("laurels".into(), json!(profile.laurels.len()));
+    props.insert("tutorial".into(), json!(tutorial.0));
     a.track("game_started", props);
 }
 

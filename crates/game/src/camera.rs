@@ -1,5 +1,6 @@
 //! Orbit camera: wheel zooms, right-drag rotates, middle-drag or WASD pans, Q/E turn, T/G
 //! tilt. A controller pans with a stick and zooms with the triggers (see `gamepad.rs`).
+//! On a touch screen one finger pans, a pinch zooms and a twist turns (see `touch.rs`).
 //! Keys and speeds come from the player's settings.
 
 use crate::settings::{Action, Controls};
@@ -136,8 +137,11 @@ fn orbit_controls(
     time: Res<Time>,
     ui_hover: Res<crate::ui::UiHover>,
     pad: Res<crate::gamepad::PadState>,
+    mut touch: ResMut<crate::touch::TouchCam>,
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     sim: Option<Res<SimRes>>,
 ) {
+    let touch = touch.take();
     // Map size, for the zoom and pan limits (the classic size before a game starts).
     let (w, h) = sim
         .as_ref()
@@ -161,6 +165,16 @@ fn orbit_controls(
         let factor = (1.0 - pad.zoom * 1.6 * zoom * dt).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
         cam.target_distance = None;
+    }
+    if controls.active() && touch.zoom != 1.0 {
+        cam.distance = (cam.distance * touch.zoom.clamp(0.5, 2.0)).clamp(12.0, max_distance(w, h));
+        cam.target_distance = None;
+    }
+    if controls.active() {
+        // Twisting two fingers turns the sea with them; sliding them up tilts towards the
+        // horizon.
+        cam.yaw -= touch.turn;
+        cam.pitch = (cam.pitch + touch.tilt * 0.005 * turn * invert).clamp(0.09, 1.55);
     }
     if controls.pressed(Action::TiltUp) {
         cam.pitch = (cam.pitch + 1.0 * turn * dt).clamp(0.09, 1.55);
@@ -202,6 +216,19 @@ fn orbit_controls(
     if controls.mouse_pressed(MouseButton::Middle) {
         let k = cam.distance * 0.002;
         pan += (-right * motion.delta.x + forward * motion.delta.y) * k / pan_speed.max(1e-3);
+    }
+    if controls.active() && touch.pan != Vec2::ZERO {
+        // The sea follows the finger: world units per screen pixel at the focus point, for
+        // the default 45 degree field of view.
+        let height = windows
+            .single()
+            .map(|w| w.height())
+            .unwrap_or(720.0)
+            .max(1.0);
+        let k = 2.0 * cam.distance * (std::f32::consts::FRAC_PI_8).tan() / height;
+        let along = k / cam.pitch.sin().max(0.35);
+        let world = -right * touch.pan.x * k + forward * touch.pan.y * along;
+        pan += world / pan_speed.max(1e-3);
     }
     if pan != Vec3::ZERO {
         cam.target = None;
