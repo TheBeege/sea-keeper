@@ -3,6 +3,9 @@
 //!
 //! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|seeps|open|kelp|reef]
 //!                [--policy none|reasonable|focus] [--size ZONES] [--csv FILE] [--check] [--quiet]
+//!                [--code XXXX-XXXX-XXXX | --daily YYYY-MM-DD|today]
+//!
+//! `--code` plays a shared sea code (seed, start and size); `--daily` plays a day's daily sea.
 
 use sim::*;
 use std::fmt::Write as _;
@@ -57,6 +60,17 @@ fn parse_args() -> Args {
             }
             "--policy" => a.policy = next(),
             "--size" => a.size = Some(next().parse().expect("size")),
+            "--code" | "--daily" => {
+                let code = if argv[i] == "--code" {
+                    challenge::SeaCode::decode(&next()).unwrap_or_else(|e| panic!("--code: {e}"))
+                } else {
+                    challenge::SeaCode::daily(parse_day(&next()))
+                };
+                eprintln!("sea code {}", code.encode());
+                a.seed = code.seed;
+                a.start = code.start;
+                a.size = Some(code.size);
+            }
             "--csv" => a.csv = Some(next()),
             "--check" => {
                 a.check = true;
@@ -83,6 +97,25 @@ fn parse_args() -> Args {
         i += 2;
     }
     a
+}
+
+/// A day for `--daily`: `today` (UTC) or `YYYY-MM-DD`.
+fn parse_day(v: &str) -> i64 {
+    if v == "today" {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        return challenge::day_of(secs);
+    }
+    let parts: Vec<i64> = v
+        .split('-')
+        .map(|p| p.parse().expect("--daily YYYY-MM-DD"))
+        .collect();
+    let [y, m, d] = parts[..] else {
+        panic!("--daily YYYY-MM-DD")
+    };
+    challenge::day_from_date(y as i32, m as u32, d as u32)
 }
 
 fn start_branch(start: Start) -> Branch {

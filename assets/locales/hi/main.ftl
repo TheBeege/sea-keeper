@@ -1220,3 +1220,42 @@ credits-software-body = { $count ->
    *[other] Sea Keeper { $count } ओपन सोर्स Rust क्रेट पर बना है। इनके रचनाकारों को धन्यवाद।
 }
 credits-licenses-file = हर लाइसेंस का पूरा पाठ गेम के साथ { $file } में है।
+
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = दैनिक और साझा समुद्र
+menu-challenges-sub = आज का समुद्र, या किसी दोस्त का समुद्र कोड
+challenge-intro = हर समुद्र का एक कोड होता है। आज का समुद्र खेलें, जो सबके लिए एक जैसा है, या दोस्त का भेजा कोड लिखें। ये समुद्र बिना लॉरेल के शुरू होते हैं, और आपका स्कोर पहले { $years } वर्षों में कमाई गई महिमा है।
+challenge-daily-title = आज का समुद्र · { $date }
+challenge-sea-line = { $size } नक्शा · कोड { $code }
+challenge-daily-rules = आज खेलने वाला हर कोई यहीं से शुरू करता है। हर दिन आधी रात UTC पर एक नया समुद्र उभरता है। { $years } वर्ष बाद अपनी महिमा की तुलना दोस्तों से करें।
+challenge-best-today = आज का आपका सबसे अच्छा: { $glory } महिमा
+challenge-play-daily = आज का समुद्र खेलें
+challenge-continue-daily = जारी रखें
+challenge-code-title = समुद्र कोड से खेलें
+challenge-code-text = किसी दोस्त से कोड मिला? ठीक वही समुद्र शुरू करने के लिए उसे लिखें या पेस्ट करें।
+challenge-play-code = यह समुद्र खेलें
+challenge-share-hint = कोई समुद्र साझा करने के लिए उसका कोड दुनिया और सेव से, या गेम मेनू (Esc) से कॉपी करें।
+challenge-played = आपके दैनिक और साझा समुद्र
+code-paste = पेस्ट करें
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = 12 अक्षरों और अंकों वाला कोड लिखें या पेस्ट करें।
+code-ok = { $start } · { $size } नक्शा
+code-error-length = समुद्र कोड में 12 अक्षर और अंक होते हैं।
+code-error-character = समुद्र कोड में केवल अक्षर और अंक होते हैं।
+code-error-typo = इस कोड में टाइपो है। इसे अपने दोस्त के कोड से मिलाकर देखें।
+code-error-newer = यह कोड Sea Keeper के नए संस्करण से है। इसे खेलने के लिए अपडेट करें।
+code-error-invalid = यह समुद्र कोड नहीं है।
+sea-code = समुद्र कोड
+code-copy = कॉपी करें
+code-copied = कॉपी हो गया
+challenge-score = स्कोर: { $years } वर्षों में { $glory } महिमा
+challenge-progress = { $years } में से वर्ष { $year } · अब तक { $glory } महिमा
+challenge-unscored = अभी स्कोर नहीं ({ $years } वर्ष)
+challenge-daily-chip = दैनिक समुद्र { $date }
+challenge-code-chip = समुद्र कोड
+challenge-daily-name = दैनिक समुद्र { $date }
+challenge-code-name = समुद्र { $code }
+challenge-done-title = समुद्र का स्कोर तय
+challenge-done = { $years } वर्षों में { $glory } महिमा। कोड { $code } साझा करें और देखें कौन बेहतर करता है।
+log-challenge-daily = आज का समुद्र: सबके लिए एक जैसा, बिना लॉरेल के। आपका स्कोर { $years } वर्षों में कमाई गई महिमा है। कोड: { $code }
+log-challenge-code = एक साझा समुद्र, बिना लॉरेल के। आपका स्कोर { $years } वर्षों में कमाई गई महिमा है। कोड: { $code }

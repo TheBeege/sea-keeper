@@ -3,6 +3,7 @@
 //! See the technical design doc for the math and rules. This crate must never depend on Bevy.
 
 pub mod achievements;
+pub mod challenge;
 pub mod data;
 pub mod defs;
 pub mod endgame;

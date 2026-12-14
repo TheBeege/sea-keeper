@@ -1271,3 +1271,42 @@ credits-software-body = { $count ->
    *[other] Sea Keeper se construye sobre { $count } crates de Rust de código abierto. Gracias a quienes los crearon.
 }
 credits-licenses-file = El texto completo de cada licencia está en { $file }, junto al juego.
+
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = Mar del día y mares compartidos
+menu-challenges-sub = El mar de hoy, o el código de mar de un amigo
+challenge-intro = Cada mar tiene un código. Juega el mar de hoy, igual para todos, o escribe un código que te envió un amigo. Estos mares empiezan sin laureles, y tu puntuación es la Gloria que ganas en los primeros { $years } años.
+challenge-daily-title = El mar de hoy · { $date }
+challenge-sea-line = Mapa { $size } · código { $code }
+challenge-daily-rules = Todos los que juegan hoy empiezan aquí. Cada día a medianoche UTC surge un mar nuevo. Compara tu Gloria tras { $years } años con la de tus amigos.
+challenge-best-today = Tu mejor resultado de hoy: { $glory } de Gloria
+challenge-play-daily = Jugar el mar de hoy
+challenge-continue-daily = Continuar
+challenge-code-title = Jugar un código de mar
+challenge-code-text = ¿Un amigo te pasó un código? Escríbelo o pégalo para empezar exactamente el mismo mar.
+challenge-play-code = Jugar este mar
+challenge-share-hint = Para compartir un mar, copia su código en Mundos y partidas guardadas, o en el menú del juego (Esc).
+challenge-played = Tus mares del día y compartidos
+code-paste = Pegar
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = Escribe o pega un código de 12 letras y dígitos.
+code-ok = { $start } · mapa { $size }
+code-error-length = Un código de mar tiene 12 letras y dígitos.
+code-error-character = Un código de mar solo usa letras y dígitos.
+code-error-typo = Este código tiene una errata. Compáralo con el de tu amigo.
+code-error-newer = Este código viene de una versión más nueva de Sea Keeper. Actualiza para jugarlo.
+code-error-invalid = Esto no es un código de mar.
+sea-code = Código de mar
+code-copy = Copiar
+code-copied = Copiado
+challenge-score = Puntuación: { $glory } de Gloria en { $years } años
+challenge-progress = Año { $year } de { $years } · { $glory } de Gloria hasta ahora
+challenge-unscored = Aún sin puntuar ({ $years } años)
+challenge-daily-chip = Mar del día { $date }
+challenge-code-chip = Código de mar
+challenge-daily-name = Mar del día { $date }
+challenge-code-name = Mar { $code }
+challenge-done-title = Mar puntuado
+challenge-done = { $glory } de Gloria en { $years } años. Comparte el código { $code } y mira quién lo hace mejor.
+log-challenge-daily = El mar de hoy: igual para todos y sin laureles. Tu puntuación es la Gloria ganada en { $years } años. Código: { $code }
+log-challenge-code = Un mar compartido, sin laureles. Tu puntuación es la Gloria ganada en { $years } años. Código: { $code }

@@ -1676,3 +1676,21 @@ fn a_species_teetering_on_the_edge_is_one_timeline_entry() {
     h.observe_for_test(&s, &[SimEvent::Collapsed { species: sp }]);
     assert_eq!(count(&h), 2);
 }
+
+#[test]
+fn a_sea_code_starts_the_same_sea() {
+    // What the game does with a typed code: set the map size, then start from its seed.
+    let start = |code: &str| {
+        let c = challenge::SeaCode::decode(code).unwrap();
+        let mut d = data();
+        d.world.width = c.size;
+        d.world.height = c.size;
+        Sim::new(d, c.seed, c.start)
+    };
+    let code = challenge::SeaCode::new(Start::Kelp, 24, 1_765_700_000)
+        .unwrap()
+        .encode();
+    let (a, b) = (start(&code), start(&code.to_lowercase()));
+    assert_eq!((a.start, a.world.width), (Start::Kelp, 24));
+    assert_eq!(a.save(), b.save());
+}

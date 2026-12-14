@@ -35,6 +35,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 # Update checks and downloads (the `updater` feature), desktop only. Store builds such as Steam
 # leave the feature out; phones update through their stores.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Copy and paste sea codes with the system clipboard. Phones keep Bevy's in-game clipboard.
+bevy = { version = "=0.20.1", features = ["system_clipboard"] }
 ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 sha2 = { version = "0.11", optional = true }
 

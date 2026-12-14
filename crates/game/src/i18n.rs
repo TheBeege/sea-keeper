@@ -615,6 +615,7 @@ mod tests {
             "file" => "f",
             "fps" => 60,
             "path" => "/tmp/crash.txt",
+            "code" => "ABCD-EFGH-JKMN", "date" => "2026-12-14", "years" => 10,
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);

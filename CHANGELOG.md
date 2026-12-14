@@ -6,6 +6,13 @@ files or balance.
 
 ## [Unreleased]
 
+### Added
+
+- **Daily and shared seas.** Every sea now has a 12-letter sea code. Play today's sea (the same
+  for everyone, new each day at midnight UTC), or type or paste a friend's code to start the
+  very same sea. These seas start without laurels and are scored on the Glory earned in their
+  first 10 years. Copy a sea's code from Worlds and saves or the game menu.
+
 ## [0.3.0] - 2026-12-13
 
 The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,

@@ -12,6 +12,7 @@ mod appenv;
 mod art;
 mod audio;
 mod camera;
+mod challenge;
 mod devshot;
 mod gamepad;
 mod gods;
@@ -94,6 +95,10 @@ pub fn main() {
             devshot::BenchPlugin,
         ))
         .add_plugins(telemetry::TelemetryPlugin)
-        .add_plugins((update::UpdatePlugin, gamepad::GamepadPlugin))
+        .add_plugins((
+            update::UpdatePlugin,
+            gamepad::GamepadPlugin,
+            challenge::ChallengePlugin,
+        ))
         .run();
 }

@@ -44,6 +44,8 @@ pub struct GameMenu {
     status: Option<(String, bool)>,
     /// Saving on quit failed; the next click on Quit leaves anyway.
     quit_anyway: bool,
+    /// The sea code was just copied.
+    copied: bool,
 }
 
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -53,6 +55,8 @@ pub enum GameMenuAction {
     Save,
     Load(usize),
     Quit,
+    /// Copy this sea's code, to share it.
+    CopyCode,
 }
 
 #[derive(Component)]
@@ -120,11 +124,21 @@ fn on_game_menu_activate(
     mut feed: ResMut<Feed>,
     mut clock: ResMut<AutosaveClock>,
     mut next: ResMut<NextState<AppState>>,
+    mut clipboard: ResMut<bevy::clipboard::Clipboard>,
 ) {
     let Ok(action) = actions.get(ev.entity).copied() else {
         return;
     };
+    menu.copied = false;
     match action {
+        GameMenuAction::CopyCode => {
+            if let Some(code) = sim.as_ref().and_then(|s| crate::challenge::code_of(&s.0)) {
+                match clipboard.set_text(code) {
+                    Ok(()) => menu.copied = true,
+                    Err(e) => warn!("could not copy the sea code: {e:?}"),
+                }
+            }
+        }
         GameMenuAction::Open => menu.open = !menu.open,
         GameMenuAction::Resume => menu.open = false,
         GameMenuAction::Save => {
@@ -242,6 +256,7 @@ fn rebuild(
                         14.0,
                         QUIET,
                     ));
+                    sea_code_row(p, &icons, &sim.0, &active, menu.copied);
                 }
                 let wide = || Node {
                     width: percent(100),
@@ -348,4 +363,55 @@ fn rebuild(
                 }
             });
         });
+}
+
+/// The sea's code with a Copy button, and how its challenge is going if it is one.
+fn sea_code_row(
+    p: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    sim: &sim::Sim,
+    active: &ActiveWorld,
+    copied: bool,
+) {
+    let Some(code) = crate::challenge::code_of(sim) else {
+        return;
+    };
+    p.spawn(Node {
+        column_gap: px(10),
+        align_items: AlignItems::Center,
+        ..default()
+    })
+    .with_children(|c| {
+        c.spawn(text(t("sea-code"), 13.0, QUIET));
+        c.spawn(heading(code, 16.0, TEAL_SOFT));
+        c.spawn(Node {
+            flex_grow: 1.0,
+            ..default()
+        });
+        small_button(
+            c,
+            icons,
+            GameMenuAction::CopyCode,
+            copied.then_some(Icon::Check),
+            t(if copied { "code-copied" } else { "code-copy" }),
+            if copied { GREEN } else { INK },
+        );
+    });
+    if let Some((_, meta)) = &active.0
+        && let Some(ch) = &meta.challenge
+    {
+        p.spawn(Node {
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(chip(crate::challenge::kind_label(ch), GOLD, true));
+            c.spawn(text(
+                crate::challenge::status_line(ch, Some(sim)),
+                13.0,
+                if ch.score.is_some() { GOLD_SOFT } else { BODY },
+            ));
+        });
+    }
 }

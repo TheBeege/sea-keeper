@@ -1,6 +1,7 @@
 //! The title screen and its pages: the title (Continue, New game, Worlds and saves, Settings,
 //! language), New game (name the world, choose where life begins, map size), and Worlds and
-//! saves (every world, its saves, load, rename, delete), and Credits and about (see `credits`).
+//! saves (every world, its saves, load, rename, delete), Challenges (the daily sea, or a sea
+//! code from a friend; see `crate::challenge`), and Credits and about (see `credits`).
 
 use super::theme::*;
 use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch, hscroll};
@@ -11,12 +12,14 @@ use crate::saves::{SaveEntry, SaveKind, SaveMeta, Store, WorldEntry};
 use crate::settings::{Settings, SettingsAction};
 use crate::sim_plugin::{DataRes, MAP_SIZES, MapSize, MenuNotice, NewGame};
 use crate::targs;
+use bevy::clipboard::Clipboard;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, ScrollArea};
 use bevy::window::{Ime, PrimaryWindow};
 use sim::Start;
+use sim::challenge::{CodeError, SeaCode};
 
 pub struct MenuPlugin;
 
@@ -36,7 +39,14 @@ impl Plugin for MenuPlugin {
             )
             .add_systems(
                 Update,
-                (update_map_specs, ime_window, type_name, show_name)
+                (
+                    update_map_specs,
+                    ime_window,
+                    paste_keys,
+                    type_name,
+                    show_name,
+                    show_code_status,
+                )
                     .chain()
                     .run_if(in_state(AppState::Menu)),
             )
@@ -57,6 +67,7 @@ pub enum Page {
     Title,
     NewGame,
     Worlds,
+    Challenges,
     Credits,
 }
 
@@ -67,6 +78,8 @@ pub enum Editing {
     NewName,
     /// Renaming a world (index into `MenuState::worlds`).
     Rename(usize),
+    /// A sea code on the Challenges page.
+    Code,
 }
 
 /// Which page of the title screen is showing, and what it lists.
@@ -81,6 +94,8 @@ pub struct MenuState {
     /// A delete waiting for its second click.
     pub confirm: Option<MenuAction>,
     pub editing: Option<Editing>,
+    /// The world whose sea code was just copied, to say so on its button.
+    pub copied: Option<usize>,
 }
 
 /// Typed text, kept apart from `MenuState` so a keystroke doesn't rebuild the page.
@@ -89,6 +104,8 @@ pub struct NameInput {
     /// The new world's name; empty means "name it after where life begins".
     pub new_name: String,
     pub rename: String,
+    /// A sea code being typed or pasted on the Challenges page.
+    pub code: String,
     /// Text an IME is still composing (such as a Hangul syllable being built), shown after the
     /// name but not part of it yet.
     pub preedit: String,
@@ -116,6 +133,15 @@ pub enum MenuAction {
     /// Keep the typed name.
     RenameDone,
     RenameCancel,
+    /// Start today's daily sea.
+    PlayDaily,
+    EditCode,
+    /// Put the clipboard's text in the sea code field.
+    PasteCode,
+    /// Start the typed sea code.
+    PlayCode,
+    /// Copy a world's sea code (index into `MenuState::worlds`).
+    CopyCode(usize),
 }
 
 /// The text showing a typed name.
@@ -195,6 +221,7 @@ fn refresh_worlds(mut state: ResMut<MenuState>) {
     state.selected = state.selected.min(state.worlds.len().saturating_sub(1));
     state.confirm = None;
     state.editing = None;
+    state.copied = None;
 }
 
 /// How long ago, in words: "just now", "5 minutes ago".
@@ -247,6 +274,8 @@ fn on_menu_activate(
     settings: Res<Settings>,
     mut notice: ResMut<MenuNotice>,
     drag: Res<hscroll::HScrollDrag>,
+    mut clipboard: ResMut<Clipboard>,
+    profile: Res<Profile>,
 ) {
     let Ok(action) = actions.get(ev.entity).copied() else {
         return;
@@ -262,6 +291,9 @@ fn on_menu_activate(
     }
     if !matches!(action, MenuAction::EditName | MenuAction::Start(_)) && notice.0.is_some() {
         notice.0 = None;
+    }
+    if !matches!(action, MenuAction::CopyCode(_)) && state.copied.is_some() {
+        state.copied = None;
     }
     let store = Store::open();
     let mut load = |world: &WorldEntry, save: &SaveEntry, ui: &mut UiState, guide: &mut Guide| {
@@ -298,19 +330,73 @@ fn on_menu_activate(
             } else {
                 typed.to_string()
             };
-            commands.insert_resource(NewGame::Fresh {
+            begin(
+                &mut commands,
                 start,
-                name: Some(name),
-            });
+                name,
+                None,
+                None,
+                &mut ui,
+                &mut guide,
+                &settings,
+            );
             input.new_name.clear();
             state.editing = None;
-            let home = home_branch(start);
-            *ui = UiState {
-                home,
-                codex_branch: home,
-                ..default()
-            };
-            guide.start(!settings.tutorial_done);
+        }
+        MenuAction::PlayDaily => {
+            let day = crate::challenge::today();
+            let code = SeaCode::daily(day);
+            let name = tf(
+                "challenge-daily-name",
+                &targs! { "date" => sim::challenge::date_label(day) },
+            );
+            begin(
+                &mut commands,
+                code.start,
+                name,
+                Some(code),
+                Some(day),
+                &mut ui,
+                &mut guide,
+                &settings,
+            );
+            state.editing = None;
+        }
+        MenuAction::EditCode => state.editing = Some(Editing::Code),
+        MenuAction::PasteCode => {
+            if let Some(Ok(text)) = clipboard.fetch_text().poll_result() {
+                set_code(&mut input.code, &text);
+            }
+            state.editing = None;
+        }
+        MenuAction::PlayCode => {
+            if let Ok(code) = check_code(&input.code, &profile) {
+                let name = tf("challenge-code-name", &targs! { "code" => code.encode() });
+                begin(
+                    &mut commands,
+                    code.start,
+                    name,
+                    Some(code),
+                    None,
+                    &mut ui,
+                    &mut guide,
+                    &settings,
+                );
+                input.code.clear();
+            }
+            state.editing = None;
+        }
+        MenuAction::CopyCode(i) => {
+            let code = state
+                .worlds
+                .get(i)
+                .and_then(|w| crate::challenge::code_of_meta(&w.meta));
+            if let Some(code) = code {
+                match clipboard.set_text(code) {
+                    Ok(()) => state.copied = Some(i),
+                    Err(e) => warn!("could not copy the sea code: {e:?}"),
+                }
+            }
         }
         MenuAction::EditName => state.editing = Some(Editing::NewName),
         MenuAction::SelectWorld(i) => {
@@ -364,6 +450,73 @@ fn on_menu_activate(
         MenuAction::RenameDone => finish_rename(&mut state, &input, &store),
         MenuAction::RenameCancel => state.editing = None,
     }
+}
+
+/// Start a new world; a sea code makes it a challenge.
+#[allow(clippy::too_many_arguments)]
+fn begin(
+    commands: &mut Commands,
+    start: Start,
+    name: String,
+    code: Option<SeaCode>,
+    daily: Option<i64>,
+    ui: &mut UiState,
+    guide: &mut Guide,
+    settings: &Settings,
+) {
+    commands.insert_resource(NewGame::Fresh {
+        start,
+        name: Some(name),
+        code,
+        challenge: code.map(|_| crate::saves::ChallengeMeta { daily, score: None }),
+    });
+    let home = home_branch(start);
+    *ui = UiState {
+        home,
+        codex_branch: home,
+        ..default()
+    };
+    guide.start(!settings.tutorial_done);
+}
+
+/// Longest sea code text kept, dashes and all.
+const CODE_MAX: usize = 20;
+
+/// Put pasted or typed text in the code field: letters and digits, upper case, dashes kept.
+fn set_code(buf: &mut String, text: &str) {
+    buf.clear();
+    push_code(buf, text);
+}
+
+fn push_code(buf: &mut String, text: &str) {
+    for c in text.chars() {
+        if buf.chars().count() >= CODE_MAX {
+            break;
+        }
+        if c.is_ascii_alphanumeric() || c == '-' {
+            buf.push(c.to_ascii_uppercase());
+        }
+    }
+}
+
+/// A typed sea code, if it can be played: whale fall codes need whale fall unlocked.
+fn check_code(text: &str, profile: &Profile) -> Result<SeaCode, String> {
+    if text.trim().is_empty() {
+        return Err(t("code-empty"));
+    }
+    let code = SeaCode::decode(text).map_err(|e| {
+        t(match e {
+            CodeError::Length => "code-error-length",
+            CodeError::Character => "code-error-character",
+            CodeError::Checksum => "code-error-typo",
+            CodeError::Newer => "code-error-newer",
+            CodeError::Invalid => "code-error-invalid",
+        })
+    })?;
+    if code.start == Start::WhaleFall && !profile.whale_fall {
+        return Err(t("branch-locked-whalefall"));
+    }
+    Ok(code)
 }
 
 fn finish_rename(state: &mut MenuState, input: &NameInput, store: &Store) {
@@ -438,7 +591,15 @@ fn type_name(
     mut ime: MessageReader<Ime>,
     mut state: ResMut<MenuState>,
     mut input: ResMut<NameInput>,
+    held: Res<ButtonInput<KeyCode>>,
 ) {
+    // Shortcuts such as Ctrl+V type nothing (see `paste_keys`).
+    let shortcut = held.any_pressed([
+        KeyCode::ControlLeft,
+        KeyCode::ControlRight,
+        KeyCode::SuperLeft,
+        KeyCode::SuperRight,
+    ]);
     let Some(editing) = state.editing else {
         keys.clear();
         ime.clear();
@@ -452,8 +613,13 @@ fn type_name(
     let buf = match editing {
         Editing::NewName => &mut input.new_name,
         Editing::Rename(_) => &mut input.rename,
+        Editing::Code => &mut input.code,
     };
     let push = |buf: &mut String, text: &str| {
+        if editing == Editing::Code {
+            push_code(buf, text);
+            return;
+        }
         for c in text.chars().filter(|c| !c.is_control()) {
             if buf.chars().count() < NAME_MAX {
                 buf.push(c);
@@ -489,7 +655,7 @@ fn type_name(
             }
             // With an IME running, characters arrive as commits above; taking them here too
             // would type each one twice.
-            _ if input.ime_seen => {}
+            _ if input.ime_seen || shortcut => {}
             _ => {
                 if let Some(text) = &k.text {
                     push(buf, text);
@@ -500,7 +666,7 @@ fn type_name(
     if done {
         input.preedit.clear();
         match editing {
-            Editing::NewName => state.editing = None,
+            Editing::NewName | Editing::Code => state.editing = None,
             Editing::Rename(_) => finish_rename(&mut state, input, &Store::open()),
         }
     }
@@ -523,11 +689,19 @@ fn show_name(
         let buf = match which.0 {
             Editing::NewName => &input.new_name,
             Editing::Rename(_) => &input.rename,
+            Editing::Code => &input.code,
         };
         let (s, c) = if editing {
             (format!("{buf}{}{caret}", input.preedit), INK)
         } else if buf.is_empty() {
-            (t("world-name-placeholder"), QUIET)
+            (
+                t(if which.0 == Editing::Code {
+                    "code-placeholder"
+                } else {
+                    "world-name-placeholder"
+                }),
+                QUIET,
+            )
         } else {
             (buf.clone(), INK)
         };
@@ -536,6 +710,70 @@ fn show_name(
         }
         if color.0 != c {
             color.0 = c;
+        }
+    }
+}
+
+/// Ctrl+V (Cmd+V on a Mac) pastes into the sea code field while it is being edited.
+fn paste_keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    state: Res<MenuState>,
+    mut input: ResMut<NameInput>,
+    mut clipboard: ResMut<Clipboard>,
+) {
+    let held = keys.any_pressed([
+        KeyCode::ControlLeft,
+        KeyCode::ControlRight,
+        KeyCode::SuperLeft,
+        KeyCode::SuperRight,
+    ]);
+    if state.editing == Some(Editing::Code)
+        && held
+        && keys.just_pressed(KeyCode::KeyV)
+        && let Some(Ok(text)) = clipboard.fetch_text().poll_result()
+    {
+        let mut buf = input.code.clone();
+        push_code(&mut buf, &text);
+        input.code = buf;
+    }
+}
+
+/// The line under the sea code field: what sea the code makes, or what's wrong with it.
+#[derive(Component)]
+struct CodeStatus;
+
+fn show_code_status(
+    input: Res<NameInput>,
+    profile: Res<Profile>,
+    lang: Res<CurrentLang>,
+    mut q: Query<(&mut Text, &mut TextColor), With<CodeStatus>>,
+) {
+    if !input.is_changed() && !lang.is_changed() && !profile.is_changed() {
+        // Rebuilt pages start empty: fill them in too.
+        if q.iter().all(|(t, _)| !t.0.is_empty()) {
+            return;
+        }
+    }
+    let (line, color) = match check_code(&input.code, &profile) {
+        Ok(code) => (
+            tf(
+                "code-ok",
+                &targs! {
+                    "start" => i18n::start_label(code.start),
+                    "size" => format!("{0}x{0}", code.size),
+                },
+            ),
+            GREEN,
+        ),
+        Err(e) if input.code.trim().is_empty() => (e, QUIET),
+        Err(e) => (e, GOLD_SOFT),
+    };
+    for (mut text, mut c) in &mut q {
+        if text.0 != line {
+            text.0 = line.clone();
+        }
+        if c.0 != color {
+            c.0 = color;
         }
     }
 }
@@ -603,6 +841,7 @@ fn spawn_menu(
             Page::Title => title_page(r, &icons, &lang, &profile, &data, &state),
             Page::NewGame => new_game_page(r, &icons, &profile, &state),
             Page::Worlds => worlds_page(r, &icons, &state),
+            Page::Challenges => challenges_page(r, &icons, &state),
             Page::Credits => {
                 page_header(r, &icons, t("credits-title"));
                 super::credits::credits_page(r, &icons);
@@ -785,6 +1024,19 @@ fn title_page(
                 INK,
             );
         }
+        big_button(
+            col,
+            icons,
+            MenuAction::Page(Page::Challenges),
+            ButtonLook {
+                normal: PANEL,
+                ..ButtonLook::OUTLINE
+            },
+            Icon::Glory,
+            t("menu-challenges"),
+            Some(t("menu-challenges-sub")),
+            INK,
+        );
         col.spawn(Node {
             column_gap: px(10),
             width: px(420),
@@ -1079,6 +1331,275 @@ fn worlds_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuState) {
     });
 }
 
+/// A panel on the Challenges page.
+fn challenge_panel(r: &mut ChildSpawnerCommands, body: impl FnOnce(&mut ChildSpawnerCommands)) {
+    r.spawn((
+        Node {
+            width: px(520),
+            flex_shrink: 0.0,
+            flex_direction: FlexDirection::Column,
+            row_gap: px(12),
+            padding: UiRect::all(px(22)),
+            ..panel_node(16.0)
+        },
+        BackgroundColor(PANEL),
+        BorderColor::all(LINE),
+    ))
+    .with_children(body);
+}
+
+/// A wide primary button with an icon.
+fn primary_button(
+    r: &mut ChildSpawnerCommands,
+    icons: &Icons,
+    action: MenuAction,
+    label_text: String,
+) {
+    r.spawn(button_base(action, ButtonLook::PRIMARY, row_node(46.0)))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::Play, 16.0, ON_ACCENT));
+            b.spawn(heading(label_text, 16.0, ON_ACCENT));
+        });
+}
+
+/// The Challenges page: today's daily sea, a field for a friend's sea code, and the
+/// challenges played so far with their scores.
+fn challenges_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuState) {
+    use crate::challenge::{CHALLENGE_YEARS, status_line};
+    page_header(r, icons, t("menu-challenges"));
+    let day = crate::challenge::today();
+    let daily = SeaCode::daily(day);
+    let date = sim::challenge::date_label(day);
+    r.spawn((
+        text(
+            tf(
+                "challenge-intro",
+                &targs! { "years" => CHALLENGE_YEARS as i64 },
+            ),
+            15.0,
+            BODY,
+        ),
+        TextLayout::justify(Justify::Center),
+        Node {
+            max_width: px(900),
+            ..default()
+        },
+    ));
+    r.spawn(Node {
+        column_gap: px(20),
+        row_gap: px(20),
+        flex_wrap: FlexWrap::Wrap,
+        justify_content: JustifyContent::Center,
+        align_items: AlignItems::Stretch,
+        width: percent(100),
+        max_width: px(1400),
+        flex_shrink: 0.0,
+        ..default()
+    })
+    .with_children(|row| {
+        // Today's sea.
+        challenge_panel(row, |p| {
+            p.spawn(label(
+                tf("challenge-daily-title", &targs! { "date" => date.clone() }),
+                TEAL_SOFT,
+            ));
+            p.spawn(Node {
+                column_gap: px(14),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|h| {
+                let (icon, color) = branch_look(home_branch(daily.start));
+                h.spawn(icons.tile(icon, 52.0, color, 14.0));
+                h.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(3),
+                    ..default()
+                })
+                .with_children(|n| {
+                    n.spawn(heading(i18n::start_label(daily.start), 24.0, INK));
+                    n.spawn(text(
+                        tf(
+                            "challenge-sea-line",
+                            &targs! {
+                                "size" => format!("{0}x{0}", daily.size),
+                                "code" => daily.encode(),
+                            },
+                        ),
+                        13.0,
+                        QUIET,
+                    ));
+                });
+            });
+            p.spawn((
+                text(
+                    tf(
+                        "challenge-daily-rules",
+                        &targs! { "years" => CHALLENGE_YEARS as i64 },
+                    ),
+                    14.0,
+                    BODY,
+                ),
+                Node {
+                    flex_grow: 1.0,
+                    ..default()
+                },
+            ));
+            // How today has gone so far.
+            let today: Vec<_> = state
+                .worlds
+                .iter()
+                .enumerate()
+                .filter(|(_, w)| w.meta.challenge.as_ref().and_then(|c| c.daily) == Some(day))
+                .collect();
+            if let Some(best) = today
+                .iter()
+                .filter_map(|(_, w)| w.meta.challenge.as_ref()?.score)
+                .max()
+            {
+                p.spawn(Node {
+                    column_gap: px(8),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|l| {
+                    l.spawn(icons.node(Icon::Laurel, 18.0, GOLD));
+                    l.spawn(heading(
+                        tf("challenge-best-today", &targs! { "glory" => best as i64 }),
+                        16.0,
+                        GOLD_SOFT,
+                    ));
+                });
+            }
+            p.spawn(Node {
+                column_gap: px(10),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|a| {
+                primary_button(a, icons, MenuAction::PlayDaily, t("challenge-play-daily"));
+                // Pick up today's sea where it was left, if it isn't scored yet.
+                let open = today.iter().find(|(_, w)| {
+                    w.latest().is_some()
+                        && w.meta.challenge.as_ref().is_some_and(|c| c.score.is_none())
+                });
+                if let Some((i, _)) = open {
+                    small_button(
+                        a,
+                        icons,
+                        MenuAction::PlayWorld(*i),
+                        None,
+                        t("challenge-continue-daily"),
+                        INK,
+                    );
+                }
+            });
+        });
+        // A friend's code.
+        challenge_panel(row, |p| {
+            p.spawn(label(t("challenge-code-title"), TEAL_SOFT));
+            p.spawn(text(t("challenge-code-text"), 14.0, BODY));
+            p.spawn(Node {
+                column_gap: px(10),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|f| {
+                name_field(
+                    f,
+                    icons,
+                    MenuAction::EditCode,
+                    Editing::Code,
+                    state.editing == Some(Editing::Code),
+                    330.0,
+                );
+                small_button(f, icons, MenuAction::PasteCode, None, t("code-paste"), INK);
+            });
+            p.spawn((CodeStatus, text("", 14.0, QUIET)));
+            p.spawn(Node {
+                flex_grow: 1.0,
+                ..default()
+            });
+            p.spawn(Node::default()).with_children(|a| {
+                primary_button(a, icons, MenuAction::PlayCode, t("challenge-play-code"));
+            });
+            p.spawn(text(t("challenge-share-hint"), 13.0, QUIET));
+        });
+    });
+    // Challenges played so far.
+    let played: Vec<_> = state
+        .worlds
+        .iter()
+        .enumerate()
+        .filter_map(|(i, w)| Some((i, w, w.meta.challenge.as_ref()?)))
+        .take(6)
+        .collect();
+    if played.is_empty() {
+        return;
+    }
+    r.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        row_gap: px(8),
+        width: percent(100),
+        max_width: px(1060),
+        flex_shrink: 0.0,
+        ..default()
+    })
+    .with_children(|list| {
+        list.spawn(label(t("challenge-played"), QUIET));
+        for (i, w, ch) in played {
+            list.spawn((
+                Node {
+                    column_gap: px(12),
+                    align_items: AlignItems::Center,
+                    padding: UiRect::axes(px(12), px(8)),
+                    flex_shrink: 0.0,
+                    ..panel_node(10.0)
+                },
+                BackgroundColor(CARD),
+                BorderColor::all(LINE),
+            ))
+            .with_children(|row| {
+                let (icon, color) = branch_look(home_branch(w.meta.start));
+                row.spawn(icons.tile(icon, 34.0, color, 9.0));
+                row.spawn(Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(2),
+                    flex_grow: 1.0,
+                    ..default()
+                })
+                .with_children(|c| {
+                    c.spawn(text(w.meta.name.clone(), 15.0, INK));
+                    c.spawn(text(
+                        format!(
+                            "{} · {}",
+                            i18n::start_label(w.meta.start),
+                            crate::challenge::code_of_meta(&w.meta).unwrap_or_default()
+                        ),
+                        12.0,
+                        QUIET,
+                    ));
+                });
+                row.spawn(text(
+                    status_line(ch, None),
+                    14.0,
+                    if ch.score.is_some() { GOLD_SOFT } else { BODY },
+                ));
+                if w.latest().is_some() {
+                    small_button(
+                        row,
+                        icons,
+                        MenuAction::PlayWorld(i),
+                        Some(Icon::Play),
+                        t("world-play"),
+                        TEAL,
+                    );
+                }
+            });
+        }
+    });
+}
+
 fn world_card(
     list: &mut ChildSpawnerCommands,
     icons: &Icons,
@@ -1218,6 +1739,37 @@ fn world_detail(
             );
         }
     });
+    // The sea's code, to share, and how its challenge went.
+    if let Some(code) = crate::challenge::code_of_meta(&w.meta) {
+        p.spawn(Node {
+            column_gap: px(10),
+            align_items: AlignItems::Center,
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: px(6),
+            ..default()
+        })
+        .with_children(|c| {
+            c.spawn(text(t("sea-code"), 13.0, QUIET));
+            c.spawn(heading(code, 16.0, TEAL_SOFT));
+            let copied = state.copied == Some(i);
+            small_button(
+                c,
+                icons,
+                MenuAction::CopyCode(i),
+                copied.then_some(Icon::Check),
+                t(if copied { "code-copied" } else { "code-copy" }),
+                if copied { GREEN } else { INK },
+            );
+            if let Some(ch) = &w.meta.challenge {
+                c.spawn(chip(crate::challenge::kind_label(ch), GOLD, true));
+                c.spawn(text(
+                    crate::challenge::status_line(ch, None),
+                    13.0,
+                    if ch.score.is_some() { GOLD_SOFT } else { BODY },
+                ));
+            }
+        });
+    }
     // Play from the newest save, or delete the whole world.
     p.spawn(Node {
         column_gap: px(10),

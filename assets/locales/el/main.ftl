@@ -1287,3 +1287,42 @@ credits-software-body = { $count ->
    *[other] Το Sea Keeper βασίζεται σε { $count } crates της Rust ανοιχτού κώδικα. Ευχαριστούμε τους δημιουργούς τους.
 }
 credits-licenses-file = Το πλήρες κείμενο κάθε άδειας βρίσκεται στο { $file }, δίπλα στο παιχνίδι.
+
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = Θάλασσα ημέρας και κοινές θάλασσες
+menu-challenges-sub = Η θάλασσα της ημέρας, ή ο κωδικός θάλασσας ενός φίλου
+challenge-intro = Κάθε θάλασσα έχει κωδικό. Παίξε τη θάλασσα της ημέρας, ίδια για όλους, ή γράψε έναν κωδικό που σου έστειλε ένας φίλος. Αυτές οι θάλασσες ξεκινούν χωρίς δάφνες, και το σκορ σου είναι η Δόξα που κερδίζεις στα πρώτα { $years } χρόνια.
+challenge-daily-title = Η θάλασσα της ημέρας · { $date }
+challenge-sea-line = Χάρτης { $size } · κωδικός { $code }
+challenge-daily-rules = Όποιος παίζει σήμερα ξεκινά από εδώ. Κάθε μέρα στα μεσάνυχτα UTC αναδύεται μια νέα θάλασσα. Σύγκρινε τη Δόξα σου μετά από { $years } χρόνια με των φίλων σου.
+challenge-best-today = Το καλύτερό σου σήμερα: { $glory } Δόξα
+challenge-play-daily = Παίξε τη θάλασσα της ημέρας
+challenge-continue-daily = Συνέχεια
+challenge-code-title = Παίξε με κωδικό θάλασσας
+challenge-code-text = Σου έστειλε κωδικό ένας φίλος; Γράψ' τον ή επικόλλησέ τον για να ξεκινήσεις την ίδια ακριβώς θάλασσα.
+challenge-play-code = Παίξε αυτή τη θάλασσα
+challenge-share-hint = Για να μοιραστείς μια θάλασσα, αντίγραψε τον κωδικό της από τους Κόσμους και αποθηκεύσεις ή από το μενού του παιχνιδιού (Esc).
+challenge-played = Οι θάλασσες ημέρας και οι κοινές σου θάλασσες
+code-paste = Επικόλληση
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = Γράψε ή επικόλλησε έναν κωδικό με 12 γράμματα και ψηφία.
+code-ok = { $start } · χάρτης { $size }
+code-error-length = Ο κωδικός θάλασσας έχει 12 γράμματα και ψηφία.
+code-error-character = Ο κωδικός θάλασσας έχει μόνο λατινικά γράμματα και ψηφία.
+code-error-typo = Ο κωδικός έχει τυπογραφικό λάθος. Σύγκρινέ τον με του φίλου σου.
+code-error-newer = Ο κωδικός προέρχεται από νεότερη έκδοση του Sea Keeper. Κάνε ενημέρωση για να τον παίξεις.
+code-error-invalid = Αυτός δεν είναι κωδικός θάλασσας.
+sea-code = Κωδικός θάλασσας
+code-copy = Αντιγραφή
+code-copied = Αντιγράφηκε
+challenge-score = Σκορ: { $glory } Δόξα σε { $years } χρόνια
+challenge-progress = Έτος { $year } από { $years } · { $glory } Δόξα ως τώρα
+challenge-unscored = Χωρίς σκορ ακόμα ({ $years } χρόνια)
+challenge-daily-chip = Θάλασσα ημέρας { $date }
+challenge-code-chip = Κωδικός θάλασσας
+challenge-daily-name = Θάλασσα ημέρας { $date }
+challenge-code-name = Θάλασσα { $code }
+challenge-done-title = Η θάλασσα βαθμολογήθηκε
+challenge-done = { $glory } Δόξα σε { $years } χρόνια. Μοιράσου τον κωδικό { $code } και δες ποιος τα πάει καλύτερα.
+log-challenge-daily = Η θάλασσα της ημέρας: ίδια για όλους, χωρίς δάφνες. Σκορ: η Δόξα που κερδίζεις σε { $years } χρόνια. Κωδικός: { $code }
+log-challenge-code = Μια κοινή θάλασσα, χωρίς δάφνες. Σκορ: η Δόξα που κερδίζεις σε { $years } χρόνια. Κωδικός: { $code }

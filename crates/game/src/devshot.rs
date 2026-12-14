@@ -1,6 +1,8 @@
 //! Developer hooks for rendering screenshots without a person at the keyboard.
 //!
 //! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall` skips the menu and starts that branch.
+//! - `SEA_KEEPER_CODE=XXXX-XXXX-XXXX` (with `START`, which it overrides) starts that sea code as
+//!   a challenge; `SEA_KEEPER_CODE=daily` starts today's daily sea.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
 //! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
@@ -57,17 +59,38 @@ impl Plugin for DevShotPlugin {
             "whalefall" => Start::WhaleFall,
             _ => Start::Vents,
         };
-        app.insert_resource(NewGame::Fresh { start, name: None })
-            .insert_resource(ShotTimer(0.0, 0))
-            .init_resource::<StartFocus>()
-            .add_systems(
-                OnEnter(AppState::Playing),
-                (prepare.after(crate::camera::focus_start), dev_input),
-            )
-            .add_systems(
-                Update,
-                (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
-            );
+        let (start, code, challenge) = match crate::appenv::var("CODE").ok() {
+            Some(c) => {
+                let day = crate::challenge::today();
+                let (code, daily) = if c == "daily" {
+                    (sim::challenge::SeaCode::daily(day), Some(day))
+                } else {
+                    (
+                        sim::challenge::SeaCode::decode(&c).expect("SEA_KEEPER_CODE"),
+                        None,
+                    )
+                };
+                let ch = crate::saves::ChallengeMeta { daily, score: None };
+                (code.start, Some(code), Some(ch))
+            }
+            None => (start, None, None),
+        };
+        app.insert_resource(NewGame::Fresh {
+            start,
+            name: None,
+            code,
+            challenge,
+        })
+        .insert_resource(ShotTimer(0.0, 0))
+        .init_resource::<StartFocus>()
+        .add_systems(
+            OnEnter(AppState::Playing),
+            (prepare.after(crate::camera::focus_start), dev_input),
+        )
+        .add_systems(
+            Update,
+            (shoot, hide_ui, okay_prank).run_if(in_state(AppState::Playing)),
+        );
     }
 }
 

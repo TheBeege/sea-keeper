@@ -45,6 +45,21 @@ pub struct WorldMeta {
     /// When it was made and last saved, ms since the epoch.
     pub created: u64,
     pub last_played: u64,
+    /// Set for a challenge world (the daily sea, or a typed sea code): see
+    /// [`crate::challenge`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge: Option<ChallengeMeta>,
+}
+
+/// What makes a world a challenge, and how it went.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChallengeMeta {
+    /// The daily sea's day (days since 1970-01-01, UTC); `None` for a typed code.
+    #[serde(default)]
+    pub daily: Option<i64>,
+    /// Glory earned in the challenge's years, once they are over.
+    #[serde(default)]
+    pub score: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -207,6 +222,15 @@ impl Store {
         write_atomic(&path, to_ron(&meta).as_bytes())
     }
 
+    /// Record a challenge world's score.
+    pub fn set_challenge_score(&self, world: &str, score: u64) -> io::Result<()> {
+        let path = self.world_dir(world).join("world.ron");
+        let mut meta: WorldMeta =
+            read_ron(&path).ok_or_else(|| io::Error::other("world not found"))?;
+        meta.challenge.get_or_insert_default().score = Some(score);
+        write_atomic(&path, to_ron(&meta).as_bytes())
+    }
+
     pub fn delete_world(&self, world: &str) -> io::Result<()> {
         if world.is_empty() || world.contains(['/', '\\']) || world.starts_with('.') {
             return Err(io::Error::other("bad world id"));
@@ -323,6 +347,7 @@ impl Store {
                         seed: sim.seed,
                         created: written,
                         last_played: written,
+                        challenge: None,
                     };
                     let Ok(w) = self.create_world(meta) else {
                         continue;
@@ -398,7 +423,32 @@ mod tests {
             seed: sim.seed,
             created: now_ms(),
             last_played: now_ms(),
+            challenge: None,
         }
+    }
+
+    #[test]
+    fn challenge_score_is_kept_and_old_worlds_still_read() {
+        let base = scratch("challenge");
+        let store = Store::at(&base);
+        let sim = small_sim(Start::Kelp, 5);
+        let mut meta = world_meta("Daily", &sim);
+        meta.challenge = Some(ChallengeMeta {
+            daily: Some(20_000),
+            score: None,
+        });
+        let w = store.create_world(meta).unwrap();
+        store.write_save(&w.id, SaveKind::Auto, &sim).unwrap();
+        store.set_challenge_score(&w.id, 1234).unwrap();
+        let read = store.world(&w.id).unwrap();
+        let c = read.meta.challenge.unwrap();
+        assert_eq!((c.daily, c.score), (Some(20_000), Some(1234)));
+        // A world.ron written before challenges existed has no `challenge` field.
+        let plain = store.create_world(world_meta("Plain", &sim)).unwrap();
+        let text = std::fs::read_to_string(base.join(&plain.id).join("world.ron")).unwrap();
+        assert!(!text.contains("challenge"), "{text}");
+        assert_eq!(store.world(&plain.id).unwrap().meta.challenge, None);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
