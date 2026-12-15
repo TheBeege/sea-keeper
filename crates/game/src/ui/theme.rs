@@ -53,6 +53,11 @@ pub enum Icon {
     Crescent,
     Wheat,
     Hammer,
+    Seal,
+    Owl,
+    Sandal,
+    Shell,
+    Lyre,
     Trident,
     Vents,
     Ocean,
@@ -122,6 +127,11 @@ impl Icon {
             Crescent => "icons/crescent.png",
             Wheat => "icons/wheat.png",
             Hammer => "icons/hammer.png",
+            Seal => "icons/seal.png",
+            Owl => "icons/owl.png",
+            Sandal => "icons/sandal.png",
+            Shell => "icons/shell.png",
+            Lyre => "icons/lyre.png",
             Trident => "icons/trident.png",
             Vents => "icons/vents.png",
             Ocean => "icons/ocean.png",
@@ -185,7 +195,7 @@ impl Icon {
 
 /// Every icon path, for tests.
 #[cfg(test)]
-pub const ALL_ICONS: [Icon; 62] = {
+pub const ALL_ICONS: [Icon; 67] = {
     use Icon::*;
     [
         Bolt,
@@ -193,6 +203,11 @@ pub const ALL_ICONS: [Icon; 62] = {
         Crescent,
         Wheat,
         Hammer,
+        Seal,
+        Owl,
+        Sandal,
+        Shell,
+        Lyre,
         Trident,
         Vents,
         Ocean,

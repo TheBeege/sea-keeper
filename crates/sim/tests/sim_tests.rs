@@ -1279,6 +1279,109 @@ fn pranks_name_real_species_and_gods() {
     let mut bad = d.clone();
     bad.gods.pranks[0].god = "cthulhu".into();
     assert!(data::validate(&bad).is_err());
+    let mut bad = d.clone();
+    bad.gods.gods[0]
+        .when
+        .push(sim::gods::Trigger::Settled("kraken".into()));
+    assert!(data::validate(&bad).is_err());
+}
+
+/// The whole cast of twelve is there, and every god can be pranked.
+#[test]
+fn all_twelve_gods_have_pranks() {
+    let d = data();
+    assert_eq!(d.gods.gods.len(), 12);
+    for g in &d.gods.gods {
+        assert!(
+            d.gods.pranks.iter().any(|p| p.god == g.id),
+            "{} has no prank",
+            g.id
+        );
+        assert!(g.meddle.is_some(), "{} has no meddle", g.id);
+    }
+}
+
+/// A species settling brings the god that waits for it, but a picky god stays home until
+/// one of its pranksters lives in the sea.
+#[test]
+fn settling_brings_a_picky_god_only_with_a_prankster() {
+    let mut d = eager_gods();
+    // Only Athena may come, so nobody else takes the visit.
+    d.gods.gods.retain(|g| g.id == "athena");
+    let athena_waits_for = |s: &Sim| {
+        s.data.gods.gods[0]
+            .when
+            .iter()
+            .any(|t| *t == sim::gods::Trigger::Settled("vent_octopus".into()))
+    };
+    let mut s = Sim::new(d, 3, Start::Vents);
+    assert!(athena_waits_for(&s));
+    let octo = s.species_index("vent_octopus").unwrap();
+    let from = s.events.len();
+    s.events.push(SimEvent::Established { species: octo });
+    s.olympus_step_for_tests(from);
+    assert!(s.olympus.visit.is_none(), "no prankster settled yet");
+    settle(&mut s, "vent_octopus");
+    let from = s.events.len();
+    s.events.push(SimEvent::Established { species: octo });
+    s.olympus_step_for_tests(from);
+    assert!(s.olympus.visit.is_some(), "Athena comes to see the octopus");
+}
+
+/// Each new meddle does what its god's text says.
+#[test]
+fn new_meddles_land() {
+    let d = data();
+    let god = |id: &str| d.gods.gods.iter().position(|g| g.id == id).unwrap();
+    let (aeolus, hermes, aphrodite, proteus) = (
+        god("aeolus"),
+        god("hermes"),
+        god("aphrodite"),
+        god("proteus"),
+    );
+    let mut s = Sim::new(d.clone(), 5, Start::OpenOcean);
+    let col = (0..s.world.columns.len())
+        .find(|&c| s.world.cells[World::cell_index(c, 0)].exists)
+        .unwrap();
+    s.world.columns[col].storm_ticks = 3;
+    s.meddle(aeolus, col);
+    assert_eq!(s.world.columns[col].storm_ticks, 0);
+    assert!(
+        s.world.columns[col].calm_ticks > 0,
+        "Aeolus ties up the winds"
+    );
+    s.meddle(hermes, col);
+    assert!(
+        s.world.columns[col].stir_ticks > 0,
+        "Hermes stirs up a wind"
+    );
+    let iron = s.world.cells[World::cell_index(col, 0)].iron;
+    s.meddle(aphrodite, col);
+    assert!(
+        s.world.cells[World::cell_index(col, 0)].iron > iron,
+        "dust brings iron"
+    );
+    // Proteus: the mud in the water slides down to the seafloor (or the deep next door).
+    let top = World::cell_index(col, 0);
+    s.world.cells[top].detritus = 10.0;
+    let total = |s: &Sim| -> f64 {
+        s.world
+            .within(col, 2)
+            .iter()
+            .map(|&(c, _)| {
+                (0..sim::world::SLOTS)
+                    .map(|k| s.world.cells[World::cell_index(c, k)].detritus)
+                    .sum::<f64>()
+            })
+            .sum()
+    };
+    let before = total(&s);
+    s.meddle(proteus, col);
+    assert!(s.world.cells[top].detritus < 10.0, "the mud moves");
+    assert!(
+        (total(&s) - before).abs() < 1e-6,
+        "nothing is lost on the way"
+    );
 }
 
 /// Earth-shake brings Hephaestus; a settled yeti crab next to him schemes; the okay pays.
