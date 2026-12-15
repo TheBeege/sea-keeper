@@ -2,6 +2,8 @@
 //!
 //! - `SEA_KEEPER_START=vents|seeps|ocean|kelp|reef|whalefall|polar` skips the menu and starts that branch;
 //!   `tutorial` starts Triton's lesson (`SEA_KEEPER_LESSON=n` opens it at step n).
+//! - `SEA_KEEPER_CODE=XXXX-XXXX-XXXX` (with `START`, which it overrides) starts that sea code as
+//!   a challenge; `SEA_KEEPER_CODE=daily` starts today's daily sea.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
 //! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
@@ -56,7 +58,29 @@ impl Plugin for DevShotPlugin {
             NewGame::Fresh {
                 start: start_named(&start),
                 name: None,
+                code: None,
+                challenge: None,
             }
+        };
+        let req = match crate::appenv::var("CODE").ok() {
+            Some(c) => {
+                let day = crate::challenge::today();
+                let (code, daily) = if c == "daily" {
+                    (sim::challenge::SeaCode::daily(day), Some(day))
+                } else {
+                    (
+                        sim::challenge::SeaCode::decode(&c).expect("SEA_KEEPER_CODE"),
+                        None,
+                    )
+                };
+                NewGame::Fresh {
+                    start: code.start,
+                    name: None,
+                    code: Some(code),
+                    challenge: Some(crate::saves::ChallengeMeta { daily, score: None }),
+                }
+            }
+            None => req,
         };
         app.insert_resource(req)
             .insert_resource(ShotTimer(0.0, 0))

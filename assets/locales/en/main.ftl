@@ -1009,6 +1009,45 @@ credits-software-body = { $count ->
 }
 credits-licenses-file = The full text of every license is in { $file }, next to the game.
 
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = Daily and shared seas
+menu-challenges-sub = Today's sea, or a friend's sea code
+challenge-intro = Every sea has a code. Play today's sea, the same for everyone, or type a code a friend sent you. These seas start without laurels, and your score is the Glory you earn in the first { $years } years.
+challenge-daily-title = Today's sea · { $date }
+challenge-sea-line = { $size } map · code { $code }
+challenge-daily-rules = Everyone who plays today starts here. A new sea rises every day at midnight UTC. Compare your Glory after { $years } years with your friends.
+challenge-best-today = Your best today: { $glory } Glory
+challenge-play-daily = Play today's sea
+challenge-continue-daily = Continue
+challenge-code-title = Play a sea code
+challenge-code-text = Got a code from a friend? Type or paste it to start the very same sea.
+challenge-play-code = Play this sea
+challenge-share-hint = To share a sea, copy its code from Worlds and saves, or from the game menu (Esc).
+challenge-played = Your daily and shared seas
+code-paste = Paste
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = Type or paste a code with 12 letters and digits.
+code-ok = { $start } · { $size } map
+code-error-length = A sea code has 12 letters and digits.
+code-error-character = A sea code uses only letters and digits.
+code-error-typo = This code has a typo. Check it against your friend's.
+code-error-newer = This code comes from a newer version of Sea Keeper. Update to play it.
+code-error-invalid = This isn't a sea code.
+sea-code = Sea code
+code-copy = Copy
+code-copied = Copied
+challenge-score = Score: { $glory } Glory in { $years } years
+challenge-progress = Year { $year } of { $years } · { $glory } Glory so far
+challenge-unscored = Not yet scored ({ $years } years)
+challenge-daily-chip = Daily sea { $date }
+challenge-code-chip = Sea code
+challenge-daily-name = Daily sea { $date }
+challenge-code-name = Sea { $code }
+challenge-done-title = Sea scored
+challenge-done = { $glory } Glory in { $years } years. Share code { $code } and see who does better.
+log-challenge-daily = Today's sea: the same for everyone, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
+log-challenge-code = A shared sea, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
+
 ## Mods page (settings)
 mods-intro = Mods add species, challenges and translations, or change sounds and the game's numbers. Put each mod in its own folder inside the mods folder. Mods load from the top down, so a lower mod wins where two change the same thing.
 mods-none = No mods yet. Put a mod's folder in the mods folder, then restart the game.

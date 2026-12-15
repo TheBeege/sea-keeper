@@ -1302,6 +1302,45 @@ credits-software = 开源软件
 credits-software-body = Sea Keeper 构建于 { $count } 个开源 Rust crate 之上。感谢它们的作者。
 credits-licenses-file = 每个许可证的全文都在游戏旁的 { $file } 中。
 
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = 每日之海与共享之海
+menu-challenges-sub = 今日之海，或朋友的海洋代码
+challenge-intro = 每片海都有一个代码。玩人人相同的今日之海，或输入朋友发给你的代码。这些海开始时没有桂冠，得分是你在前 { $years } 年中获得的荣耀。
+challenge-daily-title = 今日之海 · { $date }
+challenge-sea-line = { $size } 地图 · 代码 { $code }
+challenge-daily-rules = 今天玩的每个人都从这里开始。每天 UTC 午夜升起一片新海。和朋友比比 { $years } 年后的荣耀。
+challenge-best-today = 今日最佳：荣耀 { $glory }
+challenge-play-daily = 玩今日之海
+challenge-continue-daily = 继续
+challenge-code-title = 用海洋代码开始
+challenge-code-text = 朋友给了你代码？输入或粘贴它，就能开始一模一样的海。
+challenge-play-code = 玩这片海
+challenge-share-hint = 想分享一片海，可在“世界与存档”或游戏菜单（Esc）中复制它的代码。
+challenge-played = 你的每日之海与共享之海
+code-paste = 粘贴
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = 输入或粘贴由 12 个字母和数字组成的代码。
+code-ok = { $start } · { $size } 地图
+code-error-length = 海洋代码由 12 个字母和数字组成。
+code-error-character = 海洋代码只包含字母和数字。
+code-error-typo = 这个代码有错字，请和朋友的代码核对一下。
+code-error-newer = 这个代码来自更新版本的 Sea Keeper。请更新后再玩。
+code-error-invalid = 这不是海洋代码。
+sea-code = 海洋代码
+code-copy = 复制
+code-copied = 已复制
+challenge-score = 得分：{ $years } 年荣耀 { $glory }
+challenge-progress = 第 { $year } 年，共 { $years } 年 · 目前荣耀 { $glory }
+challenge-unscored = 尚未计分（{ $years } 年）
+challenge-daily-chip = 每日之海 { $date }
+challenge-code-chip = 海洋代码
+challenge-daily-name = 每日之海 { $date }
+challenge-code-name = 海 { $code }
+challenge-done-title = 本海计分完成
+challenge-done = { $years } 年获得荣耀 { $glory }。分享代码 { $code }，看看谁做得更好。
+log-challenge-daily = 今日之海：人人相同，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
+log-challenge-code = 共享的海，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
+
 ## Mods page (settings)
 mods-intro = 模组可以添加物种、挑战和翻译，或更改声音和游戏数值。每个模组放在模组文件夹中的单独文件夹里。模组从上到下依次加载，两个模组改动同一内容时，以靠下的为准。
 mods-none = 还没有模组。把模组的文件夹放进模组文件夹，然后重新启动游戏。

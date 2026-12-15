@@ -12,6 +12,7 @@ mod appenv;
 mod art;
 mod audio;
 mod camera;
+mod challenge;
 mod devshot;
 mod gamepad;
 mod gods;
@@ -108,6 +109,7 @@ pub fn main() {
         .add_plugins((
             update::UpdatePlugin,
             gamepad::GamepadPlugin,
+            challenge::ChallengePlugin,
             mods::ModsPlugin,
             steam::SteamPlugin,
             touch::TouchPlugin,

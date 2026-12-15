@@ -1359,6 +1359,45 @@ credits-software-body = { $count ->
 }
 credits-licenses-file = O texto completo de cada licença está em { $file }, junto ao jogo.
 
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = Mar do dia e mares compartilhados
+menu-challenges-sub = O mar de hoje, ou o código de mar de um amigo
+challenge-intro = Todo mar tem um código. Jogue o mar de hoje, igual para todos, ou digite um código que um amigo te mandou. Esses mares começam sem louros, e sua pontuação é a Glória que você ganha nos primeiros { $years } anos.
+challenge-daily-title = O mar de hoje · { $date }
+challenge-sea-line = Mapa { $size } · código { $code }
+challenge-daily-rules = Todo mundo que joga hoje começa aqui. Um mar novo surge todo dia à meia-noite UTC. Compare sua Glória depois de { $years } anos com a dos seus amigos.
+challenge-best-today = Seu melhor de hoje: { $glory } de Glória
+challenge-play-daily = Jogar o mar de hoje
+challenge-continue-daily = Continuar
+challenge-code-title = Jogar um código de mar
+challenge-code-text = Ganhou um código de um amigo? Digite ou cole para começar exatamente o mesmo mar.
+challenge-play-code = Jogar este mar
+challenge-share-hint = Para compartilhar um mar, copie o código em Mundos e jogos salvos, ou no menu do jogo (Esc).
+challenge-played = Seus mares do dia e compartilhados
+code-paste = Colar
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = Digite ou cole um código com 12 letras e dígitos.
+code-ok = { $start } · mapa { $size }
+code-error-length = Um código de mar tem 12 letras e dígitos.
+code-error-character = Um código de mar só usa letras e dígitos.
+code-error-typo = Este código tem um erro de digitação. Confira com o do seu amigo.
+code-error-newer = Este código vem de uma versão mais nova do Sea Keeper. Atualize para jogá-lo.
+code-error-invalid = Isto não é um código de mar.
+sea-code = Código do mar
+code-copy = Copiar
+code-copied = Copiado
+challenge-score = Pontuação: { $glory } de Glória em { $years } anos
+challenge-progress = Ano { $year } de { $years } · { $glory } de Glória até agora
+challenge-unscored = Ainda sem pontuação ({ $years } anos)
+challenge-daily-chip = Mar do dia { $date }
+challenge-code-chip = Código de mar
+challenge-daily-name = Mar do dia { $date }
+challenge-code-name = Mar { $code }
+challenge-done-title = Mar pontuado
+challenge-done = { $glory } de Glória em { $years } anos. Compartilhe o código { $code } e veja quem se sai melhor.
+log-challenge-daily = O mar de hoje: igual para todos, sem louros. Sua pontuação é a Glória ganha em { $years } anos. Código: { $code }
+log-challenge-code = Um mar compartilhado, sem louros. Sua pontuação é a Glória ganha em { $years } anos. Código: { $code }
+
 ## Mods page (settings)
 mods-intro = Mods adicionam espécies, desafios e traduções, ou mudam os sons e os números do jogo. Coloque cada mod na própria pasta dentro da pasta de mods. Os mods carregam de cima para baixo, então o de baixo vence quando dois mudam a mesma coisa.
 mods-none = Nenhum mod ainda. Coloque a pasta de um mod na pasta de mods e reinicie o jogo.

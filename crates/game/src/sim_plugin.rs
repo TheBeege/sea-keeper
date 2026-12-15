@@ -240,6 +240,11 @@ pub enum NewGame {
     Fresh {
         start: Start,
         name: Option<String>,
+        /// A shared sea to start (its seed and map size); a new sea of the chosen map size
+        /// if `None`.
+        code: Option<sim::challenge::SeaCode>,
+        /// Make it a challenge world: no laurels, and a score (see [`crate::challenge`]).
+        challenge: Option<crate::saves::ChallengeMeta>,
     },
     Load {
         world: String,
@@ -437,12 +442,17 @@ fn start_new_game(
                 }
             }
         }
-        NewGame::Fresh { start, name } => {
+        NewGame::Fresh {
+            start,
+            name,
+            code,
+            challenge,
+        } => {
             feed.lines.clear();
-            let seed = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(1);
+            let (seed, map) = match code {
+                Some(c) => (c.seed, c.size),
+                None => (crate::challenge::fresh_seed(), size.0),
+            };
             feed.add(FeedLine {
                 kind: LogKind::Note,
                 title: crate::i18n::t("log-note"),
@@ -453,10 +463,31 @@ fn start_new_game(
                 toast: false,
             });
             let mut data = data.0.clone();
-            data.world.width = size.0;
-            data.world.height = size.0;
+            data.world.width = map;
+            data.world.height = map;
             let mut sim = Sim::new(data, seed, start);
-            let laurels = profile.laurels.len();
+            // Challenges are played on the same terms by everyone: no laurels.
+            let laurels = if challenge.is_some() {
+                0
+            } else {
+                profile.laurels.len()
+            };
+            if let Some(ch) = &challenge {
+                feed.push(
+                    crate::i18n::tf(
+                        if ch.daily.is_some() {
+                            "log-challenge-daily"
+                        } else {
+                            "log-challenge-code"
+                        },
+                        &crate::targs! {
+                            "years" => crate::challenge::CHALLENGE_YEARS as i64,
+                            "code" => crate::challenge::code_of(&sim).unwrap_or_default(),
+                        },
+                    ),
+                    None,
+                );
+            }
             if laurels > 0 {
                 sim.grant_laurels(laurels);
                 let glory = laurels as f64 * sim.data.endgames.laurel_glory;
@@ -474,10 +505,11 @@ fn start_new_game(
                 let meta = WorldMeta {
                     name,
                     start,
-                    map_size: size.0,
+                    map_size: map,
                     seed,
                     created: now,
                     last_played: now,
+                    challenge,
                     mods: crate::mods::get().active_ids(),
                 };
                 // Write a first save so the world shows in the list (and Continue works)

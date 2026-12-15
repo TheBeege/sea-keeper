@@ -1328,6 +1328,45 @@ credits-software-body = { $count ->
 }
 credits-licenses-file = النص الكامل لكل رخصة موجود في { $file } بجانب اللعبة.
 
+## Daily and shared seas (challenge worlds): the daily sea and sea codes.
+menu-challenges = البحر اليومي والبحار المشتركة
+menu-challenges-sub = بحر اليوم، أو رمز بحر من صديق
+challenge-intro = لكل بحر رمز. العب بحر اليوم، وهو نفسه للجميع، أو اكتب رمزًا أرسله لك صديق. تبدأ هذه البحار بلا أكاليل، ونتيجتك هي المجد الذي تكسبه في أول { $years } سنوات.
+challenge-daily-title = بحر اليوم · { $date }
+challenge-sea-line = خريطة { $size } · الرمز { $code }
+challenge-daily-rules = كل من يلعب اليوم يبدأ من هنا. يطلع بحر جديد كل يوم عند منتصف الليل بتوقيت UTC. قارن مجدك بعد { $years } سنوات بمجد أصدقائك.
+challenge-best-today = أفضل نتيجة لك اليوم: { $glory } مجد
+challenge-play-daily = العب بحر اليوم
+challenge-continue-daily = تابع
+challenge-code-title = العب برمز بحر
+challenge-code-text = وصلك رمز من صديق؟ اكتبه أو الصقه لتبدأ البحر نفسه تمامًا.
+challenge-play-code = العب هذا البحر
+challenge-share-hint = لمشاركة بحر، انسخ رمزه من العوالم والحفظ، أو من قائمة اللعبة (Esc).
+challenge-played = بحارك اليومية والمشتركة
+code-paste = لصق
+code-placeholder = XXXX-XXXX-XXXX
+code-empty = اكتب أو الصق رمزًا من 12 حرفًا ورقمًا.
+code-ok = { $start } · خريطة { $size }
+code-error-length = رمز البحر من 12 حرفًا ورقمًا.
+code-error-character = رمز البحر يستخدم الحروف والأرقام فقط.
+code-error-typo = في هذا الرمز خطأ مطبعي. قارنه برمز صديقك.
+code-error-newer = هذا الرمز من إصدار أحدث من Sea Keeper. حدّث اللعبة لتلعبه.
+code-error-invalid = هذا ليس رمز بحر.
+sea-code = رمز البحر
+code-copy = نسخ
+code-copied = تم النسخ
+challenge-score = النتيجة: { $glory } مجد في { $years } سنوات
+challenge-progress = السنة { $year } من { $years } · { $glory } مجد حتى الآن
+challenge-unscored = لم تُحسب النتيجة بعد ({ $years } سنوات)
+challenge-daily-chip = البحر اليومي { $date }
+challenge-code-chip = رمز بحر
+challenge-daily-name = البحر اليومي { $date }
+challenge-code-name = البحر { $code }
+challenge-done-title = احتُسبت نتيجة البحر
+challenge-done = { $glory } مجد في { $years } سنوات. شارك الرمز { $code } وانظر من يتفوق.
+log-challenge-daily = بحر اليوم: نفسه للجميع، بلا أكاليل. نتيجتك هي المجد المكتسب في { $years } سنوات. الرمز: { $code }
+log-challenge-code = بحر مشترك، بلا أكاليل. نتيجتك هي المجد المكتسب في { $years } سنوات. الرمز: { $code }
+
 ## Mods page (settings)
 mods-intro = تضيف التعديلات كائنات وتحديات وترجمات، أو تغيّر الأصوات وأرقام اللعبة. ضع كل تعديل في مجلد خاص به داخل مجلد التعديلات. تُحمَّل التعديلات من الأعلى إلى الأسفل، فإذا غيّر تعديلان الشيء نفسه فالأدنى هو الذي يُعتمد.
 mods-none = لا توجد تعديلات بعد. ضع مجلد التعديل في مجلد التعديلات ثم أعد تشغيل اللعبة.
