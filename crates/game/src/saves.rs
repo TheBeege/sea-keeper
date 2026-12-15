@@ -48,6 +48,10 @@ pub struct WorldMeta {
     /// Ids of the mods loaded when it was made, in load order. Its saves need the same ones.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mods: Vec<String>,
+    /// Fingerprint of the data those mods changed (see [`sim::mods::fingerprint`]), for the
+    /// world's sea code. `None` when no mod changed the data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mods_print: Option<u32>,
     /// Set for a challenge world (the daily sea, or a typed sea code): see
     /// [`crate::challenge`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -351,6 +355,7 @@ impl Store {
                         created: written,
                         last_played: written,
                         mods: Vec::new(),
+                        mods_print: None,
                         challenge: None,
                     };
                     let Ok(w) = self.create_world(meta) else {
@@ -428,6 +433,7 @@ mod tests {
             created: now_ms(),
             last_played: now_ms(),
             mods: Vec::new(),
+            mods_print: None,
             challenge: None,
         }
     }

@@ -110,4 +110,9 @@ starts.
   only know the game's own achievements.
 - A world made with mods needs the same mods to load. If it won't load, the title screen says which
   mods it was made with.
+- Mods that change `data/` change the sea a sea code makes, so a sea made with them gets a longer
+  code, `XXXX-XXXX-XXXX-MMMM`. The last four characters are a fingerprint of the mod data (the
+  files in load order, not the folder names). A player who types the code with other mods, or
+  none, is warned that their sea will differ. Translation, sound and icon mods leave codes as
+  they are.
 - Mods are data only: they can't run code.

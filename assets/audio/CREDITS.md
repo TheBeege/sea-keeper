@@ -47,3 +47,21 @@ deployment are in each file name).
 | `life/dolphin_*` | Dolphin whistles: `SanctSound_MB01_05_odontocetewhistle_20200423T003211Z.wav`, `SanctSound_CI04_05_dolphins_20200921T232749Z.wav` |
 | `life/sperm_*` | Sperm whale clicks, `SanctSound_HI03_02_spermwhale_20191216T115715Z.wav`, `SanctSound_HI03_02_spermwhale2_20191216T115715Z.wav` |
 | `life/orca_*` | Killer whale calls: `SanctSound_MB01_05_killerwhale_20200423T164427Z.wav`, `SanctSound_MB02_04_killerwhales_20200414T081659Z.wav`, `SanctSound_OC03_02_killerwhale_20191128T091339Z.wav` |
+
+### Arctic recordings (beluga and bowhead)
+
+SanctSound has no Arctic site, so `calls/bowhead_*` and `life/beluga_*` come from the Scripps
+Whale Acoustics Lab HARP moorings in Barrow Canyon, off Utqiagvik, Alaska (U.S. Navy-funded,
+archived by NOAA NCEI in the same public bucket; U.S. Government data in the public domain).
+The script reads a 60-second window from each long file. The calls were picked out by eye in
+spectrograms: bowhead down- and upsweeps at 100-200 Hz during the October fall migration, and
+beluga whistles and pulsed calls at 1-8 kHz during the May spring migration.
+
+> NOAA National Centers for Environmental Information. Passive acoustic data, MBARC_LMR_ARCTIC04-B
+> (Scripps Institution of Oceanography; J. Hildebrand, S. Wiggins). Files from
+> `gs://noaa-passive-bioacoustic/mbarc_arctic/audio/`.
+
+| Game sound | Recordings |
+|---|---|
+| `calls/bowhead_1`–`3` | Bowhead whale calls, `ARCTIC04B_DL07_091008_052441.x.flac` from 1040 s; played an octave up (2x speed) so they can be heard on small speakers |
+| `life/beluga_*` | Beluga whistles and pulsed calls, `ARCTIC04B_DL07_100502_195230.x.flac` from 9000 s |
