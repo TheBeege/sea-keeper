@@ -41,6 +41,12 @@ on:
 permissions:
   contents: write
 
+# A newer push to the same pull request cancels the older run. Runs on main and releases
+# always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -97,6 +103,8 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
+          # Never saved: release caches are ~6 GB in all and evicted CI's (docs/ci.md).
+          save-if: false
           key: ${{ matrix.target }}
       - name: Linux dependencies
         if: runner.os == 'Linux'
@@ -317,6 +325,8 @@ jobs:
           targets: ${{ matrix.targets }}
       - uses: Swatinem/rust-cache@v2
         with:
+          # Never saved: release caches are ~6 GB in all and evicted CI's (docs/ci.md).
+          save-if: false
           key: steam-${{ matrix.depot }}
       - name: Build
         shell: bash

@@ -3,10 +3,33 @@ name: CI
 on:
   push:
     branches: [main]
+    # Changes that can't affect these checks skip them.
+    paths-ignore:
+      - 'website/**'
+      - 'mobile/**'
+      - '*.md'
+      - '.github/workflows/android.yml'
+      - '.github/workflows/ios.yml'
+      - '.github/workflows/release.yml'
   pull_request:
+    paths-ignore:
+      - 'website/**'
+      - 'mobile/**'
+      - '*.md'
+      - '.github/workflows/android.yml'
+      - '.github/workflows/ios.yml'
+      - '.github/workflows/release.yml'
+
+# A newer push to the same pull request cancels the older run. Runs on main and releases
+# always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
+  # No debug info in the test build: it halves the build cache and speeds up linking.
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   sim:
@@ -19,6 +42,10 @@ jobs:
           toolchain: 1.97.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main saves caches; pull requests restore main's. GitHub keeps 10 GB of caches
+          # per repo, and per-branch saves were evicting main's (docs/ci.md).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - name: Steam achievement table matches achievements.ron
         run: python3 tools/steam_achievements.py --check
@@ -51,6 +78,10 @@ jobs:
           toolchain: 1.97.1
           components: clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main saves caches; pull requests restore main's. GitHub keeps 10 GB of caches
+          # per repo, and per-branch saves were evicting main's (docs/ci.md).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
