@@ -3,6 +3,7 @@
 //!
 //! Usage: sim-cli [--data DIR] [--seed N] [--years N] [--start vents|seeps|open|kelp|reef]
 //!                [--policy none|reasonable|focus] [--size ZONES] [--csv FILE] [--check] [--quiet]
+//!                [--mod MOD_FOLDER]...  (each applied in order, as the game does)
 
 use sim::*;
 use std::fmt::Write as _;
@@ -21,6 +22,8 @@ struct Args {
     probe: Option<(usize, usize)>,
     /// Map size override (zones per side); the data's size if not given.
     size: Option<usize>,
+    /// Mod folders to apply on top of the data, in order.
+    mods: Vec<String>,
 }
 
 fn parse_args() -> Args {
@@ -36,6 +39,7 @@ fn parse_args() -> Args {
         ratios: false,
         probe: None,
         size: None,
+        mods: Vec::new(),
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -59,6 +63,7 @@ fn parse_args() -> Args {
             "--policy" => a.policy = next(),
             "--size" => a.size = Some(next().parse().expect("size")),
             "--csv" => a.csv = Some(next()),
+            "--mod" => a.mods.push(next()),
             "--check" => {
                 a.check = true;
                 i += 1;
@@ -403,6 +408,23 @@ fn main() {
         eprintln!("data error: {e}");
         std::process::exit(2);
     });
+    if let Some(m) = args
+        .mods
+        .iter()
+        .find(|m| !std::path::Path::new(m).join(mods::MANIFEST).is_file())
+    {
+        eprintln!("{m} is not a mod folder (no {})", mods::MANIFEST);
+        std::process::exit(2);
+    }
+    let mods: Vec<(String, std::path::PathBuf)> =
+        args.mods.iter().map(|m| (m.clone(), m.into())).collect();
+    let (data, outcomes) = mods::apply_all(data, &mods);
+    for ((id, _), outcome) in mods.iter().zip(outcomes) {
+        if let mods::Outcome::Failed(e) = outcome {
+            eprintln!("mod {id}: {e}");
+            std::process::exit(2);
+        }
+    }
     let names: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
     let mut data = data;
     if let Some(n) = args.size {

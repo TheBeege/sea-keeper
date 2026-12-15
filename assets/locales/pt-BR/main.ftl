@@ -131,6 +131,7 @@ save-done = Salvo. Até deuses gostam de um checkpoint.
 save-failed = Não foi possível salvar: { $error }
 load-done = Carregado. O mar se lembra.
 load-failed = Não foi possível carregar: { $error }
+load-failed-mods = Não foi possível carregar: { $error }. Este mundo foi criado com estes mods: { $wanted }. Carregados agora: { $loaded }. Ligue os mesmos mods em Configurações, Mods, e reinicie.
 load-none = Ainda não há salvamento rápido. Aperte { $key } para salvar.
 welcome-back = Bem-vindo de volta, Senhor. O mar seguiu em frente sem você, mais ou menos.
 
@@ -1237,6 +1238,7 @@ caption-music-calm = Toca uma música tranquila
 caption-music-trouble = Música inquieta: algo está errado
 # Crash reports and play statistics
 settings-tab-privacy = Privacidade
+settings-tab-mods = Mods
 consent-title = Quer ajudar a melhorar o Sea Keeper?
 consent-intro = Se quiser, o jogo pode enviar um relatório quando travar, e alguns dados anônimos sobre suas partidas, como quanto tempo cada nível leva para chegar. Nunca seu nome, seus arquivos ou qualquer coisa que você digite.
 consent-crash = Enviar relatórios de erro
@@ -1356,6 +1358,19 @@ credits-software-body = { $count ->
    *[other] Sea Keeper é construído sobre { $count } crates Rust de código aberto. Obrigado a quem os criou.
 }
 credits-licenses-file = O texto completo de cada licença está em { $file }, junto ao jogo.
+
+## Mods page (settings)
+mods-intro = Mods adicionam espécies, desafios e traduções, ou mudam os sons e os números do jogo. Coloque cada mod na própria pasta dentro da pasta de mods. Os mods carregam de cima para baixo, então o de baixo vence quando dois mudam a mesma coisa.
+mods-none = Nenhum mod ainda. Coloque a pasta de um mod na pasta de mods e reinicie o jogo.
+mods-loaded = Carregado
+mods-off = Desligado
+mods-failed = Não carregou
+mods-on-next = Liga ao reiniciar
+mods-off-next = Desliga ao reiniciar
+mods-restart = Mudanças nos mods valem na próxima vez que você abrir o Sea Keeper.
+mods-open-folder = Abrir pasta de mods
+mods-where = Pasta de mods:
+mods-list-none = nenhum mod
 
 ## A lição de Tritão: o mar de treino guiado
 menu-tutorial = Aprenda com Tritão

@@ -131,6 +131,7 @@ save-done = Guardado. Hasta a los dioses les gustan los puntos de control.
 save-failed = No se pudo guardar: { $error }
 load-done = Cargado. El mar recuerda.
 load-failed = No se pudo cargar: { $error }
+load-failed-mods = No se pudo cargar: { $error }. Este mundo se creó con estos mods: { $wanted }. Cargados ahora: { $loaded }. Activa los mismos mods en Ajustes, Mods, y reinicia.
 load-none = Todavía no hay guardado rápido. Pulsa { $key } para guardar.
 welcome-back = Bienvenido de nuevo, Señor. El mar siguió adelante sin ti, más o menos.
 
@@ -1237,6 +1238,7 @@ caption-music-calm = Suena una música tranquila
 caption-music-trouble = Música inquieta: algo va mal
 # Crash reports and play statistics
 settings-tab-privacy = Privacidad
+settings-tab-mods = Mods
 consent-title = ¿Nos ayudas a mejorar Sea Keeper?
 consent-intro = Si quieres, el juego puede enviar un informe cuando se cierre por un error, y algunos datos anónimos sobre tus partidas, como cuánto tarda en llegar cada nivel. Nunca tu nombre, tus archivos ni nada que escribas.
 consent-crash = Enviar informes de errores
@@ -1356,6 +1358,19 @@ credits-software-body = { $count ->
    *[other] Sea Keeper se construye sobre { $count } crates de Rust de código abierto. Gracias a quienes los crearon.
 }
 credits-licenses-file = El texto completo de cada licencia está en { $file }, junto al juego.
+
+## Mods page (settings)
+mods-intro = Los mods añaden especies, desafíos y traducciones, o cambian los sonidos y los números del juego. Pon cada mod en su propia carpeta dentro de la carpeta de mods. Los mods se cargan de arriba abajo, así que el de más abajo gana cuando dos cambian lo mismo.
+mods-none = Todavía no hay mods. Pon la carpeta de un mod en la carpeta de mods y reinicia el juego.
+mods-loaded = Cargado
+mods-off = Apagado
+mods-failed = No se cargó
+mods-on-next = Activo al reiniciar
+mods-off-next = Apagado al reiniciar
+mods-restart = Los cambios en los mods se aplican la próxima vez que inicies Sea Keeper.
+mods-open-folder = Abrir carpeta de mods
+mods-where = Carpeta de mods:
+mods-list-none = ningún mod
 
 ## La lección de Tritón: el mar de práctica guiado
 menu-tutorial = Aprende con Tritón

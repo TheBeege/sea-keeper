@@ -19,7 +19,7 @@ use fluent_bundle::{FluentArgs, FluentResource};
 use sim::endgame::EndgameDef;
 use sim::goals::GoalDef;
 use sim::{Band, Branch, CommandError, Energy, Season, SpeciesDef, Start};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{LazyLock, RwLock};
 use unic_langid::LanguageIdentifier;
 
@@ -108,11 +108,13 @@ pub struct Locale {
 
 impl Locale {
     pub fn load(lang: Lang) -> Locale {
-        let dir = locales_dir();
-        let english = (lang != Lang::En).then(|| bundle_from_dir(&dir, Lang::En));
+        // The game's own translations, then each loaded mod's on top.
+        let mut dirs = vec![locales_dir()];
+        dirs.extend(crate::mods::get().locale_dirs());
+        let english = (lang != Lang::En).then(|| bundle_from_dirs(&dirs, Lang::En));
         Locale {
             lang,
-            bundle: bundle_from_dir(&dir, lang),
+            bundle: bundle_from_dirs(&dirs, lang),
             english,
         }
     }
@@ -145,41 +147,50 @@ fn format_in(
     Some(out)
 }
 
-fn bundle_from_dir(dir: &Path, lang: Lang) -> FluentBundle<FluentResource> {
+/// Messages for `lang` from each folder in turn; a later folder's message replaces an earlier
+/// one with the same id. The first folder is the game's own and should have the language.
+fn bundle_from_dirs(dirs: &[PathBuf], lang: Lang) -> FluentBundle<FluentResource> {
     let langid: LanguageIdentifier = lang.code().parse().unwrap_or_default();
     let mut bundle = FluentBundle::new_concurrent(vec![langid]);
     // Unicode isolation marks around arguments would show up as boxes in some fonts, and Parley
     // resolves the direction of numbers and names in Arabic text well without them.
     bundle.set_use_isolating(false);
-    let folder = dir.join(lang.code());
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&folder)
-        .map(|rd| {
-            rd.filter_map(|e| e.ok().map(|e| e.path()))
-                .filter(|p| p.extension().is_some_and(|x| x == "ftl"))
-                .collect()
-        })
-        .unwrap_or_default();
-    files.sort();
-    if files.is_empty() {
-        warn!("No translations found in {}", folder.display());
-    }
-    for path in files {
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            warn!("Could not read {}", path.display());
-            continue;
-        };
-        let res = match FluentResource::try_new(text) {
-            Ok(r) => r,
-            Err((r, errs)) => {
-                for e in errs {
-                    warn!("{}: {e:?}", path.display());
+    for (n, dir) in dirs.iter().enumerate() {
+        let folder = dir.join(lang.code());
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&folder)
+            .map(|rd| {
+                rd.filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| p.extension().is_some_and(|x| x == "ftl"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        files.sort();
+        if files.is_empty() && n == 0 {
+            warn!("No translations found in {}", folder.display());
+        }
+        for path in files {
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                warn!("Could not read {}", path.display());
+                continue;
+            };
+            let res = match FluentResource::try_new(text) {
+                Ok(r) => r,
+                Err((r, errs)) => {
+                    for e in errs {
+                        warn!("{}: {e:?}", path.display());
+                    }
+                    r
                 }
-                r
-            }
-        };
-        if let Err(errs) = bundle.add_resource(res) {
-            for e in errs {
-                warn!("{}: {e}", path.display());
+            };
+            if n == 0 {
+                if let Err(errs) = bundle.add_resource(res) {
+                    for e in errs {
+                        warn!("{}: {e}", path.display());
+                    }
+                }
+            } else {
+                // A mod may replace any of the game's messages.
+                bundle.add_resource_overriding(res);
             }
         }
     }
@@ -523,7 +534,10 @@ impl Plugin for I18nPlugin {
 
 fn load_fonts(mut commands: Commands, assets: Res<AssetServer>) {
     commands.insert_resource(UiFonts(
-        FONT_FILES.iter().map(|f| assets.load(*f)).collect(),
+        FONT_FILES
+            .iter()
+            .map(|f| assets.load(crate::mods::asset(f)))
+            .collect(),
     ));
 }
 
@@ -616,7 +630,7 @@ mod tests {
             "prev" => "LB", "next" => "RB",
             "pause" => "Space", "slice" => "[ ]", "saveload" => "F5/F9", "mute" => "M",
             "version" => "0.4.0", "current" => "0.3.0", "done" => "1.0", "detail" => "d",
-            "file" => "f",
+            "file" => "f", "wanted" => "w", "loaded" => "l",
             "fps" => 60,
             "path" => "/tmp/crash.txt",
         };

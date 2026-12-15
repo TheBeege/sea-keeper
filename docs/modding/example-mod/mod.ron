@@ -1,0 +1,8 @@
+// Every mod needs this file. The folder name is the mod's id; keep it stable once shared,
+// because worlds remember which mods made them.
+(
+    name: "Glowing Depths (example)",
+    version: "1.0.0",
+    author: "Sea Keeper",
+    description: "Adds the lantern shrimp to the vents and a challenge to settle it.",
+)

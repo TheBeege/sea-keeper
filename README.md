@@ -95,6 +95,14 @@ pauses the sim. Changes apply at once and are saved to `settings.ron` in your co
 (`~/.config/sea-keeper` on Linux, `~/Library/Application Support/sea-keeper` on macOS,
 `%APPDATA%\sea-keeper` on Windows; `SEA_KEEPER_CONFIG_DIR` overrides it).
 
+## Mods
+
+Mods add species, challenges, god pranks and translations, change the game's numbers, or replace
+sounds and icons. Each mod is a folder with a `mod.ron` in the `mods` folder next to
+`settings.ron` (`SEA_KEEPER_MODS_DIR` overrides it). Settings > Mods lists them, switches them on
+and off, sets their load order, and opens the folder; changes apply on the next start. See
+[docs/modding](docs/modding/README.md) for the format and an example mod.
+
 ## Updates
 
 From 0.3.0 the game looks for a newer release when it starts (Settings > General has "Check

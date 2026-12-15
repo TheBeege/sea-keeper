@@ -284,7 +284,7 @@ impl FromWorld for Icons {
 
 impl Icons {
     pub fn get(&self, icon: Icon) -> Handle<Image> {
-        self.server.load(icon.path())
+        self.server.load(crate::mods::asset(icon.path()))
     }
 
     /// An icon image node, `size` pixels square, tinted.

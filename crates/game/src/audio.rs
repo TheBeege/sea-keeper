@@ -300,14 +300,14 @@ fn start_ambient(
     let level = levels(&settings, &force, &bg).ambience;
     commands.spawn((
         Ambient,
-        AudioPlayer::new(assets.load("audio/ambient.ogg")),
+        AudioPlayer::new(assets.load(crate::mods::asset("audio/ambient.ogg"))),
         PlaybackSettings::LOOP.with_volume(Volume::Linear(AMBIENT_BASE * level)),
     ));
     // Every life layer loops from the start, silent until its species settle.
     for (i, layer) in Life::LAYERS.iter().enumerate() {
         commands.spawn((
             LifeLayer(i),
-            AudioPlayer::new(assets.load(layer.loop_file())),
+            AudioPlayer::new(assets.load(crate::mods::asset(layer.loop_file()))),
             PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
         ));
     }
@@ -359,7 +359,7 @@ fn play_cues(
         let files = cue.files();
         let file = files[fastrand::usize(..files.len())];
         commands.spawn((
-            AudioPlayer::new(assets.load(file)),
+            AudioPlayer::new(assets.load(crate::mods::asset(file))),
             PlaybackSettings::DESPAWN
                 .with_volume(Volume::Linear(CUE_BASE * level))
                 .with_speed(jitter(cue.pitch_spread())),
@@ -414,7 +414,7 @@ fn play_calls(
     }
     let loudness = 0.45 + fastrand::f32() * 0.55;
     commands.spawn((
-        AudioPlayer::new(assets.load(CALLS[pick].0)),
+        AudioPlayer::new(assets.load(crate::mods::asset(CALLS[pick].0))),
         PlaybackSettings::DESPAWN
             .with_volume(Volume::Linear(CALL_BASE * level * loudness))
             .with_speed(jitter(0.1)),
@@ -661,7 +661,9 @@ fn life_voices(
         }
         let files = voice.voice_files();
         commands.spawn((
-            AudioPlayer::new(assets.load(files[fastrand::usize(..files.len())])),
+            AudioPlayer::new(
+                assets.load(crate::mods::asset(files[fastrand::usize(..files.len())])),
+            ),
             PlaybackSettings::DESPAWN
                 .with_volume(Volume::Linear(
                     VOICE_BASE * level * (0.6 + fastrand::f32() * 0.4),

@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 
+pub(crate) use consent::open_folder;
 pub use consent::privacy_page;
 
 /// What the player chose. Saved in `settings.ron`.
