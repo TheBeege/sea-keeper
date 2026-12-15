@@ -159,7 +159,7 @@ sp(id="sardine", name="Sardine", branch="OpenOcean", tier=3, role="Consumer",
    attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
    bands=LIGHT, temp_range=(10.0,26.0), movement="Swimmer", mass=50.0, breed=["Spring","Summer"], off=0.3,
    mvp=5.0, founder=10.0, est=4, glory=1.5,
-   fact="Every winter, billions of sardines run up South Africa's east coast in the Sardine Run, chased by dolphins, sharks and seabirds.")
+   fact="Every winter, billions of sardines run up South Africa's east coast in the Sardine Run, chased by dolphins, sharks, and seabirds.")
 sp(id="lanternfish", name="Lanternfish", branch="OpenOcean", tier=3, role="Consumer",
    diet=[("copepods",1.0),("krill",0.7)],
    attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
@@ -171,7 +171,7 @@ sp(id="moon_jelly", name="Moon jellyfish", branch="OpenOcean", tier=3, role="Con
    attack=0.12, handling=4.0, efficiency=0.25, mortality=0.04, crowding=0.001,
    bands=LIGHT, temp_range=(6.0,30.0), movement="Drifter", mass=100.0, breed=["Spring","Summer"], off=0.3,
    mvp=5.0, founder=10.0, est=4, glory=1.5,
-   fact="Moon jellyfish have no brain, heart or blood, yet they thrive in seas where fish have been overfished.")
+   fact="Moon jellyfish have no brain, heart, or blood, yet they thrive in seas where fish have been overfished.")
 
 # ---------- Tier 4: where the routes start to converge ----------
 T4 = dict(attack=0.05, handling=8.0, efficiency=0.2, mortality=0.004, crowding=0.0003,
@@ -204,7 +204,7 @@ sp(id="bristlemouth", name="Bristlemouth", branch="OpenOcean", tier=3, role="Con
 sp(id="vampire_squid", name="Vampire squid", branch="OpenOcean", tier=3, role="Consumer",
    diet=[("detritus",1.0)],
    bands=["Midnight"], temp_range=(1.0,10.0), movement="Drifter", mass=300.0, breed=ALL, off=1.0,
-   fact="Despite the name, the vampire squid eats marine snow: dead plankton, droppings and other crumbs drifting down from above. It fishes with a sticky filament up to eight times its body length, then rolls its catch in mucus and eats the ball.", **T3)
+   fact="Despite the name, the vampire squid eats marine snow: dead plankton, droppings, and other crumbs drifting down from above. It fishes with a sticky filament up to eight times its body length, then rolls its catch in mucus and eats the ball.", **T3)
 sp(id="anglerfish", name="Deep-sea anglerfish", branch="OpenOcean", tier=4, role="Consumer",
    diet=[("bristlemouth",1.0),("lanternfish",0.6),("vampire_squid",0.3)],
    bands=["Midnight"], temp_range=(1.0,12.0), movement="Migrator", mass=500.0, breed=ALL, off=1.0,
@@ -294,7 +294,7 @@ sp(id="reef_sponge", name="Reef sponge", branch="Reef", tier=2, role="Consumer",
    attack=0.1, handling=3.0, efficiency=0.25, mortality=0.006, crowding=0.0008,
    bands=LIGHT, temp_range=(14.0,32.0), movement=("Sessile",0.02), mass=800.0, breed=["Summer"], off=0.3,
    mvp=10.0, founder=20.0, est=3, glory=0.5, max_depth=60.0,
-   fact="Sponges are animals with no muscles, nerves or organs. They pump seawater through tiny pores, strain out bacteria and crumbs, and many lace their bodies with foul-tasting chemicals so almost nothing eats them.")
+   fact="Sponges are animals with no muscles, nerves, or organs. They pump seawater through tiny pores, strain out bacteria and crumbs, and many lace their bodies with foul-tasting chemicals so almost nothing eats them.")
 sp(id="sea_bunny", name="Sea bunny", branch="Reef", tier=3, role="Consumer",
    diet=[("reef_sponge",1.0)],
    attack=0.1, handling=4.0, efficiency=0.25, mortality=0.008, crowding=0.002,
@@ -403,7 +403,7 @@ sp(id="orca", name="Orca", branch="OpenOcean", tier=6, role="Consumer",
          ("common_dolphin",0.2),("great_white",0.2),("humpback_whale",0.05),("blue_whale",0.02),
          ("beluga",0.3),("narwhal",0.3)],
    bands=LIGHT, temp_range=(-2.0,30.0), movement="Swimmer", mass=4000000.0, breed=ALL, off=1.0,
-   fact="Orcas hunt seals, sharks, dolphins and even blue whales. Off South Africa, two orcas called Port and Starboard kill great white sharks and eat only the liver, and the great whites have largely moved out.", **T6)
+   fact="Orcas hunt seals, sharks, dolphins, and even blue whales. Off South Africa, two orcas called Port and Starboard kill great white sharks and eat only the liver, and the great whites have largely moved out.", **T6)
 
 # ---------- Polar seas: the Arctic in the far north, under sea ice ----------
 # Lives in species.polar.ron. Temperatures follow the polar sea (world.ron `polar`).
@@ -441,7 +441,7 @@ sp(id="arctic_cod", name="Arctic cod", branch="Polar", tier=3, role="Consumer",
    attack=0.08, handling=5.0, efficiency=0.2, mortality=0.01, crowding=0.0005,
    bands=LIGHT, temp_range=(-2.0,8.0), movement="Swimmer", mass=50.0, breed=["Winter","Spring"], off=0.3,
    mvp=5.0, founder=10.0, est=4, glory=1.5,
-   fact="Arctic cod live farther north than any other fish, past 84° N. Antifreeze proteins in their blood stop ice crystals from growing, and young ones hide in cracks in the sea ice. Seals, belugas, narwhals and seabirds all run on them.")
+   fact="Arctic cod live farther north than any other fish, past 84° N. Antifreeze proteins in their blood stop ice crystals from growing, and young ones hide in cracks in the sea ice. Seals, belugas, narwhals, and seabirds all run on them.")
 sp(id="ringed_seal", name="Ringed seal", branch="Polar", tier=4, role="Consumer",
    diet=[("arctic_cod",1.0)],
    bands=LIGHT, temp_range=(-2.0,10.0), movement="Swimmer", mass=60000.0, breed=["Spring"], off=0.5,
@@ -449,7 +449,7 @@ sp(id="ringed_seal", name="Ringed seal", branch="Polar", tier=4, role="Consumer"
 sp(id="beluga", name="Beluga", branch="Polar", tier=5, role="Consumer",
    diet=[("arctic_cod",1.0)],
    bands=LIGHT, temp_range=(-2.0,15.0), movement="Swimmer", mass=1200000.0, breed=["Summer"], off=0.7,
-   fact="Belugas are called the canaries of the sea for their whistles, squeals, chirps and clicks. Unlike most whales, their neck bones aren't fused, so they can nod and turn their heads.", **T5)
+   fact="Belugas are called the canaries of the sea for their whistles, squeals, chirps, and clicks. Unlike most whales, their neck bones aren't fused, so they can nod and turn their heads.", **T5)
 sp(id="narwhal", name="Narwhal", branch="Polar", tier=5, role="Consumer",
    diet=[("arctic_cod",1.0)],
    bands=LIGHT, temp_range=(-2.0,8.0), movement="Diver", mass=1300000.0, breed=["Summer"], off=0.7,

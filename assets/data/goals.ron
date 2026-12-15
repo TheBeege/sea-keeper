@@ -15,7 +15,7 @@
         (
             id: "try_powers",
             title: "Flex a little",
-            text: "Use Earth-shake, Stir the currents and Seed the waters once each.",
+            text: "Use Earth-shake, Stir the currents, and Seed the waters once each.",
             kind: AllPowers,
             reward: 15.0,
             done_line: "The seafloor shook, the currents churned, the water glittered. Amphitrite asks you to wipe your trident.",
@@ -219,7 +219,7 @@
             text: "Settle Arctic cod.",
             kind: Species("arctic_cod"),
             reward: 25.0,
-            done_line: "Arctic cod! Their blood carries antifreeze proteins, and nearly every seal, whale and seabird up here runs on them. Hades asks whether it works on the Styx.",
+            done_line: "Arctic cod! Their blood carries antifreeze proteins, and nearly every seal, whale, and seabird up here runs on them. Hades asks whether it works on the Styx.",
             starts: [Polar],
         ),
         (
@@ -273,10 +273,10 @@
         (
             id: "three_gardens",
             title: "Five gardens",
-            text: "Settle three species each at the vents, the seeps, in the open ocean, in the kelp and on the reef.",
+            text: "Settle three species each at the vents, the seeps, in the open ocean, in the kelp, and on the reef.",
             kind: AllBranches(3),
             reward: 60.0,
-            done_line: "Vents, seeps, open water, kelp and reef, all yours. Amphitrite has started calling it 'our' ocean.",
+            done_line: "Vents, seeps, open water, kelp, and reef, all yours. Amphitrite has started calling it 'our' ocean.",
         ),
         (
             id: "fifteen",
@@ -305,7 +305,7 @@
         (
             id: "leviathan",
             title: "Leviathan",
-            text: "Settle any tier-6 animal: a whale, a dolphin, an orca or a top shark.",
+            text: "Settle any tier-6 animal: a whale, a dolphin, an orca, or a top shark.",
             kind: Tier(6),
             reward: 120.0,
             done_line: "An apex animal, in your sea. Zeus has gone very quiet. Hera says that is what envy sounds like.",

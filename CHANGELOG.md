@@ -6,6 +6,9 @@ files or balance.
 
 ## [Unreleased]
 
+### Text
+- Lists in the English text, species facts, and challenges now use the Oxford comma.
+
 ## [0.4.0] - 2026-12-15
 
 A new place to start, the polar seas, plus four strange animals for the deep. Triton now
