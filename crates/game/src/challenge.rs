@@ -42,14 +42,30 @@ pub fn fresh_seed() -> u64 {
         & SEED_MASK
 }
 
-/// The code that starts this sea again, if its size and seed fit in one.
+/// The code that starts this sea again, if its size and seed fit in one. It names this run's
+/// mods, which a running sea was made with (its saves load only with the same mods).
 pub fn code_of(sim: &Sim) -> Option<String> {
-    SeaCode::new(sim.start, sim.world.width, sim.seed).map(|c| c.encode())
+    SeaCode::new(sim.start, sim.world.width, sim.seed)
+        .map(|c| c.with_mods(crate::mods::get().fingerprint).encode())
 }
 
 /// The same, from what a world keeps about itself.
 pub fn code_of_meta(meta: &crate::saves::WorldMeta) -> Option<String> {
-    SeaCode::new(meta.start, meta.map_size, meta.seed).map(|c| c.encode())
+    SeaCode::new(meta.start, meta.map_size, meta.seed)
+        .map(|c| c.with_mods(meta.mods_print).encode())
+}
+
+/// A warning for a sea code made with other mods than the ones loaded now, or `None` when
+/// the code makes the very same sea here.
+pub fn mods_warning(code: &SeaCode) -> Option<String> {
+    use sim::challenge::ModsMatch;
+    let key = match code.mods_match(crate::mods::get().fingerprint) {
+        ModsMatch::Same => return None,
+        ModsMatch::CodeHasNone => "code-mods-code-has-none",
+        ModsMatch::NoneLoaded => "code-mods-none-loaded",
+        ModsMatch::Different => "code-mods-different",
+    };
+    Some(crate::i18n::t(key))
 }
 
 /// Glory earned since the sea began: what a challenge is scored on.
@@ -129,5 +145,19 @@ pub fn kind_label(ch: &ChallengeMeta) -> String {
             &crate::targs! { "date" => sim::challenge::date_label(day) },
         ),
         None => crate::i18n::t("challenge-code-chip"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim::Start;
+
+    #[test]
+    fn codes_from_other_mods_are_flagged() {
+        // Tests run without mods.
+        let code = SeaCode::new(Start::Kelp, 48, 12345).unwrap();
+        assert_eq!(mods_warning(&code), None);
+        assert!(mods_warning(&code.with_mods(Some(42))).is_some());
     }
 }

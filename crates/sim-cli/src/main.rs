@@ -7,6 +7,8 @@
 //!                [--code XXXX-XXXX-XXXX | --daily YYYY-MM-DD|today]
 //!
 //! `--code` plays a shared sea code (seed, start and size); `--daily` plays a day's daily sea.
+//! A code made with mods (16 characters) should be played with the same `--mod` folders; the
+//! run warns when they don't match.
 
 use sim::*;
 use std::fmt::Write as _;
@@ -27,6 +29,8 @@ struct Args {
     size: Option<usize>,
     /// Mod folders to apply on top of the data, in order.
     mods: Vec<String>,
+    /// The sea code being played, if any.
+    code: Option<challenge::SeaCode>,
 }
 
 fn parse_args() -> Args {
@@ -43,6 +47,7 @@ fn parse_args() -> Args {
         probe: None,
         size: None,
         mods: Vec::new(),
+        code: None,
     };
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -71,7 +76,7 @@ fn parse_args() -> Args {
                 } else {
                     challenge::SeaCode::daily(parse_day(&next()))
                 };
-                eprintln!("sea code {}", code.encode());
+                a.code = Some(code);
                 a.seed = code.seed;
                 a.start = code.start;
                 a.size = Some(code.size);
@@ -456,6 +461,14 @@ fn main() {
         if let mods::Outcome::Failed(e) = outcome {
             eprintln!("mod {id}: {e}");
             std::process::exit(2);
+        }
+    }
+    if let Some(code) = args.code {
+        // The code as this run's mods make it, and whether they match the code's.
+        let print = mods::fingerprint(&mods);
+        eprintln!("sea code {}", code.with_mods(print).encode());
+        if code.mods_match(print) != challenge::ModsMatch::Same {
+            eprintln!("warning: the code was made with other mods, so this sea differs from it");
         }
     }
     let names: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
