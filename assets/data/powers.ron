@@ -34,6 +34,6 @@
     // Reef song in a 5x5 patch for two seasons: founders count surplus seasons twice as fast.
     // Unlocks with the first animals, so the player has a way to hurry the long wait for tier 3.
     tritons_conch: (unlock: Tier(2), cost: 25.0, cooldown_ticks: 26, radius: 2, magnitude: 0.0, duration_ticks: 26),
-    // Foretells next season's storms and heat, dying vents and arrivals.
+    // Foretells next season's storms and heat, dying vents, and arrivals.
     proteus: (unlock: Any([Species("harbor_seal"), Tier(4)]), cost: 15.0, cooldown_ticks: 13, radius: 0, magnitude: 0.0, duration_ticks: 0),
 )

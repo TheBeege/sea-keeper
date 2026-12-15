@@ -151,7 +151,7 @@
             founder_biomass: 10.0,
             establish_seasons: 6,
             glory: 1.5,
-            fact: "Arctic cod live farther north than any other fish, past 84° N. Antifreeze proteins in their blood stop ice crystals from growing, and young ones hide in cracks in the sea ice. Seals, belugas, narwhals and seabirds all run on them.",
+            fact: "Arctic cod live farther north than any other fish, past 84° N. Antifreeze proteins in their blood stop ice crystals from growing, and young ones hide in cracks in the sea ice. Seals, belugas, narwhals, and seabirds all run on them.",
         ),
         (
             id: "ringed_seal",
@@ -199,7 +199,7 @@
             founder_biomass: 3.0,
             establish_seasons: 8,
             glory: 2.0,
-            fact: "Belugas are called the canaries of the sea for their whistles, squeals, chirps and clicks. Unlike most whales, their neck bones aren't fused, so they can nod and turn their heads.",
+            fact: "Belugas are called the canaries of the sea for their whistles, squeals, chirps, and clicks. Unlike most whales, their neck bones aren't fused, so they can nod and turn their heads.",
         ),
         (
             id: "narwhal",

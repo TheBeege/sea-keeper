@@ -17,8 +17,8 @@ menu-suggested = Start here
 branch-blurb-vents = Hot, black smoke on a mid-ocean ridge. Bacteria eat the sulfide, and tubeworms farm the bacteria.
 branch-blurb-open = Sunlit blue water and drifting plankton. Stir up the deep and feed the bloom.
 branch-blurb-kelp = A cool, rocky coast with an underwater forest. Keep the urchins in check.
-branch-blurb-seeps = Natural gas leaks out of the mud on a slope. Slow, steady and very smelly.
-branch-blurb-reef = Warm, clear and crowded. Corals build the city, and heat waves knock it down.
+branch-blurb-seeps = Natural gas leaks out of the mud on a slope. Slow, steady, and very smelly.
+branch-blurb-reef = Warm, clear, and crowded. Corals build the city, and heat waves knock it down.
 branch-energy = Runs on: { $energy }
 branch-energy-vents = sulfide from the vents
 branch-energy-open = sunlight
@@ -28,7 +28,7 @@ branch-energy-reef = sunlight and warm water
 difficulty-gentle = Gentle start
 difficulty-steady = Steady
 difficulty-hard = Tricky
-menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents and seed the water. Build the conditions, and life will come.
+menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents, and seed the water. Build the conditions, and life will come.
 menu-controls =
     Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
     { $powers } powers  |  Esc cancel  |  { $pause } pause  |  { $speed } speed  |  { $overlay } overlay  |  { $slice } depth slice  |  { $saveload } save/load  |  { $mute } mute
@@ -51,7 +51,7 @@ map-size-large = Large
 map-size-huge = Huge
 map-specs = Recommended: { $cores }-core processor, { $ram } GB memory, { $gpu }.
 map-gpu-integrated = integrated graphics
-map-gpu-dedicated = GTX 1060, RX 580 or Apple M1 class graphics
+map-gpu-dedicated = GTX 1060, RX 580, or Apple M1 class graphics
 map-specs-note = Estimates. Bigger maps mostly need a faster processor.
 
 ## Codex tabs (short)
@@ -145,7 +145,7 @@ power-raise-seabed = Raise the seabed
 power-help-earth-shake = Earth-shake: raise the seafloor and crack open a hydrothermal vent, or seal one by aiming at it. Vents feed chemosynthetic life for decades, then fade. Real vents cluster along mid-ocean ridges, so try near the ridge. Shake a pale mound on the western slope instead to wake a cold seep: slow methane that never runs out.
 power-help-stir-currents = Stir the currents: boost upwelling in a 5x5 patch for two seasons. Cold, rich deep water rises to the light, and plankton follow. On the shallow coast it feeds the kelp.
 power-help-seed-waters = Seed the waters: sprinkle iron and silica, like volcanic ash or desert dust, on a 3x3 patch. Diatoms need both, and iron is the missing ingredient in much of the real ocean.
-power-help-raise-seabed = Raise the seabed: lift the seafloor to half its depth (neighbors by a quarter). Expensive, but it makes new shallows where kelp, coral and otters can move in. Shallow banks are some of the richest fishing grounds on Earth.
+power-help-raise-seabed = Raise the seabed: lift the seafloor to half its depth (neighbors by a quarter). Expensive, but it makes new shallows where kelp, coral, and otters can move in. Shallow banks are some of the richest fishing grounds on Earth.
 
 ## Why a power failed
 
@@ -228,7 +228,7 @@ codex-details = Details in the side panel
 drawer-zone = Zone
 drawer-species = Species
 drawer-pick-zone = Click a zone in the sea to see its water and life.
-drawer-pick-species = Pick a species from a zone, the log or the codex.
+drawer-pick-species = Pick a species from a zone, the log, or the codex.
 food-symbiont = sulfide, through bacteria living inside it
 energy-light = Light
 energy-sulfide = Sulfide
@@ -489,7 +489,7 @@ unlock-line-shrug = Something down deep wants mud. You can oblige.
 unlock-line-aeolus = A predator with a face! Aeolus wants to see what it does with a stronger wind behind it. He will lend you the prevailing wind, a year at a time.
 unlock-line-conch = Triton dug out his old conch. Now that animals live here, he can call more of them in with the sound of a busy reef.
 unlock-line-proteus = Proteus has decided your sea is worth watching. Hold on tight and he'll tell you the future.
-feed-prophecy = Proteus, after being a lion, a snake and a leopard: "{ $lines }"
+feed-prophecy = Proteus, after being a lion, a snake, and a leopard: "{ $lines }"
 prophecy-no-storms = No storms next season.
 prophecy-storms =
     { $count ->
@@ -782,7 +782,7 @@ prank-mako_speed = The mako told Hermes it does 70 km/h, and Hermes gave up the 
 prank-swordfish_eyes-line = I can see you coming.
 prank-swordfish_eyes = Hermes tried to sneak past the swordfish in the cold, dark water. It saw him easily: swordfish have a special organ that heats their eyes and brain 10 to 15 °C above the water around them, so their eyes keep up with fast prey.
 prank-parrotfish_sand-line = Your beach? Made it myself.
-prank-parrotfish_sand = Aphrodite stretched out on her white beach. The parrotfish explained where the sand came from. Parrotfish bite off chunks of coral rock, grind them up and poop them out as sand: a big one can make hundreds of kilograms a year.
+prank-parrotfish_sand = Aphrodite stretched out on her white beach. The parrotfish explained where the sand came from. Parrotfish bite off chunks of coral rock, grind them up, and poop them out as sand: a big one can make hundreds of kilograms a year.
 prank-bunny_ears-line = They're for smelling.
 prank-bunny_ears = The sea bunny won Aphrodite's beauty contest, against Aphrodite. Its bunny ears are rhinophores that smell the water, and its fluffy fur is covered in tiny rods.
 prank-orca_hat-line = It's called fashion, look it up.
@@ -860,7 +860,7 @@ access-palette-safe = Colour-blind safe
 access-captions = Captions for sounds
 access-reduce-motion = Reduce motion
 access-high-contrast = High-contrast interface
-access-note = The colour-blind safe palette changes the map layers, the log's event colours and species states. Reduce motion cuts the camera to key moments instead of gliding. Interface size is on the Display page.
+access-note = The colour-blind safe palette changes the map layers, the log's event colours, and species states. Reduce motion cuts the camera to key moments instead of gliding. Interface size is on the Display page.
 caption-arrived = Conch call: a newcomer arrives
 caption-settled = Bright chime: a species settles
 caption-left = Falling notes: a species leaves
@@ -892,9 +892,9 @@ caption-music-trouble = Uneasy music: something is wrong
 settings-tab-privacy = Privacy
 settings-tab-mods = Mods
 consent-title = Help make Sea Keeper better?
-consent-intro = If you like, the game can send a report when it crashes, and a few anonymous facts about how your games go, such as how long each tier takes to arrive. Never your name, your files or anything you type.
+consent-intro = If you like, the game can send a report when it crashes, and a few anonymous facts about how your games go, such as how long each tier takes to arrive. Never your name, your files, or anything you type.
 consent-crash = Send crash reports
-consent-crash-desc = What went wrong, the game's version, your system and graphics card. It helps fix crashes on hardware I can't test.
+consent-crash-desc = What went wrong, the game's version, your system, and graphics card. It helps fix crashes on hardware I can't test.
 consent-analytics = Share anonymous play stats
 consent-analytics-desc = Which start you pick, when each tier arrives, which powers you use, and where you stop. A random id, not linked to you.
 consent-yes = Yes
@@ -904,7 +904,7 @@ consent-no-thanks = No thanks
 consent-continue = Continue
 privacy-intro = Nothing is sent unless you turn it on here.
 privacy-crash = Send crash reports
-privacy-crash-desc = When the game crashes: what went wrong, the game's version, your system and graphics card. A copy is always saved on this computer.
+privacy-crash-desc = When the game crashes: what went wrong, the game's version, your system, and graphics card. A copy is always saved on this computer.
 privacy-analytics = Share anonymous play stats
 privacy-analytics-desc = Which start you pick, when each tier arrives, which powers you use, and where you stop playing. Sent with a random id, never your name or files.
 privacy-not-set-up = Not available in this copy of the game
@@ -937,7 +937,7 @@ update-downloading-title = Downloading Sea Keeper { $version }
 update-progress = { $done } of { $total } MB
 update-cancel = Cancel
 update-ready-title = Sea Keeper { $version } is ready
-update-ready-body = The download checked out. Sea Keeper will close, install the update and start again.
+update-ready-body = The download checked out. Sea Keeper will close, install the update, and start again.
 update-note-windows = Windows will ask for permission to make changes.
 update-note-linux = Your system will ask for your password.
 update-install = Install and restart
@@ -960,7 +960,7 @@ update-close = Close
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = The power bar is now compact
-powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Hover or tap a tile to see its name, cost and key.
+powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Hover or tap a tile to see its name, cost, and key.
 
 # World stats and history
 stats-open = Stats & history
@@ -994,16 +994,16 @@ credits-open = Credits and about · v{ $version }
 credits-title = Credits and about
 credits-version = Version { $version }
 credits-created-by = Created by
-credits-license = Sea Keeper is free and open source under the MIT License. You may use, copy, change and share it.
+credits-license = Sea Keeper is free and open source under the MIT License. You may use, copy, change, and share it.
 credits-made-with = Made with Rust and the Bevy game engine.
 credits-sounds = Sounds
-credits-sounds-body = The whale songs, fish choruses, snapping shrimp and seal barks are real recordings from NOAA's SanctSound hydrophones in U.S. National Marine Sanctuaries, in the public domain. Every other sound is synthesized from models of ancient Greek instruments.
+credits-sounds-body = The whale songs, fish choruses, snapping shrimp, and seal barks are real recordings from NOAA's SanctSound hydrophones in U.S. National Marine Sanctuaries, in the public domain. Every other sound is synthesized from models of ancient Greek instruments.
 credits-fonts = Fonts
 credits-fonts-body = Text is set in Google's Noto fonts, used under the SIL Open Font License.
 credits-science = Science
 credits-science-body = Bubble sounds follow a physical model of how bubbles ring as they form.
 credits-thanks = Thank you
-credits-thanks-body = To everyone who records, studies and protects the real ocean, and to you for keeping this one.
+credits-thanks-body = To everyone who records, studies, and protects the real ocean, and to you for keeping this one.
 credits-software = Open-source software
 credits-software-body = { $count ->
     [one] Sea Keeper is built on 1 open-source Rust crate. Thank you to its authors.
@@ -1055,7 +1055,7 @@ log-challenge-daily = Today's sea: the same for everyone, without laurels. Your 
 log-challenge-code = A shared sea, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
 
 ## Mods page (settings)
-mods-intro = Mods add species, challenges and translations, or change sounds and the game's numbers. Put each mod in its own folder inside the mods folder. Mods load from the top down, so a lower mod wins where two change the same thing.
+mods-intro = Mods add species, challenges, and translations, or change sounds and the game's numbers. Put each mod in its own folder inside the mods folder. Mods load from the top down, so a lower mod wins where two change the same thing.
 mods-none = No mods yet. Put a mod's folder in the mods folder, then restart the game.
 mods-loaded = Loaded
 mods-off = Off
@@ -1192,7 +1192,7 @@ gz-collapsed-2-body = Too few are left to keep going. Olympus sends its thoughts
 gz-returned-1-head = { $species } is back
 gz-returned-1-body = Last seen leaving in a huff. Now back, as if nothing happened. Classic.
 gz-whalefall-1-head = Whale falls, Hades delighted
-gz-whalefall-1-body = A whale has sunk to the seafloor, and a whole town of worms, crabs and hagfish has moved in to eat it. Hades calls it "a lovely surprise".
+gz-whalefall-1-body = A whale has sunk to the seafloor, and a whole town of worms, crabs, and hagfish has moved in to eat it. Hades calls it "a lovely surprise".
 gz-pranked-1-head = { $god } "not bothered" by sea pranks
 gz-pranked-1-body = { $count ->
         [one] Pranked once this year, { $god } told reporters it was "very funny" and "being dealt with".

@@ -705,7 +705,7 @@
             founder_biomass: 10.0,
             establish_seasons: 6,
             glory: 1.5,
-            fact: "Every winter, billions of sardines run up South Africa's east coast in the Sardine Run, chased by dolphins, sharks and seabirds.",
+            fact: "Every winter, billions of sardines run up South Africa's east coast in the Sardine Run, chased by dolphins, sharks, and seabirds.",
         ),
         (
             id: "lanternfish",
@@ -753,7 +753,7 @@
             founder_biomass: 10.0,
             establish_seasons: 6,
             glory: 1.5,
-            fact: "Moon jellyfish have no brain, heart or blood, yet they thrive in seas where fish have been overfished.",
+            fact: "Moon jellyfish have no brain, heart, or blood, yet they thrive in seas where fish have been overfished.",
         ),
         (
             id: "humboldt_squid",
@@ -897,7 +897,7 @@
             founder_biomass: 10.0,
             establish_seasons: 6,
             glory: 1.5,
-            fact: "Despite the name, the vampire squid eats marine snow: dead plankton, droppings and other crumbs drifting down from above. It fishes with a sticky filament up to eight times its body length, then rolls its catch in mucus and eats the ball.",
+            fact: "Despite the name, the vampire squid eats marine snow: dead plankton, droppings, and other crumbs drifting down from above. It fishes with a sticky filament up to eight times its body length, then rolls its catch in mucus and eats the ball.",
         ),
         (
             id: "anglerfish",
@@ -1277,7 +1277,7 @@
             founder_biomass: 20.0,
             establish_seasons: 4,
             glory: 0.5,
-            fact: "Sponges are animals with no muscles, nerves or organs. They pump seawater through tiny pores, strain out bacteria and crumbs, and many lace their bodies with foul-tasting chemicals so almost nothing eats them.",
+            fact: "Sponges are animals with no muscles, nerves, or organs. They pump seawater through tiny pores, strain out bacteria and crumbs, and many lace their bodies with foul-tasting chemicals so almost nothing eats them.",
         ),
         (
             id: "sea_bunny",
@@ -1810,7 +1810,7 @@
             founder_biomass: 3.0,
             establish_seasons: 10,
             glory: 2.0,
-            fact: "Orcas hunt seals, sharks, dolphins and even blue whales. Off South Africa, two orcas called Port and Starboard kill great white sharks and eat only the liver, and the great whites have largely moved out.",
+            fact: "Orcas hunt seals, sharks, dolphins, and even blue whales. Off South Africa, two orcas called Port and Starboard kill great white sharks and eat only the liver, and the great whites have largely moved out.",
         ),
     ],
 )
