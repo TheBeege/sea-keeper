@@ -117,7 +117,8 @@ folder, written by the packaging, says which):
 - **Built from source:** points you at the releases page.
 
 Store builds turn updates off: build with `--no-default-features` (drops the `updater`
-feature and all its network code) or ship an `install-kind` file reading `steam`.
+feature and all its network code) or ship an `install-kind` file reading `steam`. The Steam
+build is `--no-default-features --features steam`; see [docs/steam.md](docs/steam.md).
 `SEA_KEEPER_NO_UPDATES=1` also turns checks off. For testing, `SEA_KEEPER_UPDATE_URL` points at
 another `latest.json` (its files sit next to it; plain `http://` only on localhost) and
 `SEA_KEEPER_INSTALL_KIND` overrides the install kind.

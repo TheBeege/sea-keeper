@@ -17,6 +17,12 @@ files or balance.
   about glow. Works with a controller, in all eight languages, can be left at any step, and is
   never saved. First-time players see it first.
 
+### Steam
+- Ready for Steam: a Steam build with Steam achievements (the same 42, and anything you
+  already earned carries over), the Steam overlay pausing the sea while it's open, and the
+  game language you picked in Steam. Steam keeps that build up to date, so it has no
+  in-game updater. The other downloads don't change.
+
 ## [0.3.0] - 2026-12-13
 
 The whole food chain is here: whales, dolphins, great whites and orcas, four endgames to win,

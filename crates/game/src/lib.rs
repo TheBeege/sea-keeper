@@ -26,6 +26,7 @@ mod profile;
 mod saves;
 mod settings;
 mod sim_plugin;
+mod steam;
 mod telemetry;
 mod touch;
 mod triton;
@@ -55,6 +56,9 @@ pub fn main() {
         std::process::exit(update::install::run_helper(&args[1..]));
     }
     mobile::prepare();
+    // Before anything else that might take a while: a Steam build started outside Steam
+    // restarts through Steam here.
+    steam::boot();
     let settings = settings::Settings::load();
     // First, so a crash anywhere after this leaves a report.
     telemetry::crash::install(settings.privacy.crash_reports);
@@ -99,6 +103,7 @@ pub fn main() {
         .add_plugins((
             update::UpdatePlugin,
             gamepad::GamepadPlugin,
+            steam::SteamPlugin,
             touch::TouchPlugin,
         ))
         .run();
