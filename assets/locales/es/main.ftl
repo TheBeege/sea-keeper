@@ -1222,6 +1222,7 @@ caption-call-humpback = Canto de ballena jorobada, a lo lejos
 caption-call-minke = El «boing» de un rorcual aliblanco, a lo lejos
 caption-call-gray = Llamadas de ballena gris, a lo lejos
 caption-call-blue = El gemido grave de una ballena azul
+caption-call-bowhead = Los gritos ascendentes y descendentes de una ballena de Groenlandia
 caption-call-toadfish = Un pez sapo zumba
 caption-call-grouper = Un mero retumba
 caption-call-other = Una llamada lejana
@@ -1234,6 +1235,7 @@ caption-life-seal = Las focas ladran
 caption-life-dolphin = Los delfines silban
 caption-life-sperm = Chasquidos de cachalote
 caption-life-orca = Las orcas llaman
+caption-life-beluga = Las belugas silban y gorjean
 caption-music-calm = Suena una música tranquila
 caption-music-trouble = Música inquieta: algo va mal
 # Crash reports and play statistics

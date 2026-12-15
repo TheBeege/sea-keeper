@@ -1171,6 +1171,7 @@ caption-call-humpback = दूर से हंपबैक व्हेल क�
 caption-call-minke = दूर से मिंकी व्हेल की "बोइंग"
 caption-call-gray = दूर से ग्रे व्हेल की पुकार
 caption-call-blue = ब्लू व्हेल की गहरी कराह
+caption-call-bowhead = बोहेड व्हेल की चढ़ती-उतरती पुकार
 caption-call-toadfish = टोडफ़िश गुनगुनाती है
 caption-call-grouper = ग्रूपर गूँजती है
 caption-call-other = दूर की पुकार
@@ -1183,6 +1184,7 @@ caption-life-seal = सील भौंकती हैं
 caption-life-dolphin = डॉल्फ़िन सीटी बजाती हैं
 caption-life-sperm = स्पर्म व्हेल की क्लिक
 caption-life-orca = ओर्का पुकारती हैं
+caption-life-beluga = बेलुगा सीटी बजाती और चहचहाती हैं
 caption-music-calm = धीमा संगीत बज रहा है
 caption-music-trouble = बेचैन संगीत: कुछ गड़बड़ है
 # Crash reports and play statistics

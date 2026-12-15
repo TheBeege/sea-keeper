@@ -872,6 +872,7 @@ caption-call-humpback = Humpback whale song, far off
 caption-call-minke = A minke whale's "boing", far off
 caption-call-gray = Gray whale calls, far off
 caption-call-blue = The deep moan of a blue whale
+caption-call-bowhead = The rising and falling calls of a bowhead whale
 caption-call-toadfish = A toadfish hums
 caption-call-grouper = A grouper booms
 caption-call-other = A distant call
@@ -884,6 +885,7 @@ caption-life-seal = Seals bark
 caption-life-dolphin = Dolphins whistle
 caption-life-sperm = Sperm whale clicks
 caption-life-orca = Orcas call
+caption-life-beluga = Belugas whistle and chirp
 caption-music-calm = Gentle music plays
 caption-music-trouble = Uneasy music: something is wrong
 # Crash reports and play statistics

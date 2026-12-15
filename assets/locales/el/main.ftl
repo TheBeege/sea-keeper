@@ -1218,6 +1218,7 @@ caption-call-humpback = Τραγούδι μεγάπτερης φάλαινας, 
 caption-call-minke = Το «μπόινγκ» μιας ποντικοφάλαινας, από μακριά
 caption-call-gray = Κλήσεις γκρίζας φάλαινας, από μακριά
 caption-call-blue = Το βαθύ βογκητό μιας γαλάζιας φάλαινας
+caption-call-bowhead = Τα ανεβοκατεβαίνοντα καλέσματα μιας φάλαινας της Γροιλανδίας
 caption-call-toadfish = Ένα βατραχόψαρο βουίζει
 caption-call-grouper = Ένας ροφός μπουμπουνίζει
 caption-call-other = Ένα μακρινό κάλεσμα
@@ -1230,6 +1231,7 @@ caption-life-seal = Οι φώκιες γαβγίζουν
 caption-life-dolphin = Τα δελφίνια σφυρίζουν
 caption-life-sperm = Κλικ φυσητήρα
 caption-life-orca = Οι όρκες καλούν
+caption-life-beluga = Οι μπελούγκες σφυρίζουν και τιτιβίζουν
 caption-music-calm = Ακούγεται ήρεμη μουσική
 caption-music-trouble = Ανήσυχη μουσική: κάτι δεν πάει καλά
 

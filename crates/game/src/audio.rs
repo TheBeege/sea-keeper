@@ -112,6 +112,8 @@ fn call_caption(file: &str) -> &'static str {
         "caption-call-gray"
     } else if name.starts_with("bluewhale") {
         "caption-call-blue"
+    } else if name.starts_with("bowhead") {
+        "caption-call-bowhead"
     } else if name.starts_with("toadfish") {
         "caption-call-toadfish"
     } else if name.starts_with("grouper") {
@@ -124,7 +126,7 @@ fn call_caption(file: &str) -> &'static str {
 /// Distant animal calls laid over the ambient bed. Each is a real hydrophone recording,
 /// with the species that must be settled before it can be heard (any one of them). Fish
 /// calls need no species: they come once the sea has tier 3 animals.
-const CALLS: [(&str, &[&str]); 11] = [
+const CALLS: [(&str, &[&str]); 14] = [
     ("audio/calls/humpback_1.ogg", &["humpback_whale"]),
     ("audio/calls/humpback_2.ogg", &["humpback_whale"]),
     ("audio/calls/humpback_3.ogg", &["humpback_whale"]),
@@ -141,6 +143,10 @@ const CALLS: [(&str, &[&str]); 11] = [
     ),
     ("audio/calls/bluewhale_1.ogg", &["blue_whale"]),
     ("audio/calls/bluewhale_2.ogg", &["blue_whale"]),
+    // Recorded in Barrow Canyon, Alaska; played an octave up (see CREDITS.md).
+    ("audio/calls/bowhead_1.ogg", &["bowhead_whale"]),
+    ("audio/calls/bowhead_2.ogg", &["bowhead_whale"]),
+    ("audio/calls/bowhead_3.ogg", &["bowhead_whale"]),
     ("audio/calls/toadfish.ogg", &[]),
     ("audio/calls/grouper.ogg", &[]),
 ];
@@ -463,16 +469,19 @@ enum Life {
     Sperm,
     /// Orca calls.
     Orca,
+    /// Beluga whistles, chirps and buzzes.
+    Beluga,
 }
 
 impl Life {
     const LAYERS: [Life; 4] = [Life::Crackle, Life::Fish, Life::Vent, Life::School];
-    const VOICES: [Life; 5] = [
+    const VOICES: [Life; 6] = [
         Life::Otter,
         Life::Seal,
         Life::Dolphin,
         Life::Sperm,
         Life::Orca,
+        Life::Beluga,
     ];
 
     fn of(species_id: &str) -> Option<Life> {
@@ -491,6 +500,7 @@ impl Life {
             "common_dolphin" | "bottlenose_dolphin" => Life::Dolphin,
             "sperm_whale" => Life::Sperm,
             "orca" => Life::Orca,
+            "beluga" => Life::Beluga,
             _ => return None,
         })
     }
@@ -507,6 +517,7 @@ impl Life {
             Life::Dolphin => "caption-life-dolphin",
             Life::Sperm => "caption-life-sperm",
             Life::Orca => "caption-life-orca",
+            Life::Beluga => "caption-life-beluga",
         }
     }
 
@@ -547,6 +558,11 @@ impl Life {
                 "audio/life/orca_2.ogg",
                 "audio/life/orca_3.ogg",
             ],
+            Life::Beluga => &[
+                "audio/life/beluga_1.ogg",
+                "audio/life/beluga_2.ogg",
+                "audio/life/beluga_3.ogg",
+            ],
             _ => &[],
         }
     }
@@ -565,7 +581,7 @@ struct LifeMix {
     gain: [f32; 4],
     /// Which layers have something to play, so a caption marks each one coming in.
     heard: [bool; 4],
-    voice_next: [f32; 5],
+    voice_next: [f32; 6],
 }
 
 fn established(sim: &Sim, i: usize) -> bool {
@@ -573,8 +589,8 @@ fn established(sim: &Sim, i: usize) -> bool {
 }
 
 /// How many settled species belong to each sound group.
-fn life_counts(sim: &Sim) -> [u32; 9] {
-    let mut counts = [0; 9];
+fn life_counts(sim: &Sim) -> [u32; 10] {
+    let mut counts = [0; 10];
     for (i, def) in sim.data.species.iter().enumerate() {
         if let Some(life) = Life::of(&def.id)
             && established(sim, i)
@@ -628,8 +644,8 @@ fn life_layers(
     }
 }
 
-/// Settled otters, seals, dolphins, sperm whales and orcas make themselves heard every 12
-/// to 30 seconds.
+/// Settled otters, seals, dolphins, sperm whales, orcas and belugas make themselves heard
+/// every 12 to 30 seconds.
 #[allow(clippy::too_many_arguments)]
 fn life_voices(
     mut commands: Commands,
@@ -763,6 +779,7 @@ mod tests {
             "bottlenose_dolphin",
             "sperm_whale",
             "orca",
+            "beluga",
         ];
         for id in named {
             assert!(ids.contains(&id), "{id} is not a species");
