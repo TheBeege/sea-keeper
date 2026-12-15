@@ -39,6 +39,8 @@ pub enum Trigger {
     VentOpened,
     /// The player uses a power (placed where it was used).
     Power(Power),
+    /// This species settles (or settles again after dying out).
+    Settled(String),
 }
 
 /// Where a god hovers when the trigger doesn't say.
@@ -64,6 +66,10 @@ pub struct GodDef {
     /// What the god does when its grudge meter fills.
     #[serde(default)]
     pub meddle: Option<Meddle>,
+    /// Only comes when one of its pranksters has settled somewhere, so a god nobody can prank
+    /// yet doesn't use up a visit.
+    #[serde(default)]
+    pub picky: bool,
 }
 
 /// A god's revenge. Each one hits the zones within `meddle_radius` of the pranksters' home.
@@ -82,6 +88,16 @@ pub enum Meddle {
     /// Hephaestus slams his hammer down: the seabed lifts and a vent opens, unless one
     /// is already there.
     Hammer,
+    /// The winds are tied up in a bag: no storms for a while. Storms mix nutrients up, so
+    /// still water goes hungry.
+    Calm { ticks: u32 },
+    /// A strong wind stirs the currents (like Stir the currents): upwelling for a while.
+    Gust { bonus: f64, ticks: u32 },
+    /// Desert dust falls on the sunlit water: iron and silica, which plankton love.
+    Dust { iron: f64, silica: f64 },
+    /// The shelf mud slides downslope (or, with no slope, sinks to the seafloor): a share of
+    /// the detritus feeds the deep. Unlike Shrug the shelf, nothing living gets buried.
+    Slide { share: f64 },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -273,6 +289,15 @@ impl Sim {
                         .iter()
                         .any(|e| matches!(e, SimEvent::HeatWave))
                         .then_some(None),
+                    Trigger::Settled(id) => {
+                        let want = self.species_index(id);
+                        events
+                            .iter()
+                            .any(|e| {
+                                matches!(e, SimEvent::Established { species } if Some(*species) == want)
+                            })
+                            .then_some(None)
+                    }
                     _ => events.iter().find_map(|e| match (t, e) {
                         (Trigger::Storm, SimEvent::Storm { col }) => Some(Some(*col)),
                         (Trigger::WhaleFall, SimEvent::WhaleFall { col }) => Some(Some(*col)),
@@ -291,6 +316,9 @@ impl Sim {
                 }
             }
             let Some(at) = hit else { continue };
+            if def.picky && !self.has_prankster(g) {
+                continue;
+            }
             if !self.rng.random_bool(def.chance.clamp(0.0, 1.0)) {
                 continue;
             }
@@ -357,6 +385,14 @@ impl Sim {
             .unwrap_or_else(|| self.warmest_col())
     }
 
+    /// Has any species with a prank on this god settled?
+    fn has_prankster(&self, god: usize) -> bool {
+        self.pranks_on(god).any(|p| {
+            self.species_index(&self.data.gods.pranks[p].species)
+                .is_some_and(|s| self.rules[s].state == SpeciesState::Established)
+        })
+    }
+
     /// Where this god's pranksters are most plentiful, else where the most life is.
     fn prankster_col(&self, god: usize) -> usize {
         let ids: Vec<usize> = self
@@ -409,6 +445,12 @@ impl Sim {
             }
             self.events.push(SimEvent::PrankReady { prank, col });
         }
+    }
+
+    /// Look at events from `from` on for a reason to visit, without ticking (tests only).
+    #[doc(hidden)]
+    pub fn olympus_step_for_tests(&mut self, from: usize) {
+        self.olympus_step(from, false);
     }
 
     /// Bring a god down at a zone now and look for pranksters (screenshots and tools only).
@@ -481,6 +523,7 @@ impl Sim {
             .iter()
             .any(|v| v.active && !v.serpentine && v.remaining_ticks() <= soon);
         (0..self.data.gods.gods.len())
+            .filter(|&g| !self.data.gods.gods[g].picky || self.has_prankster(g))
             .filter(|&g| {
                 self.data.gods.gods[g].when.iter().any(|t| match t {
                     Trigger::Season(s) => *s == next,
@@ -602,6 +645,48 @@ impl Sim {
                 if let Some(c) = free {
                     let def = self.power_def(Power::EarthShake).clone();
                     self.lift_and_open_vent(c, def.radius, def.magnitude);
+                }
+            }
+            Meddle::Calm { ticks } => {
+                for &(c, _) in &near {
+                    let column = &mut self.world.columns[c];
+                    column.calm_ticks = column.calm_ticks.max(ticks);
+                    column.storm_ticks = 0;
+                }
+            }
+            Meddle::Gust { bonus, ticks } => {
+                for &(c, _) in &near {
+                    let column = &mut self.world.columns[c];
+                    column.stir_bonus = column.stir_bonus.max(bonus);
+                    column.stir_ticks = column.stir_ticks.max(ticks);
+                }
+            }
+            Meddle::Dust { iron, silica } => {
+                for &(c, _) in &near {
+                    let cell = &mut self.world.cells[World::cell_index(c, 0)];
+                    if cell.exists {
+                        cell.iron += iron;
+                        cell.silica += silica;
+                    }
+                }
+            }
+            Meddle::Slide { share } => {
+                for &(c, _) in &near {
+                    let to = self.slope_below(c).unwrap_or(c);
+                    let mut moved = 0.0;
+                    for slot in 0..SEAFLOOR {
+                        let cell = &mut self.world.cells[World::cell_index(c, slot)];
+                        let d = cell.detritus * share;
+                        cell.detritus -= d;
+                        moved += d;
+                    }
+                    if to != c {
+                        let floor = &mut self.world.cells[World::cell_index(c, SEAFLOOR)];
+                        let d = floor.detritus * share;
+                        floor.detritus -= d;
+                        moved += d;
+                    }
+                    self.world.cells[World::cell_index(to, SEAFLOOR)].detritus += moved;
                 }
             }
         }

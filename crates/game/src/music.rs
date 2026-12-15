@@ -40,8 +40,7 @@ fn biome(start: Start) -> &'static str {
         Start::Kelp => "kelp",
         Start::Reef => "reef",
         Start::WhaleFall => "whalefall",
-        // No polar pieces yet: the open ocean's music fits the cold open water best.
-        Start::Polar => "ocean",
+        Start::Polar => "polar",
     }
 }
 
@@ -235,6 +234,7 @@ mod tests {
             Start::Kelp,
             Start::Reef,
             Start::WhaleFall,
+            Start::Polar,
         ] {
             for mood in [Mood::Title, Mood::Calm, Mood::Trouble] {
                 for f in pieces(mood, start) {

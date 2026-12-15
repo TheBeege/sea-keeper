@@ -14,8 +14,8 @@ How it is written (game music for a slow god game):
   after it, so the sea and its creatures get room and the music never wears out.
 - Every biome has its own harmonia (the ancient Greek modes all use the same white-note
   set, so the cues stay in tune with every one of them): open ocean Hypodorian (A), kelp
-  Hypophrygian (G), reef Hypolydian (F), vents Dorian (E), seeps Phrygian (D), whale fall
-  Hypodorian low and slow.
+  Hypophrygian (G), reef Hypolydian (F), vents Dorian (E), seeps Phrygian (D), polar seas
+  Lydian (C), whale fall Hypodorian low and slow.
 - Sustained harmony uses open fifths and fourths, which are pure in Pythagorean tuning;
   thirds (wide and bright in this tuning) only appear in plucked and moving lines.
 - Trouble (species dying out, a god meddling) gets its own pieces in the unstable
@@ -488,7 +488,8 @@ def preview(out):
 TRACKS = [("title", "D", 101, 40, False, False)]
 for _biome, _final, _low, _base in [("ocean", "A", False, 200), ("kelp", "G", False, 210),
                                     ("reef", "F", False, 220), ("vents", "E", False, 230),
-                                    ("seeps", "D", False, 240), ("whalefall", "A", True, 250)]:
+                                    ("seeps", "D", False, 240), ("whalefall", "A", True, 250),
+                                    ("polar", "C", False, 260)]:
     for _n in (1, 2):
         TRACKS.append((f"{_biome}_{_n}", _final, _base + _n, 36, False, _low))
 TRACKS += [("trouble_1", "B", 301, 16, True, False), ("trouble_2", "B", 302, 16, True, True)]

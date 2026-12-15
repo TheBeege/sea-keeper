@@ -445,7 +445,7 @@ fn legacy_language_file() -> PathBuf {
 }
 
 /// `SEA_KEEPER_LANG`, then the choice saved in settings, then the old language.txt, then the
-/// system language, then English.
+/// language picked in Steam (Steam builds), then the system language, then English.
 fn initial_language(saved: Option<&str>) -> Lang {
     crate::appenv::var("LANG")
         .ok()
@@ -456,6 +456,7 @@ fn initial_language(saved: Option<&str>) -> Lang {
                 .ok()
                 .and_then(|c| Lang::from_code(c.trim()))
         })
+        .or_else(|| crate::steam::language().and_then(Lang::from_code))
         .or_else(|| {
             sys_locale::get_locales()
                 .filter_map(|c| Lang::from_code(&c))
