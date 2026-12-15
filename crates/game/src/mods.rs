@@ -84,6 +84,9 @@ pub struct Mods {
     /// Ids of the mods that loaded, in load order, with their folders.
     pub active: Vec<(String, PathBuf)>,
     pub status: HashMap<String, Status>,
+    /// Fingerprint of the data the loaded mods change, for sea codes (see
+    /// [`sim::mods::fingerprint`]). `None` when none change it.
+    pub fingerprint: Option<u32>,
     /// The game data with every loaded mod applied.
     pub data: GameData,
     /// A mod's replacement file for each asset path (index into `active`; the last mod wins).
@@ -168,6 +171,7 @@ fn load(found: Vec<FoundMod>, saved: &[ModChoice]) -> Mods {
             }
         }
     }
+    let fingerprint = sim::mods::fingerprint(&active);
     let mut assets = HashMap::new();
     for (i, (_, dir)) in active.iter().enumerate() {
         for rel in asset_files(dir) {
@@ -179,6 +183,7 @@ fn load(found: Vec<FoundMod>, saved: &[ModChoice]) -> Mods {
         wanted,
         active,
         status,
+        fingerprint,
         data,
         assets,
     }
@@ -456,6 +461,9 @@ mod tests {
         let mods = load(sim::mods::scan(&root), &[]);
         assert_eq!(mods.status("example-mod"), Status::Loaded);
         assert!(mods.data.species.iter().any(|s| s.id == "lantern_shrimp"));
+        // It changes the data, so sea codes made with it say so.
+        assert!(mods.fingerprint.is_some());
+        assert_eq!(load(Vec::new(), &[]).fingerprint, None);
         assert_eq!(mods.locale_dirs(), [dir.join("locales")]);
         assert_eq!(
             mods.assets.keys().collect::<Vec<_>>(),

@@ -511,6 +511,7 @@ fn start_new_game(
                     last_played: now,
                     challenge,
                     mods: crate::mods::get().active_ids(),
+                    mods_print: crate::mods::get().fingerprint,
                 };
                 // Write a first save so the world shows in the list (and Continue works)
                 // even before the first autosave.

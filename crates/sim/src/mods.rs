@@ -112,18 +112,7 @@ pub const DATA_FILES: [&str; 9] = [
 /// Apply one mod's `data` folder on top of `data`, without checking the result. Returns the
 /// files it used. A folder that does not exist changes nothing.
 pub fn apply(data: &mut GameData, dir: &Path) -> Result<Vec<String>, DataError> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Ok(Vec::new());
-    };
-    let mut names: Vec<String> = entries
-        .filter_map(|e| e.ok())
-        .filter(|e| e.path().is_file())
-        .filter_map(|e| e.file_name().to_str().map(str::to_string))
-        .filter(|n| n.ends_with(".ron"))
-        .collect();
-    names.sort();
-    // Species first, so goals and pranks in the same mod can name the new species.
-    names.sort_by_key(|n| !n.starts_with("species"));
+    let names = data_files(dir);
     for name in &names {
         let path = dir.join(name);
         let shown = path.display().to_string();
@@ -160,6 +149,64 @@ pub fn apply(data: &mut GameData, dir: &Path) -> Result<Vec<String>, DataError> 
         }
     }
     Ok(names)
+}
+
+/// The `.ron` files in a mod's `data` folder, in the order they are applied. None if the
+/// folder does not exist.
+fn data_files(dir: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| e.file_name().to_str().map(str::to_string))
+        .filter(|n| n.ends_with(".ron"))
+        .collect();
+    names.sort();
+    // Species first, so goals and pranks in the same mod can name the new species.
+    names.sort_by_key(|n| !n.starts_with("species"));
+    names
+}
+
+/// Bits in a mod fingerprint: four sea code characters.
+pub const FINGERPRINT_BITS: u32 = 20;
+
+/// A short fingerprint of the game data that loaded mods change, so a sea code can say which
+/// data it was made with (see [`crate::challenge`]). `mods` are the mods that loaded, in load
+/// order, as given to [`apply_all`].
+///
+/// Only data files count: translations, sounds and icons don't change the sea, so mods that
+/// hold only those have no fingerprint. `None` when no mod changes the data. The same files
+/// in the same order give the same fingerprint on every computer: line endings are ignored,
+/// and so are the mods' folder names.
+pub fn fingerprint(mods: &[(String, PathBuf)]) -> Option<u32> {
+    // FNV-1a: simple, and stable across Rust versions and platforms, unlike std's hasher.
+    let mut h: u64 = 0xCBF2_9CE4_8422_2325;
+    let mut eat = |bytes: &[u8]| {
+        for b in bytes {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x0100_0000_01B3);
+        }
+    };
+    let mut any = false;
+    for (_, dir) in mods {
+        let data = dir.join("data");
+        for name in data_files(&data) {
+            let Ok(bytes) = std::fs::read(data.join(&name)) else {
+                continue;
+            };
+            any = true;
+            eat(name.as_bytes());
+            eat(&[0]);
+            let text: Vec<u8> = bytes.into_iter().filter(|b| *b != b'\r').collect();
+            eat(&text);
+            eat(&[0xFF]);
+        }
+    }
+    // Fold all 64 bits into the fingerprint.
+    let folded = (h ^ (h >> 20) ^ (h >> 40) ^ (h >> 60)) & ((1 << FINGERPRINT_BITS) - 1);
+    any.then_some(folded as u32)
 }
 
 /// How applying one mod went.
@@ -289,6 +336,39 @@ mod tests {
         );
         assert!(!data.goals.iter().any(|g| g.id == "ghost"));
         assert_eq!(data.seasons.light[0], 0.5);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn fingerprint_follows_the_data_not_the_folder() {
+        let root = temp("print");
+        let mk = |id: &str, files: &[(&str, &str)]| {
+            let d = root.join(id);
+            std::fs::create_dir_all(d.join("data")).unwrap();
+            std::fs::create_dir_all(d.join("locales/en")).unwrap();
+            std::fs::write(d.join(MANIFEST), "()").unwrap();
+            std::fs::write(d.join("locales/en/main.ftl"), "x = y").unwrap();
+            for (n, t) in files {
+                std::fs::write(d.join("data").join(n), t).unwrap();
+            }
+            (id.to_string(), d)
+        };
+        let words = mk("words", &[]);
+        let a = mk("a", &[("seasons.ron", "(light: [1.0])\n")]);
+        let a_crlf = mk("a-windows", &[("seasons.ron", "(light: [1.0])\r\n")]);
+        let b = mk("b", &[("seasons.ron", "(light: [0.5])\n")]);
+        assert_eq!(fingerprint(&[]), None);
+        // Translations alone don't change the sea.
+        assert_eq!(fingerprint(std::slice::from_ref(&words)), None);
+        let fa = fingerprint(std::slice::from_ref(&a)).unwrap();
+        assert!(fa < 1 << FINGERPRINT_BITS);
+        assert_eq!(fingerprint(&[words.clone(), a.clone()]), Some(fa));
+        assert_eq!(fingerprint(&[a_crlf]), Some(fa));
+        assert_ne!(fingerprint(std::slice::from_ref(&b)), Some(fa));
+        assert_ne!(
+            fingerprint(&[a.clone(), b.clone()]),
+            fingerprint(&[b.clone(), a.clone()])
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -779,16 +779,20 @@ fn show_code_status(
         }
     }
     let (line, color) = match check_code(&input.code, &profile) {
-        Ok(code) => (
-            tf(
+        Ok(code) => {
+            let ok = tf(
                 "code-ok",
                 &targs! {
                     "start" => i18n::start_label(code.start),
                     "size" => format!("{0}x{0}", code.size),
                 },
-            ),
-            GREEN,
-        ),
+            );
+            // Still playable, but it won't be the sea the friend played.
+            match crate::challenge::mods_warning(&code) {
+                Some(w) => (format!("{ok}\n{w}"), GOLD_SOFT),
+                None => (ok, GREEN),
+            }
+        }
         Err(e) if input.code.trim().is_empty() => (e, QUIET),
         Err(e) => (e, GOLD_SOFT),
     };
@@ -1485,7 +1489,7 @@ fn challenges_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuStat
                             "challenge-sea-line",
                             &targs! {
                                 "size" => format!("{0}x{0}", daily.size),
-                                "code" => daily.encode(),
+                                "code" => daily.with_mods(crate::mods::get().fingerprint).encode(),
                             },
                         ),
                         13.0,
@@ -1507,6 +1511,10 @@ fn challenges_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuStat
                     ..default()
                 },
             ));
+            // Mods that change the data change today's sea too.
+            if crate::mods::get().fingerprint.is_some() {
+                p.spawn(text(t("challenge-daily-mods"), 13.0, GOLD_SOFT));
+            }
             // How today has gone so far.
             let today: Vec<_> = state
                 .worlds

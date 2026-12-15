@@ -11,7 +11,12 @@
 //! version 4 | start 3 | size 2 | seed 40 | check 11
 //! ```
 //!
-//! The checksum catches almost every typo. Codes made by a newer game (a higher version)
+//! Mods that change the game data change the sea too, so a sea made with them gets four more
+//! characters, `XXXX-XXXX-XXXX-MMMM`: the 20-bit fingerprint of that data (see
+//! [`crate::mods::fingerprint`]). Whoever types the code can then be told when their mods
+//! don't match. Mods that only add translations, sounds or icons leave the code at 12.
+//!
+//! The checksum covers the fingerprint too, and catches almost every typo. Codes made by a newer game (a higher version)
 //! are refused with [`CodeError::Newer`]. Bump [`CODE_VERSION`] whenever world generation
 //! changes, so an old code never quietly makes a different sea.
 //!
@@ -20,6 +25,9 @@
 //! [`Sim::new`]: crate::Sim::new
 
 use crate::Start;
+use crate::mods::FINGERPRINT_BITS;
+
+const FINGERPRINT_MASK: u32 = (1 << FINGERPRINT_BITS) - 1;
 
 /// The code format, and the world generation it stands for.
 pub const CODE_VERSION: u8 = 1;
@@ -68,11 +76,27 @@ pub struct SeaCode {
     pub size: usize,
     /// 40-bit seed (see [`SEED_MASK`]).
     pub seed: u64,
+    /// Fingerprint of the mod data the sea was made with (see [`crate::mods::fingerprint`]),
+    /// or `None` for the game's own data.
+    pub mods: Option<u32>,
+}
+
+/// How a code's mods compare with the mods loaded now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModsMatch {
+    /// Same data: the code makes the very same sea.
+    Same,
+    /// The code was made without mods, but mods that change the data are loaded now.
+    CodeHasNone,
+    /// The code was made with mods, and none that change the data are loaded now.
+    NoneLoaded,
+    /// Both use mods, but not the same ones (or not the same versions).
+    Different,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum CodeError {
-    #[error("a sea code has 12 letters and digits")]
+    #[error("a sea code has 12 or 16 letters and digits")]
     Length,
     #[error("a sea code uses only the letters and digits 0-9 and A-Z")]
     Character,
@@ -87,7 +111,30 @@ pub enum CodeError {
 impl SeaCode {
     /// The code for a sea, or `None` if its map size or seed can't be put in a code.
     pub fn new(start: Start, size: usize, seed: u64) -> Option<SeaCode> {
-        (CODE_SIZES.contains(&size) && seed <= SEED_MASK).then_some(SeaCode { start, size, seed })
+        (CODE_SIZES.contains(&size) && seed <= SEED_MASK).then_some(SeaCode {
+            start,
+            size,
+            seed,
+            mods: None,
+        })
+    }
+
+    /// The same sea, made with the given mod data (see [`crate::mods::fingerprint`]).
+    pub fn with_mods(self, mods: Option<u32>) -> SeaCode {
+        SeaCode {
+            mods: mods.map(|m| m & FINGERPRINT_MASK),
+            ..self
+        }
+    }
+
+    /// Whether the mods loaded now (their fingerprint) make the sea this code was made with.
+    pub fn mods_match(&self, loaded: Option<u32>) -> ModsMatch {
+        match (self.mods, loaded) {
+            (a, b) if a == b => ModsMatch::Same,
+            (None, Some(_)) => ModsMatch::CodeHasNone,
+            (Some(_), None) => ModsMatch::NoneLoaded,
+            _ => ModsMatch::Different,
+        }
     }
 
     /// The sea everyone gets on a given UTC day (days since 1970-01-01).
@@ -99,22 +146,27 @@ impl SeaCode {
             start,
             size: DAILY_SIZE,
             seed,
+            mods: None,
         }
     }
 
-    /// The code as typed and shared: `XXXX-XXXX-XXXX`.
+    /// The code as typed and shared: `XXXX-XXXX-XXXX`, or `XXXX-XXXX-XXXX-MMMM` with mods.
     pub fn encode(&self) -> String {
         let start = STARTS.iter().position(|s| *s == self.start).unwrap_or(0) as u64;
         let size = CODE_SIZES.iter().position(|s| *s == self.size).unwrap_or(1) as u64;
         let body =
             ((CODE_VERSION as u64) << 45) | (start << 42) | (size << 40) | (self.seed & SEED_MASK);
-        let bits = (body << 11) | check(body);
-        let mut out = String::with_capacity(14);
-        for i in 0..12 {
+        let bits = (body << 11) | check(body, self.mods);
+        let mut digits: Vec<u64> = (0..12).map(|i| (bits >> (55 - 5 * i)) & 31).collect();
+        if let Some(m) = self.mods {
+            let m = (m & FINGERPRINT_MASK) as u64;
+            digits.extend((0..4).map(|i| (m >> (15 - 5 * i)) & 31));
+        }
+        let mut out = String::with_capacity(19);
+        for (i, v) in digits.into_iter().enumerate() {
             if i > 0 && i % 4 == 0 {
                 out.push('-');
             }
-            let v = (bits >> (55 - 5 * i)) & 31;
             out.push(ALPHABET[v as usize] as char);
         }
         out
@@ -123,24 +175,24 @@ impl SeaCode {
     /// Read a typed code. Case, spaces and dashes don't matter, and O, I and L read as 0, 1
     /// and 1, as Crockford base32 allows.
     pub fn decode(text: &str) -> Result<SeaCode, CodeError> {
-        let mut bits: u64 = 0;
-        let mut n = 0;
+        let mut digits = Vec::with_capacity(16);
         for c in text.chars() {
             if c == '-' || c.is_whitespace() {
                 continue;
             }
-            let v = digit(c).ok_or(CodeError::Character)?;
-            n += 1;
-            if n > 12 {
+            digits.push(digit(c).ok_or(CodeError::Character)? as u64);
+            if digits.len() > 16 {
                 return Err(CodeError::Length);
             }
-            bits = (bits << 5) | v as u64;
         }
-        if n != 12 {
+        if digits.len() != 12 && digits.len() != 16 {
             return Err(CodeError::Length);
         }
+        let bits = digits[..12].iter().fold(0u64, |b, v| (b << 5) | v);
+        let mods = (digits.len() == 16)
+            .then(|| digits[12..].iter().fold(0u64, |b, v| (b << 5) | v) as u32);
         let body = bits >> 11;
-        if bits & 0x7FF != check(body) {
+        if bits & 0x7FF != check(body, mods) {
             return Err(CodeError::Checksum);
         }
         let version = (body >> 45) as u8;
@@ -158,6 +210,7 @@ impl SeaCode {
             start,
             size,
             seed: body & SEED_MASK,
+            mods,
         })
     }
 }
@@ -211,9 +264,13 @@ fn digit(c: char) -> Option<u8> {
         .map(|p| p as u8)
 }
 
-/// An 11-bit check of the 49-bit body.
-fn check(body: u64) -> u64 {
-    splitmix64(body ^ 0xC0DE) & 0x7FF
+/// An 11-bit check of the 49-bit body and the mods fingerprint, if any.
+fn check(body: u64, mods: Option<u32>) -> u64 {
+    let salt = match mods {
+        None => 0,
+        Some(m) => splitmix64(m as u64 | 1 << FINGERPRINT_BITS),
+    };
+    splitmix64(body ^ 0xC0DE ^ salt) & 0x7FF
 }
 
 fn splitmix64(x: u64) -> u64 {
@@ -268,11 +325,51 @@ mod tests {
     #[test]
     fn newer_codes_are_refused() {
         let body: u64 = ((CODE_VERSION as u64 + 1) << 45) | (1 << 40) | 12345;
-        let bits = (body << 11) | check(body);
+        let bits = (body << 11) | check(body, None);
         let s: String = (0..12)
             .map(|i| ALPHABET[((bits >> (55 - 5 * i)) & 31) as usize] as char)
             .collect();
         assert_eq!(SeaCode::decode(&s), Err(CodeError::Newer));
+    }
+
+    #[test]
+    fn mods_ride_along() {
+        let plain = SeaCode::new(Start::Seeps, 48, 1_765_700_000).unwrap();
+        for m in [0, 1, 0xABCDE, FINGERPRINT_MASK] {
+            let c = plain.with_mods(Some(m));
+            let s = c.encode();
+            assert_eq!(s.len(), 19, "{s}");
+            // The sea part reads the same, so the code still starts with the plain one's
+            // characters except for the check digits.
+            assert_eq!(s[..10], plain.encode()[..10]);
+            assert_eq!(SeaCode::decode(&s), Ok(c), "{s}");
+            assert_eq!(SeaCode::decode(&s.to_lowercase().replace('-', "")), Ok(c));
+        }
+        // A typo in the mods part is caught like any other.
+        let s = plain.with_mods(Some(0x12345)).encode();
+        let mut caught = 0;
+        let mut tried = 0;
+        for i in 15..19 {
+            for a in ALPHABET.iter().map(|a| *a as char) {
+                if s.as_bytes()[i] as char == a {
+                    continue;
+                }
+                let mut typo = s.clone();
+                typo.replace_range(i..i + 1, &a.to_string());
+                tried += 1;
+                caught += usize::from(SeaCode::decode(&typo).is_err());
+            }
+        }
+        assert!(caught * 100 >= tried * 98, "{caught}/{tried}");
+        // Dropping the mods part is a typo too, not a quiet unmodded sea.
+        assert_eq!(SeaCode::decode(&s[..14]), Err(CodeError::Checksum));
+        assert_eq!(SeaCode::decode(&s[..17]), Err(CodeError::Length));
+        assert_eq!(plain.mods_match(None), ModsMatch::Same);
+        assert_eq!(plain.mods_match(Some(7)), ModsMatch::CodeHasNone);
+        let m = plain.with_mods(Some(7));
+        assert_eq!(m.mods_match(Some(7)), ModsMatch::Same);
+        assert_eq!(m.mods_match(None), ModsMatch::NoneLoaded);
+        assert_eq!(m.mods_match(Some(8)), ModsMatch::Different);
     }
 
     #[test]
