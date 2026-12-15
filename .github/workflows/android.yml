@@ -6,7 +6,7 @@ name: Android
 # when the upload-key secrets are set (see mobile/README.md).
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
     paths:
       - .github/workflows/android.yml
       - mobile/android/**
@@ -19,6 +19,12 @@ on:
       - mobile/**
       - crates/game/**
   workflow_dispatch:
+
+# A newer push to the same pull request cancels the older run. Runs on main and releases
+# always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -34,6 +40,10 @@ jobs:
           toolchain: 1.97.1
           targets: aarch64-linux-android, x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main saves caches; pull requests restore main's. GitHub keeps 10 GB of caches
+          # per repo, and per-branch saves were evicting main's (docs/ci.md).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
       - name: Build the game library

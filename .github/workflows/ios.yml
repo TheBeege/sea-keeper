@@ -5,7 +5,7 @@ name: iOS
 # Developer account, see mobile/README.md).
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
     paths:
       - .github/workflows/ios.yml
       - mobile/ios/**
@@ -18,6 +18,12 @@ on:
       - mobile/**
       - crates/game/**
   workflow_dispatch:
+
+# A newer push to the same pull request cancels the older run. Runs on main and releases
+# always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -34,6 +40,9 @@ jobs:
           targets: aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
         with:
+          # Only main saves caches; pull requests restore main's. GitHub keeps 10 GB of caches
+          # per repo, and per-branch saves were evicting main's (docs/ci.md).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: ios-sim
       - name: Build the app
         run: mobile/ios/make-app.sh simulator build/ios-sim
@@ -82,6 +91,9 @@ jobs:
           targets: aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
         with:
+          # Only main saves caches; pull requests restore main's. GitHub keeps 10 GB of caches
+          # per repo, and per-branch saves were evicting main's (docs/ci.md).
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           key: ios-device
       - name: Build the app
         run: mobile/ios/make-app.sh device build/ios
