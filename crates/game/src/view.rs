@@ -324,7 +324,13 @@ fn build_scene(
         .data
         .species
         .iter()
-        .map(|s| art::species_look(&s.id, &mut meshes, &mut sea))
+        .map(|s| {
+            art::species_look(
+                s.looks_like.as_ref().unwrap_or(&s.id),
+                &mut meshes,
+                &mut sea,
+            )
+        })
         .collect();
     let palette = Palette {
         haze,

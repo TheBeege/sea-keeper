@@ -278,6 +278,10 @@ pub struct SpeciesDef {
     pub establish_seasons: u32,
     pub glory: f64,
     pub fact: String,
+    /// Draw this species like another one (that species' id). New species from mods have no
+    /// art of their own; without this they show as a faint haze.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub looks_like: Option<String>,
 }
 
 fn default_space_cap() -> f64 {

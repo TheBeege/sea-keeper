@@ -183,7 +183,7 @@ fn direct(
                 gain: 1.0,
                 fading: false,
             },
-            AudioPlayer::new(assets.load(pick.clone())),
+            AudioPlayer::new(assets.load(crate::mods::asset(&pick))),
             // Starts silent; `fade` sets the real volume next frame.
             PlaybackSettings::DESPAWN.with_volume(Volume::Linear(0.0)),
         ))

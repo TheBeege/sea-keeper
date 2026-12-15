@@ -1,0 +1,14 @@
+// Same format as assets/data/goals.ron. Merged by id: this adds a challenge.
+(
+    goals: [
+        (
+            id: "lantern_light",
+            title: "Light in the dark",
+            text: "Settle the lantern shrimp.",
+            kind: Species("lantern_shrimp"),
+            reward: 15.0,
+            done_line: "Tiny lanterns bob around the chimneys. Hades asks who left the lights on.",
+            starts: [Vents],
+        ),
+    ],
+)

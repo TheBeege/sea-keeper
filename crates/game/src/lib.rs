@@ -20,6 +20,7 @@ mod graphics;
 mod i18n;
 mod light;
 mod mobile;
+mod mods;
 mod moments;
 mod music;
 mod photo;
@@ -63,9 +64,13 @@ pub fn main() {
     let settings = settings::Settings::load();
     // First, so a crash anywhere after this leaves a report.
     telemetry::crash::install(settings.privacy.crash_reports);
+    // Before anything reads game data, translations or assets.
+    mods::init(&settings);
     let window = settings.window();
-    App::new()
-        .insert_resource(settings)
+    let mut app = App::new();
+    // Mod folders become asset sources, which must exist before the asset plugin is built.
+    mods::register_sources(&mut app);
+    app.insert_resource(settings)
         .add_plugins(
             DefaultPlugins
                 .set(WindowPlugin {
@@ -105,6 +110,7 @@ pub fn main() {
             update::UpdatePlugin,
             gamepad::GamepadPlugin,
             challenge::ChallengePlugin,
+            mods::ModsPlugin,
             steam::SteamPlugin,
             touch::TouchPlugin,
         ))

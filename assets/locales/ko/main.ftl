@@ -123,6 +123,7 @@ save-done = 저장했습니다. 신도 체크포인트는 좋아합니다.
 save-failed = 저장하지 못했습니다: { $error }
 load-done = 불러왔습니다. 바다는 기억합니다.
 load-failed = 불러오지 못했습니다: { $error }
+load-failed-mods = 불러오지 못했습니다: { $error }. 이 세계를 만들 때 쓴 모드: { $wanted }. 지금 불러온 모드: { $loaded }. 설정의 모드에서 같은 모드를 켜고 다시 시작하세요.
 load-none = 아직 빠른 저장이 없습니다. { $key }를 눌러 저장하세요.
 welcome-back = 돌아오셨군요, 주군. 바다는 주군 없이도 그럭저럭 흘러갔습니다.
 
@@ -1183,6 +1184,7 @@ caption-music-calm = 잔잔한 음악이 흐른다
 caption-music-trouble = 불안한 음악: 무언가 잘못되었다
 # Crash reports and play statistics
 settings-tab-privacy = 개인정보
+settings-tab-mods = 모드
 consent-title = Sea Keeper 개선을 도와주시겠어요?
 consent-intro = 원하시면 게임이 멈췄을 때 오류 보고서를, 그리고 각 단계가 언제 오는지 같은 게임 진행에 대한 익명 정보를 조금 보낼 수 있어요. 이름, 파일, 입력한 내용은 절대 보내지 않아요.
 consent-crash = 오류 보고서 보내기
@@ -1338,6 +1340,19 @@ challenge-done-title = 바다 점수 확정
 challenge-done = { $years }년 동안 영광 { $glory }. 코드 { $code }를 공유하고 누가 더 잘하는지 겨뤄 보세요.
 log-challenge-daily = 오늘의 바다: 모두에게 똑같고, 월계관은 없습니다. 점수는 { $years }년 동안 얻은 영광입니다. 코드: { $code }
 log-challenge-code = 공유된 바다, 월계관 없음. 점수는 { $years }년 동안 얻은 영광입니다. 코드: { $code }
+
+## Mods page (settings)
+mods-intro = 모드는 생물, 도전 과제, 번역을 추가하거나 소리와 게임 수치를 바꿉니다. 모드마다 모드 폴더 안에 폴더를 하나씩 두세요. 모드는 위에서부터 차례로 불러오므로, 두 모드가 같은 것을 바꾸면 아래쪽 모드가 이깁니다.
+mods-none = 아직 모드가 없습니다. 모드 폴더를 모드 폴더 안에 넣고 게임을 다시 시작하세요.
+mods-loaded = 불러옴
+mods-off = 꺼짐
+mods-failed = 불러오지 못함
+mods-on-next = 재시작 후 켜짐
+mods-off-next = 재시작 후 꺼짐
+mods-restart = 모드 변경은 Sea Keeper를 다음에 시작할 때 적용됩니다.
+mods-open-folder = 모드 폴더 열기
+mods-where = 모드 폴더:
+mods-list-none = 모드 없음
 
 ## 트리톤의 수업: 안내가 있는 연습 바다
 menu-tutorial = 트리톤에게 배우기

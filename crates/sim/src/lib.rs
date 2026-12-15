@@ -11,6 +11,7 @@ pub mod engine;
 pub mod goals;
 pub mod gods;
 pub mod history;
+pub mod mods;
 mod rules;
 mod tick;
 pub mod world;

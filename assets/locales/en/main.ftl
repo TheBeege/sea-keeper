@@ -265,6 +265,7 @@ save-done = Saved. Even gods like a checkpoint.
 save-failed = Could not save: { $error }
 load-done = Loaded. The sea remembers.
 load-failed = Could not load: { $error }
+load-failed-mods = Could not load: { $error }. This world was made with these mods: { $wanted }. Loaded now: { $loaded }. Turn the same mods on in Settings, Mods, then restart.
 load-none = No quicksave yet. Press { $key } to save.
 welcome-back = Welcome back, Lord. The sea kept going without you, mostly.
 
@@ -887,6 +888,7 @@ caption-music-calm = Gentle music plays
 caption-music-trouble = Uneasy music: something is wrong
 # Crash reports and play statistics
 settings-tab-privacy = Privacy
+settings-tab-mods = Mods
 consent-title = Help make Sea Keeper better?
 consent-intro = If you like, the game can send a report when it crashes, and a few anonymous facts about how your games go, such as how long each tier takes to arrive. Never your name, your files or anything you type.
 consent-crash = Send crash reports
@@ -1045,6 +1047,19 @@ challenge-done-title = Sea scored
 challenge-done = { $glory } Glory in { $years } years. Share code { $code } and see who does better.
 log-challenge-daily = Today's sea: the same for everyone, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
 log-challenge-code = A shared sea, without laurels. Your score is the Glory earned in { $years } years. Code: { $code }
+
+## Mods page (settings)
+mods-intro = Mods add species, challenges and translations, or change sounds and the game's numbers. Put each mod in its own folder inside the mods folder. Mods load from the top down, so a lower mod wins where two change the same thing.
+mods-none = No mods yet. Put a mod's folder in the mods folder, then restart the game.
+mods-loaded = Loaded
+mods-off = Off
+mods-failed = Didn't load
+mods-on-next = On after restart
+mods-off-next = Off after restart
+mods-restart = Changes to mods take effect the next time you start Sea Keeper.
+mods-open-folder = Open mods folder
+mods-where = Mods folder:
+mods-list-none = no mods
 
 ## Triton's lesson: the guided practice sea
 menu-tutorial = Learn with Triton

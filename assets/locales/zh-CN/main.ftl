@@ -123,6 +123,7 @@ save-done = 已存档。神也喜欢存档点。
 save-failed = 存档失败：{ $error }
 load-done = 已读档。大海记得一切。
 load-failed = 读档失败：{ $error }
+load-failed-mods = 无法加载：{ $error }。创建这个世界时使用的模组：{ $wanted }。当前已加载：{ $loaded }。请在设置的模组页开启相同的模组，然后重新启动。
 load-none = 还没有快速存档。按 { $key } 存档。
 welcome-back = 欢迎回来，主上。没有您，大海也大致照常运转。
 
@@ -1183,6 +1184,7 @@ caption-music-calm = 柔和的音乐响起
 caption-music-trouble = 不安的音乐：出事了
 # Crash reports and play statistics
 settings-tab-privacy = 隐私
+settings-tab-mods = 模组
 consent-title = 帮助改进 Sea Keeper？
 consent-intro = 如果你愿意，游戏可以在崩溃时发送报告，并发送少量关于游戏进程的匿名信息，例如每个层级多久出现。绝不包括你的名字、文件或你输入的任何内容。
 consent-crash = 发送崩溃报告
@@ -1338,6 +1340,19 @@ challenge-done-title = 本海计分完成
 challenge-done = { $years } 年获得荣耀 { $glory }。分享代码 { $code }，看看谁做得更好。
 log-challenge-daily = 今日之海：人人相同，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
 log-challenge-code = 共享的海，没有桂冠。得分是 { $years } 年中获得的荣耀。代码：{ $code }
+
+## Mods page (settings)
+mods-intro = 模组可以添加物种、挑战和翻译，或更改声音和游戏数值。每个模组放在模组文件夹中的单独文件夹里。模组从上到下依次加载，两个模组改动同一内容时，以靠下的为准。
+mods-none = 还没有模组。把模组的文件夹放进模组文件夹，然后重新启动游戏。
+mods-loaded = 已加载
+mods-off = 关闭
+mods-failed = 未能加载
+mods-on-next = 重启后开启
+mods-off-next = 重启后关闭
+mods-restart = 模组的更改将在下次启动 Sea Keeper 时生效。
+mods-open-folder = 打开模组文件夹
+mods-where = 模组文件夹：
+mods-list-none = 无模组
 
 ## 特里同的课程：有引导的练习海
 menu-tutorial = 跟特里同学
