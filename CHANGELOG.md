@@ -6,6 +6,28 @@ files or balance.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+A new place to start, the polar seas, plus four strange animals for the deep. Triton now
+teaches new players, the sea has a soundtrack, all twelve gods visit (and get pranked), and
+Olympus prints a newspaper about you. Share a sea with a friend by its code, or play today's
+sea. Mods are in, and a Steam build is ready.
+
+### Polar seas and the deep
+- **Polar seas**, a new starting branch with its own food chain up to the top: ice algae,
+  *Phaeocystis*, Arctic copepods, ice amphipods, Arctic clams, Arctic cod, ringed seals,
+  belugas, narwhals, walruses, bowhead whales, polar bears and Greenland sharks. Orcas hunt
+  belugas and narwhals too.
+- Sea ice freezes over the coldest water and dims the light below it, winters bring polar
+  night, and freezing water stirs nutrients up from below.
+- A new endgame, **Crown of ice**: a bowhead whale, a polar bear and a narwhal or beluga.
+  Plus three goals and three achievements.
+- Four deep-water species for the open ocean's midnight zone: the bristlemouth (the most
+  numerous vertebrate on Earth), the vampire squid, the anglerfish and the stoplight loosejaw.
+- Real beluga and bowhead whale calls, recorded off Alaska, and two pieces of polar music.
+- Big animals now wait for the tier below on their own route, so whales no longer turn up
+  early because something settled on a different branch.
+
 ### Added
 
 - **The Olympus Gazette.** Olympus's own newspaper reports on your sea once a year, never
@@ -31,6 +53,15 @@ files or balance.
   helping the first newcomers settle, waiting for each step and making the button it talks
   about glow. Works with a controller, in all eight languages, can be left at any step, and is
   never saved. First-time players see it first.
+
+- **Mods.** Drop a mod into the `mods` folder to change the game's data (species, goals,
+  gods and pranks, achievements), add or override translations, or swap sounds and icons.
+  The new Settings > Mods page turns them on and off and sets their order.
+- The six new gods have their own icons.
+
+### Phones and tablets
+- Touch controls: tap to click, drag to pan, pinch to zoom, twist to turn. The game now
+  builds for iPhone, iPad and Android. These builds aren't in the downloads yet.
 
 ### Steam
 - Ready for Steam: a Steam build with Steam achievements (the same 42, and anything you
