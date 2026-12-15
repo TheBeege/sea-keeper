@@ -5012,6 +5012,34 @@ SOFTWARE.
 ## MIT License
 
 Used by:
+- steamworks 0.13.1 (https://github.com/Noxime/steamworks-rs)
+
+```text
+Copyright (c) 2018 Matthew Collins
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+## MIT License
+
+Used by:
 - console_error_panic_hook 0.1.7 (https://github.com/rustwasm/console_error_panic_hook)
 
 ```text
@@ -8033,6 +8061,7 @@ Used by:
 - r-efi 5.3.0 (https://github.com/r-efi/r-efi)
 - r-efi 7.2.0 (https://github.com/r-efi/r-efi)
 - rustls-platform-verifier-android 0.2.0 (https://github.com/rustls/rustls-platform-verifier)
+- steamworks-sys 0.13.0 (https://github.com/Noxime/steamworks-rs)
 - taffy 0.14.0 (https://github.com/DioxusLabs/taffy)
 - type-map 0.5.1 (https://github.com/kardeiz/type-map)
 - wesl-core 0.1.0 (https://github.com/webgpu-tools/wesl-rs)
@@ -8545,6 +8574,7 @@ Used by:
 - num_enum_derive 0.7.6 (https://github.com/illicitonion/num_enum)
 - once_cell 1.21.4 (https://github.com/matklad/once_cell)
 - parking 2.2.1 (https://github.com/smol-rs/parking)
+- paste 1.0.15 (https://github.com/dtolnay/paste)
 - pin-project-internal 1.2.0 (https://github.com/taiki-e/pin-project)
 - pin-project-lite 0.2.19 (https://github.com/taiki-e/pin-project-lite)
 - pin-project 1.2.0 (https://github.com/taiki-e/pin-project)

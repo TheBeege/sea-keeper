@@ -12,16 +12,24 @@ files or balance.
   for everyone, new each day at midnight UTC), or type or paste a friend's code to start the
   very same sea. These seas start without laurels and are scored on the Glory earned in their
   first 10 years. Copy a sea's code from Worlds and saves or the game menu.
-
 - A soundtrack, synthesized on the game's ancient Greek instruments: water organ chords, lyre
   and aulos, with a frame drum only when trouble comes. A title theme, two pieces for each
   biome in its own Greek mode, and two uneasy pieces for when species die out or a god meddles.
   Pieces are spaced out with long quiet gaps. New Music volume slider; captions mark the music.
+- The rest of Olympus visits: Aeolus, Proteus, Athena, Hermes, Aphrodite and Apollo, each with
+  pranks to fall for and a revenge of their own. Nineteen new pranks in all, every one on a true fact.
+- Two new reef species, the snapping shrimp and the pearlfish.
 - **Learn with Triton**: a guided practice sea on the title screen. Triton walks new players
   through the camera, the food chain in the Codex, using a power, letting time run, and
   helping the first newcomers settle, waiting for each step and making the button it talks
   about glow. Works with a controller, in all eight languages, can be left at any step, and is
   never saved. First-time players see it first.
+
+### Steam
+- Ready for Steam: a Steam build with Steam achievements (the same 42, and anything you
+  already earned carries over), the Steam overlay pausing the sea while it's open, and the
+  game language you picked in Steam. Steam keeps that build up to date, so it has no
+  in-game updater. The other downloads don't change.
 
 ## [0.3.0] - 2026-12-13
 

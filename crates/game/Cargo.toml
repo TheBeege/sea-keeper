@@ -39,12 +39,17 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 bevy = { version = "=0.20.1", features = ["system_clipboard"] }
 ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 sha2 = { version = "0.11", optional = true }
+steamworks = { version = "0.13.1", optional = true }
 
 [features]
 default = ["updater"]
 # Check GitHub for new releases, download them and install them (see src/update).
 # Build with --no-default-features for stores that update the game themselves.
 updater = ["dep:ureq", "dep:sha2"]
+# Steamworks: achievements mirrored to Steam, the overlay, and launching through Steam.
+# Steam builds use `--no-default-features --features steam` so Steam does the updating.
+# See docs/steam.md.
+steam = ["dep:steamworks"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 # GameActivity: Android 12 (API 31) and newer. See mobile/android.

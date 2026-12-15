@@ -20,6 +20,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
+      - name: Steam achievement table matches achievements.ron
+        run: python3 tools/steam_achievements.py --check
       - run: cargo clippy -p sim -p sim-cli -- -D warnings
       - run: cargo test --release -p sim
       - name: Balance checks (every start, classic 24x24 map)
@@ -53,6 +55,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-config
       - run: cargo clippy -p sea-keeper -- -D warnings
+      # The Steam build (no updater, Steamworks on): docs/steam.md.
+      - run: cargo clippy -p sea-keeper --no-default-features --features steam -- -D warnings
       # The game's own tests (translations complete, settings, saves, UI logic).
       # Linux only: they don't depend on the platform, and this keeps CI time down.
       - name: Game tests

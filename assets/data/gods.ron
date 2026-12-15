@@ -1,7 +1,9 @@
 // Olympus drops by. A god visits when something it cares about happens, hovers over a patch
 // for `visit_ticks`, and any settled species with a prank on that god that lives within
 // `radius` zones starts scheming. The player taps it to give the okay.
-// when: Storm, HeatWave, Season(Summer), FullMoon, WhaleFall, VentDied, VentOpened, Power(EarthShake)
+// when: Storm, HeatWave, Season(Summer), FullMoon, WhaleFall, VentDied, VentOpened, Power(EarthShake),
+//       Settled("species id")
+// picky: true = only comes once one of its pranksters has settled.
 // place: Event (where it happened), Warmest, Garden (most plant life), Pranksters (where this
 //        god's pranksters are most plentiful).
 // Prank Glory is paid in full the first time in a game, `repeat_share` of it after that.
@@ -11,7 +13,9 @@
 // `warn_ticks` ahead, it lands within `meddle_radius` of where the god was last pranked.
 // An offering (`offering_cost` Glory) clears the meter and calls the meddle off.
 // meddle: Thunder(nitrate, storm_ticks) | Gloom(share) | Heat(temp, ticks) |
-//         Tide(bonus, ticks) | Hammer (lifts the seabed and opens a vent).
+//         Tide(bonus, ticks) | Hammer (lifts the seabed and opens a vent) |
+//         Calm(ticks) (no storms) | Gust(bonus, ticks) (upwelling) | Dust(iron, silica) |
+//         Slide(share) (detritus slides downslope to the deep).
 (
     visit_ticks: 13,
     gap_ticks: 10,
@@ -32,6 +36,12 @@
         (id: "selene", when: [FullMoon], place: Pranksters, chance: 0.08, meddle: Some(Tide(bonus: 1.5, ticks: 6))),
         (id: "demeter", when: [Season(Winter)], place: Garden, chance: 0.6, meddle: Some(Heat(temp: -2.5, ticks: 13))),
         (id: "hephaestus", when: [VentOpened, Power(EarthShake), Power(SerpentineVent)], place: Event, chance: 0.7, meddle: Some(Hammer)),
+        (id: "aeolus", when: [Power(AeolusWinds), Power(HalcyonDays), Power(StirCurrents)], place: Event, chance: 0.4, picky: true, meddle: Some(Calm(ticks: 13))),
+        (id: "proteus", when: [Power(Proteus), Settled("harbor_seal"), Settled("elephant_seal"), Settled("pearlfish")], place: Pranksters, chance: 0.8, picky: true, meddle: Some(Slide(share: 0.6))),
+        (id: "athena", when: [Settled("vent_octopus"), Settled("giant_squid"), Settled("bottlenose_dolphin"), Season(Autumn)], place: Pranksters, chance: 0.5, picky: true, meddle: Some(Heat(temp: -1.5, ticks: 13))),
+        (id: "hermes", when: [Settled("bluefin_tuna"), Settled("mako_shark"), Settled("swordfish"), Season(Spring)], place: Pranksters, chance: 0.5, picky: true, meddle: Some(Gust(bonus: 1.0, ticks: 13))),
+        (id: "aphrodite", when: [Settled("parrotfish"), Settled("sea_bunny"), Settled("orca"), Season(Spring)], place: Pranksters, chance: 0.5, picky: true, meddle: Some(Dust(iron: 0.4, silica: 4.0))),
+        (id: "apollo", when: [Power(TritonsConch), Settled("humpback_whale"), Settled("sea_lion"), Season(Summer)], place: Event, chance: 0.5, picky: true, meddle: Some(Heat(temp: 1.5, ticks: 13))),
     ],
     pranks: [
         (id: "otter_bolt", species: "sea_otter", god: "zeus", glory: 20.0),
@@ -48,5 +58,23 @@
         (id: "tubeworm_farm", species: "giant_tubeworm", god: "demeter", glory: 12.0),
         (id: "yeti_dance", species: "yeti_crab", god: "hephaestus", glory: 15.0),
         (id: "pompeii_bath", species: "pompeii_worm", god: "hephaestus", glory: 12.0),
+        (id: "shrimp_spark", species: "snapping_shrimp", god: "helios", glory: 12.0),
+        (id: "diatom_breath", species: "diatoms", god: "aeolus", glory: 10.0),
+        (id: "salp_jet", species: "salps", god: "aeolus", glory: 10.0),
+        (id: "seal_count", species: "harbor_seal", god: "proteus", glory: 20.0),
+        (id: "elephant_dive", species: "elephant_seal", god: "proteus", glory: 20.0),
+        (id: "pearlfish_home", species: "pearlfish", god: "proteus", glory: 15.0),
+        (id: "octopus_jar", species: "vent_octopus", god: "athena", glory: 15.0),
+        (id: "squid_stare", species: "giant_squid", god: "athena", glory: 25.0),
+        (id: "dolphin_names", species: "bottlenose_dolphin", god: "athena", glory: 30.0),
+        (id: "tuna_fins", species: "bluefin_tuna", god: "hermes", glory: 20.0),
+        (id: "mako_speed", species: "mako_shark", god: "hermes", glory: 25.0),
+        (id: "swordfish_eyes", species: "swordfish", god: "hermes", glory: 25.0),
+        (id: "parrotfish_sand", species: "parrotfish", god: "aphrodite", glory: 12.0),
+        (id: "bunny_ears", species: "sea_bunny", god: "aphrodite", glory: 15.0),
+        (id: "orca_hat", species: "orca", god: "aphrodite", glory: 40.0),
+        (id: "humpback_charts", species: "humpback_whale", god: "apollo", glory: 40.0),
+        (id: "sea_lion_beat", species: "sea_lion", god: "apollo", glory: 25.0),
+        (id: "ice_worm_fire", species: "ice_worm", god: "hephaestus", glory: 12.0),
     ],
 )
