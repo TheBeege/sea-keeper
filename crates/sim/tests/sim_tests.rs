@@ -1802,3 +1802,61 @@ fn a_sea_code_starts_the_same_sea() {
     assert_eq!((a.start, a.world.width), (Start::Kelp, 24));
     assert_eq!(a.save(), b.save());
 }
+
+/// The Olympus Gazette prints a paper for every finished year, with the pranks, the gods'
+/// revenge and the year's comings and goings, and nothing for a year still running.
+#[test]
+fn gazette_reports_each_year() {
+    use sim::gazette::Story;
+    use sim::history::Mark;
+    let mut s = Sim::new(data(), 7, Start::Reef);
+    assert!(s.gazette(1).is_none(), "year 1 isn't over yet");
+    assert_eq!(s.latest_issue_year(), None);
+    let years = 6;
+    for _ in 0..(s.ticks_per_year() * years) {
+        s.step();
+        s.approve_prank();
+    }
+    assert_eq!(s.latest_issue_year(), Some(years as u32));
+    assert!(s.gazette(years as u32 + 1).is_none());
+    let mut pranks = 0;
+    for y in 1..=years as u32 {
+        let issue = s.gazette(y).expect("a paper for a finished year");
+        assert_eq!(issue.year, y);
+        assert!(!issue.stories.is_empty() && issue.stories.len() <= sim::gazette::MAX_STORIES);
+        // One story of each kind at most.
+        for (i, a) in issue.stories.iter().enumerate() {
+            for b in &issue.stories[i + 1..] {
+                assert_ne!(std::mem::discriminant(a), std::mem::discriminant(b));
+            }
+        }
+        if y == 1 {
+            assert!(issue.stories.contains(&Story::Began(Start::Reef)));
+        }
+        pranks += issue.grudges.iter().map(|g| g.pranked).sum::<u32>();
+        if issue.grudges.iter().any(|g| g.pranked > 0) {
+            assert!(issue.quote.is_some(), "year {y} had pranks but no quote");
+        }
+    }
+    // Every prank is in exactly one year's paper.
+    let marked = s
+        .history
+        .milestones
+        .iter()
+        .filter(|m| matches!(m.mark, Mark::Prank(_)))
+        .count();
+    assert!(marked > 0, "no pranks in six years of saying yes");
+    assert_eq!(pranks as usize, marked);
+}
+
+/// A year with nothing in it still gets a paper: the quiet-year story.
+#[test]
+fn gazette_quiet_year() {
+    let mut s = Sim::new(data(), 3, Start::Vents);
+    s.run(s.ticks_per_year() * 2);
+    s.history.milestones.clear();
+    s.history.samples.clear();
+    let issue = s.gazette(2).unwrap();
+    assert_eq!(issue.stories, vec![sim::gazette::Story::Quiet]);
+    assert!(issue.grudges.is_empty() && issue.quote.is_none());
+}

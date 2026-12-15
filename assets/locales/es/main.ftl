@@ -1510,3 +1510,136 @@ ach-endgame_ice_crown-title = Señor del hielo
 ach-endgame_ice_crown-text = Gana el final Corona de hielo.
 ach-narwhal-title = Unicornio del mar
 ach-narwhal-text = Asienta narvales.
+
+# The Olympus Gazette: Olympus's yearly newspaper about your sea
+gz-open = Gaceta del Olimpo
+settings-gazette = Ofrecer la Gaceta del Olimpo cada año nuevo
+stats-prank = { $species } le gastó una broma a { $god }
+stats-offering = Ofrenda a { $god }
+gz-masthead = La Gaceta del Olimpo
+gz-motto = Todas las noticias que caen del cielo. Fundada antes del tiempo.
+gz-edition = Edición del año { $year }
+gz-price = Un óbolo
+gz-extra = ¡Extra! ¡Extra!
+gz-notice = Ya salió la Gaceta del Olimpo del año { $year }. El Olimpo tiene opiniones sobre tu mar.
+gz-read = Leerla
+gz-later = Luego
+gz-older = Anterior
+gz-newer = Siguiente
+gz-empty = Aún no hay números. La primera Gaceta sale cuando termine el año 1.
+gz-byline-1 = Por Hermes, nuestro reportero más rápido
+gz-byline-2 = Por Atenea, que ya lo veía venir
+gz-byline-3 = Por Apolo, que además le compuso una canción
+gz-grudges = Parte de rencores
+gz-grudges-none = Este año nadie le gastó una broma a ningún dios. Al Olimpo le parece sospechoso.
+gz-grudge-pranked = { $count ->
+        [one] una broma
+       *[other] { $count } bromas
+    }
+gz-grudge-meddled = { $count ->
+        [one] se vengó una vez
+       *[other] se vengó { $count } veces
+    }
+gz-grudge-paid = { $count ->
+        [one] calmado con una ofrenda
+       *[other] calmado con { $count } ofrendas
+    }
+gz-quote = La frase del año
+gz-quote-line = «{ $line }»
+gz-quote-by = { $species }, a { $god }
+gz-census = Llegadas y despedidas
+gz-census-none = Nadie llegó. Nadie se fue. El Olimpo se aburre.
+gz-moved-in = Se instalaron: { $list }
+gz-died-out = Desaparecieron: { $list }
+gz-weather = El tiempo
+gz-weather-mild = Templado todo el año. Zeus dice que estaba ocupado.
+gz-weather-heat = { $count ->
+        [one] Una ola de calor. Helios dice que no estuvo ni cerca.
+       *[other] { $count } olas de calor. Helios dice que no estuvo cerca de ninguna.
+    }
+gz-markets = Mercados
+gz-markets-line = La Gloria sube { $glory } en el año. La ambrosía, estable. El néctar, algo pegajoso.
+gz-classifieds = Anuncios
+gz-ad-1 = PERDIDO: un rayo. Visto por última vez bajo una nutria marina. Se gratificará. Preguntar por Z.
+gz-ad-2 = SE VENDE: carro del sol, un solo dueño, algunas quemaduras. Contactar con H., en el cielo.
+gz-ad-3 = SE BUSCAN vecinos tranquilos. Ni ballenas, ni gambas, ni pepinos de mar. Razón: monte Olimpo.
+gz-ad-4 = SE REGALA: odre de vientos, casi vacío. No abrir. NO abrir. Eolo.
+gz-ad-5 = CLASES DE LIRA con el mismísimo dios de la música. Abstenerse criaturas marinas. Apolo.
+gz-ad-6 = SE NECESITA mensajero. Debe ser más rápido que un atún. Sandalias incluidas. Preguntar por H.
+gz-ad-7 = DESAPARECIDAS: varias focas. Responden a «Proteo, deja de contar».
+gz-ad-8 = SE BUSCA cuidador de lechuza para el fin de semana. La lechuza es más sabia que tú. Se paga en aceitunas. Preguntar por A.
+gz-ad-9 = AVISO de Hades: el inframundo no es una oficina de objetos perdidos. Dejad de mandar ballenas.
+gz-endgame-1-head = El Olimpo se rinde
+gz-endgame-1-body = Tras una reunión de once minutos, los dioses admitieron que el mar de Poseidón lo ha logrado: { $title }. Zeus lo llamó «pura suerte» y se fue temprano.
+gz-tier-1-head = Al mar le salen dientes
+gz-tier-1-body = Los primeros animales del nivel { $tier } se han instalado en el mar de Poseidón. El Olimpo dijo que esto nunca pasaría, y lo mantiene.
+gz-tier-2-head = La cadena alimentaria vuelve a crecer
+gz-tier-2-body = Ha llegado el nivel { $tier }. Deméter quiere saber quién alimenta tantas bocas. Poseidón dice: «se alimentan entre ellos».
+gz-began-1-head = Abre un mar nuevo
+gz-began-1-body = Poseidón ha empezado un mar nuevo: { $start }. El Olimpo le da un año. Nuestro crítico, seis meses.
+gz-settled-1-head = Llega { $species } y no piensa irse
+gz-settled-1-body = El recién llegado se ha instalado para siempre. El Olimpo ya ha presentado una queja por ruido, por si acaso.
+gz-settled-2-head = Nuevo en el barrio: { $species }
+gz-settled-2-body = Poseidón lo llama «un triunfo». Zeus lo llama «un pez». Ninguno quiso responder preguntas.
+gz-settled-3-head = El mar se anima
+gz-settled-3-body = { $species } se ha instalado en el mar de Poseidón. Nuestro reportero le pidió declaraciones. No hizo ninguna.
+gz-died-1-head = Necrológica: { $species }
+gz-died-1-body = Ya no está en el mar de Poseidón. Le sobreviven sus depredadores, que ahora pasan hambre. El Olimpo envió flores. Se hundieron.
+gz-died-2-head = Adiós, { $species }
+gz-died-2-body = Se ha ido el último. Hades informa de una nueva llegada allá abajo y dice que el papeleo es una pesadilla.
+gz-collapsed-1-head = Se desploma { $species }
+gz-collapsed-1-body = Los analistas del Olimpo culpan a Poseidón. Poseidón culpa a los analistas.
+gz-collapsed-2-head = Malos tiempos: { $species }
+gz-collapsed-2-body = Quedan demasiado pocos para seguir adelante. El Olimpo envía sus mejores deseos, y nada más.
+gz-returned-1-head = Ha vuelto: { $species }
+gz-returned-1-body = Se fue dando un portazo. Ahora vuelve como si nada. Un clásico.
+gz-whalefall-1-head = Cae una ballena; Hades, encantado
+gz-whalefall-1-body = Una ballena se ha hundido hasta el fondo y todo un pueblo de gusanos, cangrejos y mixinos se ha mudado para comérsela. Hades lo llama «una sorpresa preciosa».
+gz-pranked-1-head = A { $god } «no le molestan» las bromas del mar
+gz-pranked-1-body = { $count ->
+        [one] Tras una broma este año, { $god } declaró que fue «muy gracioso» y que «se está ocupando del asunto».
+       *[other] Tras { $count } bromas este año, { $god } declaró que fue «muy gracioso» y que «se está ocupando del asunto».
+    }
+gz-pranked-2-head = Otra broma a { $god }
+gz-pranked-2-body = { $count ->
+        [one] Una broma este año, y subiendo.
+       *[other] { $count } bromas este año, y subiendo.
+    } El Olimpo ha pedido a Poseidón que ate corto a sus criaturas. Poseidón preguntó qué es una correa.
+gz-pranked-3-head = El Olimpo exige respuestas
+gz-pranked-3-body = { $count ->
+        [one] ¿Quién le gastó una broma a { $god }? Las criaturas del mar lo niegan todo, entre risitas.
+       *[other] ¿Quién no para de gastarle bromas a { $god }? ¡{ $count } veces este año! Las criaturas del mar lo niegan todo, entre risitas.
+    }
+gz-meddled-1-head = { $god } contraataca
+gz-meddled-1-body = Hubo venganza. Nuestra sección de ciencia señala que el mar quizá salió ganando. { $god } lo niega.
+gz-meddled-2-head = { $god } se desquita, más o menos
+gz-meddled-2-body = { $count ->
+        [one] Una venganza divina este año.
+       *[other] { $count } venganzas divinas este año.
+    } Por algún motivo, el plancton está mejor que nunca.
+gz-offerings-1-head = Poseidón pide perdón
+gz-offerings-1-body = Poseidón pagó { $glory } de Gloria en ofrendas este año. Fuentes cercanas al mar dicen que no lo sentía en absoluto.
+gz-snubbed-1-head = Los dioses disfrutan de visitas tranquilas
+gz-snubbed-1-body = { $count } visitas este año terminaron sin ninguna broma. El Olimpo está preocupado. ¿Qué estarán tramando?
+gz-challenge-1-head = Poseidón aprueba el examen del Olimpo
+gz-challenge-1-body = Desafío superado: { $title }. Los examinadores exigen un recuento.
+gz-power-1-head = Nuevo poder para Poseidón
+gz-power-1-body = Poseidón ya puede usar { $power }. En el Olimpo han empezado a cerrar las puertas con llave por la noche.
+gz-heat-1-head = El mar, a fuego lento
+gz-heat-1-body = { $count ->
+        [one] Una ola de calor coció las aguas someras este año.
+       *[other] { $count } olas de calor cocieron las aguas someras este año.
+    } Helios ha emitido un comunicado: «Yo no fui».
+gz-vents-1-head = Se enfría una fumarola
+gz-vents-1-body = { $count ->
+        [one] Una fumarola hidrotermal se apagó este año.
+       *[other] { $count } fumarolas hidrotermales se apagaron este año.
+    } Hefesto niega haberse dejado la fragua apagada.
+gz-boom-1-head = Auge: { $species }
+gz-boom-1-body = Un { $pct } % más que el año pasado. Nadie en el Olimpo sabe explicarlo, así que han dejado de intentarlo.
+gz-boom-2-head = Mires donde mires: { $species }
+gz-boom-2-body = Su número sube un { $pct } % este año. Deméter ha pedido la receta.
+gz-quiet-1-head = No pasa nada en el mar
+gz-quiet-1-body = Nuestros reporteros esperaron noticias todo el año. El mar no colaboró. Zeus lo llamó «el mejor año en mucho tiempo».
+gz-quiet-2-head = El mar: sigue ahí
+gz-quiet-2-body = Un año tranquilo bajo las olas. El Olimpo sospecha que las criaturas están tramando algo.

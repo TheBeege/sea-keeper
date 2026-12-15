@@ -116,6 +116,7 @@ pub enum Icon {
     Exit,
     Camera,
     Chart,
+    News,
 }
 
 impl Icon {
@@ -189,6 +190,7 @@ impl Icon {
             Exit => "icons/exit.png",
             Camera => "icons/camera.png",
             Chart => "icons/chart.png",
+            News => "icons/news.png",
         }
     }
 }

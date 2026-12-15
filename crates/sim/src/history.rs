@@ -54,6 +54,15 @@ pub enum Mark {
     HeatWave,
     /// A hydrothermal vent went cold (at this column).
     VentDied(usize),
+    // Olympus news, for the Gazette. New variants go at the END: saves store the index.
+    /// A creature pulled a prank, by index into `data.gods.pranks`.
+    Prank(usize),
+    /// A god's revenge landed, by god index.
+    Meddle(usize),
+    /// Poseidon calmed a god with Glory, by god index.
+    Offering(usize),
+    /// A god went home un-pranked, by god index. Gazette only: the timeline skips these.
+    Snubbed(usize),
 }
 
 impl Mark {
@@ -165,6 +174,18 @@ impl History {
             && self.last_collapse.len() == n
     }
 
+    /// Note news that happens outside a tick (a prank okayed, an offering made), with the
+    /// Glory it brought in.
+    pub(crate) fn note_now(&mut self, sim: &Sim, mark: Mark, gained: f64) {
+        if !self.fits(sim.data.species.len()) {
+            *self = History::catch_up(sim);
+        }
+        if gained > 0.0 {
+            self.earned += gained;
+        }
+        self.note(sim.tick, mark);
+    }
+
     fn note(&mut self, tick: u64, mark: Mark) {
         if self.milestones.len() >= MAX_MILESTONES {
             self.milestones.remove(0);
@@ -261,6 +282,8 @@ impl History {
                 }
                 SimEvent::HeatWave => self.note(t, Mark::HeatWave),
                 SimEvent::VentDied { col } => self.note(t, Mark::VentDied(col)),
+                SimEvent::Meddle { god, .. } => self.note(t, Mark::Meddle(god)),
+                SimEvent::GodLeft { god } => self.note(t, Mark::Snubbed(god)),
                 _ => {}
             }
         }

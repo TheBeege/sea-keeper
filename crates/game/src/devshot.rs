@@ -141,6 +141,7 @@ fn prepare(
     mut overlay: ResMut<crate::view::Overlay>,
     mut slice: ResMut<crate::view::DepthSlice>,
     mut stats: ResMut<crate::ui::stats::StatsUi>,
+    mut gazette: ResMut<crate::ui::gazette::GazetteUi>,
     mut settings_screen: ResMut<crate::settings::SettingsScreen>,
     mut captions: ResMut<crate::access::Captions>,
     mut targeting: ResMut<crate::ui::Targeting>,
@@ -196,6 +197,24 @@ fn prepare(
             stats.filter = Some(TimelineFilter::Trouble);
         }
     }
+    // `GAZETTE=1` opens the newest Olympus Gazette (`GAZETTE=<year>` an older one);
+    // `GAZETTE=notice` shows the "Extra!" card instead. Pair it with `SEASONS`.
+    if let Ok(v) = crate::appenv::var("GAZETTE") {
+        if v == "notice" {
+            gazette.notice = Some((
+                ((crate::appenv::var("SEASONS")
+                    .ok()
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .unwrap_or(4))
+                    / 4)
+                .max(1),
+                0.0,
+            ));
+        } else {
+            gazette.open = true;
+            gazette.year = v.parse::<u32>().ok().filter(|&y| y > 1);
+        }
+    }
     if crate::appenv::var("ACHIEVEMENTS").is_ok() {
         ach_open.0 = true;
     }
@@ -231,7 +250,15 @@ fn prepare(
         .and_then(|v| v.parse::<u64>().ok())
     {
         let ticks = n * s.ticks_per_season();
-        s.run(ticks);
+        if crate::appenv::var_os("GAZETTE").is_some() {
+            // Say yes to every prank on the way, so the paper has gossip to print.
+            for _ in 0..ticks {
+                s.step();
+                s.approve_prank();
+            }
+        } else {
+            s.run(ticks);
+        }
         let _ = s.drain_events();
     }
     if let Ok(v) = crate::appenv::var("UNLOCK_ALL") {

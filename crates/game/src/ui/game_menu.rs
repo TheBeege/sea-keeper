@@ -294,6 +294,15 @@ fn rebuild(
                     b.spawn(icons.node(Icon::Chart, 18.0, INK));
                     b.spawn(text(t("stats-open"), 15.0, INK));
                 });
+                p.spawn(button_base(
+                    super::gazette::GazetteAction::Open(None),
+                    outline,
+                    wide(),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::News, 18.0, INK));
+                    b.spawn(text(t("gz-open"), 15.0, INK));
+                });
                 p.spawn(button_base(SettingsAction::Open, outline, wide()))
                     .with_children(|b| {
                         b.spawn(icons.node(Icon::Gear, 18.0, INK));
