@@ -1188,6 +1188,7 @@ caption-call-humpback = غناء حوت أحدب من بعيد
 caption-call-minke = صوت «بوينغ» لحوت المنك من بعيد
 caption-call-gray = نداءات حوت رمادي من بعيد
 caption-call-blue = أنين الحوت الأزرق العميق
+caption-call-bowhead = نداءات حوت مقوس الرأس الصاعدة والهابطة
 caption-call-toadfish = سمكة العلجوم تطنّ
 caption-call-grouper = سمكة الهامور تدوّي
 caption-call-other = نداء بعيد
@@ -1200,6 +1201,7 @@ caption-life-seal = الفقمات تنبح
 caption-life-dolphin = الدلافين تصفّر
 caption-life-sperm = طقطقات حوت العنبر
 caption-life-orca = الحيتان القاتلة تنادي
+caption-life-beluga = الحيتان البيضاء تصفّر وتزقزق
 caption-music-calm = موسيقى هادئة
 caption-music-trouble = موسيقى قلقة: هناك خطب ما
 # Crash reports and play statistics

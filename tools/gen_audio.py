@@ -50,12 +50,30 @@ SOURCES = {
     "bluewhale_b": "mb01/sanctsound_mb01_04_sound_clips/data/SanctSound_MB01_04_bluewhaleBcall_20200118T042613Z_8xSpeed.wav",
 }
 
+# SanctSound has no Arctic sites, so beluga and bowhead come from the Scripps HARP moorings in
+# Barrow Canyon off Utqiagvik, Alaska (NOAA NCEI, same bucket, public domain). Those files are
+# hours long, so only a window is read: name -> (path from the bucket root, start s, length s).
+# The calls were found by eye in spectrograms; times are into the file.
+HARP = "https://storage.googleapis.com/noaa-passive-bioacoustic/mbarc_arctic/audio/"
+WINDOWS = {
+    # October 2009, fall migration: bowhead down- and upsweeps (~100-200 Hz) in pairs every ~11 s.
+    "bowhead": ("mbarc_lmr_arctic04-b/audio/ARCTIC04B_DL07_091008_052441.x.flac", 1040.0, 60.0),
+    # May 2010, spring migration: beluga whistles and pulsed calls (1-8 kHz).
+    "beluga": ("mbarc_lmr_arctic04-b/audio/ARCTIC04B_DL07_100502_195230.x.flac", 9000.0, 60.0),
+}
+
 
 # ---------------------------------------------------------------- loading and writing
 
 def fetch(name):
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, name + ".wav")
+    if not os.path.exists(path) and name in WINDOWS:
+        src, start, length = WINDOWS[name]
+        print("downloading", name, f"({length:.0f} s window)")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", HARP + src,
+                        "-f", "wav", path + ".part"], check=True)
+        os.replace(path + ".part", path)
     if not os.path.exists(path):
         print("downloading", name)
         urllib.request.urlretrieve(BUCKET + SOURCES[name], path + ".part")
@@ -814,6 +832,14 @@ def voice_orca(v):
     return reverb(x, 2.4, 0.45, seed=11, bright=2500)
 
 
+def voice_beluga(v):
+    """Beluga in Barrow Canyon: the "sea canary" whistles, chirps and buzzes like a pet shop."""
+    a, b = [(9.5, 13.8), (16.4, 20.6), (39.4, 46.6)][v]
+    x = denoise(band(clip(fetch("beluga"), a, b), 900, 11000), amount=2.4)
+    x = band(fade(norm(x, 1), 0.05, 0.3), None, 8000)
+    return reverb(x, 1.8, 0.35, seed=12, bright=4500)
+
+
 # Distant animal calls the game scatters over the bed at random times, pans and pitches.
 CALLS = [
     ("humpback_1", "humpback_song", 0.05, 0.75),
@@ -829,6 +855,21 @@ CALLS = [
     ("bluewhale_1", "bluewhale_b", 0.0, 2.4),
     ("bluewhale_2", "bluewhale_b", 5.4, 7.6),
 ]
+
+# Bowhead down- and upsweeps, times into the 60 s window. Played an octave up (2x speed, like
+# NOAA's sped-up blue whales): at ~100 Hz they vanish on laptop and phone speakers.
+BOWHEAD = [
+    ("bowhead_1", 3.4, 7.6),
+    ("bowhead_2", 29.0, 35.6),
+    ("bowhead_3", 39.6, 45.0),
+]
+
+
+def bowhead(a, b):
+    x = denoise(band(clip(fetch("bowhead"), a, b), 70, 320), amount=2.8, floor=0.03)
+    x = band(resample(x, 2.0), 120, 1500)
+    x = fade(norm(x, 1), 0.06, 0.25)
+    return reverb(x, 3.0, 0.5, seed=13, bright=1400)
 
 
 def call(src, a, b):
@@ -849,11 +890,14 @@ def build(out):
         jobs.append((f"swirl_{v + 1}", lambda v=v: swirl(v), "swirl"))
     for name, src, a, b in CALLS:
         jobs.append((f"calls/{name}", lambda s=src, a=a, b=b: call(s, a, b), "call"))
+    for name, a, b in BOWHEAD:
+        jobs.append((f"calls/{name}", lambda a=a, b=b: bowhead(a, b), "call"))
     for name, fn in [("crackle", layer_crackle), ("fish", layer_fish), ("vent", layer_vent),
                      ("school", layer_school)]:
         jobs.append((f"life/{name}", fn, "crackle" if name == "crackle" else "layer"))
     for name, fn, count in [("otter", voice_otter, 3), ("seal", voice_seal, 3), ("dolphin", voice_dolphin, 3),
-                            ("sperm", voice_sperm, 3), ("orca", voice_orca, 3)]:
+                            ("sperm", voice_sperm, 3), ("orca", voice_orca, 3),
+                            ("beluga", voice_beluga, 3)]:
         for v in range(count):
             jobs.append((f"life/{name}_{v + 1}", lambda fn=fn, v=v: fn(v), "voice"))
     os.makedirs(os.path.join(out, "calls"), exist_ok=True)

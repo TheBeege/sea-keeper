@@ -1222,6 +1222,7 @@ caption-call-humpback = Canto de baleia-jubarte, ao longe
 caption-call-minke = O "boing" de uma baleia-minke, ao longe
 caption-call-gray = Chamados de baleia-cinzenta, ao longe
 caption-call-blue = O gemido grave de uma baleia-azul
+caption-call-bowhead = Os chamados que sobem e descem de uma baleia-da-groenlândia
 caption-call-toadfish = Um peixe-sapo zumbe
 caption-call-grouper = Uma garoupa ressoa
 caption-call-other = Um chamado distante
@@ -1234,6 +1235,7 @@ caption-life-seal = As focas latem
 caption-life-dolphin = Os golfinhos assobiam
 caption-life-sperm = Cliques de cachalote
 caption-life-orca = As orcas chamam
+caption-life-beluga = As belugas assobiam e chilreiam
 caption-music-calm = Toca uma música tranquila
 caption-music-trouble = Música inquieta: algo está errado
 # Crash reports and play statistics

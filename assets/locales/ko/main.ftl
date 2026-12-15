@@ -1168,6 +1168,7 @@ caption-call-humpback = 멀리서 들리는 혹등고래의 노래
 caption-call-minke = 멀리서 들리는 밍크고래의 "보잉" 소리
 caption-call-gray = 멀리서 들리는 귀신고래의 울음
 caption-call-blue = 대왕고래의 낮은 울음
+caption-call-bowhead = 북극고래의 오르내리는 울음
 caption-call-toadfish = 아귀고기가 웅웅거립니다
 caption-call-grouper = 그루퍼가 쿵 하고 웁니다
 caption-call-other = 먼 곳의 울음소리
@@ -1180,6 +1181,7 @@ caption-life-seal = 물범이 짖습니다
 caption-life-dolphin = 돌고래가 휘파람을 붑니다
 caption-life-sperm = 향유고래의 딸깍 소리
 caption-life-orca = 범고래가 웁니다
+caption-life-beluga = 흰고래가 휘파람을 불며 지저귑니다
 caption-music-calm = 잔잔한 음악이 흐른다
 caption-music-trouble = 불안한 음악: 무언가 잘못되었다
 # Crash reports and play statistics

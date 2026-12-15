@@ -1168,6 +1168,7 @@ caption-call-humpback = 远处座头鲸的歌声
 caption-call-minke = 远处小须鲸的“啵嘤”声
 caption-call-gray = 远处灰鲸的叫声
 caption-call-blue = 蓝鲸低沉的呻吟
+caption-call-bowhead = 弓头鲸忽高忽低的叫声
 caption-call-toadfish = 蟾鱼嗡嗡作响
 caption-call-grouper = 石斑鱼发出低沉的轰鸣
 caption-call-other = 远处的叫声
@@ -1180,6 +1181,7 @@ caption-life-seal = 海豹在吠叫
 caption-life-dolphin = 海豚吹着口哨
 caption-life-sperm = 抹香鲸的咔嗒声
 caption-life-orca = 虎鲸在呼唤
+caption-life-beluga = 白鲸吹着口哨，啾啾鸣叫
 caption-music-calm = 柔和的音乐响起
 caption-music-trouble = 不安的音乐：出事了
 # Crash reports and play statistics

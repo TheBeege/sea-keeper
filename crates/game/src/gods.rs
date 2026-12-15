@@ -63,7 +63,7 @@ pub fn god_look(id: &str) -> (Icon, Color) {
         "aeolus" => (Icon::Aeolus, TEAL_SOFT),
         "proteus" => (Icon::Seal, TEAL),
         "athena" => (Icon::Owl, OLIVE),
-        "hermes" => (Icon::Sandal, GOLD_SOFT),
+        "hermes" => (Icon::WingedHelm, GOLD_SOFT),
         "aphrodite" => (Icon::Shell, PINK),
         "apollo" => (Icon::Lyre, GOLD),
         _ => (Icon::Glory, GOLD),
