@@ -932,6 +932,7 @@ pub enum Flag {
     /// The key moments master switch.
     Moments,
     MomentZoom,
+    Gazette,
     Moment(MomentKind),
     CheckUpdates,
     Captions,
@@ -1028,6 +1029,7 @@ fn escape_key(
     mut game_menu: ResMut<crate::ui::GameMenu>,
     mut title: ResMut<crate::ui::MenuState>,
     mut stats: ResMut<crate::ui::stats::StatsUi>,
+    mut gazette: ResMut<crate::ui::gazette::GazetteUi>,
     state: Res<State<AppState>>,
     hidden: Res<crate::ui::hide::HudHidden>,
     mut photo: Option<ResMut<crate::photo::PhotoMode>>,
@@ -1057,6 +1059,8 @@ fn escape_key(
         title.page = crate::ui::Page::Title;
     } else if !playing {
         screen.open = true;
+    } else if gazette.open {
+        gazette.open = false;
     } else if stats.open {
         stats.open = false;
     } else if ui.codex_open {
@@ -1224,6 +1228,7 @@ fn on_settings_activate(
                 Flag::SwapSticks => &mut settings.controller.swap_sticks,
                 Flag::Moments => &mut settings.moments.enabled,
                 Flag::MomentZoom => &mut settings.moments.zoom,
+                Flag::Gazette => &mut settings.moments.gazette,
                 Flag::Moment(k) => settings.moments.field_mut(k),
                 Flag::CheckUpdates => &mut settings.check_updates,
                 Flag::Captions => &mut settings.access.captions,
@@ -1787,6 +1792,7 @@ fn moments_page(b: &mut ChildSpawnerCommands, s: &Settings) {
     let m = &s.moments;
     toggle_row(b, "settings-moments-enabled", Flag::Moments, m.enabled);
     toggle_row(b, "settings-moments-zoom", Flag::MomentZoom, m.zoom);
+    toggle_row(b, "settings-gazette", Flag::Gazette, m.gazette);
     b.spawn(Node {
         height: px(1),
         margin: UiRect::vertical(px(6)),

@@ -236,6 +236,13 @@ pub struct Olympus {
 }
 
 impl Sim {
+    /// Put news that happened between ticks on the world's history.
+    fn history_now(&mut self, mark: crate::history::Mark, gained: f64) {
+        let mut h = std::mem::take(&mut self.history);
+        h.note_now(self, mark, gained);
+        self.history = h;
+    }
+
     pub fn god_index(&self, id: &str) -> Option<usize> {
         self.data.gods.gods.iter().position(|g| g.id == id)
     }
@@ -507,6 +514,7 @@ impl Sim {
             first,
             glory,
         });
+        self.history_now(crate::history::Mark::Prank(prank), glory);
         self.check_goals();
         true
     }
@@ -740,6 +748,7 @@ impl Sim {
         }
         self.olympus.offerings += 1;
         self.events.push(SimEvent::Offering { god, glory: need });
+        self.history_now(crate::history::Mark::Offering(god), 0.0);
         self.check_goals();
         Ok(())
     }

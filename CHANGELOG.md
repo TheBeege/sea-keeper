@@ -8,6 +8,11 @@ files or balance.
 
 ### Added
 
+- **The Olympus Gazette.** Olympus's own newspaper reports on your sea once a year, never
+  kindly: who moved in, who died out, which god got pranked most and who struck back, plus a
+  quote of the year, the weather, Glory markets and the classifieds. An "Extra! Extra!" card
+  offers each new issue (switch it off in Key moments); every past issue can be read again from
+  the game menu or the World history screen. In all eight languages.
 - **Daily and shared seas.** Every sea now has a 12-letter sea code. Play today's sea (the same
   for everyone, new each day at midnight UTC), or type or paste a friend's code to start the
   very same sea. These seas start without laurels and are scored on the Glory earned in their

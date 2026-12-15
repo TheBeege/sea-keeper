@@ -86,6 +86,8 @@ pub struct MomentSettings {
     pub challenge: bool,
     pub power: bool,
     pub every_species: bool,
+    /// Offer the Olympus Gazette when a new year's issue comes out.
+    pub gazette: bool,
 }
 
 impl Default for MomentSettings {
@@ -101,6 +103,7 @@ impl Default for MomentSettings {
             challenge: true,
             power: true,
             every_species: false,
+            gazette: true,
         }
     }
 }

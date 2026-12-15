@@ -542,11 +542,11 @@ fn load_fonts(mut commands: Commands, assets: Res<AssetServer>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::collections::{BTreeSet, HashMap};
 
-    fn message_ids(lang: Lang) -> BTreeSet<String> {
+    pub(crate) fn message_ids(lang: Lang) -> BTreeSet<String> {
         let folder = locales_dir().join(lang.code());
         let mut ids = BTreeSet::new();
         for entry in std::fs::read_dir(&folder).expect("locale folder") {
@@ -634,6 +634,7 @@ mod tests {
             "fps" => 60,
             "path" => "/tmp/crash.txt",
             "code" => "ABCD-EFGH-JKMN", "date" => "2026-12-14", "years" => 10,
+            "list" => "a, b",
         };
         for lang in Lang::ALL {
             let loc = Locale::load(lang);

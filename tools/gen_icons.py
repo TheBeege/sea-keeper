@@ -77,6 +77,8 @@ ICONS = {
     "camera": ("M3 8a1 1 0 0 1 1-1h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8.5 13a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0", False),
     "exit": ("M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10", False),
     "chart": ("M4 4v16h16M7 15l4-5 3 3 5-7", False),
+    # A folded newspaper (the Olympus Gazette).
+    "news": ("M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v10a2 2 0 0 1-4 0M7 9h7M7 12h7M7 15h7M7 18h4", False),
     # Powers
     "earth-shake": ("M2 14l4-4 3 5 4-8 3 6 2-3 4 4", False),
     "stir": ("M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6", False),

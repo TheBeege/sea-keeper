@@ -298,6 +298,15 @@ fn header(p: &mut ChildSpawnerCommands, s: &Sim, name: Option<String>, icons: &I
             ..default()
         });
         h.spawn(button_base(
+            super::gazette::GazetteAction::Open(None),
+            ButtonLook::OUTLINE,
+            row_node(36.0),
+        ))
+        .with_children(|b| {
+            b.spawn(icons.node(Icon::News, 14.0, INK));
+            b.spawn(text(t("gz-open"), 13.0, INK));
+        });
+        h.spawn(button_base(
             StatsAction::Close,
             ButtonLook::OUTLINE,
             row_node(36.0),
@@ -1187,7 +1196,11 @@ fn filter_of(m: Mark) -> TimelineFilter {
         | Mark::PowerUnlocked(_)
         | Mark::Challenge(_)
         | Mark::Endgame(_)
-        | Mark::WhaleFall(_) => TimelineFilter::Olympus,
+        | Mark::WhaleFall(_)
+        | Mark::Prank(_)
+        | Mark::Meddle(_)
+        | Mark::Offering(_)
+        | Mark::Snubbed(_) => TimelineFilter::Olympus,
     }
 }
 
@@ -1201,6 +1214,13 @@ fn describe(s: &Sim, m: Mark) -> (Icon, Color, String) {
             .map(i18n::species_name)
             .unwrap_or_default();
         tf(key, &targs! { "species" => name })
+    };
+    let god = |g: usize| {
+        if g < s.data.gods.gods.len() {
+            i18n::god_name(s, g)
+        } else {
+            String::new()
+        }
     };
     let icon_of = |x: usize| {
         if x < s.data.species.len() {
@@ -1265,6 +1285,40 @@ fn describe(s: &Sim, m: Mark) -> (Icon, Color, String) {
         Mark::WhaleFall(_) => (Icon::WhaleFall, BONE, t("log-whalefall")),
         Mark::HeatWave => (Icon::Summer, ORANGE, t("log-heatwave")),
         Mark::VentDied(_) => (Icon::Vents, ORANGE, t("log-vent-died")),
+        Mark::Prank(p) => {
+            let def = s.data.gods.pranks.get(p);
+            let species = def
+                .and_then(|d| s.species_index(&d.species))
+                .map(|i| i18n::species_name(&s.data.species[i]))
+                .unwrap_or_default();
+            let god = def
+                .and_then(|d| s.god_index(&d.god))
+                .map(|g| i18n::god_name(s, g))
+                .unwrap_or_default();
+            (
+                Icon::Trident,
+                GOLD_SOFT,
+                tf(
+                    "stats-prank",
+                    &targs! { "species" => species, "god" => god },
+                ),
+            )
+        }
+        Mark::Meddle(g) => (
+            Icon::Bolt,
+            ORANGE,
+            tf("log-meddle", &targs! { "god" => god(g) }),
+        ),
+        Mark::Offering(g) => (
+            Icon::Glory,
+            GOLD,
+            tf("stats-offering", &targs! { "god" => god(g) }),
+        ),
+        Mark::Snubbed(g) => (
+            Icon::Close,
+            QUIET,
+            tf("log-god-left", &targs! { "god" => god(g) }),
+        ),
     }
 }
 
@@ -1294,6 +1348,8 @@ fn timeline(p: &mut ChildSpawnerCommands, s: &Sim, ui: &StatsUi, icons: &Icons) 
         .milestones
         .iter()
         .rev()
+        // Gods going home un-pranked is Gazette gossip, not history.
+        .filter(|m| !matches!(m.mark, Mark::Snubbed(_)))
         .filter(|m| ui.filter.is_none_or(|f| filter_of(m.mark) == f))
         .take(TIMELINE_ROWS)
         .collect();

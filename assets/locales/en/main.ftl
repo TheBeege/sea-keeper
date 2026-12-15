@@ -1102,3 +1102,136 @@ branch-blurb-polar = The frozen far north. Algae grow on the underside of the se
 branch-energy-polar = sunlight through the ice
 opening-polar = Triton: Lord, the sea is empty and Olympus is laughing. Up north the water is freezing and the winter sun barely rises, but algae are growing on the underside of the ice. Wrap up warm.
 guide-welcome-polar = Your sea starts in the far north, where algae grow under the sea ice. Everything else has to be lured in, and you can't order a single fish around. You shape the water; life decides.
+
+# The Olympus Gazette: Olympus's yearly newspaper about your sea
+gz-open = Olympus Gazette
+settings-gazette = Offer the Olympus Gazette each new year
+stats-prank = { $species } pranked { $god }
+stats-offering = Offering to { $god }
+gz-masthead = The Olympus Gazette
+gz-motto = All the news that falls from the sky. Est. before time.
+gz-edition = Year { $year } edition
+gz-price = One obol
+gz-extra = Extra! Extra!
+gz-notice = The Olympus Gazette for Year { $year } is out. Olympus has opinions about your sea.
+gz-read = Read it
+gz-later = Later
+gz-older = Older
+gz-newer = Newer
+gz-empty = No issues yet. The first Gazette comes out when Year 1 is over.
+gz-byline-1 = By Hermes, our fastest reporter
+gz-byline-2 = By Athena, who saw it coming
+gz-byline-3 = By Apollo, who also wrote a song about it
+gz-grudges = Grudge report
+gz-grudges-none = No god was pranked this year. Olympus finds this suspicious.
+gz-grudge-pranked = { $count ->
+        [one] pranked once
+       *[other] pranked { $count } times
+    }
+gz-grudge-meddled = { $count ->
+        [one] struck back once
+       *[other] struck back { $count } times
+    }
+gz-grudge-paid = { $count ->
+        [one] paid off once
+       *[other] paid off { $count } times
+    }
+gz-quote = Quote of the year
+gz-quote-line = “{ $line }”
+gz-quote-by = { $species }, to { $god }
+gz-census = Comings and goings
+gz-census-none = Nobody moved in. Nobody left. Olympus is bored.
+gz-moved-in = Moved in: { $list }
+gz-died-out = Died out: { $list }
+gz-weather = Weather
+gz-weather-mild = Mild all year. Zeus says he was busy.
+gz-weather-heat = { $count ->
+        [one] One heat wave. Helios says he was nowhere near it.
+       *[other] { $count } heat waves. Helios says he was nowhere near any of them.
+    }
+gz-markets = Markets
+gz-markets-line = Glory up { $glory } on the year. Ambrosia steady. Nectar a little sticky.
+gz-classifieds = Classifieds
+gz-ad-1 = LOST: one thunderbolt. Last seen under a sea otter. Reward. Ask for Z.
+gz-ad-2 = FOR SALE: sun chariot, one careful owner, some scorch marks. Contact H., the sky.
+gz-ad-3 = WANTED: quiet neighbours. No whales, no shrimp, no sea cucumbers. Apply to Mount Olympus.
+gz-ad-4 = FREE TO A GOOD HOME: bag of winds, mostly empty. Do not open. Do NOT open. Aeolus.
+gz-ad-5 = LYRE LESSONS from the god of music himself. Sea creatures need not apply. Apollo.
+gz-ad-6 = HELP WANTED: messenger. Must be faster than a tuna. Sandals provided. Ask for H.
+gz-ad-7 = MISSING: several seals. They answer to "Proteus, stop counting".
+gz-ad-8 = OWL-SITTER needed for the weekend. The owl is wiser than you. Paid in olives. Ask for A.
+gz-ad-9 = NOTICE from Hades: the underworld is not a lost-and-found. Stop sending whales.
+gz-endgame-1-head = Olympus concedes
+gz-endgame-1-body = After a meeting of eleven minutes, the gods agreed that Poseidon's sea has done it: { $title }. Zeus called it "a fluke" and left early.
+gz-tier-1-head = Sea grows teeth
+gz-tier-1-body = The first tier { $tier } animals have settled in Poseidon's sea. Olympus said this would never happen, and stands by that.
+gz-tier-2-head = Food chain gets longer, again
+gz-tier-2-body = Tier { $tier } has moved in. Demeter wants to know who is feeding all these mouths. Poseidon says "each other".
+gz-began-1-head = New sea opens for business
+gz-began-1-body = Poseidon has started a new sea: { $start }. Olympus gives it a year. Our critic gives it six months.
+gz-settled-1-head = { $species } moves in, refuses to leave
+gz-settled-1-body = The newcomer has settled for good. Olympus has filed a noise complaint, just in case.
+gz-settled-2-head = New in town: { $species }
+gz-settled-2-body = Poseidon calls it "a triumph". Zeus calls it "a fish". Neither would take questions.
+gz-settled-3-head = Sea gets busier
+gz-settled-3-body = { $species } has settled in Poseidon's sea. Our reporter asked it for a comment. It had none.
+gz-died-1-head = Obituary: { $species }
+gz-died-1-body = Gone from Poseidon's sea. Survived by its predators, who are now hungry. Olympus sent flowers. They sank.
+gz-died-2-head = Farewell, { $species }
+gz-died-2-body = The last of them has gone. Hades reports a new arrival downstairs and says the paperwork is a nightmare.
+gz-collapsed-1-head = { $species } numbers slump
+gz-collapsed-1-body = Analysts on Olympus blame Poseidon. Poseidon blames the analysts.
+gz-collapsed-2-head = Hard times for { $species }
+gz-collapsed-2-body = Too few are left to keep going. Olympus sends its thoughts, and nothing else.
+gz-returned-1-head = { $species } is back
+gz-returned-1-body = Last seen leaving in a huff. Now back, as if nothing happened. Classic.
+gz-whalefall-1-head = Whale falls, Hades delighted
+gz-whalefall-1-body = A whale has sunk to the seafloor, and a whole town of worms, crabs and hagfish has moved in to eat it. Hades calls it "a lovely surprise".
+gz-pranked-1-head = { $god } "not bothered" by sea pranks
+gz-pranked-1-body = { $count ->
+        [one] Pranked once this year, { $god } told reporters it was "very funny" and "being dealt with".
+       *[other] Pranked { $count } times this year, { $god } told reporters it was "very funny" and "being dealt with".
+    }
+gz-pranked-2-head = { $god } pranked again
+gz-pranked-2-body = { $count ->
+        [one] One prank this year, and counting.
+       *[other] { $count } pranks this year, and counting.
+    } Olympus has asked Poseidon to keep his creatures on a leash. Poseidon asked what a leash is.
+gz-pranked-3-head = Olympus demands answers
+gz-pranked-3-body = { $count ->
+        [one] Who pranked { $god }? The sea's creatures deny everything, while giggling.
+       *[other] Who keeps pranking { $god }? { $count } times this year! The sea's creatures deny everything, while giggling.
+    }
+gz-meddled-1-head = { $god } strikes back
+gz-meddled-1-body = Revenge was taken. Our science desk notes that the sea may have come out ahead. { $god } disputes this.
+gz-meddled-2-head = { $god } gets even, sort of
+gz-meddled-2-body = { $count ->
+        [one] One act of divine revenge this year.
+       *[other] { $count } acts of divine revenge this year.
+    } Somehow the plankton are doing better than ever.
+gz-offerings-1-head = Poseidon says sorry
+gz-offerings-1-body = Poseidon paid { $glory } Glory in offerings this year. Sources close to the sea say he did not mean a word of it.
+gz-snubbed-1-head = Gods enjoy peaceful visits
+gz-snubbed-1-body = { $count } visits this year ended with nobody pranked at all. Olympus is worried. What are they planning?
+gz-challenge-1-head = Poseidon passes Olympus test
+gz-challenge-1-body = Challenge done: { $title }. The examiners are demanding a recount.
+gz-power-1-head = New power for Poseidon
+gz-power-1-body = Poseidon can now use { $power }. Olympus has started locking its doors at night.
+gz-heat-1-head = Sea simmers
+gz-heat-1-body = { $count ->
+        [one] A heat wave cooked the shallows this year.
+       *[other] { $count } heat waves cooked the shallows this year.
+    } Helios has issued a statement. It says "not me".
+gz-vents-1-head = Vent goes cold
+gz-vents-1-body = { $count ->
+        [one] A hydrothermal vent went quiet this year.
+       *[other] { $count } hydrothermal vents went quiet this year.
+    } Hephaestus denies leaving the forge off.
+gz-boom-1-head = { $species } boom
+gz-boom-1-body = Up { $pct }% on last year. Nobody on Olympus can explain it, so they have stopped trying.
+gz-boom-2-head = Everywhere you look: { $species }
+gz-boom-2-body = Numbers are up { $pct }% this year. Demeter has asked for the recipe.
+gz-quiet-1-head = Nothing happens in sea
+gz-quiet-1-body = Our reporters waited all year for news. The sea did not oblige. Zeus called it "the best year in ages".
+gz-quiet-2-head = Sea: still there
+gz-quiet-2-body = A quiet year under the waves. Olympus suspects the creatures are saving something up.

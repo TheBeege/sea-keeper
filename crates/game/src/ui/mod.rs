@@ -13,6 +13,7 @@ mod codex;
 mod credits;
 mod drawer;
 mod game_menu;
+pub mod gazette;
 mod guide;
 pub mod hide;
 pub mod hscroll;
@@ -172,6 +173,7 @@ impl Plugin for UiPlugin {
                 hscroll::HScrollPlugin,
                 moment::MomentCardPlugin,
                 stats::StatsPlugin,
+                gazette::GazettePlugin,
             ));
     }
 }
