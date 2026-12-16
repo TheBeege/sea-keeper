@@ -1353,3 +1353,10 @@ feed-combo-song = Stirred where the conch sings: the current carries the song, a
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = Choked in a dead zone
 cause-suffocated = A dead zone: rotting bloom used up the oxygen below.
+
+## Needs bubbles over the sea
+scout-untended = Waiting for tended water
+scout-hungry = Food here: { $percent }% of what it needs
+scout-coming = On its way: { $percent }%
+scout-and-more = { $species } and { $count } more
+scout-use = Use { $power }

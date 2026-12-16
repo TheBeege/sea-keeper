@@ -1664,3 +1664,10 @@ feed-combo-song = 在海螺歌声所在处搅动：洋流载着歌声，让它�
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = 在死区中窒息
 cause-suffocated = 死区：腐烂的藻华耗尽了下方的氧气。
+
+## Needs bubbles over the sea
+scout-untended = 等待受照料的水域
+scout-hungry = 此处食物：所需的 { $percent }%
+scout-coming = 正在赶来：{ $percent }%
+scout-and-more = { $species } 等 { $count } 种
+scout-use = 使用{ $power }

@@ -21,4 +21,5 @@ pub mod world;
 pub use defs::*;
 pub use diag::{Cause, Need, Report};
 pub use engine::*;
+pub use rules::{Wait, Waiting};
 pub use world::{SEAFLOOR, SLOTS, World};

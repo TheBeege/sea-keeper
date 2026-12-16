@@ -95,6 +95,41 @@ fn founders_settle_where_poseidon_tends() {
 }
 
 #[test]
+fn waiting_species_say_what_they_need() {
+    let mut s = Sim::new(tended_data(), 3, Start::OpenOcean);
+    for _ in 0..2 * s.ticks_per_season() {
+        s.step();
+    }
+    let idle = s.waiting();
+    assert!(!idle.is_empty(), "nobody is scouting an open sea");
+    assert!(
+        idle.iter().all(|w| w.wait == Wait::Tending),
+        "an untended sea should only ask for tending: {idle:?}"
+    );
+    let home = s.home_col();
+    for _ in 0..s.ticks_per_season() {
+        s.glory = s.glory.max(100.0);
+        let _ = s.queue(Command {
+            power: Power::StirCurrents,
+            col: home,
+        });
+        s.step();
+    }
+    let tended = s.waiting();
+    assert!(
+        tended.iter().any(|w| w.wait != Wait::Tending),
+        "tending changed nothing: {tended:?}"
+    );
+    // Sorted nearest to arriving first.
+    let rank = |w: &Waiting| match w.wait {
+        Wait::Coming => 2,
+        Wait::Food(_) => 1,
+        Wait::Tending => 0,
+    };
+    assert!(tended.windows(2).all(|p| rank(&p[0]) >= rank(&p[1])));
+}
+
+#[test]
 fn data_loads_and_validates() {
     let d = data();
     assert!(d.species.len() >= 65);

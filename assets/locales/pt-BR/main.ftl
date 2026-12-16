@@ -1755,3 +1755,10 @@ feed-combo-song = Você agitou onde a concha canta: a corrente leva o canto, que
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = Sufocado numa zona morta
 cause-suffocated = Uma zona morta: a floração apodrecida esgotou o oxigênio lá embaixo.
+
+## Needs bubbles over the sea
+scout-untended = Esperando água cuidada
+scout-hungry = Comida aqui: { $percent }% do que precisa
+scout-coming = A caminho: { $percent }%
+scout-and-more = { $species } e mais { $count }
+scout-use = Usar { $power }

@@ -1694,3 +1694,10 @@ feed-combo-song = حرّكت التيارات حيث تغني المحارة: ي
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = اختنق في منطقة ميتة
 cause-suffocated = منطقة ميتة: استهلك الازدهار المتعفن الأكسجين في الأسفل.
+
+## Needs bubbles over the sea
+scout-untended = ينتظر مياهًا مُعتنى بها
+scout-hungry = الغذاء هنا: { $percent }٪ مما يحتاجه
+scout-coming = في الطريق: { $percent }٪
+scout-and-more = { $species } و{ $count } غيره
+scout-use = استخدم { $power }

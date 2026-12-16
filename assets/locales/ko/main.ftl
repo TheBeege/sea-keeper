@@ -1664,3 +1664,10 @@ feed-combo-song = 소라고둥이 노래하는 곳을 휘저었습니다. 해류
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = 데드존에서 질식
 cause-suffocated = 데드존: 썩어 가는 대발생이 아래의 산소를 다 써 버렸습니다.
+
+## Needs bubbles over the sea
+scout-untended = 돌본 물을 기다리는 중
+scout-hungry = 이곳의 먹이: 필요량의 { $percent }%
+scout-coming = 오는 중: { $percent }%
+scout-and-more = { $species } 외 { $count }종
+scout-use = { $power } 사용

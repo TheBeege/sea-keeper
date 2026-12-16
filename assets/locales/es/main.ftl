@@ -1755,3 +1755,10 @@ feed-combo-song = Agitaste donde canta la caracola: la corriente lleva el canto 
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = Asfixiado en una zona muerta
 cause-suffocated = Una zona muerta: la floración podrida agotó el oxígeno de abajo.
+
+## Needs bubbles over the sea
+scout-untended = Espera agua atendida
+scout-hungry = Comida aquí: { $percent } % de lo que necesita
+scout-coming = En camino: { $percent } %
+scout-and-more = { $species } y { $count } más
+scout-use = Usar { $power }

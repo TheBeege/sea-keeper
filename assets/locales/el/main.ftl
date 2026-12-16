@@ -1771,3 +1771,10 @@ feed-combo-song = Ανακάτεψες εκεί που τραγουδά το κ�
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = Πνίγηκε σε νεκρή ζώνη
 cause-suffocated = Νεκρή ζώνη: η άνθιση που σαπίζει εξάντλησε το οξυγόνο από κάτω.
+
+## Needs bubbles over the sea
+scout-untended = Περιμένει φροντισμένα νερά
+scout-hungry = Τροφή εδώ: { $percent }% όσης χρειάζεται
+scout-coming = Έρχεται: { $percent }%
+scout-and-more = { $species } και { $count } ακόμη
+scout-use = Χρήση: { $power }

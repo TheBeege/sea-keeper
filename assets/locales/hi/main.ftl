@@ -1683,3 +1683,10 @@ feed-combo-song = आपने वहाँ मथा जहाँ शंख ग
 # Deaths in a dead zone, in the species drawer.
 loss-suffocated = मृत क्षेत्र में दम घुटा
 cause-suffocated = मृत क्षेत्र: सड़ते प्रस्फुटन ने नीचे की ऑक्सीजन खत्म कर दी।
+
+## Needs bubbles over the sea
+scout-untended = देखभाल वाले पानी का इंतज़ार
+scout-hungry = यहाँ भोजन: ज़रूरत का { $percent }%
+scout-coming = आ रहा है: { $percent }%
+scout-and-more = { $species } और { $count } अन्य
+scout-use = { $power } चलाएँ

@@ -28,6 +28,7 @@ mod photo;
 mod power_area;
 mod profile;
 mod saves;
+mod scouts;
 mod settings;
 mod sim_plugin;
 mod steam;
@@ -101,7 +102,11 @@ pub fn main() {
             view::ViewPlugin,
             (ui::UiPlugin, photo::PhotoPlugin),
             (audio::AudioFxPlugin, music::MusicPlugin),
-            (gods::GodsPlugin, power_area::PowerAreaPlugin),
+            (
+                gods::GodsPlugin,
+                power_area::PowerAreaPlugin,
+                scouts::ScoutsPlugin,
+            ),
             settings::SettingsPlugin,
             access::AccessPlugin,
             devshot::DevShotPlugin,

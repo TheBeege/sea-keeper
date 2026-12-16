@@ -3,7 +3,31 @@
 
 use crate::defs::*;
 use crate::diag::Cause;
-use crate::engine::{Food, Sim, SimEvent, SpeciesState};
+use crate::engine::{Food, Power, Sim, SimEvent, SpeciesState};
+
+/// What a scouting species is waiting on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Wait {
+    /// Its food grows only in water nobody has tended.
+    Tending,
+    /// Tended water holds this share of the food it wants.
+    Food(f64),
+    /// It has what it needs and is on its way.
+    Coming,
+}
+
+/// A species scouting for a home: see [`Sim::waiting`].
+#[derive(Clone, Copy, Debug)]
+pub struct Waiting {
+    pub species: usize,
+    /// Where it would settle, or where to tend for it.
+    pub col: usize,
+    pub wait: Wait,
+    /// Share of the scouting done, 0 to 1.
+    pub progress: f64,
+    /// The power that helps it most.
+    pub power: Power,
+}
 use crate::world::{SEAFLOOR, SLOTS, World};
 
 /// Zones along each side of a storm's block.
@@ -14,8 +38,12 @@ impl Sim {
     /// (a square of `attraction_radius` around one column), and that patch's center column.
     /// Founders need a dense patch, so a well-tended corner beats a thin global average.
     pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
+        self.food_patch(s, self.data.world.tend_seasons > 0)
+    }
+
+    /// The best patch for a species' food; with `gate`, only patches Poseidon has tended.
+    fn food_patch(&self, s: usize, gate: bool) -> (f64, usize) {
         let def = &self.data.species[s];
-        let gate = self.data.world.tend_seasons > 0;
         if def.role == Role::Producer && def.energy == Some(Energy::Light) {
             if !gate {
                 return (f64::INFINITY, 0);
@@ -96,6 +124,91 @@ impl Sim {
             }
         }
         best
+    }
+
+    /// Every species scouting the sea for a home, with what it waits on and where.
+    /// Sorted with the nearest to arriving first.
+    pub fn waiting(&self) -> Vec<Waiting> {
+        let gate = self.data.world.tend_seasons > 0;
+        let mut out = Vec::new();
+        for s in 0..self.data.species.len() {
+            if self.rules[s].state != SpeciesState::Eligible {
+                continue;
+            }
+            let (supply, col) = self.food_supply_at(s);
+            let progress =
+                (self.rules[s].attraction / self.attraction_needed(s).max(1) as f64).min(1.0);
+            let (col, wait) = if self.light_fed(s) {
+                if gate && supply == 0.0 {
+                    // Nothing tended yet: drifting spores need Poseidon's hand anywhere.
+                    (self.home_col(), Wait::Tending)
+                } else {
+                    (col, Wait::Coming)
+                }
+            } else {
+                let want = self.attraction_threshold(s).max(1e-12);
+                let ratio = supply / want;
+                if ratio >= 1.0 {
+                    (col, Wait::Coming)
+                } else {
+                    // Richer food in water nobody tends? Then tending there is the answer.
+                    let (wild, best) = if gate {
+                        self.food_patch(s, false)
+                    } else {
+                        (0.0, col)
+                    };
+                    if wild > supply * 1.5 && wild > 0.0 {
+                        (best, Wait::Tending)
+                    } else if supply > 0.0 {
+                        (col, Wait::Food(ratio))
+                    } else {
+                        continue; // No food anywhere yet: nothing to ask of the player.
+                    }
+                }
+            };
+            out.push(Waiting {
+                species: s,
+                col,
+                wait,
+                progress,
+                power: self.helping_power(s),
+            });
+        }
+        out.sort_by(|a, b| {
+            let key = |w: &Waiting| match w.wait {
+                Wait::Coming => 2.0 + w.progress,
+                Wait::Food(r) => 1.0 + r,
+                Wait::Tending => 0.0,
+            };
+            key(b).total_cmp(&key(a))
+        });
+        out
+    }
+
+    fn light_fed(&self, s: usize) -> bool {
+        let def = &self.data.species[s];
+        def.role == Role::Producer && def.energy == Some(Energy::Light)
+    }
+
+    /// The power that most helps a species' food: earth-shake for vent and seep life,
+    /// stirring (which feeds plankton and the grazers above them) for everything else.
+    pub fn helping_power(&self, s: usize) -> Power {
+        let def = &self.data.species[s];
+        let chemo = matches!(def.energy, Some(Energy::Sulfide | Energy::Methane))
+            || def.role == Role::Consumer
+                && self.diets[s].iter().any(|&(f, _)| match f {
+                    Food::Sulfide => true,
+                    Food::Species(j) => matches!(
+                        self.data.species[j].energy,
+                        Some(Energy::Sulfide | Energy::Methane)
+                    ),
+                    Food::Detritus => false,
+                });
+        if chemo {
+            Power::EarthShake
+        } else {
+            Power::StirCurrents
+        }
     }
 
     /// Food supply in the best patch (see [`Sim::food_supply_at`]).
