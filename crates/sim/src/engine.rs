@@ -20,8 +20,11 @@ pub enum SpeciesState {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SpeciesRules {
     pub state: SpeciesState,
-    /// Consecutive seasons the food supply met the attraction threshold.
-    pub attraction_count: u32,
+    /// Seasons' worth of good food so far (fractional: checked every few ticks, and a richer
+    /// patch counts faster). Founders arrive once it reaches [`Sim::attraction_needed`].
+    pub attraction: f64,
+    /// Tick the founders arrived. Settling is judged once a season, counted from this tick.
+    pub arrived_tick: u64,
     /// Halves the food requirement when a once-established species returns.
     pub recolonizing: bool,
     /// Already penalized for being below MVP.
@@ -398,11 +401,10 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 11;
+pub const SAVE_VERSION: u32 = 12;
 
-/// The oldest save version that still loads. Version 10 saves have no history; it starts
-/// when they are loaded.
-pub const OLDEST_SAVE_VERSION: u32 = 10;
+/// The oldest save version that still loads. Version 12 made arrival progress fractional.
+pub const OLDEST_SAVE_VERSION: u32 = 12;
 
 #[derive(Serialize)]
 struct SaveFileOut<'a> {
@@ -418,14 +420,6 @@ struct SaveFile {
     species_ids: Vec<String>,
     sim: Sim,
     history: crate::history::History,
-}
-
-/// A save from before history was kept (version 10).
-#[derive(Deserialize)]
-struct SaveFileV10 {
-    version: u32,
-    species_ids: Vec<String>,
-    sim: Sim,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -449,7 +443,8 @@ impl Sim {
         let rules = (0..n)
             .map(|_| SpeciesRules {
                 state: SpeciesState::Locked,
-                attraction_count: 0,
+                attraction: 0.0,
+                arrived_tick: 0,
                 recolonizing: false,
                 collapsed: false,
                 last_glory: 0.0,
@@ -715,7 +710,7 @@ impl Sim {
             arrivals: (0..self.data.species.len())
                 .filter(|&s| {
                     self.rules[s].state == SpeciesState::Eligible
-                        && self.rules[s].attraction_count + 1 >= self.attraction_needed(s)
+                        && self.rules[s].attraction + 1.0 >= self.attraction_needed(s) as f64
                 })
                 .collect(),
             visitors: self.foretold_visitors(),
@@ -1048,6 +1043,7 @@ impl Sim {
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
+        self.arrivals_step();
         self.check_goals();
         self.olympus_step(from, true);
         self.record_history(first_event, glory);
@@ -1099,6 +1095,7 @@ impl Sim {
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
+        self.arrivals_step();
         lap(7, "season_end", &mut t);
         self.check_goals();
         self.olympus_step(from, true);
@@ -1162,15 +1159,9 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
-        let (species_ids, sim, history) = if version == 10 {
-            let f: SaveFileV10 = postcard::from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, 10);
-            (f.species_ids, f.sim, None)
-        } else {
-            let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, version);
-            (f.species_ids, f.sim, Some(f.history))
-        };
+        let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
+        debug_assert_eq!(f.version, version);
+        let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
         if ids != species_ids {
             return Err(SaveError::SpeciesMismatch);
