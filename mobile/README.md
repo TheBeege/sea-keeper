@@ -4,7 +4,9 @@ The game runs on Android 12+ and iOS/iPadOS 15+, in landscape. The same Rust cod
 everywhere; this folder holds the small native shells.
 
 - `android/`: a GameActivity app (Gradle). CI builds the Rust library with `cargo ndk`, then
-  the APK and the Play App Bundle. See `.github/workflows/android.yml`.
+  the APK and the Play App Bundle. See `.github/workflows/android.yml`. Each GitHub release
+  also gets a release APK to install by hand, `sea-keeper-<version>-android.apk` (the `apk`
+  job in `.github/workflows/release.yml`).
 - `ios/`: `Info.plist` and `make-app.sh`, which builds `Sea Keeper.app` with plain `cargo`
   (no Xcode project). See `.github/workflows/ios.yml`.
 
@@ -36,6 +38,16 @@ Try it on a desktop touch screen with `SEA_KEEPER_TOUCH=1`.
 
 None of these can be done from CI without them.
 
+### The release APK's signing key (free, no account)
+
+Android only installs an update over an app signed with the same key. Until the key below
+exists, each release's APK is signed with a one-off key made in CI, so players must uninstall
+the old version (losing its worlds) before installing a new one. To fix that, do steps 2 and 3
+of the Google Play list below: the same upload key then signs every release APK and the Play
+bundle. Never lose or change it: APKs signed with a new key can't update old installs.
+Apps installed from Google Play are signed by Google instead, so a phone can't switch between
+a Play install and a GitHub APK without uninstalling.
+
 ### Google Play (one-time $25)
 
 1. Create a Google Play developer account at <https://play.google.com/console/signup>.
@@ -46,11 +58,12 @@ None of these can be done from CI without them.
 3. Add these repository secrets (Settings > Secrets and variables > Actions):
    `ANDROID_UPLOAD_KEYSTORE_BASE64` (`base64 -w0 upload.jks`), `ANDROID_UPLOAD_STORE_PASSWORD`,
    `ANDROID_UPLOAD_KEY_ALIAS` (`upload`), `ANDROID_UPLOAD_KEY_PASSWORD`.
-   The next Android workflow run then signs `sea-keeper-android-bundle`.
+   The next Android workflow run then signs `sea-keeper-android-bundle`, and the next
+   release signs its APK.
 4. In Play Console create the app (package `com.thebeege.seakeeper`), turn on Play App
    Signing, and upload the `.aab` to internal testing. Store listing needs a 512 px icon
    (`packaging/icons/sea-keeper.png`), a 1024x500 feature graphic and phone screenshots.
-5. Bump `versionCode` in `android/app/build.gradle` for every upload.
+5. Bump `versionCode` in `android/app/build.gradle` for every upload and every release.
 
 ### Apple App Store ($99 a year)
 

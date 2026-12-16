@@ -23,6 +23,7 @@ on:
       - crates/game/build.rs
       - crates/game/src/steam.rs
       - tools/release_manifest.py
+      - mobile/android/**
   workflow_dispatch:
     inputs:
       publish:
@@ -428,12 +429,107 @@ jobs:
           depot3Id: ${{ vars.STEAM_DEPOT_LINUX }}
           releaseBranch: ${{ github.event_name == 'workflow_dispatch' && inputs.steam_branch || 'beta' }}
 
+  # Android: one APK for phones and tablets (arm64, plus x86_64 for Chromebooks and the
+  # emulator), to install by hand (sideload). Google Play gets the .aab from android.yml.
+  # The APK is signed with the Play upload key when its secrets exist (mobile/README.md), so
+  # each release installs over the last. Without them it is signed with a one-off key made
+  # here, and the release notes say to uninstall the old version first.
+  # The job id matches android.yml's so this restores main's Android build cache.
+  apk:
+    name: Build Android APK
+    needs: check-version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version in build.gradle matches Cargo.toml
+        run: |
+          gradle_version=$(sed -n 's/^ *versionName "\(.*\)"/\1/p' mobile/android/app/build.gradle)
+          if [ "$gradle_version" != "$VERSION" ]; then
+            echo "::error::mobile/android/app/build.gradle versionName is $gradle_version, Cargo.toml is $VERSION"
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.1
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Never saved: release caches are ~6 GB in all and evicted CI's (docs/ci.md).
+          save-if: false
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: Build the game library
+        env:
+          SEA_KEEPER_CRASH_DSN: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_CRASH_DSN || secrets.SEA_KEEPER_CRASH_DSN) || '' }}
+          SEA_KEEPER_ANALYTICS_KEY: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_KEY || secrets.SEA_KEEPER_ANALYTICS_KEY) || '' }}
+          SEA_KEEPER_ANALYTICS_HOST: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_HOST || secrets.SEA_KEEPER_ANALYTICS_HOST) || '' }}
+        run: |
+          # The runner image ships an Android SDK and NDK.
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t x86_64 -P 31 \
+            -o mobile/android/app/src/main/jniLibs \
+            build --release --locked -p sea-keeper --lib
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+      - name: Signing key
+        env:
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ github.event_name != 'pull_request' && secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/release.jks"
+          if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$ks"
+            echo "Signing with the upload key."
+          else
+            # A one-off key: the APK installs, but can't update an install from another release.
+            KEY_ALIAS=oneoff
+            STORE_PASSWORD=$(openssl rand -hex 16)
+            KEY_PASSWORD=$STORE_PASSWORD
+            echo "::add-mask::$STORE_PASSWORD"
+            keytool -genkeypair -keystore "$ks" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -dname "CN=Sea Keeper test build"
+            echo "No upload key secrets: signing with a one-off key."
+          fi
+          {
+            echo "SEA_KEEPER_UPLOAD_KEYSTORE=$ks"
+            echo "SEA_KEEPER_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "SEA_KEEPER_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "SEA_KEEPER_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build the APK
+        working-directory: mobile/android
+        run: gradle --no-daemon assembleRelease
+      - name: Check and name the APK
+        run: |
+          mkdir -p out
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "out/sea-keeper-$VERSION-android.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$apksigner" verify --verbose --print-certs "out/sea-keeper-$VERSION-android.apk"
+          unzip -l "out/sea-keeper-$VERSION-android.apk" | grep -E 'lib/(arm64-v8a|x86_64)/libsea_keeper.so|assets/data/species.mvp.ron'
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pkg-android
+          path: out/*.apk
+          if-no-files-found: error
+
   # Checksums for every file, and latest.json for the game's updater. The game finds the
   # newest release's latest.json at releases/latest/download/latest.json and checks each
   # download against it before installing.
   manifest:
     name: Checksums and update manifest
-    needs: [check-version, build, dmg]
+    needs: [check-version, build, dmg, apk]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -455,12 +551,13 @@ jobs:
   publish:
     name: Publish release
     if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
-    needs: [check-version, build, dmg, manifest]
+    needs: [check-version, build, dmg, apk, manifest]
     runs-on: ubuntu-latest
     env:
       # Same switches as the build and dmg jobs, so the notes only explain warnings that apply.
       WIN_SIGNED: ${{ secrets.AZURE_CLIENT_SECRET != '' && vars.ARTIFACT_SIGNING_ACCOUNT != '' }}
       MAC_NOTARIZED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_API_KEY_P8 != '' }}
+      ANDROID_SIGNED: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -491,10 +588,17 @@ jobs:
           fi
           cat >> notes.md <<'NOTES'
           - **Linux:** the `.deb` (Debian, Ubuntu, Mint) or `.rpm` (Fedora, openSUSE) adds Sea Keeper to your app menu: `sudo apt install ./sea-keeper_*.deb` or `sudo dnf install ./sea-keeper-*.rpm`. The `.tar.gz` runs anywhere with glibc 2.35 or newer. All need Vulkan drivers.
+          NOTES
+          android='- **Android:** the `.apk`, for Android 12 or newer phones and tablets. Open it on your phone or tablet and allow your browser or file app to install unknown apps when asked. Google Play Protect may warn that it doesn'"'"'t know the app: choose **Install anyway**.'
+          if [ "$ANDROID_SIGNED" != true ]; then
+            android="$android"' This test build is signed with a one-off key, so to install a newer version, uninstall this one first (that deletes its worlds).'
+          fi
+          echo "$android" >> notes.md
+          cat >> notes.md <<'NOTES'
 
           The archives keep the `assets` folder next to the executable; leave it there.
 
-          From 0.3.0 on, the game checks for new versions itself and asks before downloading or installing anything (turn it off in **Settings > General**). `SHA256SUMS` lists every file's checksum: check a download with `sha256sum -c SHA256SUMS --ignore-missing`.
+          From 0.3.0 on, the desktop game checks for new versions itself and asks before downloading or installing anything (turn it off in **Settings > General**). `SHA256SUMS` lists every file's checksum: check a download with `sha256sum -c SHA256SUMS --ignore-missing`.
           NOTES
           cat notes.md
       - uses: softprops/action-gh-release@v3
