@@ -1265,6 +1265,9 @@ fn eager_gods() -> GameData {
     for g in &mut d.gods.gods {
         g.chance = 1.0;
     }
+    // However empty the sea.
+    d.gods.crowd_min = 1.0;
+    d.gods.crowd_max = 1.0;
     d
 }
 
@@ -1299,6 +1302,44 @@ fn all_twelve_gods_have_pranks() {
         );
         assert!(g.meddle.is_some(), "{} has no meddle", g.id);
     }
+}
+
+/// A god called to empty water drifts toward the nearest life rather than hovering over nothing.
+#[test]
+fn gods_drift_from_empty_water_to_life() {
+    let mut d = eager_gods();
+    d.gods.gods.retain(|g| g.id == "zeus");
+    let mut s = Sim::new(d, 3, Start::Vents);
+    s.run(s.ticks_per_season() * 8);
+    let cols = s.world.columns.len();
+    let empty = (0..cols)
+        .min_by(|&a, &b| animals_near(&s, a, 1).total_cmp(&animals_near(&s, b, 1)))
+        .unwrap();
+    assert!(animals_near(&s, empty, 1) < s.data.gods.min_life);
+    s.olympus.visit = None;
+    s.olympus.quiet = 0;
+    let from = s.events.len();
+    s.events.push(SimEvent::Storm { col: empty });
+    s.olympus_step_for_tests(from);
+    let v = s.olympus.visit.as_ref().expect("Zeus comes for the storm");
+    assert_ne!(v.col, empty);
+    assert!(
+        animals_near(&s, v.col, 1) >= s.data.gods.min_life,
+        "Zeus hovers where there's life"
+    );
+}
+
+/// The more species have settled, the likelier a visit.
+#[test]
+fn busier_seas_draw_more_visits() {
+    let mut s = Sim::new(data(), 3, Start::Vents);
+    let quiet = s.crowd();
+    for i in 0..s.data.species.len() {
+        s.rules[i].state = SpeciesState::Established;
+    }
+    let busy = s.crowd();
+    assert!(quiet < 1.0 && busy > quiet, "{quiet} -> {busy}");
+    assert!(busy <= s.data.gods.crowd_max);
 }
 
 /// A species settling brings the god that waits for it, but a picky god stays home until
@@ -1620,22 +1661,32 @@ fn prank_and_offering_challenges_count() {
 #[test]
 #[ignore]
 fn visit_rates() {
-    let (mut all_pranks, mut all_meddles) = (0, 0);
+    let (mut all_visits, mut all_empty, mut all_pranks, mut all_meddles) = (0, 0, 0, 0);
     for start in [
         Start::Vents,
         Start::OpenOcean,
         Start::Kelp,
         Start::Reef,
         Start::Seeps,
+        Start::Polar,
     ] {
         for seed in 7..11 {
             let mut s = Sim::new(data(), seed, start);
-            let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
+            let (mut visits, mut empty, mut ready, mut first_ready, mut meddles) =
+                (0, 0, 0, None, 0);
+            let (mut crowd, mut first_visit) = (0, None);
             for _ in 0..(s.ticks_per_season() * 60) {
                 s.step();
                 for e in s.drain_events() {
                     match e {
-                        SimEvent::GodVisits { .. } => visits += 1,
+                        SimEvent::GodVisits { col, .. } => {
+                            visits += 1;
+                            first_visit.get_or_insert(s.tick / s.ticks_per_season());
+                            crowd += s.established_count();
+                            if animals_near(&s, col, 1) < 1.0 {
+                                empty += 1;
+                            }
+                        }
                         SimEvent::PrankReady { .. } => {
                             ready += 1;
                             first_ready.get_or_insert(s.tick / s.ticks_per_season());
@@ -1646,15 +1697,38 @@ fn visit_rates() {
                     }
                 }
             }
+            all_visits += visits;
+            all_empty += empty;
             all_pranks += ready;
             all_meddles += meddles;
             println!(
-                "{start:?} seed {seed}: {visits} visits, {ready} pranks, first in season \
-                 {first_ready:?}, {meddles} meddles"
+                "{start:?} seed {seed}: {visits} visits ({empty} empty, avg {:.1} species, first \
+                 in season {first_visit:?}), \
+                 {ready} pranks, first in season {first_ready:?}, {meddles} meddles, \
+                 {} species at the end",
+                crowd as f64 / visits.max(1) as f64,
+                s.established_count()
             );
         }
     }
-    println!("all: {all_pranks} pranks, {all_meddles} meddles");
+    println!(
+        "all: {all_visits} visits ({all_empty} empty), {all_pranks} pranks, {all_meddles} meddles"
+    );
+}
+
+/// Animal (non-producer) biomass within `r` zones of `col`.
+fn animals_near(s: &Sim, col: usize, r: i32) -> f64 {
+    let w = &s.world;
+    w.within(col, r)
+        .iter()
+        .flat_map(|&(c, _)| (0..SLOTS).map(move |slot| World::cell_index(c, slot)))
+        .map(|cell| {
+            (0..w.n_species)
+                .filter(|&sp| s.data.species[sp].role != Role::Producer)
+                .map(|sp| w.pop(cell, sp))
+                .sum::<f64>()
+        })
+        .sum()
 }
 
 // ---- World history ----
@@ -1952,4 +2026,76 @@ fn starving_animal_is_hungry() {
         causes.iter().all(|c| *c == Some(Cause::Hunger)),
         "{causes:?}"
     );
+}
+
+/// Open a vent with Earth-shake at `col`, whatever the cooldown and Glory.
+fn shake(s: &mut Sim, col: usize) {
+    s.glory = 1e6;
+    s.cooldowns = vec![0; sim::Power::COUNT];
+    s.apply_now(Command {
+        power: Power::EarthShake,
+        col,
+    })
+    .unwrap();
+}
+
+#[test]
+fn settled_vent_life_reaches_a_far_new_vent() {
+    let mut s = Sim::new(data(), 7, Start::Vents);
+    let tps = s.ticks_per_season();
+    s.run(tps * 8);
+    let start = s.world.vents[0].col;
+    let (sx, sy) = s.world.col_xy(start);
+    // The deep column farthest from the starting vent.
+    let far = (0..s.world.columns.len())
+        .filter(|&c| s.world.columns[c].depth > 2000.0)
+        .max_by_key(|&c| {
+            let (x, y) = s.world.col_xy(c);
+            x.abs_diff(sx).max(y.abs_diff(sy))
+        })
+        .unwrap();
+    let (fx, fy) = s.world.col_xy(far);
+    assert!(
+        fx.abs_diff(sx).max(fy.abs_diff(sy)) >= 8,
+        "map too small for the test"
+    );
+    shake(&mut s, far);
+    let b = s.species_index("sulfur_bacteria").unwrap();
+    let mut spread = false;
+    for _ in 0..tps * 8 {
+        s.step();
+        spread |= s
+            .drain_events()
+            .iter()
+            .any(|e| matches!(e, SimEvent::Spread { species, .. } if *species == b));
+    }
+    assert!(spread, "no Spread event for sulfur bacteria");
+    let near: f64 = s
+        .world
+        .within(far, 1)
+        .iter()
+        .map(|&(c, _)| s.world.pop(World::cell_index(c, SEAFLOOR), b))
+        .sum();
+    assert!(near > 0.0, "sulfur bacteria never reached the new vent");
+}
+
+#[test]
+fn heat_from_neighbouring_vents_does_not_stack() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let w = s.world.width;
+    let mid = s.world.ridge_column();
+    // Vents on both sides of `mid`, none on it.
+    shake(&mut s, mid - 1);
+    shake(&mut s, mid + 1);
+    s.step();
+    let slot = s.world.deepest_water_slot(mid).unwrap();
+    let base = s.data.world.band_temperature[slot];
+    let t = s.world.cells[World::cell_index(mid, SEAFLOOR)].temperature;
+    let one = s.data.world.vent_heat_neighbor;
+    assert!(
+        (t - base - one).abs() < 0.5,
+        "zone between two vents is {t:.1} C, expected {:.1} C",
+        base + one
+    );
+    assert!(mid % w >= 1);
 }

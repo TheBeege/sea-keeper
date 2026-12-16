@@ -363,6 +363,17 @@ pub struct WorldConfig {
     /// Falls back to `attraction_seasons` where zero.
     #[serde(default)]
     pub tier_attraction_seasons: [u32; TIERS],
+    /// Seasons of good food a settled species needs before it reaches a new, empty vent, seep or
+    /// whale fall (index = tier). Like real vent larvae, they come on deep currents.
+    #[serde(default = "spread_default")]
+    pub spread_seasons: [u32; TIERS],
+    /// Animals (tier 2 and up) wait one more season for every this many columns between the
+    /// new spot and their nearest population. Microbes are everywhere in deep water and skip it.
+    #[serde(default = "spread_zones_default")]
+    pub spread_zones_per_season: u32,
+    /// Most extra seasons the distance can add.
+    #[serde(default = "four")]
+    pub spread_max_distance_seasons: u32,
     /// Methane a cold seep leaks into its seafloor cell per tick (neighbors get a third).
     /// Seeps never die: slow and steady, unlike vents.
     #[serde(default)]
@@ -435,6 +446,14 @@ fn one() -> f64 {
 
 fn two() -> i32 {
     2
+}
+
+fn spread_default() -> [u32; TIERS] {
+    [1, 1, 2, 3, 4, 4, 4]
+}
+
+fn spread_zones_default() -> u32 {
+    15
 }
 
 fn ones() -> [f64; TIERS] {

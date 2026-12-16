@@ -401,7 +401,24 @@ fn spawn_hud(
                     ..default()
                 })
                 .with_children(|v| {
-                    v.spawn((SeasonText, heading("", 14.0, INK)));
+                    // Every season and moon phase sits in one grid cell, hidden, so the cell
+                    // is as wide as the longest line in this language and the chip never
+                    // changes size as the seasons turn. The HUD respawns on a language change.
+                    v.spawn(Node {
+                        display: Display::Grid,
+                        ..default()
+                    })
+                    .with_children(|g| {
+                        let cell = || Node {
+                            grid_row: GridPlacement::start(1),
+                            grid_column: GridPlacement::start(1),
+                            ..default()
+                        };
+                        g.spawn((SeasonText, heading("", 14.0, INK), cell()));
+                        for line in season_line_sizes() {
+                            g.spawn((heading(line, 14.0, INK), cell(), Visibility::Hidden));
+                        }
+                    });
                     v.spawn((
                         Node {
                             width: px(150),
@@ -896,6 +913,41 @@ fn power_tile(
 // Keeping it current
 // ---------------------------------------------------------------------------------------
 
+/// The top bar's time line, such as "Spring, year 3 · Waning moon".
+fn season_line(season: Season, year: u32, moon: sim::MoonPhase) -> String {
+    let moon = t(match moon {
+        sim::MoonPhase::New => "moon-new",
+        sim::MoonPhase::Waxing => "moon-waxing",
+        sim::MoonPhase::Full => "moon-full",
+        sim::MoonPhase::Waning => "moon-waning",
+    });
+    tf(
+        "top-season",
+        &targs! { "season" => i18n::season(season), "year" => year as i64 },
+    ) + " · "
+        + &moon
+}
+
+/// The year the time line is sized for. Later years still show, and widen the line.
+const SEASON_SIZE_YEAR: u32 = 999;
+
+/// Every time line the top bar can show (at a three-digit year), to size its cell.
+fn season_line_sizes() -> Vec<String> {
+    use sim::MoonPhase::*;
+    let mut lines = Vec::new();
+    for season in [
+        Season::Spring,
+        Season::Summer,
+        Season::Autumn,
+        Season::Winter,
+    ] {
+        for moon in [New, Waxing, Full, Waning] {
+            lines.push(season_line(season, SEASON_SIZE_YEAR, moon));
+        }
+    }
+    lines
+}
+
 fn set_text(t: &mut Text, s: String) {
     if t.0 != s {
         t.0 = s;
@@ -971,21 +1023,8 @@ fn update_status(
             ),
         );
     }
-    let moon = t(match s.moon_phase() {
-        sim::MoonPhase::New => "moon-new",
-        sim::MoonPhase::Waxing => "moon-waxing",
-        sim::MoonPhase::Full => "moon-full",
-        sim::MoonPhase::Waning => "moon-waning",
-    });
     for mut t in texts.p2().iter_mut() {
-        set_text(
-            &mut t,
-            tf(
-                "top-season",
-                &targs! { "season" => i18n::season(s.season()), "year" => s.year() as i64 },
-            ) + " · "
-                + &moon,
-        );
+        set_text(&mut t, season_line(s.season(), s.year(), s.moon_phase()));
     }
     let count = |f: fn(&SpeciesState) -> bool| s.rules.iter().filter(|r| f(&r.state)).count();
     let settled = count(|st| *st == SpeciesState::Established);
@@ -1170,7 +1209,7 @@ fn aim_tooltip(
     ui_scale: Res<UiScale>,
     icons: Res<Icons>,
     mut tip: Query<(Entity, &mut Node, &mut BorderColor), With<AimTip>>,
-    mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64)>>,
+    mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64, bool)>>,
 ) {
     let Ok((entity, mut node, mut border)) = tip.single_mut() else {
         return;
@@ -1219,6 +1258,8 @@ fn aim_tooltip(
         Some(col),
         ok,
         s.tick / s.ticks_per_season().max(1),
+        // Ice comes and goes mid-season; redraw so the "Iced over" chip keeps up.
+        s.world.columns[col].ice,
     );
     if last.as_ref() == Some(&key) {
         return;
@@ -1295,6 +1336,7 @@ fn aim_tooltip(
                 .collect::<std::collections::BTreeSet<_>>()
                 .len();
             let vent = w.vents.iter().any(|v| v.col == col && v.active);
+            let ice = w.columns[col].ice;
             commands.entity(entity).with_children(|c| {
                 c.spawn(heading(
                     tf("hover-zone", &targs! { "x" => cx as i64, "y" => cy as i64 }),
@@ -1309,6 +1351,9 @@ fn aim_tooltip(
                     12.0,
                     BODY,
                 ));
+                if ice {
+                    c.spawn(chip(t("zone-chip-ice"), ICE, false));
+                }
                 if vent {
                     c.spawn(chip(t("zone-chip-vent"), ORANGE, false));
                 }

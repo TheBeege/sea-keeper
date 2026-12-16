@@ -5,7 +5,7 @@ language-name = Português
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = O mar está vazio e o Olimpo está rindo. Você não pode dar ordens nem a um único peixe, mas pode sacudir o fundo do mar, agitar as correntes e semear as águas. Crie as condições, e a vida virá.
+menu-intro = O mar está vazio e o Olimpo está rindo. Vamos resolver as duas coisas.
 menu-controls =
     Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
@@ -147,6 +147,7 @@ flavor-summer = Verão. Hélio está com força total e a água da superfície f
 flavor-autumn = Perséfone desce de novo. A água começa a se misturar outra vez.
 flavor-winter = Inverno. Deméter está emburrada, e as tempestades agitam as profundezas.
 feed-arrived = Tritão sopra a concha: { $species } à vista! Mantenha-os alimentados até se estabelecerem.
+feed-spread = Levados pelas correntes profundas, { $species } encontraram um novo lar.
 feed-established = { $species } se sentiu em casa. O Olimpo está levemente impressionado.
 feed-failed = { $species } desistiu e foi embora. Faltou alguma coisa: comida, calor ou espaço.
 feed-collapsed = { $species } está despencando. Zeus está rindo tanto que deixou cair um raio.
@@ -621,6 +622,7 @@ drawer-pick-species = Escolha uma espécie numa zona, no registro ou no códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidade
 zone-chip-vent = Fonte ativa
+zone-chip-ice = Coberto de gelo
 zone-chip-seep = Exsudação
 zone-chip-seep-dormant = Exsudação adormecida
 zone-life-count =
@@ -658,6 +660,7 @@ log-show-me = Me mostra
 log-about = Espécie
 log-season = Nova estação: { $season }
 log-arrived = { $species } avistados
+log-spread = { $species } encontraram um novo lar
 log-established = { $species } estabelecidos
 log-failed = { $species } foram embora
 log-collapsed = { $species } despencando
@@ -1074,8 +1077,8 @@ prank-osedax_mail-line = Foi mal, comemos sua correspondência.
 prank-osedax_mail = Os vermes-de-osso comeram a baleia de Hades antes que ele pudesse abri-la. Os vermes Osedax não têm boca nem intestino: enfiam raízes no osso e deixam bactérias dentro deles digerirem tudo.
 prank-lanternfish_glow-line = Quem precisa do sol?
 prank-lanternfish_glow = Ao anoitecer, os peixes-lanterna subiram e iluminaram o mar inteiro sem nenhuma ajuda de Hélio. Cerca de três em cada quatro animais do oceano aberto conseguem produzir a própria luz, e as camadas de peixes-lanterna e outros bichinhos são tão densas que os primeiros sonares as confundiram com um falso fundo.
-prank-copepod_blush-line = Não é por você, Selene.
-prank-copepod_blush = Os copépodes subiram para o luar e Selene ficou vermelha. Tritão teve de explicar que eles sobem toda noite para comer e descem antes do amanhecer para se esconder dos peixes. É a maior migração diária de animais da Terra.
+prank-copepod_snub-line = Abaixa essa luz, Selene. Fui.
+prank-copepod_snub = Selene surgiu cheia e brilhante para a sua grande noite, e os copépodes afundaram até sumir de vista, deixando-a brilhar sobre um mar vazio. No escuro inverno ártico, os copépodes e outros bichinhos marcam suas subidas e descidas pela lua, e quando ela está cheia o enxame inteiro desce uns 50 metros para se esconder dos peixes que caçam ao luar.
 prank-leatherback_fans-line = Nhac. Seu fã-clube.
 prank-leatherback_fans = A tartaruga-de-couro comeu o fã-clube de águas-vivas-da-lua de Selene, uma por uma. Tartarugas-de-couro vivem quase só de águas-vivas, e a garganta delas é forrada de espinhos voltados para trás para nada escapar.
 prank-coral_party-line = Tá, essa É por você.
@@ -1718,3 +1721,8 @@ zone-trend-up = Crescendo
 zone-trend-down = Encolhendo
 legend-fit = Bom lar para { $species }
 sp-show-fit = Mostrar onde iria bem
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plâncton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

@@ -73,6 +73,11 @@ pub enum SimEvent {
     Established {
         species: usize,
     },
+    /// A settled species reached a new vent, seep or whale fall away from its others.
+    Spread {
+        species: usize,
+        col: usize,
+    },
     /// A species that had died out has settled again (sent right after its `Established`).
     Returned {
         species: usize,
@@ -211,6 +216,20 @@ pub struct Wind {
     pub ticks: u32,
 }
 
+/// A power the player used that is still working, so the game can show its area until it
+/// wears off and say what changed there since.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Cast {
+    pub power: Power,
+    pub col: usize,
+    pub radius: i32,
+    pub tick: u64,
+    /// The tick the power stops working.
+    pub until: u64,
+    /// Plankton and grazers (tiers 1 and 2) in the area when it was used.
+    pub base: [f64; 2],
+}
+
 /// The moon's phase, one step per tick through the lunar cycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MoonPhase {
@@ -338,6 +357,9 @@ pub struct Sim {
     pub wind: Option<Wind>,
     /// Visiting gods and the pranks played on them.
     pub olympus: crate::gods::Olympus,
+    /// Powers still working, oldest first.
+    #[serde(default)]
+    pub casts: Vec<Cast>,
     pub rng: ChaCha8Rng,
     /// Population and Glory over time, and the timeline. Saved after the rest of the sim (see
     /// [`Sim::save`]) so saves from before it existed still load.
@@ -345,6 +367,10 @@ pub struct Sim {
     pub history: crate::history::History,
     #[serde(skip)]
     pub pending: Vec<Command>,
+    /// Settled species on their way to a new, empty spot: (spot column, species, good
+    /// seasons so far). Not saved: after a load the wait starts again, a few seasons at most.
+    #[serde(skip)]
+    pub(crate) spreading: Vec<(usize, usize, u32)>,
     #[serde(skip)]
     pub events: Vec<SimEvent>,
     /// Per-species diet, resolved to indices once.
@@ -460,9 +486,11 @@ impl Sim {
             forecast: None,
             wind: None,
             olympus: crate::gods::Olympus::default(),
+            casts: Vec::new(),
             rng,
             history: Default::default(),
             pending: Vec::new(),
+            spreading: Vec::new(),
             events: Vec::new(),
             diets: Vec::new(),
             suit: Vec::new(),
@@ -723,6 +751,54 @@ impl Sim {
         Ok(())
     }
 
+    /// Remember a power that keeps working after the click. Powers that act at once count
+    /// as working for one season, the time their change takes to show in the life there.
+    fn note_cast(&mut self, power: Power, col: usize, def: &PowerDef) {
+        let radius = match power {
+            Power::AeolusWinds | Power::Proteus => return,
+            _ => def.radius,
+        };
+        let ticks = match power {
+            Power::EarthShake
+            | Power::SerpentineVent
+            | Power::RaiseSeabed
+            | Power::ShrugShelf
+            | Power::SeedWaters => self.ticks_per_season(),
+            _ => def.duration_ticks as u64,
+        };
+        if ticks == 0 {
+            return;
+        }
+        self.casts.retain(|c| !(c.power == power && c.col == col));
+        self.casts.push(Cast {
+            power,
+            col,
+            radius,
+            tick: self.tick,
+            until: self.tick + ticks,
+            base: self.life_near(col, radius),
+        });
+    }
+
+    /// Plankton and grazers (tiers 1 and 2) within `radius` zones of `col`.
+    pub fn life_near(&self, col: usize, radius: i32) -> [f64; 2] {
+        let n = self.world.n_species;
+        let mut out = [0.0; 2];
+        for (c, _) in self.world.within(col, radius) {
+            for slot in 0..crate::world::SLOTS {
+                let cell = World::cell_index(c, slot);
+                for s in 0..n {
+                    match self.data.species[s].tier {
+                        1 => out[0] += self.world.pop(cell, s),
+                        2 => out[1] += self.world.pop(cell, s),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        out
+    }
+
     pub fn power_def(&self, power: Power) -> &PowerDef {
         crate::data::power_def(&self.data.powers, power)
     }
@@ -819,6 +895,7 @@ impl Sim {
             col: cmd.col,
         });
         self.powers_used[cmd.power.index()] = true;
+        self.note_cast(cmd.power, cmd.col, &def);
         if let Some(n) = self.power_uses.get_mut(cmd.power.index()) {
             *n += 1;
         }
@@ -976,6 +1053,8 @@ impl Sim {
         self.movement_step();
         self.cleanup_step();
         self.tick += 1;
+        let now = self.tick;
+        self.casts.retain(|c| c.until > now);
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }

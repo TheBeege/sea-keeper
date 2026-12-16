@@ -5,7 +5,7 @@ language-name = 简体中文
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
+menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。这两件事，我们一起解决。
 menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
     { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
@@ -139,6 +139,7 @@ flavor-summer = 夏天到了。赫利俄斯火力全开，表层海水变得平�
 flavor-autumn = 珀耳塞福涅又回冥界去了。海水开始重新混合。
 flavor-winter = 冬天到了。得墨忒耳在生闷气，风暴搅动着深海。
 feed-arrived = 特里同吹响海螺：发现{ $species }！好好喂着，直到它们定居下来。
+feed-spread = { $species }随深海洋流漂来，找到了新家。
 feed-established = { $species }已经安家落户。奥林匹斯有点刮目相看。
 feed-failed = { $species }放弃并离开了。缺了点什么：食物、温度，或者空间。
 feed-collapsed = { $species }数量正在崩溃。宙斯笑得太厉害，把雷霆都掉了。
@@ -597,6 +598,7 @@ drawer-pick-species = 从区域、日志或图鉴中选一个物种。
 zone-title = 区域 { $x }, { $y }
 zone-depth = 深 { $depth } 米
 zone-chip-vent = 活跃喷口
+zone-chip-ice = 冰封
 zone-chip-seep = 冷泉
 zone-chip-seep-dormant = 休眠冷泉
 zone-life-count = { $count } 种
@@ -630,6 +632,7 @@ log-show-me = 带我去
 log-about = 物种
 log-season = { $season }开始
 log-arrived = 发现{ $species }
+log-spread = { $species }找到了新家
 log-established = { $species }定居了
 log-failed = { $species }离开了
 log-collapsed = { $species }数量暴跌
@@ -1020,8 +1023,8 @@ prank-osedax_mail-line = 抱歉，我们把你的信吃了。
 prank-osedax_mail = 食骨蠕虫在哈迪斯拆开之前就把他的鲸吃掉了。食骨蠕虫没有嘴也没有肠子：它们把根扎进骨头里，让体内的细菌来消化。
 prank-lanternfish_glow-line = 谁还需要太阳？
 prank-lanternfish_glow = 黄昏时灯笼鱼游了上来，没靠赫利俄斯就照亮了整片海。大洋中约四分之三的动物能自己发光，灯笼鱼和其他小动物组成的水层密得连早期声呐都把它误认成了假海底。
-prank-copepod_blush-line = 不是为了你，塞勒涅。
-prank-copepod_blush = 桡足类游进月光里，塞勒涅脸红了。特里同只好解释：它们每晚上来吃东西，天亮前再下去躲鱼。这是地球上规模最大的动物每日迁徙。
+prank-copepod_snub-line = 塞勒涅，调暗点，我们撤了。
+prank-copepod_snub = 塞勒涅满月高挂，正想大出风头，桡足类却沉到看不见的地方，让她独自照着一片空荡荡的海。在漆黑的北极冬季，桡足类和其他小动物跟着月亮上下迁移；满月时，整群会下沉约50米，躲开借着月光捕猎的鱼。
 prank-leatherback_fans-line = 啊呜，你的粉丝团。
 prank-leatherback_fans = 棱皮龟把塞勒涅的海月水母粉丝团一只一只吃掉了。棱皮龟几乎只吃水母，喉咙里长满朝后的刺，什么都溜不出去。
 prank-coral_party-line = 好吧，这次真是为了你。
@@ -1630,3 +1633,8 @@ zone-trend-up = 增长
 zone-trend-down = 减少
 legend-fit = { $species }的适宜家园
 sp-show-fit = 显示它能过得好的地方
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 浮游植物
+cast-grazers = 食草动物
+cast-change = { $who } { $pct }

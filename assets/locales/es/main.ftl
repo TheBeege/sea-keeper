@@ -5,7 +5,7 @@ language-name = Español
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
+menu-intro = El mar está vacío y el Olimpo se ríe. Arreglemos las dos cosas.
 menu-controls =
     Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausa  |  { $speed } velocidad  |  { $overlay } capas
@@ -147,6 +147,7 @@ flavor-summer = Verano. Helios está en plena forma y el agua de la superficie s
 flavor-autumn = Perséfone vuelve a bajar. El agua empieza a mezclarse otra vez.
 flavor-winter = Invierno. Deméter está de morros y las tormentas revuelven las profundidades.
 feed-arrived = Tritón toca la caracola: ¡se avistó { $species }! Mantenlas alimentadas hasta que se asienten.
+feed-spread = Llevados por las corrientes profundas, { $species } encontraron un nuevo hogar.
 feed-established = { $species } se instaló como en casa. El Olimpo está levemente impresionado.
 feed-failed = { $species } se rindió y se fue. Faltaba algo: comida, calor o espacio.
 feed-collapsed = { $species } se está desplomando. Zeus se ríe tanto que se le cayó un rayo.
@@ -621,6 +622,7 @@ drawer-pick-species = Elige una especie en una zona, el registro o el códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidad
 zone-chip-vent = Fumarola activa
+zone-chip-ice = Cubierto de hielo
 zone-chip-seep = Rezumadero
 zone-chip-seep-dormant = Rezumadero dormido
 zone-life-count =
@@ -658,6 +660,7 @@ log-show-me = Muéstramelo
 log-about = Especie
 log-season = Nueva estación: { $season }
 log-arrived = { $species } a la vista
+log-spread = { $species } encontraron un nuevo hogar
 log-established = { $species } asentados
 log-failed = { $species } se fueron
 log-collapsed = { $species } en caída
@@ -1074,8 +1077,8 @@ prank-osedax_mail-line = Perdona, nos comimos tu correo.
 prank-osedax_mail = Los gusanos de los huesos se comieron la ballena de Hades antes de que pudiera abrirla. Los gusanos Osedax no tienen boca ni intestino: hunden raíces en el hueso y dejan que las bacterias de su interior lo digieran.
 prank-lanternfish_glow-line = ¿Quién necesita el sol?
 prank-lanternfish_glow = Al anochecer subieron los peces linterna e iluminaron todo el mar sin ayuda de Helios. Unos tres de cada cuatro animales del océano abierto pueden producir su propia luz, y las capas de peces linterna y otros animalitos son tan densas que los primeros sonares las confundieron con un falso fondo.
-prank-copepod_blush-line = No es por ti, Selene.
-prank-copepod_blush = Los copépodos subieron a la luz de la luna y Selene se sonrojó. Tritón tuvo que explicarle que suben cada noche a comer y bajan antes del alba para esconderse de los peces. Es la mayor migración diaria de animales de la Tierra.
+prank-copepod_snub-line = Bájale, Selene. Nos vamos.
+prank-copepod_snub = Selene salió llena y brillante para su gran noche, y los copépodos se hundieron hasta perderse de vista, dejándola brillar sobre un mar vacío. En el oscuro invierno ártico, los copépodos y otros animalitos marcan sus subidas y bajadas por la luna, y cuando está llena todo el enjambre baja unos 50 metros para esconderse de los peces que cazan a la luz de la luna.
 prank-leatherback_fans-line = Ñam. Tu club de fans.
 prank-leatherback_fans = La tortuga laúd se comió el club de fans de medusas lunares de Selene, una por una. Las tortugas laúd viven casi solo de medusas, y su garganta está cubierta de púas que apuntan hacia atrás para que nada se escape.
 prank-coral_party-line = Vale, esta SÍ es por ti.
@@ -1718,3 +1721,8 @@ zone-trend-up = Creciendo
 zone-trend-down = Menguando
 legend-fit = Buen hogar para { $species }
 sp-show-fit = Mostrar dónde le iría bien
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plancton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

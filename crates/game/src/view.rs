@@ -443,40 +443,23 @@ fn build_scene(
             Visibility::Hidden,
         ));
     }
-    // Sea ice floes over the polar sea: a few irregular slabs per zone, packed close.
+    // Pack ice over the polar sea: one field of floes per zone, laid on a grid that runs across
+    // the map so neighbouring zones join up into one sheet.
     if let Some(p) = &sim.0.data.world.polar {
         let rows = (p.rows * world.height as f64).ceil() as usize;
-        let ice_mat = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.88, 0.95, 1.0),
-            perceptual_roughness: 0.55,
-            reflectance: 0.3,
-            ..default()
-        });
-        let floes: Vec<Handle<Mesh>> = (3..7)
-            .map(|n| meshes.add(Cylinder::new(0.5, 1.0).mesh().resolution(n + 2)))
-            .collect();
-        let mut rng = art::meshgen::Rng(9001);
+        let ice_mat = still(&mut sea, 1.0, 0.55);
         for col in 0..world.columns.len().min(rows * world.width) {
             if !world.cells[World::cell_index(col, 0)].exists {
                 continue;
             }
-            let c = col_center(world, col);
-            let k = 2 + (col % 2);
-            for i in 0..k {
-                let a = i as f32 / k as f32 * std::f32::consts::TAU + rng.r(0.0, 1.0);
-                let off = Vec3::new(a.cos(), 0.0, a.sin()) * COL * rng.r(0.08, 0.28);
-                let s = COL * rng.r(0.5, 0.72);
-                let mesh = floes[(col + i) % floes.len()].clone();
-                commands.spawn((
-                    SeaIce(col),
-                    Mesh3d(mesh),
-                    MeshMaterial3d(ice_mat.clone()),
-                    Transform::from_translation(c + off + Vec3::Y * rng.r(0.05, 0.2))
-                        .with_rotation(Quat::from_rotation_y(rng.r(0.0, 6.3)))
-                        .with_scale(Vec3::new(s, rng.r(0.25, 0.45), s * rng.r(0.7, 1.0))),
-                    Visibility::Hidden,
-                ));
-            }
+            let (zx, zy) = world.col_xy(col);
+            commands.spawn((
+                SeaIce(col),
+                Mesh3d(meshes.add(scenery::pack_ice(COL, zx, zy))),
+                MeshMaterial3d(ice_mat.clone()),
+                Transform::from_translation(col_center(world, col)),
+                Visibility::Hidden,
+            ));
         }
     }
     let size = Vec2::new(world.width as f32 * COL, world.height as f32 * COL);
