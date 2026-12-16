@@ -76,6 +76,11 @@ pub enum SimEvent {
     Established {
         species: usize,
     },
+    /// A settled species reached a new vent, seep or whale fall away from its others.
+    Spread {
+        species: usize,
+        col: usize,
+    },
     /// A species that had died out has settled again (sent right after its `Established`).
     Returned {
         species: usize,
@@ -398,6 +403,10 @@ pub struct Sim {
     pub history: crate::history::History,
     #[serde(skip)]
     pub pending: Vec<Command>,
+    /// Settled species on their way to a new, empty spot: (spot column, species, good
+    /// seasons so far). Not saved: after a load the wait starts again, a few seasons at most.
+    #[serde(skip)]
+    pub(crate) spreading: Vec<(usize, usize, u32)>,
     #[serde(skip)]
     pub events: Vec<SimEvent>,
     /// Per-species diet, resolved to indices once.
@@ -509,6 +518,7 @@ impl Sim {
             rng,
             history: Default::default(),
             pending: Vec::new(),
+            spreading: Vec::new(),
             events: Vec::new(),
             diets: Vec::new(),
             suit: Vec::new(),

@@ -1,6 +1,8 @@
 """Draw the Sea Keeper app icon (a golden trident over deep water) for the installers.
 
-Writes packaging/icons/sea-keeper.png (512 px, Linux), sea-keeper.ico (Windows),
+Writes packaging/icons/sea-keeper.png (512 px), packaging/icons/hicolor/<n>x<n>/sea-keeper.png
+(Linux icon theme sizes; the 256 px one is also the game's window icon), sea-keeper.ico (Windows,
+embedded in the .exe by crates/game/build.rs and used by the MSI),
 sea-keeper.icns (macOS), sea-keeper-ios.png (1024 px, iOS) and the Android launcher icons in
 mobile/android/app/src/main/res. Needs Pillow: `python3 tools/gen_icon.py`.
 """
@@ -95,6 +97,11 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
         icon.resize((px, px), Image.LANCZOS).save(d / "ic_launcher.png", optimize=True)
     icon.resize((512, 512), Image.LANCZOS).save(OUT / "sea-keeper.png", optimize=True)
+    # Linux icon theme sizes, installed by the .deb and .rpm into /usr/share/icons/hicolor.
+    for px in (32, 48, 64, 128, 256):
+        d = OUT / "hicolor" / f"{px}x{px}"
+        d.mkdir(parents=True, exist_ok=True)
+        icon.resize((px, px), Image.LANCZOS).save(d / "sea-keeper.png", optimize=True)
     icon.save(OUT / "sea-keeper.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     icon.save(OUT / "sea-keeper.icns")
     print("wrote", *(p.name for p in sorted(OUT.iterdir())))

@@ -44,6 +44,14 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             Some(*species),
             true,
         ),
+        SimEvent::Spread { species, col } => (
+            LogKind::Life,
+            sp("log-spread", *species),
+            sp("feed-spread", *species),
+            Some(*col),
+            Some(*species),
+            false,
+        ),
         SimEvent::Established { species } => (
             LogKind::Life,
             sp("log-established", *species),

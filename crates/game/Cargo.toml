@@ -41,6 +41,9 @@ bevy = { version = "=0.20.1", features = ["system_clipboard"] }
 ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 sha2 = { version = "0.11", optional = true }
 steamworks = { version = "0.13.1", optional = true }
+# The window icon (src/app_icon.rs). Both already come with Bevy.
+winit = { version = "0.30", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [features]
 default = ["updater"]
@@ -51,6 +54,10 @@ updater = ["dep:ureq", "dep:sha2"]
 # Steam builds use `--no-default-features --features steam` so Steam does the updating.
 # See docs/steam.md.
 steam = ["dep:steamworks"]
+
+[build-dependencies]
+# Puts the app icon and version details into the Windows .exe (build.rs). Does nothing elsewhere.
+winresource = { version = "0.1.34", default-features = false }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # GameActivity: Android 12 (API 31) and newer. See mobile/android.
@@ -80,6 +87,11 @@ assets = [
     ["../../packaging/linux/install-kind.deb", "usr/share/sea-keeper/assets/install-kind", "644"],
     ["../../packaging/linux/sea-keeper.desktop", "usr/share/applications/", "644"],
     ["../../packaging/icons/sea-keeper.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+    ["../../packaging/icons/hicolor/256x256/sea-keeper.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["../../packaging/icons/hicolor/128x128/sea-keeper.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
+    ["../../packaging/icons/hicolor/64x64/sea-keeper.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
+    ["../../packaging/icons/hicolor/48x48/sea-keeper.png", "usr/share/icons/hicolor/48x48/apps/", "644"],
+    ["../../packaging/icons/hicolor/32x32/sea-keeper.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
     ["../../README.md", "usr/share/doc/sea-keeper/", "644"],
     ["../../CHANGELOG.md", "usr/share/doc/sea-keeper/", "644"],
 ]
@@ -93,6 +105,11 @@ assets = [
     { source = "../../packaging/linux/install-kind.rpm", dest = "/usr/share/sea-keeper/assets/install-kind", mode = "644" },
     { source = "../../packaging/linux/sea-keeper.desktop", dest = "/usr/share/applications/sea-keeper.desktop", mode = "644" },
     { source = "../../packaging/icons/sea-keeper.png", dest = "/usr/share/icons/hicolor/512x512/apps/sea-keeper.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/256x256/sea-keeper.png", dest = "/usr/share/icons/hicolor/256x256/apps/sea-keeper.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/128x128/sea-keeper.png", dest = "/usr/share/icons/hicolor/128x128/apps/sea-keeper.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/64x64/sea-keeper.png", dest = "/usr/share/icons/hicolor/64x64/apps/sea-keeper.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/48x48/sea-keeper.png", dest = "/usr/share/icons/hicolor/48x48/apps/sea-keeper.png", mode = "644" },
+    { source = "../../packaging/icons/hicolor/32x32/sea-keeper.png", dest = "/usr/share/icons/hicolor/32x32/apps/sea-keeper.png", mode = "644" },
     { source = "../../LICENSE", dest = "/usr/share/licenses/sea-keeper/LICENSE", mode = "644", doc = true },
     { source = "../../README.md", dest = "/usr/share/doc/sea-keeper/README.md", mode = "644", doc = true },
 ]

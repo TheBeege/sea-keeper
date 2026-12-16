@@ -2348,3 +2348,75 @@ fn well_timed_powers_do_more() {
         }
     )));
 }
+
+/// Open a vent with Earth-shake at `col`, whatever the cooldown and Glory.
+fn shake(s: &mut Sim, col: usize) {
+    s.glory = 1e6;
+    s.cooldowns = vec![0; sim::Power::COUNT];
+    s.apply_now(Command {
+        power: Power::EarthShake,
+        col,
+    })
+    .unwrap();
+}
+
+#[test]
+fn settled_vent_life_reaches_a_far_new_vent() {
+    let mut s = Sim::new(data(), 7, Start::Vents);
+    let tps = s.ticks_per_season();
+    s.run(tps * 8);
+    let start = s.world.vents[0].col;
+    let (sx, sy) = s.world.col_xy(start);
+    // The deep column farthest from the starting vent.
+    let far = (0..s.world.columns.len())
+        .filter(|&c| s.world.columns[c].depth > 2000.0)
+        .max_by_key(|&c| {
+            let (x, y) = s.world.col_xy(c);
+            x.abs_diff(sx).max(y.abs_diff(sy))
+        })
+        .unwrap();
+    let (fx, fy) = s.world.col_xy(far);
+    assert!(
+        fx.abs_diff(sx).max(fy.abs_diff(sy)) >= 8,
+        "map too small for the test"
+    );
+    shake(&mut s, far);
+    let b = s.species_index("sulfur_bacteria").unwrap();
+    let mut spread = false;
+    for _ in 0..tps * 8 {
+        s.step();
+        spread |= s
+            .drain_events()
+            .iter()
+            .any(|e| matches!(e, SimEvent::Spread { species, .. } if *species == b));
+    }
+    assert!(spread, "no Spread event for sulfur bacteria");
+    let near: f64 = s
+        .world
+        .within(far, 1)
+        .iter()
+        .map(|&(c, _)| s.world.pop(World::cell_index(c, SEAFLOOR), b))
+        .sum();
+    assert!(near > 0.0, "sulfur bacteria never reached the new vent");
+}
+
+#[test]
+fn heat_from_neighbouring_vents_does_not_stack() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let w = s.world.width;
+    let mid = s.world.ridge_column();
+    // Vents on both sides of `mid`, none on it.
+    shake(&mut s, mid - 1);
+    shake(&mut s, mid + 1);
+    s.step();
+    let slot = s.world.deepest_water_slot(mid).unwrap();
+    let base = s.data.world.band_temperature[slot];
+    let t = s.world.cells[World::cell_index(mid, SEAFLOOR)].temperature;
+    let one = s.data.world.vent_heat_neighbor;
+    assert!(
+        (t - base - one).abs() < 0.5,
+        "zone between two vents is {t:.1} C, expected {:.1} C",
+        base + one
+    );
+    assert!(mid % w >= 1);
+}

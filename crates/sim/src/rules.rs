@@ -34,36 +34,18 @@ use crate::world::{SEAFLOOR, SLOTS, World};
 pub(crate) const STORM_BLOCK: usize = 12;
 
 impl Sim {
-    /// Food a candidate species could count on per season in the best patch of the map
-    /// (a square of `attraction_radius` around one column), and that patch's center column.
-    /// Founders need a dense patch, so a well-tended corner beats a thin global average.
-    pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
-        self.food_patch(s, self.data.world.tend_seasons > 0)
-    }
-
-    /// The best patch for a species' food; with `gate`, only patches Poseidon has tended.
-    fn food_patch(&self, s: usize, gate: bool) -> (f64, usize) {
+    /// Food per season a candidate species could find in each column, or `None` for
+    /// sunlight producers, which are never short of light.
+    fn food_density(&self, s: usize) -> Option<Vec<f64>> {
         let def = &self.data.species[s];
         if def.role == Role::Producer && def.energy == Some(Energy::Light) {
-            if !gate {
-                return (f64::INFINITY, 0);
-            }
-            // Seaweeds and plankton drift in anywhere, but only take hold where Poseidon
-            // has been working the sea.
-            return self
-                .world
-                .columns
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| c.tended_ticks > 0)
-                .max_by_key(|(_, c)| c.tended_ticks)
-                .map_or((0.0, 0), |(i, _)| (f64::INFINITY, i));
+            return None;
         }
         let n = self.data.species.len();
         let cols = self.world.columns.len();
         let lh = &self.local;
         if lh.sulfide[1].len() != cols {
-            return (0.0, 0);
+            return Some(vec![0.0; cols]);
         }
         // Food over the last two seasons: this season so far, all of last season, and the
         // part of the season before that this season hasn't replaced yet. Checked every few
@@ -103,6 +85,34 @@ impl Sim {
                     .sum(),
             };
         }
+        Some(density)
+    }
+
+    /// Food a candidate species could count on per season in the best patch of the map
+    /// (a square of `attraction_radius` around one column), and that patch's center column.
+    /// Founders need a dense patch, so a well-tended corner beats a thin global average.
+    pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
+        self.food_patch(s, self.data.world.tend_seasons > 0)
+    }
+
+    /// The best patch for a species' food; with `gate`, only patches Poseidon has tended.
+    fn food_patch(&self, s: usize, gate: bool) -> (f64, usize) {
+        let Some(density) = self.food_density(s) else {
+            if !gate {
+                return (f64::INFINITY, 0);
+            }
+            // Seaweeds and plankton drift in anywhere, but only take hold where Poseidon
+            // has been working the sea.
+            return self
+                .world
+                .columns
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.tended_ticks > 0)
+                .max_by_key(|(_, c)| c.tended_ticks)
+                .map_or((0.0, 0), |(i, _)| (f64::INFINITY, i));
+        };
+        let cols = self.world.columns.len();
         let r = self.data.world.attraction_radius;
         let mut best = (0.0, 0);
         let (w, h) = (self.world.width as i64, self.world.height as i64);
@@ -351,6 +361,146 @@ impl Sim {
                 && o.branch.route() == route
                 && self.rules[j].state == SpeciesState::Established
         })
+    }
+
+    /// Spots of local habitat a species is tied to: active vents for vent species, active
+    /// seeps for seep species, and feeding whale falls for whale-fall species.
+    fn habitat_spots(&self, def: &SpeciesDef) -> Vec<usize> {
+        let mut spots = Vec::new();
+        if def.needs_vent_within.is_some() {
+            spots.extend(self.world.vents.iter().filter(|v| v.active).map(|v| v.col));
+        }
+        if def.needs_seep_within.is_some() {
+            spots.extend(
+                self.world
+                    .seeps
+                    .iter()
+                    .zip(&self.world.seep_active)
+                    .filter(|(_, on)| **on)
+                    .map(|(&c, _)| c),
+            );
+        }
+        if def.needs_fall_within.is_some() {
+            let cfg = &self.data.endgames.whale_fall;
+            let tps = self.data.world.ticks_per_season;
+            spots.extend(
+                self.world
+                    .carcasses
+                    .iter()
+                    .filter(|c| c.feeding(cfg, tps))
+                    .map(|c| c.col),
+            );
+        }
+        spots.sort_unstable();
+        spots.dedup();
+        spots
+    }
+
+    /// Settled species that live only around vents, seeps or whale falls reach new, empty
+    /// ones. In the real sea, microbes coat a new vent within weeks and animal larvae ride
+    /// deep currents to it within a year or two, even from hundreds of kilometres away.
+    /// Without this a species settled at one vent would never reach a vent Poseidon opens
+    /// across the map: microbes don't swim, and larvae only reach a few columns.
+    ///
+    /// For each empty spot, a species counts seasons with enough food there (the same test
+    /// as founders use) and comes after `spread_seasons` of them, plus a delay for distance
+    /// for animals. A lean season costs one.
+    pub(crate) fn spread_to_new_spots(&mut self) {
+        let wc = self.data.world.clone();
+        let n = self.data.species.len();
+        let width = self.world.width;
+        let mut alive_spots: Vec<(usize, usize)> = Vec::new();
+        for s in 0..n {
+            if self.rules[s].state != SpeciesState::Established {
+                continue;
+            }
+            let def = self.data.species[s].clone();
+            let reach = [
+                def.needs_vent_within,
+                def.needs_seep_within,
+                def.needs_fall_within,
+            ]
+            .into_iter()
+            .flatten()
+            .max();
+            let Some(reach) = reach else { continue };
+            let spots = self.habitat_spots(&def);
+            if spots.is_empty() {
+                continue;
+            }
+            let Some(density) = self.food_density(s) else {
+                continue;
+            };
+            // A spot counts as taken when the species lives anywhere within its reach of it.
+            let near = reach as i32 + 1;
+            let mut lives = self.columns_with(s);
+            let tier = (def.tier as usize).min(TIERS - 1);
+            let need_food =
+                wc.attraction_multiple * wc.tier_attraction_multiple[tier] * self.founder_needs(s);
+            for spot in spots {
+                let around = self.world.within(spot, near);
+                if around.iter().any(|&(c, _)| lives[c]) {
+                    continue;
+                }
+                if !around
+                    .iter()
+                    .any(|&(c, _)| (0..SLOTS).any(|k| self.suitable(World::cell_index(c, k), s)))
+                {
+                    continue;
+                }
+                alive_spots.push((spot, s));
+                let food: f64 = self
+                    .world
+                    .within(spot, wc.attraction_radius)
+                    .iter()
+                    .map(|&(c, _)| density[c])
+                    .sum();
+                let i = match self.spreading.iter().position(|e| e.0 == spot && e.1 == s) {
+                    Some(i) => i,
+                    None => {
+                        self.spreading.push((spot, s, 0));
+                        self.spreading.len() - 1
+                    }
+                };
+                let count = &mut self.spreading[i].2;
+                *count = if food >= need_food {
+                    *count + 1
+                } else {
+                    count.saturating_sub(1)
+                };
+                let mut wait = wc.spread_seasons[tier].max(1);
+                if def.tier >= 2 && wc.spread_zones_per_season > 0 {
+                    let (x, y) = (spot % width, spot / width);
+                    let dist = lives
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, l)| **l)
+                        .map(|(c, _)| x.abs_diff(c % width).max(y.abs_diff(c / width)))
+                        .min()
+                        .unwrap_or(0) as u32;
+                    wait += (dist / wc.spread_zones_per_season).min(wc.spread_max_distance_seasons);
+                }
+                if *count >= wait
+                    && let Some(col) = self.place_founders(s, def.founder_biomass, Some(spot))
+                {
+                    self.spreading.swap_remove(i);
+                    alive_spots.retain(|e| *e != (spot, s));
+                    self.events.push(SimEvent::Spread { species: s, col });
+                    // Founders may cover the next spot in a cluster too.
+                    lives = self.columns_with(s);
+                }
+            }
+        }
+        // Forget spots that closed, filled up or went cold.
+        self.spreading
+            .retain(|&(spot, s, _)| alive_spots.contains(&(spot, s)));
+    }
+
+    /// Which columns hold any of species `s`.
+    fn columns_with(&self, s: usize) -> Vec<bool> {
+        (0..self.world.columns.len())
+            .map(|c| (0..SLOTS).any(|k| self.world.pop(World::cell_index(c, k), s) > 0.0))
+            .collect()
     }
 
     /// Put `amount` of species `s` into its best cells (up to 4), by food score.
@@ -623,6 +773,8 @@ impl Sim {
                 hist.remove(0);
             }
         }
+
+        self.spread_to_new_spots();
 
         // Glory.
         let totals = self.world.totals();
