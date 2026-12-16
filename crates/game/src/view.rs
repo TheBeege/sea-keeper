@@ -182,11 +182,13 @@ struct LifeVisuals {
     center: (i64, i64),
 }
 
+mod highlight;
+
 pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(art::ArtPlugin)
+        app.add_plugins((art::ArtPlugin, highlight::HighlightPlugin))
             .init_resource::<Pointer>()
             .init_resource::<DepthSlice>()
             .init_resource::<Overlay>()
