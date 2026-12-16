@@ -61,6 +61,14 @@ android {
             assets.srcDirs += files('../../../assets')
         }
     }
+    packaging {
+        jniLibs {
+            // Keep the game library as cargo built it (with file and line numbers for crash
+            // reports). Gradle would otherwise try to strip it, fail without its own NDK
+            // version installed, and warn.
+            keepDebugSymbols += '**/libsea_keeper.so'
+        }
+    }
 }
 
 dependencies {

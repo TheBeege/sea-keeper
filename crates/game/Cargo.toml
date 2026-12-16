@@ -6,11 +6,12 @@ license.workspace = true
 repository.workspace = true
 description = "An ocean ecosystem game: shape the sea, and life will come."
 
-# A library as well as a binary: Android loads the game as a shared library (cdylib).
-# Desktop builds still use the binary in main.rs.
+# A library as well as a binary. Desktop builds use the binary in main.rs. Android loads the
+# game as a shared library: its builds ask for one with `cargo rustc --crate-type cdylib`
+# (.github/workflows/android.yml). Listing cdylib here would build it on every platform, and on
+# Windows its sea_keeper.pdb collides with the binary's.
 [lib]
 name = "sea_keeper"
-crate-type = ["lib", "cdylib"]
 
 [[bin]]
 name = "sea-keeper"

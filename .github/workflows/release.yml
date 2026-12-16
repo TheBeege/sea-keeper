@@ -158,7 +158,8 @@ jobs:
       - name: Linux packages
         if: runner.os == 'Linux'
         run: |
-          cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
+          # Installed from outside the repo, so rust-toolchain.toml doesn't apply (rustup warns).
+          (cd "$RUNNER_TEMP" && cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1)
           cargo deb -p sea-keeper --no-build --target ${{ matrix.target }} -o out/
           cargo generate-rpm -p crates/game --target ${{ matrix.target }} -o out/
           dpkg-deb --info out/*.deb

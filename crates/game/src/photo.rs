@@ -407,6 +407,8 @@ pub enum PhotoAction {
     Exit,
     Step(Knob, i8),
     Shoot,
+    // Android has no folder to open, so it never makes this button.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     OpenFolder,
     Reset,
 }
