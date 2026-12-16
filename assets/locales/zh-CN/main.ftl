@@ -1641,3 +1641,14 @@ cast-change = { $who } { $pct }
 zone-chip-tended = 照料中
 zone-tended = 新来者还可以在这里定居 { $seasons } 个季节。
 zone-untended = 无人照料：新来者不会在这里定居。在附近使用神力来召唤它们。
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = 热浪将至
+feed-heatwave-coming = 主上，赫利俄斯正在为明年夏天的热浪热身。珊瑚和海带会被煮熟。到时在它们上方搅动洋流：从深处上涌的冷水能缓解炎热。
+log-dead-zone-coming = 死区将至
+feed-dead-zone-coming = 这里的一大片藻华正在死亡下沉。下个季节，腐烂会耗尽下方的氧气，让那里的生物窒息。提前在上方搅动洋流，海水就能保持清新。
+log-dead-zone = 死区
+feed-dead-zone = 这片藻华下方的海水已经缺氧，就像墨西哥湾几乎每年夏天那样。在上方搅动洋流，把氧气送下去，免得那里的动物窒息。
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = 不过，新的生命不会自己找上门。生命追随您的手：在家园附近使用神力，新来者就会在您照料过的地方定居。

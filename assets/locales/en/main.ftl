@@ -1330,3 +1330,14 @@ zone-tended = Newcomers can settle here for { $seasons } more { $seasons ->
        *[other] seasons
     }.
 zone-untended = Untended: no newcomers settle here. Use a power nearby to call them.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = Heat wave coming
+feed-heatwave-coming = Lord, Helios is warming up for a heat wave next summer. Corals and kelp cook in it. Stir the currents over them when it comes: cold water from below takes the edge off.
+log-dead-zone-coming = Dead zone coming
+feed-dead-zone-coming = A big bloom here is dying and sinking. Next season the rot will use up the oxygen below and suffocate anything down there. Stir the currents over it first and the water stays fresh.
+log-dead-zone = Dead zone
+feed-dead-zone = The water below this bloom has run out of oxygen, just like the Gulf of Mexico most summers. Stir the currents over it to bring oxygen down before the animals there suffocate.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = Nothing new will come on its own, though. Life follows your hand: use a power near home, and newcomers will settle where you've worked.

@@ -2202,7 +2202,8 @@ fn dead_zones_are_warned_and_stirring_clears_them() {
     s.step();
     let ev = s.drain_events();
     assert!(
-        ev.iter().any(|e| matches!(e, SimEvent::DeadZone { col: c } if *c == col)),
+        ev.iter()
+            .any(|e| matches!(e, SimEvent::DeadZone { col: c } if *c == col)),
         "dead zone formed"
     );
     assert!(s.world.columns[col].stale_ticks > 0);

@@ -6,7 +6,7 @@ use crate::targs;
 use sim::{Power, Season, Sim, SimEvent, Start};
 
 pub fn opening_line(start: Start) -> String {
-    t(match start {
+    let opening = t(match start {
         Start::Vents => "opening-vents",
         Start::Seeps => "opening-seeps",
         Start::OpenOcean => "opening-open",
@@ -14,7 +14,8 @@ pub fn opening_line(start: Start) -> String {
         Start::Reef => "opening-reef",
         Start::WhaleFall => "opening-whalefall",
         Start::Polar => "opening-polar",
-    })
+    });
+    format!("{opening} {}", t("opening-tend"))
 }
 
 fn name(sim: &Sim, s: usize) -> String {
@@ -150,6 +151,31 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             None,
             None,
             false,
+        ),
+        // Warnings a season ahead, naming the power that answers them.
+        SimEvent::HeatWaveComing => (
+            LogKind::Trouble,
+            t("log-heatwave-coming"),
+            t("feed-heatwave-coming"),
+            None,
+            None,
+            true,
+        ),
+        SimEvent::DeadZoneComing { col } => (
+            LogKind::Trouble,
+            t("log-dead-zone-coming"),
+            t("feed-dead-zone-coming"),
+            Some(*col),
+            None,
+            true,
+        ),
+        SimEvent::DeadZone { col } => (
+            LogKind::Trouble,
+            t("log-dead-zone"),
+            t("feed-dead-zone"),
+            Some(*col),
+            None,
+            true,
         ),
         SimEvent::WhaleFall { col } => (
             LogKind::Life,

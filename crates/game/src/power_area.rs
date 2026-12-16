@@ -45,6 +45,7 @@ impl Plugin for PowerAreaPlugin {
                     draw_casts,
                     draw_wind,
                     draw_tended,
+                    draw_trouble,
                     sync_labels,
                     sync_tints,
                     flash_layer,
@@ -243,6 +244,48 @@ fn draw_tended(
                 gizmos.line(c + a, c + b, color);
             }
         }
+    }
+}
+
+/// Trouble on the map: a pulsing ring where a dead zone is forecast, and a dark, crossed
+/// patch where the water below has already gone stale.
+fn draw_trouble(
+    time: Res<Time>,
+    sim: Res<SimRes>,
+    mut gizmos: Gizmos<PowerGizmos>,
+    photo: Option<Res<crate::photo::PhotoMode>>,
+) {
+    if photo_on(&photo) {
+        return;
+    }
+    let s = &sim.0;
+    let w = &s.world;
+    let now = if crate::access::reduce_motion() {
+        0.0
+    } else {
+        time.elapsed_secs()
+    };
+    if let Some(col) = s.forecast.as_ref().and_then(|f| f.dead_zone) {
+        let at = col_center(w, col) + Vec3::Y * 0.8;
+        let pulse = 0.5 + 0.5 * (now * 2.5).sin();
+        for k in 0..2 {
+            gizmos.circle(
+                flat(at),
+                COL * (1.6 + 0.15 * k as f32 + 0.1 * pulse),
+                PINK.with_alpha(0.45 + 0.4 * pulse),
+            );
+        }
+    }
+    let h = COL * 0.42;
+    for (i, col) in w.columns.iter().enumerate() {
+        if col.stale_ticks == 0 {
+            continue;
+        }
+        let c = col_center(w, i) + Vec3::Y * 0.7;
+        let color = VIOLET.with_alpha(0.7);
+        gizmos.line(c + Vec3::new(-h, 0.0, -h), c + Vec3::new(h, 0.0, h), color);
+        gizmos.line(c + Vec3::new(-h, 0.0, h), c + Vec3::new(h, 0.0, -h), color);
+        gizmos.rect(flat(c), Vec2::splat(h * 2.0), color);
     }
 }
 

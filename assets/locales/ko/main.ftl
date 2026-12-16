@@ -1641,3 +1641,14 @@ cast-change = { $who } { $pct }
 zone-chip-tended = 돌봄
 zone-tended = 앞으로 { $seasons }계절 동안 새 생물이 이곳에 자리 잡을 수 있습니다.
 zone-untended = 돌보지 않음: 새 생물이 이곳에 자리 잡지 않습니다. 근처에서 권능을 써서 불러오세요.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = 폭염이 다가옵니다
+feed-heatwave-coming = 주인님, 헬리오스가 다음 여름 폭염을 준비하고 있습니다. 산호와 켈프가 익어 버립니다. 그때가 오면 그 위로 해류를 휘저으세요. 아래에서 올라온 찬물이 열기를 누그러뜨립니다.
+log-dead-zone-coming = 데드존이 다가옵니다
+feed-dead-zone-coming = 이곳의 큰 대발생이 죽어 가라앉고 있습니다. 다음 계절에 썩으면서 아래의 산소를 다 써 버려 그곳 생물이 질식합니다. 미리 그 위로 해류를 휘저으면 물이 신선하게 유지됩니다.
+log-dead-zone = 데드존
+feed-dead-zone = 이 대발생 아래의 물에 산소가 바닥났습니다. 멕시코만에서 거의 매년 여름 일어나는 일입니다. 생물들이 질식하기 전에 그 위로 해류를 휘저어 산소를 내려보내세요.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = 하지만 새로운 생물은 저절로 오지 않습니다. 생명은 주인님의 손길을 따릅니다. 집 근처에서 권능을 쓰시면 손보신 곳에 새 생물이 자리 잡을 겁니다.

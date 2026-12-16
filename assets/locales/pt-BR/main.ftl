@@ -1732,3 +1732,14 @@ zone-tended = Recém-chegados podem se fixar aqui por mais { $seasons } { $seaso
        *[other] estações
     }.
 zone-untended = Sem cuidado: nenhum recém-chegado se fixa aqui. Use um poder por perto para chamá-los.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = Onda de calor a caminho
+feed-heatwave-coming = Senhor, Hélio está se aquecendo para uma onda de calor no próximo verão. Corais e kelp cozinham nela. Agite as correntes sobre eles quando chegar: a água fria de baixo alivia o calor.
+log-dead-zone-coming = Zona morta a caminho
+feed-dead-zone-coming = Uma grande floração está morrendo e afundando aqui. Na próxima estação, a decomposição vai esgotar o oxigênio lá embaixo e sufocar tudo o que vive ali. Agite as correntes sobre ela antes e a água continua fresca.
+log-dead-zone = Zona morta
+feed-dead-zone = A água sob esta floração ficou sem oxigênio, como o golfo do México quase todo verão. Agite as correntes sobre ela para levar oxigênio para baixo antes que os animais sufoquem.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = Mas nada de novo virá sozinho. A vida segue a sua mão: use um poder perto de casa e os recém-chegados vão se fixar onde você trabalhou.

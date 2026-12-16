@@ -694,7 +694,12 @@ impl Sim {
             d.ticks += 1;
         }
         let dead_zone_death = self.data.events.dead_zone_death;
-        let stale: Vec<bool> = self.world.columns.iter().map(|c| c.stale_ticks > 0).collect();
+        let stale: Vec<bool> = self
+            .world
+            .columns
+            .iter()
+            .map(|c| c.stale_ticks > 0)
+            .collect();
         for cell in 0..self.world.n_cells() {
             if !self.world.cells[cell].exists {
                 continue;
