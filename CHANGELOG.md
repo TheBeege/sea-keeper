@@ -6,6 +6,17 @@ files or balance.
 
 ## [Unreleased]
 
+### Ocean currents carry heat, and you can see them
+- Currents now move warm and cold water, not just nutrients and plankton. The gyre carries warm
+water north up the east side and cool water south down the west, and the difference fades as
+the water trades heat with the air. Sea ice soaks up both.
+- Storms, wind, tides, and Stir the currents bring cold water up from below, so a stirred patch
+cools for a while.
+- Three new map layers: **Currents** (arrows drift with the current over water that is warmer
+or colder than usual), **Rising and sinking water**, and **Currents in 3D** (arrows travel
+through the whole water column, coloured by temperature). With reduced motion on, the arrows
+stand still.
+
 ### Species arrive and settle one by one
 - New species no longer turn up, or settle in, all at once when a season ends. Each species
 is weighed every few seconds on its own beat, and settles a season at a time counted from
