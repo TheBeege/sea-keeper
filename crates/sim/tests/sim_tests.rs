@@ -767,12 +767,12 @@ fn conch_song_speeds_up_attraction() {
     }
     s.run(s.ticks_per_season());
     sung.run(s.ticks_per_season());
-    let count = |s: &Sim| -> u32 {
+    let count = |s: &Sim| -> f64 {
         s.rules
             .iter()
             .map(|r| match r.state {
-                SpeciesState::Eligible => r.attraction_count,
-                _ => 10,
+                SpeciesState::Eligible => r.attraction,
+                _ => 10.0,
             })
             .sum()
     };
@@ -963,7 +963,11 @@ fn whale_fall_species_establish_on_the_start_carcass() {
         .into_iter()
         .filter(|id| sim.rules[sim.species_index(id).unwrap()].state == SpeciesState::Established)
         .collect();
-    assert!(settled.len() >= 2, "only {settled:?} settled");
+    let states: Vec<_> = ["osedax", "whalefall_amphipod", "whalefall_mussel"]
+        .into_iter()
+        .map(|id| sim.rules[sim.species_index(id).unwrap()].clone())
+        .collect();
+    assert!(settled.len() >= 2, "only {settled:?} settled: {states:#?}");
 }
 
 #[test]
@@ -1741,25 +1745,15 @@ fn history_survives_a_save() {
 }
 
 #[test]
-fn saves_from_before_history_still_load() {
-    let mut s = Sim::new(data(), 9, Start::Vents);
-    s.run(s.ticks_per_season() * 6);
-    // A version 10 save: the same fields with no history after them.
+fn saves_from_before_fractional_arrival_are_too_old() {
+    let s = Sim::new(data(), 9, Start::Vents);
     let ids: Vec<String> = s.data.species.iter().map(|d| d.id.clone()).collect();
-    let raw = postcard::to_allocvec(&(10u32, ids, &s)).unwrap();
+    let raw = postcard::to_allocvec(&(11u32, ids, &s, &s.history)).unwrap();
     let bytes = zstd::encode_all(raw.as_slice(), 3).unwrap();
-    let mut back = Sim::load(&bytes, data()).unwrap();
-    assert_eq!(back.world, s.world);
-    assert_eq!(back.history.start_tick, s.tick);
-    assert_eq!(back.history.milestones[0].mark, Mark::RecordsBegin);
-    // Species already settled aren't news when the game carries on.
-    let before = back.history.milestones.len();
-    back.run(s.ticks_per_season());
-    assert!(
-        back.history.milestones[before..]
-            .iter()
-            .all(|m| !matches!(m.mark, Mark::Settled(x) if s.rules[x].state == sim::SpeciesState::Established))
-    );
+    assert!(matches!(
+        Sim::load(&bytes, data()),
+        Err(sim::SaveError::TooOld(11))
+    ));
 }
 
 #[test]
@@ -1952,4 +1946,55 @@ fn starving_animal_is_hungry() {
         causes.iter().all(|c| *c == Some(Cause::Hunger)),
         "{causes:?}"
     );
+}
+
+#[test]
+fn species_have_their_own_appetite() {
+    let mut d = data();
+    let picks: Vec<f64> = {
+        let sim = Sim::new(d.clone(), 1, Start::Vents);
+        (0..sim.data.species.len())
+            .map(|s| sim.species_attraction(s))
+            .collect()
+    };
+    assert!(picks.iter().all(|&p| (0.7..=1.4).contains(&p)));
+    let distinct: std::collections::BTreeSet<u64> =
+        picks.iter().map(|p| (p * 1000.0) as u64).collect();
+    assert!(
+        distinct.len() > picks.len() / 2,
+        "appetites should differ between species"
+    );
+    // The species data can set it.
+    d.species[0].attraction = Some(2.5);
+    let sim = Sim::new(d, 1, Start::Vents);
+    assert_eq!(sim.species_attraction(0), 2.5);
+}
+
+#[test]
+fn arrivals_and_settling_are_spread_out() {
+    let mut sim = Sim::new(data(), 7, Start::Vents);
+    let mut ticks: Vec<(u64, bool)> = Vec::new();
+    for _ in 0..sim.ticks_per_season() * 4 * 6 {
+        sim.step();
+        for e in sim.drain_events() {
+            match e {
+                SimEvent::Arrived { .. } => ticks.push((sim.tick, false)),
+                SimEvent::Established { .. } => ticks.push((sim.tick, true)),
+                _ => {}
+            }
+        }
+    }
+    assert!(ticks.len() >= 10, "species should arrive: {ticks:?}");
+    let tps = sim.ticks_per_season();
+    let off_edge = ticks.iter().filter(|(t, _)| t % tps != 0).count();
+    assert!(
+        off_edge * 2 > ticks.len(),
+        "most should land mid-season: {ticks:?}"
+    );
+    let mut same = std::collections::BTreeMap::new();
+    for t in &ticks {
+        *same.entry(*t).or_insert(0) += 1;
+    }
+    let most = same.values().max().copied().unwrap_or(0);
+    assert!(most <= 4, "{most} landed on one tick: {ticks:?}");
 }
