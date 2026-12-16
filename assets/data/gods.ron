@@ -51,7 +51,7 @@
         (id: "hagfish_slime", species: "hagfish", god: "hades", glory: 15.0),
         (id: "osedax_mail", species: "osedax", god: "hades", glory: 15.0),
         (id: "lanternfish_glow", species: "lanternfish", god: "helios", glory: 15.0),
-        (id: "copepod_blush", species: "copepods", god: "selene", glory: 10.0),
+        (id: "copepod_snub", species: "copepods", god: "selene", glory: 10.0),
         (id: "leatherback_fans", species: "leatherback", god: "selene", glory: 25.0),
         (id: "coral_party", species: "reef_coral", god: "selene", glory: 10.0),
         (id: "kelp_wheat", species: "giant_kelp", god: "demeter", glory: 10.0),
