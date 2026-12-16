@@ -66,6 +66,11 @@ something the game has isn't supported yet.
 New species have no art of their own. Add `looks_like: Some("vent_shrimp")` (any species id) to
 draw one like another; without it the species shows as a faint haze. New species have no sounds.
 
+Players see animals as a headcount, not biomass. The game works out how many animals make up
+the minimum population (`mvp`) from `body_mass_g`, so bigger animals come in smaller numbers.
+To pick the number yourself, add `mvp_count: Some(200.0)`. Producers and microbes (body mass
+under 0.0001 g) show as how much room they fill instead. The sim itself only uses biomass.
+
 After a mod is applied, the game checks the data the same way it checks its own: every diet names
 a real species, predators above tier 1 have food from a lower tier, challenges and pranks name
 real species, and so on. A mod that fails the check is skipped; the game starts without it and the

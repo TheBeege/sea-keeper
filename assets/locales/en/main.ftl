@@ -201,6 +201,7 @@ food-detritus = detritus (marine snow)
 food-sulfide = sulfide
 sp-scouting = Scouting: { $count } of { $needed } good seasons in a row
 sp-settling = Settling in: { $count } of { $needed } seasons above { $mvp }
+sp-settling-cover = Settling in: { $count } of { $needed } seasons with enough to stay
 sp-cooldown =
     { $seasons ->
         [one] Gone for now. May try again in { $seasons } season.
@@ -208,7 +209,8 @@ sp-cooldown =
     }
 sp-locked = Its food has to settle in first.
 sp-locked-tier = Big animals only come to a sea where a tier { $tier } species has already settled.
-sp-biomass = Biomass { $biomass } (needs { $mvp } to stay)
+sp-population = Population { $count } (needs { $mvp } to stay)
+sp-cover = { $times }× the amount it needs to stay
 sp-food = Food:
 sp-food-plenty = plenty ({ $percent }%)
 sp-food-some = some ({ $percent }%)
@@ -250,7 +252,8 @@ zone-light = { $percent }% light
 zone-light-dark = no light
 zone-water = Water
 zone-life = Life
-zone-biomass = biomass
+zone-count = animals
+zone-cover = cover
 chem-nitrate = Nitrate
 chem-iron = Iron
 chem-silica = Silica
@@ -978,6 +981,7 @@ stats-empty = Play a season or two and the graphs fill in.
 stats-all-tiers = Every tier
 stats-by-tier-note = Total biomass of each tier, once a season. The scale is logarithmic: each gridline is ten times the one below.
 stats-species-note = Biomass of this tier's species, once a season (logarithmic scale). A line starts when its species arrives and breaks where it died out.
+stats-species-note-count = How many of each species in this tier, once a season (logarithmic scale). A line starts when its species arrives and breaks where it died out.
 stats-glory-held = Glory in hand
 stats-glory-rate = Glory earned per season
 stats-other = Other ({ $count })

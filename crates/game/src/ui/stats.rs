@@ -489,7 +489,15 @@ fn graphs(
             });
             let (lines, note) = match ui.tier {
                 None => (tiers, t("stats-by-tier-note")),
-                Some(tier) => (species_series(s, tier), t("stats-species-note")),
+                Some(tier) => {
+                    // Animals are drawn as headcounts; plants and microbes stay biomass.
+                    let note = if tier_counted(s, tier) {
+                        "stats-species-note-count"
+                    } else {
+                        "stats-species-note"
+                    };
+                    (species_series(s, tier), t(note))
+                }
             };
             chart(p, s, lines, Scale::Log, 1.9, images);
             p.spawn(text(note, 11.0, QUIET));
@@ -585,10 +593,28 @@ fn tier_series(s: &Sim) -> Vec<Series> {
         .collect()
 }
 
+/// Whether every species of a tier is shown as a headcount (every tier but producers).
+fn tier_counted(s: &Sim, tier: u8) -> bool {
+    s.data
+        .species
+        .iter()
+        .filter(|d| (d.tier as usize).min(TIERS - 1) == tier as usize)
+        .all(|d| d.counted())
+}
+
 /// The species of one tier: the seven biggest at their peak get their own line, the rest
 /// share an "other" line.
 fn species_series(s: &Sim, tier: u8) -> Vec<Series> {
     let h = &s.history;
+    // What a line shows for one sample: animals in a tier of animals, else biomass.
+    let counted = tier_counted(s, tier);
+    let amount = |sp: usize, v: f32| -> f32 {
+        let def = &s.data.species[sp];
+        match def.biomass_per_head().filter(|_| counted) {
+            Some(head) => (v as f64 / head) as f32,
+            None => v,
+        }
+    };
     let members: Vec<(usize, f32)> = (0..s.data.species.len())
         .filter(|&sp| (s.data.species[sp].tier as usize).min(TIERS - 1) == tier as usize)
         .map(|sp| {
@@ -622,7 +648,7 @@ fn species_series(s: &Sim, tier: u8) -> Vec<Series> {
             values: h
                 .samples
                 .iter()
-                .map(|x| x.pop.get(sp).copied().filter(|v| *v > 0.0))
+                .map(|x| x.pop.get(sp).map(|&v| amount(sp, v)).filter(|v| *v > 0.0))
                 .collect(),
         })
         .collect();
@@ -640,7 +666,10 @@ fn species_series(s: &Sim, tier: u8) -> Vec<Series> {
                 .samples
                 .iter()
                 .map(|x| {
-                    let v: f32 = rest.iter().filter_map(|&sp| x.pop.get(sp)).sum();
+                    let v: f32 = rest
+                        .iter()
+                        .filter_map(|&sp| x.pop.get(sp).map(|&v| amount(sp, v)))
+                        .sum();
                     (v > 0.0).then_some(v)
                 })
                 .collect(),
