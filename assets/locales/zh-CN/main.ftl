@@ -5,7 +5,7 @@ language-name = 简体中文
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
+menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。这两件事，我们一起解决。
 menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
     { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
