@@ -27,6 +27,8 @@ pub enum Cause {
     Habitat,
     /// Packed too tight.
     Crowding,
+    /// Choked in a dead zone: rotting bloom used up the oxygen.
+    Suffocated,
     /// Out of its breeding season.
     OffSeason,
 }
@@ -57,6 +59,8 @@ pub struct SpeciesDiag {
     pub cold: f64,
     pub heat: f64,
     pub habitat: f64,
+    /// Deaths in a dead zone.
+    pub suffocated: f64,
     /// Biomass-weighted sums. `weight` is the sum of weights for everything below but the
     /// producer factors, which use `grow_weight` (biomass in cells where it can grow).
     pub weight: f64,
@@ -75,7 +79,13 @@ impl SpeciesDiag {
         self.eaten_by.iter().sum()
     }
     pub fn lost(&self) -> f64 {
-        self.eaten() + self.old_age + self.crowding + self.cold + self.heat + self.habitat
+        self.eaten()
+            + self.old_age
+            + self.crowding
+            + self.cold
+            + self.heat
+            + self.habitat
+            + self.suffocated
     }
     /// The predator that ate the most, and how much.
     pub fn top_eater(&self) -> Option<(usize, f64)> {
@@ -254,6 +264,7 @@ impl Sim {
             (Cause::Cold, d.cold),
             (Cause::Heat, d.heat),
             (Cause::Habitat, d.habitat),
+            (Cause::Suffocated, d.suffocated),
         ];
         if let Some((p, v)) = d.top_eater() {
             big.push((Cause::Eaten(p), d.eaten().max(v)));
@@ -316,6 +327,7 @@ impl Sim {
             (Some(Cause::Cold), d.cold),
             (Some(Cause::Heat), d.heat),
             (Some(Cause::Habitat), d.habitat),
+            (Some(Cause::Suffocated), d.suffocated),
         ]);
         v.retain(|x| x.1 > 0.0);
         v.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -358,6 +370,7 @@ impl Sim {
             Cause::Cold => d.cold,
             Cause::Heat => d.heat,
             Cause::Habitat => d.habitat,
+            Cause::Suffocated => d.suffocated,
             _ => 0.0,
         };
         v / lost

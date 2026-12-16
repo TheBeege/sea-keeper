@@ -51,6 +51,12 @@ impl Sim {
                 };
             }
             col.song_ticks = col.song_ticks.saturating_sub(1);
+            // Mixing brings oxygen down and clears a dead zone.
+            if col.stir_ticks > 0 || col.tide_ticks > 0 || col.storm_ticks > 0 {
+                col.stale_ticks = 0;
+            }
+            col.stale_ticks = col.stale_ticks.saturating_sub(1);
+            col.tended_ticks = col.tended_ticks.saturating_sub(1);
             if col.heat_ticks > 0 {
                 col.heat_ticks -= 1;
                 if col.heat_ticks == 0 {
@@ -121,10 +127,12 @@ impl Sim {
                 let base_slot = if slot == SEAFLOOR { deepest } else { slot };
                 let mut t = wc.band_temperature[base_slot];
                 if base_slot == 0 {
-                    t += seasons.surface_temp_offset[season]
-                        + heat
-                        + lat[col]
-                        + self.world.columns[col].heat_bonus;
+                    let k = &self.world.columns[col];
+                    // Cold water rising from below: Poseidon's stirring cools the surface.
+                    let lifted = if k.stir_ticks > 0 { k.stir_bonus } else { 0.0 }
+                        + if k.tide_ticks > 0 { k.tide_bonus } else { 0.0 };
+                    t += seasons.surface_temp_offset[season] + heat + lat[col] + k.heat_bonus
+                        - ev.upwelling_cooling * lifted;
                 } else if base_slot == 1 {
                     t += lat[col] * 0.5;
                 }
@@ -695,6 +703,13 @@ impl Sim {
         for d in &mut self.diag.now {
             d.ticks += 1;
         }
+        let dead_zone_death = self.data.events.dead_zone_death;
+        let stale: Vec<bool> = self
+            .world
+            .columns
+            .iter()
+            .map(|c| c.stale_ticks > 0)
+            .collect();
         for cell in 0..self.world.n_cells() {
             if !self.world.cells[cell].exists {
                 continue;
@@ -732,6 +747,12 @@ impl Sim {
                     } else {
                         d.habitat += extra;
                     }
+                }
+                // A dead zone suffocates animals below the sunlit band.
+                if stale[cell / SLOTS] && cell % SLOTS != 0 && def.role != Role::Producer {
+                    let extra = (b - dead) * dead_zone_death;
+                    dead += extra;
+                    self.diag.now[s].suffocated += extra;
                 }
                 *self.world.pop_mut(cell, s) -= dead;
                 self.world.cells[cell].detritus += dead;

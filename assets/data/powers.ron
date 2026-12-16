@@ -36,4 +36,14 @@
     tritons_conch: (unlock: Tier(2), cost: 25.0, cooldown_ticks: 26, radius: 2, magnitude: 0.0, duration_ticks: 26),
     // Foretells next season's storms and heat, dying vents, and arrivals.
     proteus: (unlock: Any([Species("harbor_seal"), Tier(4)]), cost: 15.0, cooldown_ticks: 13, radius: 0, magnitude: 0.0, duration_ticks: 0),
+
+    // Timing pays: a power used at the right moment does more (1 or 0 turns one off).
+    combos: (
+        // Stir at a new or full moon, when spring tides already churn the water.
+        tidal_churn: 2.0,
+        // Seed where a storm is stirring: iron meets the nitrate the storm brought up.
+        storm_bloom: 2.5,
+        // Stir a patch the conch sings to: the song carries a season further.
+        travelling_song_ticks: 13,
+    ),
 )

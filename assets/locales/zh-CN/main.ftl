@@ -1396,7 +1396,7 @@ lesson-seed-pad = 这里的藻类缺铁。按 { $prev } 或 { $next } 选“播�
 lesson-speed-title = 让时间流动
 lesson-speed = 到现在为止，时间一直是暂停的。生命以季节为单位变化。用右上角的按钮（正在发光）把时间加快到 3 倍或更快。随时都可以暂停。
 lesson-newcomers-title = 等待新来客
-lesson-newcomers = 藻类的食物有富余时，食草动物就会察觉并派来开拓者。让时间继续流动，留意左边特里同的日志。真实的海里这要好几个季节，这里我帮你加快了。
+lesson-newcomers = 当藻类有多余的食物时，食草动物会注意到并派来先驱者，但只会去你最近照料过的水域。你播种的那片海域会发出金光，持续一年。让时间继续流逝，留意左边特里同的日志。在真实的海洋里这需要好几个季节；这里我替你加快了。
 lesson-settle-title = 帮它们定居
 lesson-settle = 开拓者还没有定居。它们的数量要在最低线以上保持几个季节。继续喂饱它们脚下的藻类：“搅动洋流”（正在发光）会把深海的肥沃海水带上来。就算它们消失了，之后还会有别的来尝试。
 lesson-glory-title = 荣耀与挑战
@@ -1644,3 +1644,38 @@ sp-show-fit = 显示它能过得好的地方
 cast-plankton = 浮游植物
 cast-grazers = 食草动物
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = 照料中
+zone-tended = 新来者还可以在这里定居 { $seasons } 个季节。
+zone-untended = 无人照料：新来者不会在这里定居。在附近使用神力来召唤它们。
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = 热浪将至
+feed-heatwave-coming = 主上，赫利俄斯正在为明年夏天的热浪热身。珊瑚和海带会被煮熟。到时在它们上方搅动洋流：从深处上涌的冷水能缓解炎热。
+log-dead-zone-coming = 死区将至
+feed-dead-zone-coming = 这里的一大片藻华正在死亡下沉。下个季节，腐烂会耗尽下方的氧气，让那里的生物窒息。提前在上方搅动洋流，海水就能保持清新。
+log-dead-zone = 死区
+feed-dead-zone = 这片藻华下方的海水已经缺氧，就像墨西哥湾几乎每年夏天那样。在上方搅动洋流，把氧气送下去，免得那里的动物窒息。
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = 不过，新的生命不会自己找上门。生命追随您的手：在家园附近使用神力，新来者就会在您照料过的地方定居。
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = 潮汐翻涌！
+feed-combo-tidal = 在大潮时搅动：月亮与您一同牵引，海水翻涌的力度加倍。
+log-combo-storm = 风暴藻华！
+feed-combo-storm = 在风暴中播撒：铁落在风暴翻上来的大量硝酸盐上。藻华要来了。
+log-combo-song = 流动之歌！
+feed-combo-song = 在海螺歌声所在处搅动：洋流载着歌声，让它多响一个季节。
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = 在死区中窒息
+cause-suffocated = 死区：腐烂的藻华耗尽了下方的氧气。
+
+## Needs bubbles over the sea
+scout-untended = 等待受照料的水域
+scout-hungry = 此处食物：所需的 { $percent }%
+scout-coming = 正在赶来：{ $percent }%
+scout-and-more = { $species } 等 { $count } 种
+scout-use = 使用{ $power }

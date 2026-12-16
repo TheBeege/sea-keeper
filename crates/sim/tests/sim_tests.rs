@@ -6,7 +6,127 @@ fn data() -> GameData {
         .expect("data loads");
     d.world.width = 24;
     d.world.height = 24;
+    // Most tests check how the sea itself behaves; tending has its own tests below.
+    d.world.tend_seasons = 0;
     d
+}
+
+/// Game data as shipped: founders only settle where Poseidon has tended the sea.
+fn tended_data() -> GameData {
+    let mut d = data();
+    d.world.tend_seasons =
+        data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+            .expect("data loads")
+            .world
+            .tend_seasons;
+    assert!(
+        d.world.tend_seasons > 0,
+        "tending is on in the shipped data"
+    );
+    d
+}
+
+fn settled(s: &Sim) -> usize {
+    s.rules
+        .iter()
+        .filter(|r| r.state == SpeciesState::Established)
+        .count()
+}
+
+#[test]
+fn an_untended_sea_never_gains_a_species() {
+    for start in [
+        Start::Vents,
+        Start::Seeps,
+        Start::OpenOcean,
+        Start::Kelp,
+        Start::Reef,
+        Start::Polar,
+    ] {
+        let mut s = Sim::new(tended_data(), 3, start);
+        let at_start = settled(&s);
+        let mut arrived = 0;
+        for _ in 0..6 * 4 * s.ticks_per_season() {
+            s.step();
+            arrived += s
+                .drain_events()
+                .iter()
+                .filter(|e| matches!(e, SimEvent::Arrived { .. }))
+                .count();
+        }
+        assert_eq!(arrived, 0, "{start:?}: founders came to an untended sea");
+        assert!(
+            settled(&s) <= at_start,
+            "{start:?}: gained species untended"
+        );
+    }
+}
+
+#[test]
+fn founders_settle_where_poseidon_tends() {
+    let mut s = Sim::new(tended_data(), 3, Start::OpenOcean);
+    let home = s.home_col();
+    let at_start = settled(&s);
+    let mut cols = Vec::new();
+    for _ in 0..4 * 4 * s.ticks_per_season() {
+        s.glory = s.glory.max(100.0);
+        let _ = s.queue(Command {
+            power: Power::StirCurrents,
+            col: home,
+        });
+        s.step();
+        for e in s.drain_events() {
+            if let SimEvent::Arrived { col, .. } = e {
+                cols.push(col);
+            }
+        }
+    }
+    assert!(!cols.is_empty(), "nobody came to a tended patch");
+    let r = s.data.world.attraction_radius as i64 + 2;
+    let (hx, hy) = s.world.col_xy(home);
+    for c in cols {
+        let (x, y) = s.world.col_xy(c);
+        assert!(
+            (x as i64 - hx as i64).abs() <= r + 2 && (y as i64 - hy as i64).abs() <= r + 2,
+            "founders settled at {x},{y}, far from the tended patch at {hx},{hy}"
+        );
+    }
+    assert!(settled(&s) > at_start);
+}
+
+#[test]
+fn waiting_species_say_what_they_need() {
+    let mut s = Sim::new(tended_data(), 3, Start::OpenOcean);
+    for _ in 0..2 * s.ticks_per_season() {
+        s.step();
+    }
+    let idle = s.waiting();
+    assert!(!idle.is_empty(), "nobody is scouting an open sea");
+    assert!(
+        idle.iter().all(|w| w.wait == Wait::Tending),
+        "an untended sea should only ask for tending: {idle:?}"
+    );
+    let home = s.home_col();
+    for _ in 0..s.ticks_per_season() {
+        s.glory = s.glory.max(100.0);
+        let _ = s.queue(Command {
+            power: Power::StirCurrents,
+            col: home,
+        });
+        s.step();
+    }
+    let tended = s.waiting();
+    assert!(
+        tended.iter().any(|w| w.wait != Wait::Tending),
+        "tending changed nothing: {tended:?}"
+    );
+    // Sorted nearest to arriving first.
+    let rank = |w: &Waiting| match w.wait {
+        Wait::Coming => 2,
+        Wait::Food(_) => 1,
+        Wait::Tending => 0,
+    };
+    assert!(tended.windows(2).all(|p| rank(&p[0]) >= rank(&p[1])));
 }
 
 #[test]
@@ -625,6 +745,7 @@ fn halcyon_days_only_in_winter_and_it_stops_storms() {
     s.forecast = Some(Weather {
         storms: vec![true; 1000],
         heatwave: false,
+        dead_zone: None,
     });
     s.run(s.ticks_per_season());
     assert_eq!(s.world.columns[col].storm_ticks, 0);
@@ -2104,6 +2225,161 @@ fn arrivals_and_settling_are_spread_out() {
     }
     let most = same.values().max().copied().unwrap_or(0);
     assert!(most <= 4, "{most} landed on one tick: {ticks:?}");
+}
+
+#[test]
+fn stirring_cools_the_surface_in_a_heat_wave() {
+    let mut s = Sim::new(data(), 3, Start::Reef);
+    let home = s.home_col();
+    let far = s.world.col_index(0, 0);
+    s.heatwave = true;
+    s.glory = 500.0;
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col: home,
+    })
+    .unwrap();
+    let before = s.world.cells[World::cell_index(far, 0)].temperature;
+    s.step();
+    let stirred = s.world.cells[World::cell_index(home, 0)].temperature;
+    let mut twin = Sim::new(data(), 3, Start::Reef);
+    twin.heatwave = true;
+    twin.step();
+    let plain = twin.world.cells[World::cell_index(home, 0)].temperature;
+    let lift = s.world.columns[home].stir_bonus;
+    let cooled = plain - stirred;
+    assert!(
+        (cooled - s.data.events.upwelling_cooling * lift).abs() < 1e-6,
+        "stir cooled {cooled} (far zone was {before})"
+    );
+}
+
+#[test]
+fn dead_zones_are_warned_and_stirring_clears_them() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let col = s.home_col();
+    // Next season holds a dead zone under the home bloom.
+    s.forecast = Some(Weather {
+        storms: vec![false; 1000],
+        heatwave: false,
+        dead_zone: Some(col),
+    });
+    let tps = s.ticks_per_season();
+    while !(s.tick + 1).is_multiple_of(tps) {
+        s.step();
+    }
+    s.drain_events();
+    s.step();
+    let ev = s.drain_events();
+    assert!(
+        ev.iter()
+            .any(|e| matches!(e, SimEvent::DeadZone { col: c } if *c == col)),
+        "dead zone formed"
+    );
+    assert!(s.world.columns[col].stale_ticks > 0);
+    // Animals below the surface suffocate while it lasts.
+    let fish = (0..s.data.species.len())
+        .find(|&i| s.data.species[i].role != Role::Producer)
+        .unwrap();
+    let deep = World::cell_index(col, SEAFLOOR);
+    *s.world.pop_mut(deep, fish) = 10.0;
+    let mut calm = s.clone();
+    calm.step();
+    // The same sea without the dead zone, to see what it took.
+    let mut fresh = s.clone();
+    for c in &mut fresh.world.columns {
+        c.stale_ticks = 0;
+    }
+    fresh.step();
+    s.glory = 500.0;
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col,
+    })
+    .unwrap();
+    s.step();
+    assert_eq!(s.world.columns[col].stale_ticks, 0, "stirring cleared it");
+    assert!(calm.world.columns[col].stale_ticks > 0);
+    assert!(
+        calm.world.pop(deep, fish) < fresh.world.pop(deep, fish),
+        "the dead zone killed animals below the surface: {} vs {}, stale {} fish {}",
+        calm.world.pop(deep, fish),
+        fresh.world.pop(deep, fish),
+        calm.world.columns[col].stale_ticks,
+        calm.data.species[fish].id
+    );
+}
+
+#[test]
+fn the_forecast_warns_of_trouble_a_season_ahead() {
+    let mut d = data();
+    d.events.heatwave_chance = 1.0;
+    let mut s = Sim::new(d, 3, Start::Reef);
+    let mut warned = false;
+    for _ in 0..4 * s.ticks_per_season() {
+        s.step();
+        for e in s.drain_events() {
+            if matches!(e, SimEvent::HeatWaveComing) {
+                warned = true;
+                assert!(s.forecast.as_ref().is_some_and(|w| w.heatwave));
+            }
+        }
+    }
+    assert!(warned, "Triton warned of the summer heat wave");
+}
+
+#[test]
+fn well_timed_powers_do_more() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let col = s.home_col();
+    s.glory = 900.0;
+    // Wait for a spring tide, then stir: double the upwelling, and a combo.
+    while !s.is_spring_tide() {
+        s.step();
+    }
+    s.drain_events();
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col,
+    })
+    .unwrap();
+    let ev = s.drain_events();
+    assert!(ev.iter().any(|e| matches!(
+        e,
+        SimEvent::Combo {
+            combo: Combo::TidalChurn,
+            ..
+        }
+    )));
+    let base = s.power_def(Power::StirCurrents).magnitude;
+    assert!(
+        (s.world.columns[col].stir_bonus - base * s.data.powers.combos.tidal_churn).abs() < 1e-9
+    );
+
+    // Seed into a storm: more iron than a calm seed.
+    let mut calm = Sim::new(data(), 3, Start::OpenOcean);
+    calm.glory = 900.0;
+    let mut stormy = calm.clone();
+    for (c, _) in stormy.world.within(col, 1) {
+        stormy.world.columns[c].storm_ticks = 3;
+    }
+    let iron = |s: &Sim| s.world.cells[World::cell_index(col, 0)].iron;
+    let (i0, j0) = (iron(&calm), iron(&stormy));
+    for s in [&mut calm, &mut stormy] {
+        s.apply_now(Command {
+            power: Power::SeedWaters,
+            col,
+        })
+        .unwrap();
+    }
+    assert!(iron(&stormy) - j0 > (iron(&calm) - i0) * 2.0);
+    assert!(stormy.drain_events().iter().any(|e| matches!(
+        e,
+        SimEvent::Combo {
+            combo: Combo::StormBloom,
+            ..
+        }
+    )));
 }
 
 /// Open a vent with Earth-shake at `col`, whatever the cooldown and Glory.

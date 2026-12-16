@@ -3,7 +3,31 @@
 
 use crate::defs::*;
 use crate::diag::Cause;
-use crate::engine::{Food, Sim, SimEvent, SpeciesState};
+use crate::engine::{Food, Power, Sim, SimEvent, SpeciesState};
+
+/// What a scouting species is waiting on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Wait {
+    /// Its food grows only in water nobody has tended.
+    Tending,
+    /// Tended water holds this share of the food it wants.
+    Food(f64),
+    /// It has what it needs and is on its way.
+    Coming,
+}
+
+/// A species scouting for a home: see [`Sim::waiting`].
+#[derive(Clone, Copy, Debug)]
+pub struct Waiting {
+    pub species: usize,
+    /// Where it would settle, or where to tend for it.
+    pub col: usize,
+    pub wait: Wait,
+    /// Share of the scouting done, 0 to 1.
+    pub progress: f64,
+    /// The power that helps it most.
+    pub power: Power,
+}
 use crate::world::{SEAFLOOR, SLOTS, World};
 
 /// Zones along each side of a storm's block.
@@ -68,8 +92,25 @@ impl Sim {
     /// (a square of `attraction_radius` around one column), and that patch's center column.
     /// Founders need a dense patch, so a well-tended corner beats a thin global average.
     pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
+        self.food_patch(s, self.data.world.tend_seasons > 0)
+    }
+
+    /// The best patch for a species' food; with `gate`, only patches Poseidon has tended.
+    fn food_patch(&self, s: usize, gate: bool) -> (f64, usize) {
         let Some(density) = self.food_density(s) else {
-            return (f64::INFINITY, 0);
+            if !gate {
+                return (f64::INFINITY, 0);
+            }
+            // Seaweeds and plankton drift in anywhere, but only take hold where Poseidon
+            // has been working the sea.
+            return self
+                .world
+                .columns
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.tended_ticks > 0)
+                .max_by_key(|(_, c)| c.tended_ticks)
+                .map_or((0.0, 0), |(i, _)| (f64::INFINITY, i));
         };
         let cols = self.world.columns.len();
         let r = self.data.world.attraction_radius;
@@ -80,16 +121,104 @@ impl Sim {
             // Same order as `World::within`, without allocating for every column.
             let (x, y) = ((c % self.world.width) as i64, (c / self.world.width) as i64);
             let mut sum = 0.0;
+            let mut tended = !gate;
             for ny in (y - r).max(0)..=(y + r).min(h - 1) {
                 for nx in (x - r).max(0)..=(x + r).min(w - 1) {
-                    sum += density[(ny * w + nx) as usize];
+                    let k = (ny * w + nx) as usize;
+                    sum += density[k];
+                    tended |= self.world.columns[k].tended_ticks > 0;
                 }
             }
-            if sum > best.0 {
+            if tended && sum > best.0 {
                 best = (sum, c);
             }
         }
         best
+    }
+
+    /// Every species scouting the sea for a home, with what it waits on and where.
+    /// Sorted with the nearest to arriving first.
+    pub fn waiting(&self) -> Vec<Waiting> {
+        let gate = self.data.world.tend_seasons > 0;
+        let mut out = Vec::new();
+        for s in 0..self.data.species.len() {
+            if self.rules[s].state != SpeciesState::Eligible {
+                continue;
+            }
+            let (supply, col) = self.food_supply_at(s);
+            let progress =
+                (self.rules[s].attraction / self.attraction_needed(s).max(1) as f64).min(1.0);
+            let (col, wait) = if self.light_fed(s) {
+                if gate && supply == 0.0 {
+                    // Nothing tended yet: drifting spores need Poseidon's hand anywhere.
+                    (self.home_col(), Wait::Tending)
+                } else {
+                    (col, Wait::Coming)
+                }
+            } else {
+                let want = self.attraction_threshold(s).max(1e-12);
+                let ratio = supply / want;
+                if ratio >= 1.0 {
+                    (col, Wait::Coming)
+                } else {
+                    // Richer food in water nobody tends? Then tending there is the answer.
+                    let (wild, best) = if gate {
+                        self.food_patch(s, false)
+                    } else {
+                        (0.0, col)
+                    };
+                    if wild > supply * 1.5 && wild > 0.0 {
+                        (best, Wait::Tending)
+                    } else if supply > 0.0 {
+                        (col, Wait::Food(ratio))
+                    } else {
+                        continue; // No food anywhere yet: nothing to ask of the player.
+                    }
+                }
+            };
+            out.push(Waiting {
+                species: s,
+                col,
+                wait,
+                progress,
+                power: self.helping_power(s),
+            });
+        }
+        out.sort_by(|a, b| {
+            let key = |w: &Waiting| match w.wait {
+                Wait::Coming => 2.0 + w.progress,
+                Wait::Food(r) => 1.0 + r,
+                Wait::Tending => 0.0,
+            };
+            key(b).total_cmp(&key(a))
+        });
+        out
+    }
+
+    fn light_fed(&self, s: usize) -> bool {
+        let def = &self.data.species[s];
+        def.role == Role::Producer && def.energy == Some(Energy::Light)
+    }
+
+    /// The power that most helps a species' food: earth-shake for vent and seep life,
+    /// stirring (which feeds plankton and the grazers above them) for everything else.
+    pub fn helping_power(&self, s: usize) -> Power {
+        let def = &self.data.species[s];
+        let chemo = matches!(def.energy, Some(Energy::Sulfide | Energy::Methane))
+            || def.role == Role::Consumer
+                && self.diets[s].iter().any(|&(f, _)| match f {
+                    Food::Sulfide => true,
+                    Food::Species(j) => matches!(
+                        self.data.species[j].energy,
+                        Some(Energy::Sulfide | Energy::Methane)
+                    ),
+                    Food::Detritus => false,
+                });
+        if chemo {
+            Power::EarthShake
+        } else {
+            Power::StirCurrents
+        }
     }
 
     /// Food supply in the best patch (see [`Sim::food_supply_at`]).
@@ -477,7 +606,9 @@ impl Sim {
                     }
                     self.rules[s].state = SpeciesState::Eligible;
                     let (supply, center) = self.food_supply_at(s);
-                    let patch = supply.is_finite().then_some(center);
+                    // With tending on, even light-fed producers settle only in tended water.
+                    let gate = self.data.world.tend_seasons > 0;
+                    let patch = (supply.is_finite() || gate).then_some(center);
                     let pick = self.species_attraction(s);
                     // Seasons this check is worth, per season: three quarters for a patch with
                     // just enough food, up to one and a half for a rich one. Light-fed producers
@@ -672,10 +803,33 @@ impl Sim {
             None => self.roll_weather(next),
         };
         let after = Season::from_index(next.index() + 1);
-        self.forecast = Some(self.roll_weather(after));
+        let coming = self.roll_weather(after);
+        // Triton reads the sky a season ahead, so the player has time to answer trouble.
+        if coming.heatwave {
+            self.events.push(SimEvent::HeatWaveComing);
+        }
+        if let Some(col) = coming.dead_zone {
+            self.events.push(SimEvent::DeadZoneComing { col });
+        }
+        self.forecast = Some(coming);
         self.heatwave = weather.heatwave;
         if weather.heatwave {
             self.events.push(SimEvent::HeatWave);
+        }
+        if let Some(col) = weather.dead_zone {
+            let ticks = self.data.events.dead_zone_ticks;
+            let mut formed = false;
+            for (c, _) in self.world.within(col, 1) {
+                let k = &mut self.world.columns[c];
+                // Water that is being stirred keeps its oxygen.
+                if k.stir_ticks == 0 && k.tide_ticks == 0 && k.storm_ticks == 0 {
+                    k.stale_ticks = ticks;
+                    formed = true;
+                }
+            }
+            if formed {
+                self.events.push(SimEvent::DeadZone { col });
+            }
         }
         // Storms strike 12 x 12-zone blocks (the quarters of the classic map), each with
         // its own chance, so a bigger map sees more storms but each stays the same size.

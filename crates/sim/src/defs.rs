@@ -450,6 +450,14 @@ pub struct WorldConfig {
     /// (0 = no gate).
     #[serde(default)]
     pub tier_gate: u8,
+    /// New founders only settle in a patch Poseidon has worked within this many seasons: each
+    /// power marks the zones it touches. 0 turns the rule off (life comes on its own).
+    #[serde(default)]
+    pub tend_seasons: u32,
+    /// Seasons the start's home patch counts as tended when a game begins, so the first life
+    /// arrives while the player learns the powers.
+    #[serde(default)]
+    pub home_tend_seasons: u32,
     /// The polar sea along the north edge. `None` keeps the classic map's climate.
     #[serde(default)]
     pub polar: Option<PolarConfig>,
@@ -609,6 +617,23 @@ pub struct PowersConfig {
     /// Raise the seabed never lifts a column shallower than this (meters).
     #[serde(default = "default_raise_min")]
     pub raise_seabed_min_depth: f64,
+    /// Powers that do more at the right moment.
+    #[serde(default)]
+    pub combos: ComboConfig,
+}
+
+/// How much more a power does when it lands at the right moment (1 or 0 turns one off).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ComboConfig {
+    /// Stir's upwelling is multiplied by this at a new or full moon.
+    #[serde(default)]
+    pub tidal_churn: f64,
+    /// Seed's iron and silica are multiplied by this in a zone a storm is stirring.
+    #[serde(default)]
+    pub storm_bloom: f64,
+    /// Stirring a patch the conch sings to keeps the song going this many ticks longer.
+    #[serde(default)]
+    pub travelling_song_ticks: u32,
 }
 
 fn default_raise_min() -> f64 {
@@ -625,6 +650,22 @@ pub struct EventsConfig {
     /// Chance per summer.
     pub heatwave_chance: f64,
     pub heatwave_temp: f64,
+    /// Degrees the surface cools per unit of upwelling Poseidon adds (Stir, Spring tide):
+    /// cold deep water rising takes the edge off a heat wave.
+    #[serde(default)]
+    pub upwelling_cooling: f64,
+    /// Chance per summer and autumn of a dead zone under last season's richest bloom.
+    #[serde(default)]
+    pub dead_zone_chance: f64,
+    /// How long a dead zone lasts unless the water is stirred.
+    #[serde(default)]
+    pub dead_zone_ticks: u32,
+    /// Share of the animals below the sunlit band that die each tick in a dead zone.
+    #[serde(default)]
+    pub dead_zone_death: f64,
+    /// A bloom needs this much dead matter sinking from it in a season to start a dead zone.
+    #[serde(default)]
+    pub dead_zone_min_detritus: f64,
 }
 
 /// Everything the sim needs, loaded together.

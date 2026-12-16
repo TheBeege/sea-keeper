@@ -1453,7 +1453,7 @@ lesson-seed-pad = Aqui as algas têm pouco ferro. Aperte { $prev } ou { $next } 
 lesson-speed-title = Deixe o tempo correr
 lesson-speed = Até agora o tempo ficou parado. A vida anda em estações. Acelere o tempo para 3x ou mais com os botões no canto superior direito (eles brilham). Você pode pausar quando quiser.
 lesson-newcomers-title = Espere os recém-chegados
-lesson-newcomers = Quando as algas têm comida de sobra, os herbívoros percebem e mandam fundadores. Deixe o tempo correr e acompanhe o registro de Tritão à esquerda. Num mar de verdade isso leva algumas estações; aqui eu apressei um pouco.
+lesson-newcomers = Quando as algas têm comida de sobra, os herbívoros percebem e enviam fundadores, mas só para águas que você trabalhou há pouco. A área que você semeou brilha em dourado por um ano. Deixe o tempo correr e observe o diário de Tritão à esquerda. Num mar de verdade isso leva algumas estações; aqui eu apressei.
 lesson-settle-title = Ajude a se estabelecer
 lesson-settle = Os fundadores ainda não se estabeleceram. Eles precisam manter o número acima de um mínimo por algumas estações. Continue alimentando as algas embaixo deles: Agitar correntes (ela brilha) traz água rica do fundo. Se sumirem, outros tentam de novo mais tarde.
 lesson-glory-title = Glória e desafios
@@ -1732,3 +1732,41 @@ sp-show-fit = Mostrar onde iria bem
 cast-plankton = Plâncton
 cast-grazers = Herbívoros
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = Cuidada
+zone-tended = Recém-chegados podem se fixar aqui por mais { $seasons } { $seasons ->
+        [one] estação
+       *[other] estações
+    }.
+zone-untended = Sem cuidado: nenhum recém-chegado se fixa aqui. Use um poder por perto para chamá-los.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = Onda de calor a caminho
+feed-heatwave-coming = Senhor, Hélio está se aquecendo para uma onda de calor no próximo verão. Corais e kelp cozinham nela. Agite as correntes sobre eles quando chegar: a água fria de baixo alivia o calor.
+log-dead-zone-coming = Zona morta a caminho
+feed-dead-zone-coming = Uma grande floração está morrendo e afundando aqui. Na próxima estação, a decomposição vai esgotar o oxigênio lá embaixo e sufocar tudo o que vive ali. Agite as correntes sobre ela antes e a água continua fresca.
+log-dead-zone = Zona morta
+feed-dead-zone = A água sob esta floração ficou sem oxigênio, como o golfo do México quase todo verão. Agite as correntes sobre ela para levar oxigênio para baixo antes que os animais sufoquem.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = Mas nada de novo virá sozinho. A vida segue a sua mão: use um poder perto de casa e os recém-chegados vão se fixar onde você trabalhou.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = Redemoinho de maré!
+feed-combo-tidal = Você agitou numa maré de sizígia: a lua puxa junto e a água se revira com o dobro da força.
+log-combo-storm = Floração de tempestade!
+feed-combo-storm = Você semeou numa tempestade: o ferro caiu sobre todo o nitrato que a tempestade trouxe. Vem aí uma floração.
+log-combo-song = Canto viajante!
+feed-combo-song = Você agitou onde a concha canta: a corrente leva o canto, que toca por mais uma estação.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = Sufocado numa zona morta
+cause-suffocated = Uma zona morta: a floração apodrecida esgotou o oxigênio lá embaixo.
+
+## Needs bubbles over the sea
+scout-untended = Esperando água cuidada
+scout-hungry = Comida aqui: { $percent }% do que precisa
+scout-coming = A caminho: { $percent }%
+scout-and-more = { $species } e mais { $count }
+scout-use = Usar { $power }
