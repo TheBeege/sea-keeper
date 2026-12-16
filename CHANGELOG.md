@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+### Species arrive and settle one by one
+- New species no longer turn up, or settle in, all at once when a season ends. Each species
+is weighed every few seconds on its own beat, and settles a season at a time counted from
+the day it arrived.
+- Each species has its own appetite: some come when their food is still thin, some wait for
+plenty. A richer patch draws a species in faster (up to twice as fast as a bare-enough one),
+and a lean spell sets it back by how lean it is.
+- Saves from earlier versions don't load (save version 12).
+
 ### See why creatures thrive or crash
 - The species drawer has a **How it's doing** card: which way the species is heading and how
 fast, the main thing holding it back, last season's growth against its losses (eaten by whom,

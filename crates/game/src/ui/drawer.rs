@@ -688,17 +688,14 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
                 c.spawn(text(
                     tf(
                         "sp-scouting",
-                        &targs! { "count" => r.attraction_count as i64, "needed" => needed as i64 },
+                        &targs! { "count" => r.attraction as i64, "needed" => needed as i64 },
                     ),
                     12.0,
                     BODY,
                 ));
-                pips(c, r.attraction_count, needed, BLUE);
+                pips(c, r.attraction as u32, needed, BLUE);
                 let (supply, _) = s.food_supply_at(sp);
-                let tier = (def.tier as usize).min(sim::TIERS - 1);
-                let want = s.data.world.attraction_multiple
-                    * s.data.world.tier_attraction_multiple[tier]
-                    * s.founder_needs(sp);
+                let want = s.attraction_threshold(sp);
                 let ratio = if supply.is_finite() {
                     supply / want.max(1e-9)
                 } else {

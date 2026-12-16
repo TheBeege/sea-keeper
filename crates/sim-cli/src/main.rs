@@ -176,10 +176,8 @@ fn next_target(sim: &Sim, branch: Branch) -> Option<usize> {
         .collect();
     open.iter()
         .copied()
-        .filter(|&s| {
-            sim.rules[s].state == SpeciesState::Eligible && sim.rules[s].attraction_count > 0
-        })
-        .max_by_key(|&s| (sim.rules[s].attraction_count, sim.data.species[s].tier))
+        .filter(|&s| sim.rules[s].state == SpeciesState::Eligible && sim.rules[s].attraction > 0.0)
+        .max_by_key(|&s| (sim.rules[s].attraction as u32, sim.data.species[s].tier))
         .or_else(|| {
             open.iter()
                 .copied()
@@ -733,13 +731,11 @@ fn main() {
         .collect();
     println!("tier 4+ established: {}", big.join(", "));
     if std::env::var("SIM_WHY").is_ok() {
-        let wc = &sim.data.world;
         for s in 0..sim.data.species.len() {
             let d = &sim.data.species[s];
             if d.tier < 4 {
                 continue;
             }
-            let t = (d.tier as usize).min(sim::TIERS - 1);
             println!(
                 "  {:>20} T{} {:?} total {:.2} supply {:.2} needs {:.2}",
                 d.id,
@@ -747,7 +743,7 @@ fn main() {
                 sim.rules[s].state,
                 sim.world.totals()[s],
                 sim.food_supply(s),
-                sim.founder_needs(s) * wc.attraction_multiple * wc.tier_attraction_multiple[t]
+                sim.attraction_threshold(s)
             );
         }
     }
