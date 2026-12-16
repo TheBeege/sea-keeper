@@ -28,6 +28,7 @@ still adds up, so a cluster feeds more life than a lone vent.
 
 ### Text
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
+- The title screen has a shorter, livelier intro line in every language.
 
 ## [0.4.0] - 2026-12-15
 

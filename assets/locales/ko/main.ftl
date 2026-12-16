@@ -5,7 +5,7 @@ language-name = 한국어
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 물고기 한 마리에게도 명령할 수는 없지만, 해저를 흔들고, 해류를 휘젓고, 바다에 씨를 뿌릴 수는 있습니다. 조건을 만들어 주면 생명은 찾아옵니다.
+menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 둘 다 바로잡아 봅시다.
 menu-controls =
     오른쪽 드래그 회전  |  휠 확대/축소  |  { $pan } 이동  |  { $updown } 위/아래  |  { $turn } 방향 전환
     { $powers } 권능  |  Esc 취소  |  { $pause } 일시정지  |  { $speed } 속도  |  { $overlay } 오버레이
@@ -598,6 +598,7 @@ drawer-pick-species = 구역, 기록, 도감에서 종을 고르세요.
 zone-title = 구역 { $x }, { $y }
 zone-depth = 깊이 { $depth }m
 zone-chip-vent = 활동 중인 열수구
+zone-chip-ice = 얼음으로 덮임
 zone-chip-seep = 용출구
 zone-chip-seep-dormant = 잠든 용출구
 zone-life-count = { $count }종

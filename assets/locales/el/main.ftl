@@ -29,7 +29,7 @@ branch-energy-reef = ηλιακό φως και ζεστό νερό
 difficulty-gentle = Ήπιο ξεκίνημα
 difficulty-steady = Σταθερό
 difficulty-hard = Δύσκολο
-menu-intro = Η θάλασσα είναι άδεια και ο Όλυμπος γελάει. Δεν μπορείς να διατάξεις ούτε ένα ψάρι, μπορείς όμως να σείσεις τον βυθό, να αναδεύσεις τα ρεύματα και να σπείρεις τα νερά. Φτιάξε τις συνθήκες και η ζωή θα έρθει.
+menu-intro = Η θάλασσα είναι άδεια και ο Όλυμπος γελάει. Ας τα διορθώσουμε και τα δύο.
 menu-controls =
     Δεξί σύρσιμο: περιστροφή  |  ροδέλα: ζουμ  |  { $pan }: μετακίνηση  |  { $updown }: πάνω/κάτω  |  { $turn }: στροφή
     { $powers } δυνάμεις  |  Esc ακύρωση  |  { $pause } παύση  |  { $speed } ταχύτητα  |  { $overlay } επίπεδα
@@ -250,6 +250,7 @@ zone-empty = άδεια
 zone-title = Ζώνη { $x }, { $y }
 zone-depth = Βάθος { $depth } μ
 zone-chip-vent = Ενεργή πηγή
+zone-chip-ice = Καλυμμένη με πάγο
 zone-chip-seep = Διαρροή
 zone-chip-seep-dormant = Αδρανής διαρροή
 zone-life-count = { $count ->

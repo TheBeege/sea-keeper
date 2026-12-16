@@ -5,7 +5,7 @@ language-name = العربية
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
+menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لنُصلح الأمرين معًا.
 menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
     ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
@@ -612,6 +612,7 @@ drawer-pick-species = اختر نوعًا من منطقة أو من السجل �
 zone-title = المنطقة { $x }، { $y }
 zone-depth = العمق { $depth } م
 zone-chip-vent = منفس نشط
+zone-chip-ice = مغطى بالجليد
 zone-chip-seep = منفذ تسرب
 zone-chip-seep-dormant = منفذ تسرب خامد
 zone-life-count = الأنواع: { $count }

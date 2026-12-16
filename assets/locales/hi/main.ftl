@@ -5,7 +5,7 @@ language-name = हिन्दी
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। आप एक भी मछली को हुक्म नहीं दे सकते, लेकिन आप समुद्र तल को हिला सकते हैं, धाराओं को मथ सकते हैं और पानी में बीज बो सकते हैं। हालात बनाइए, जीवन अपने आप आएगा।
+menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। चलिए, दोनों को ठीक करते हैं।
 menu-controls =
     दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  { $pan }: खिसकाएँ  |  { $updown }: ऊपर/नीचे  |  { $turn }: मुड़ें
     { $powers } शक्तियाँ  |  Esc रद्द  |  { $pause } रोकें  |  { $speed } गति  |  { $overlay } परत
@@ -598,6 +598,7 @@ drawer-pick-species = किसी क्षेत्र, लॉग या क�
 zone-title = क्षेत्र { $x }, { $y }
 zone-depth = { $depth } मी गहरा
 zone-chip-vent = सक्रिय झरोखा
+zone-chip-ice = बर्फ़ से ढका
 zone-chip-seep = रिसाव
 zone-chip-seep-dormant = सोया हुआ रिसाव
 zone-life-count = { $count } प्रजातियाँ

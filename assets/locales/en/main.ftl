@@ -28,7 +28,7 @@ branch-energy-reef = sunlight and warm water
 difficulty-gentle = Gentle start
 difficulty-steady = Steady
 difficulty-hard = Tricky
-menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents, and seed the water. Build the conditions, and life will come.
+menu-intro = The sea is empty, and Olympus is laughing. Let's fix both.
 menu-controls =
     Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
     { $powers } powers  |  Esc cancel  |  { $pause } pause  |  { $speed } speed  |  { $overlay } overlay  |  { $slice } depth slice  |  { $saveload } save/load  |  { $mute } mute
@@ -242,6 +242,7 @@ zone-empty = empty
 zone-title = Zone { $x }, { $y }
 zone-depth = { $depth } m deep
 zone-chip-vent = Active vent
+zone-chip-ice = Iced over
 zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species
