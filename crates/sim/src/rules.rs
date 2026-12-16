@@ -1,4 +1,4 @@
-//! Season-end rules: arrival, establishment, Glory and events.
+//! Arrival and establishment (checked continuously), and season-end rules: Glory and events.
 //! See the technical design, section 6.
 
 use crate::defs::*;
@@ -23,26 +23,40 @@ impl Sim {
         if lh.sulfide[1].len() != cols {
             return Some(vec![0.0; cols]);
         }
-        let avg = |h: &[Vec<f64>; 2], i: usize| ((h[0][i] + h[1][i]) * 0.5).max(0.0);
+        // Food over the last two seasons: this season so far, all of last season, and the
+        // part of the season before that this season hasn't replaced yet. Checked every few
+        // ticks, so it has to slide rather than jump when a season ends.
+        let tps = self.data.world.ticks_per_season.max(1) as f64;
+        let older = 1.0 - (self.tick % self.ticks_per_season()) as f64 / tps;
+        let avg = |h: &[Vec<f64>; 2], now: &[f64], i: usize| {
+            let cur = now.get(i).copied().unwrap_or(0.0);
+            ((h[0][i] * older + h[1][i] + cur) * 0.5).max(0.0)
+        };
+        let st = &self.stats;
         let mut density = vec![0.0; cols];
         for (c, d) in density.iter_mut().enumerate() {
             *d = match def.role {
                 Role::Producer | Role::SymbiontHost if def.energy == Some(Energy::Methane) => {
-                    lh.methane[1].get(c).map_or(0.0, |_| avg(&lh.methane, c)) * def.efficiency
+                    lh.methane[1]
+                        .get(c)
+                        .map_or(0.0, |_| avg(&lh.methane, &st.col_methane, c))
+                        * def.efficiency
                 }
-                Role::Producer | Role::SymbiontHost => avg(&lh.sulfide, c) * def.efficiency,
+                Role::Producer | Role::SymbiontHost => {
+                    avg(&lh.sulfide, &st.col_sulfide, c) * def.efficiency
+                }
                 Role::Consumer => self.diets[s]
                     .iter()
                     .map(|&(f, p)| match f {
                         Food::Species(j) => {
                             if self.rules[j].state == SpeciesState::Established {
-                                p * avg(&lh.production, c * n + j)
+                                p * avg(&lh.production, &st.col_production, c * n + j)
                             } else {
                                 0.0
                             }
                         }
-                        Food::Detritus => p * avg(&lh.detritus, c) * 0.05,
-                        Food::Sulfide => p * avg(&lh.sulfide, c),
+                        Food::Detritus => p * avg(&lh.detritus, &st.col_detritus, c) * 0.05,
+                        Food::Sulfide => p * avg(&lh.sulfide, &st.col_sulfide, c),
                     })
                     .sum(),
             };
@@ -89,7 +103,7 @@ impl Sim {
         ((h[0] + h[1]) / 2.0).max(0.0)
     }
 
-    /// Seasons of sustained surplus a species needs before founders arrive.
+    /// Seasons of good food a species needs before founders arrive.
     pub fn attraction_needed(&self, s: usize) -> u32 {
         let wc = &self.data.world;
         let tier = (self.data.species[s].tier as usize).min(TIERS - 1);
@@ -97,6 +111,24 @@ impl Sim {
             0 => wc.attraction_seasons,
             n => n,
         }
+    }
+
+    /// How much food this species wants before it comes, relative to the usual threshold.
+    /// From the species data, or a fixed per-species value between 0.7 and 1.4.
+    pub fn species_attraction(&self, s: usize) -> f64 {
+        let def = &self.data.species[s];
+        def.attraction
+            .unwrap_or_else(|| 0.7 + 0.7 * (id_hash(&def.id) % 1000) as f64 / 999.0)
+    }
+
+    /// Food in the best patch that draws founders of this species (per season).
+    pub fn attraction_threshold(&self, s: usize) -> f64 {
+        let wc = &self.data.world;
+        let tier = (self.data.species[s].tier as usize).min(TIERS - 1);
+        wc.attraction_multiple
+            * wc.tier_attraction_multiple[tier]
+            * self.species_attraction(s)
+            * self.founder_needs(s)
     }
 
     /// What founders need to survive one season.
@@ -416,6 +448,123 @@ impl Sim {
     }
 
     #[allow(clippy::needless_range_loop)]
+    /// Arrival and settling, judged continuously. Each species is looked at on its own beat
+    /// (every `attraction_check_ticks`), and a newcomer is judged a season at a time counted
+    /// from its own arrival, so species fed by the same prey don't all turn up together.
+    pub(crate) fn arrivals_step(&mut self) {
+        let n = self.data.species.len();
+        let wc = &self.data.world;
+        let stride = wc.attraction_check_ticks.max(1) as u64;
+        let tps = self.ticks_per_season();
+        let dt = stride as f64 / tps as f64;
+        let (rich, radius, cooldown) = (
+            wc.attraction_rich_ratio.max(1.01).ln(),
+            wc.attraction_radius,
+            wc.failure_cooldown_seasons,
+        );
+        let mut totals: Option<Vec<f64>> = None;
+        for s in 0..n {
+            match self.rules[s].state {
+                SpeciesState::Locked | SpeciesState::Eligible => {
+                    let id = id_hash(&self.data.species[s].id);
+                    if !(self.tick + (id >> 32)).is_multiple_of(stride) {
+                        continue;
+                    }
+                    if !self.eligible(s) {
+                        self.rules[s].state = SpeciesState::Locked;
+                        self.rules[s].attraction = 0.0;
+                        continue;
+                    }
+                    self.rules[s].state = SpeciesState::Eligible;
+                    let (supply, center) = self.food_supply_at(s);
+                    let patch = supply.is_finite().then_some(center);
+                    let pick = self.species_attraction(s);
+                    // Seasons this check is worth, per season: three quarters for a patch with
+                    // just enough food, up to one and a half for a rich one. Light-fed producers
+                    // have no food to wait for and go at their own pace.
+                    let ratio = if supply.is_finite() {
+                        supply / self.attraction_threshold(s).max(1e-12)
+                    } else {
+                        f64::INFINITY
+                    };
+                    let rate = if !supply.is_finite() {
+                        1.0 / pick.max(0.1)
+                    } else if ratio >= 1.0 {
+                        0.75 + 0.75 * (ratio.ln() / rich).min(1.0)
+                    } else {
+                        // A lean spell sets the scouts back, by up to two seasons per season
+                        // when there's no food at all, but does not erase all progress.
+                        -2.0 * (1.0 - ratio)
+                    };
+                    if rate < 0.0 {
+                        let r = &mut self.rules[s];
+                        r.attraction = (r.attraction + dt * rate).max(0.0);
+                    } else {
+                        self.rules[s].attraction += dt * rate;
+                        // Larvae navigate partly by sound: a singing reef draws them twice as fast.
+                        if patch.is_some_and(|c| {
+                            self.world
+                                .within(c, radius)
+                                .iter()
+                                .any(|&(k, _)| self.world.columns[k].song_ticks > 0)
+                        }) {
+                            self.rules[s].attraction += dt * rate;
+                        }
+                    }
+                    let founders = self.data.species[s].founder_biomass;
+                    if self.rules[s].attraction >= self.attraction_needed(s) as f64
+                        && let Some(col) = self.place_founders(s, founders, patch)
+                    {
+                        let r = &mut self.rules[s];
+                        r.state = SpeciesState::Establishing { seasons_ok: 0 };
+                        r.attraction = 0.0;
+                        r.arrived_tick = self.tick;
+                        self.events.push(SimEvent::Arrived { species: s, col });
+                    }
+                }
+                SpeciesState::Establishing { seasons_ok } => {
+                    let since = self.tick.saturating_sub(self.rules[s].arrived_tick);
+                    if since == 0 || !since.is_multiple_of(tps) {
+                        continue;
+                    }
+                    let total = totals.get_or_insert_with(|| self.world.totals())[s];
+                    let def = &self.data.species[s];
+                    if total >= def.mvp {
+                        let ok = seasons_ok + 1;
+                        if ok >= def.establish_seasons {
+                            let r = &mut self.rules[s];
+                            let returned = r.recolonizing;
+                            r.state = SpeciesState::Established;
+                            r.recolonizing = false;
+                            r.collapsed = false;
+                            self.events.push(SimEvent::Established { species: s });
+                            if returned {
+                                self.events.push(SimEvent::Returned { species: s });
+                            }
+                        } else {
+                            self.rules[s].state = SpeciesState::Establishing { seasons_ok: ok };
+                        }
+                    } else {
+                        for c in 0..self.world.n_cells() {
+                            let b = self.world.pop(c, s);
+                            self.world.cells[c].detritus += b;
+                            *self.world.pop_mut(c, s) = 0.0;
+                        }
+                        if let Some(t) = totals.as_mut() {
+                            t[s] = 0.0;
+                        }
+                        self.rules[s].state = SpeciesState::Cooldown {
+                            seasons_left: cooldown,
+                        };
+                        self.events.push(SimEvent::FailedToEstablish { species: s });
+                    }
+                }
+                SpeciesState::Established | SpeciesState::Cooldown { .. } => {}
+            }
+        }
+    }
+
+    #[allow(clippy::needless_range_loop)]
     pub(crate) fn season_end(&mut self) {
         let n = self.data.species.len();
         let wc = self.data.world.clone();
@@ -450,71 +599,13 @@ impl Sim {
         let totals = self.world.totals();
         for s in 0..n {
             let total = totals[s];
-            let def = self.data.species[s].clone();
+            let def = &self.data.species[s];
             let state = self.rules[s].state;
             match state {
-                SpeciesState::Locked | SpeciesState::Eligible => {
-                    if !self.eligible(s) {
-                        self.rules[s].state = SpeciesState::Locked;
-                        self.rules[s].attraction_count = 0;
-                        continue;
-                    }
-                    self.rules[s].state = SpeciesState::Eligible;
-                    let tier = (def.tier as usize).min(TIERS - 1);
-                    let multiple = wc.attraction_multiple * wc.tier_attraction_multiple[tier];
-                    let (supply, center) = self.food_supply_at(s);
-                    let patch = (supply.is_finite()).then_some(center);
-                    if supply >= multiple * self.founder_needs(s) {
-                        self.rules[s].attraction_count += 1;
-                        // Larvae navigate partly by sound: a singing reef draws them twice as fast.
-                        if patch.is_some_and(|c| {
-                            self.world
-                                .within(c, wc.attraction_radius)
-                                .iter()
-                                .any(|&(k, _)| self.world.columns[k].song_ticks > 0)
-                        }) {
-                            self.rules[s].attraction_count += 1;
-                        }
-                    } else {
-                        // A lean season sets the scouts back, but does not erase all progress.
-                        self.rules[s].attraction_count =
-                            self.rules[s].attraction_count.saturating_sub(2);
-                    }
-                    if self.rules[s].attraction_count >= self.attraction_needed(s)
-                        && let Some(col) = self.place_founders(s, def.founder_biomass, patch)
-                    {
-                        self.rules[s].state = SpeciesState::Establishing { seasons_ok: 0 };
-                        self.rules[s].attraction_count = 0;
-                        self.events.push(SimEvent::Arrived { species: s, col });
-                    }
-                }
-                SpeciesState::Establishing { seasons_ok } => {
-                    if total >= def.mvp {
-                        let ok = seasons_ok + 1;
-                        if ok >= def.establish_seasons {
-                            let returned = self.rules[s].recolonizing;
-                            self.rules[s].state = SpeciesState::Established;
-                            self.rules[s].recolonizing = false;
-                            self.rules[s].collapsed = false;
-                            self.events.push(SimEvent::Established { species: s });
-                            if returned {
-                                self.events.push(SimEvent::Returned { species: s });
-                            }
-                        } else {
-                            self.rules[s].state = SpeciesState::Establishing { seasons_ok: ok };
-                        }
-                    } else {
-                        for c in 0..self.world.n_cells() {
-                            let b = self.world.pop(c, s);
-                            self.world.cells[c].detritus += b;
-                            *self.world.pop_mut(c, s) = 0.0;
-                        }
-                        self.rules[s].state = SpeciesState::Cooldown {
-                            seasons_left: wc.failure_cooldown_seasons,
-                        };
-                        self.events.push(SimEvent::FailedToEstablish { species: s });
-                    }
-                }
+                // Arrival and settling are judged continuously in `arrivals_step`.
+                SpeciesState::Locked
+                | SpeciesState::Eligible
+                | SpeciesState::Establishing { .. } => {}
                 SpeciesState::Cooldown { seasons_left } => {
                     self.rules[s].state = if seasons_left <= 1 {
                         SpeciesState::Eligible
@@ -528,7 +619,7 @@ impl Sim {
                     if total <= 0.0 {
                         self.rules[s].state = SpeciesState::Eligible;
                         self.rules[s].recolonizing = true;
-                        self.rules[s].attraction_count = 0;
+                        self.rules[s].attraction = 0.0;
                         self.events.push(SimEvent::Recolonizing { species: s });
                     } else if total < def.mvp {
                         if !self.rules[s].collapsed {
@@ -645,4 +736,12 @@ impl Sim {
         self.world.columns[col].depth > 200.0
             && self.world.cells[World::cell_index(col, SEAFLOOR)].exists
     }
+}
+
+/// A stable hash of a species id (FNV-1a), the same on every platform and run. Gives each
+/// species its own appetite and its own beat for arrival checks.
+pub(crate) fn id_hash(id: &str) -> u64 {
+    id.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
+    })
 }

@@ -60,9 +60,14 @@
     attraction_radius: 2,
     // Index = tier. Higher tiers need a denser prey patch.
     tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0, 1.5, 1.5, 1.5),
-    // Seasons of sustained prey surplus before founders arrive. A lean season costs 2.
-    // Triton's conch counts each season twice, so a player who sings to the patch halves the wait.
+    // Seasons of good food before founders arrive. A patch with just enough food counts 3/4 of a
+    // season per season, one with attraction_rich_ratio times as much counts 1 1/2; a season with
+    // no food at all costs 2. Each species also has its own appetite (`attraction` in its data,
+    // 0.7-1.4 from its id when unset). Triton's conch doubles the count, halving the wait.
     tier_attraction_seasons: (3, 3, 6, 40, 40, 24, 32),
+    // Each species is checked this often (ticks), on its own beat, so arrivals land any time.
+    attraction_check_ticks: 4,
+    attraction_rich_ratio: 20.0,
     // Settled vent, seep and whale-fall species reach a new, empty spot after this many seasons
     // of good food there (index = tier). Microbes come within a season, like real vent mats.
     // Animals also wait a season per spread_zones_per_season columns from their nearest

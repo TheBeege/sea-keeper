@@ -6,6 +6,14 @@
 //! guesses: High is the look the game has always had, Medium trims creature counts and
 //! particles, Low also drops glow and antialiasing and draws the sea at 75% resolution.
 //!
+//! Frame rate: 60 frames a second by default (a 240 Hz laptop screen with vsync would
+//! otherwise draw 240). With "save power" on, the game drops to 30 while paused or on the
+//! title screen with nobody touching anything, 20 while another window has focus, and 10
+//! while the window is minimized or covered. See [`frame_rate`].
+//!
+//! The graphics card is chosen once at start (see [`wgpu_settings`]): the fast one unless
+//! the player asks for the power-saving one.
+//!
 //! Render resolution below 100% draws the 3D view into a smaller image, which a second
 //! camera stretches over the window under the interface, so text stays sharp.
 
@@ -58,8 +66,25 @@ impl Level {
 /// Frame-rate limits offered; 0 is no limit.
 pub const FRAME_CAPS: [u32; 8] = [0, 30, 60, 75, 90, 120, 144, 240];
 
-/// Frame rate while another window has focus, with "save power in the background" on.
+/// Frame rate while another window has focus, with "save power" on.
 const BACKGROUND_FPS: u32 = 20;
+
+/// Frame rate while paused or on the title screen with no input for [`IDLE_AFTER`].
+const PAUSED_FPS: u32 = 30;
+
+/// Frame rate while the window is minimized or fully covered.
+const HIDDEN_FPS: u32 = 10;
+
+/// Quiet time before a paused game drops to [`PAUSED_FPS`]. Any input brings the full
+/// rate back at once, so panning a paused sea stays smooth.
+const IDLE_AFTER: Duration = Duration::from_secs(2);
+
+/// The frame-rate limit a new player gets.
+pub const DEFAULT_FRAME_CAP: u32 = 60;
+
+/// Bumped when a default changes in a way old settings files should pick up.
+/// 1: frame cap 60 instead of unlimited.
+const DEFAULTS_VERSION: u32 = 1;
 
 /// Render resolution limits.
 const SCALE_MIN: f32 = 0.5;
@@ -72,8 +97,15 @@ pub struct Graphics {
     pub render_scale: f32,
     /// Frames per second, 0 for no limit (vsync still applies).
     pub frame_cap: u32,
-    /// Drop to a low frame rate while another window has focus.
+    /// Drop to a low frame rate while paused and idle, on the title screen, while another
+    /// window has focus, and while minimized. (The name is from when it only did the last.)
     pub background_saver: bool,
+    /// Ask for the power-saving graphics chip (a laptop's integrated one) instead of the
+    /// fast one. Takes effect at the next start.
+    pub power_saving_gpu: bool,
+    /// Which [`DEFAULTS_VERSION`] this file has caught up with; 0 in files from before.
+    #[serde(default)]
+    pub defaults_version: u32,
     /// 4x MSAA on the 3D view.
     pub antialiasing: bool,
     /// The glow around vents, lanternfish and krill.
@@ -90,12 +122,7 @@ pub struct Graphics {
 
 impl Default for Graphics {
     fn default() -> Self {
-        Graphics {
-            frame_cap: 0,
-            background_saver: true,
-            haze: true,
-            ..Graphics::preset(Preset::High)
-        }
+        Graphics::preset(Preset::High)
     }
 }
 
@@ -123,12 +150,14 @@ impl Preset {
 }
 
 impl Graphics {
-    /// A preset's detail settings (frame cap, background saving and haze at defaults).
+    /// A preset's detail settings (frame cap, power saving and haze at defaults).
     pub fn preset(p: Preset) -> Graphics {
         let base = Graphics {
             render_scale: 1.0,
-            frame_cap: 0,
+            frame_cap: DEFAULT_FRAME_CAP,
             background_saver: true,
+            power_saving_gpu: false,
+            defaults_version: DEFAULTS_VERSION,
             antialiasing: true,
             bloom: true,
             haze: true,
@@ -162,6 +191,8 @@ impl Graphics {
         *self = Graphics {
             frame_cap: self.frame_cap,
             background_saver: self.background_saver,
+            power_saving_gpu: self.power_saving_gpu,
+            defaults_version: self.defaults_version,
             haze: self.haze,
             ..Graphics::preset(p)
         };
@@ -187,6 +218,11 @@ impl Graphics {
         } else {
             1.0
         };
+        if self.defaults_version < 1 && self.frame_cap == 0 {
+            // Unlimited was the old default, and drew 240 frames a second on 240 Hz screens.
+            self.frame_cap = DEFAULT_FRAME_CAP;
+        }
+        self.defaults_version = DEFAULTS_VERSION;
         if self.frame_cap != 0 {
             self.frame_cap = self.frame_cap.clamp(15, 500);
         }
@@ -232,6 +268,7 @@ impl Graphics {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Switch {
     BackgroundSaver,
+    PowerSavingGpu,
     Antialiasing,
     Bloom,
     Haze,
@@ -284,6 +321,7 @@ impl GraphicsAction {
             GraphicsAction::Toggle(s) => {
                 let v = match s {
                     Switch::BackgroundSaver => &mut g.background_saver,
+                    Switch::PowerSavingGpu => &mut g.power_saving_gpu,
                     Switch::Antialiasing => &mut g.antialiasing,
                     Switch::Bloom => &mut g.bloom,
                     Switch::Haze => &mut g.haze,
@@ -387,7 +425,14 @@ pub fn graphics_page(b: &mut ChildSpawnerCommands, s: &Settings) {
         act(GraphicsAction::Toggle(Switch::BackgroundSaver)),
         g.background_saver,
     );
+    switch_row(
+        b,
+        "settings-graphics-power-gpu",
+        act(GraphicsAction::Toggle(Switch::PowerSavingGpu)),
+        g.power_saving_gpu,
+    );
     note(b, "settings-graphics-note");
+    note(b, "settings-graphics-power-note");
 }
 
 // ---------------------------------------------------------------------------------------
@@ -400,6 +445,14 @@ pub fn graphics_page(b: &mut ChildSpawnerCommands, s: &Settings) {
 pub struct InBackground {
     pub on: bool,
     ever_focused: bool,
+}
+
+/// What the frame limiter needs to know besides focus: whether the window is minimized or
+/// covered, and when the player last did anything.
+#[derive(Resource, Default)]
+struct Activity {
+    hidden: bool,
+    last_input: Option<Instant>,
 }
 
 /// The offscreen image the 3D view draws into below 100% render resolution, and the
@@ -424,11 +477,13 @@ pub struct GraphicsPlugin;
 impl Plugin for GraphicsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<InBackground>()
+            .init_resource::<Activity>()
             .init_resource::<ScaledView>()
             .add_systems(
                 Update,
                 (
                     track_focus,
+                    track_activity,
                     apply_camera_effects,
                     apply_render_scale,
                     apply_particles,
@@ -592,14 +647,73 @@ fn apply_particles(
     }
 }
 
-/// Hold each frame to the frame-rate limit (and the background rate when unfocused).
-fn frame_limiter(settings: Res<Settings>, bg: Res<InBackground>, mut last: Local<Option<Instant>>) {
-    let g = &settings.graphics;
-    let cap = match (bg.on && g.background_saver, g.frame_cap) {
-        (true, 0) => BACKGROUND_FPS,
-        (true, c) => c.min(BACKGROUND_FPS),
-        (false, c) => c,
+/// The frame rate to hold to, 0 for no limit. `cap` is the player's limit; with
+/// `saver` on, the game slows down while `hidden` (minimized or covered), in the
+/// `background`, or `idle` (paused or on the title screen, with no recent input).
+pub fn frame_rate(cap: u32, saver: bool, hidden: bool, background: bool, idle: bool) -> u32 {
+    let slow = match (saver, hidden, background, idle) {
+        (false, ..) => 0,
+        (true, true, ..) => HIDDEN_FPS,
+        (true, false, true, _) => BACKGROUND_FPS,
+        (true, false, false, true) => PAUSED_FPS,
+        (true, false, false, false) => 0,
     };
+    match (cap, slow) {
+        (0, s) => s,
+        (c, 0) => c,
+        (c, s) => c.min(s),
+    }
+}
+
+/// Note minimizing and covering the window, and the last input of any kind (touch and the
+/// controller cursor arrive as mouse messages too).
+#[allow(clippy::too_many_arguments)]
+fn track_activity(
+    mut act: ResMut<Activity>,
+    mut occluded: MessageReader<bevy::window::WindowOccluded>,
+    mut cursor: MessageReader<CursorMoved>,
+    mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
+    keys: Res<ButtonInput<KeyCode>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    pads: Query<&Gamepad>,
+) {
+    if let Some(o) = occluded.read().last() {
+        act.hidden = o.occluded;
+    }
+    let pad_busy = pads.iter().any(|p| {
+        p.get_pressed().next().is_some()
+            || p.left_stick().length() > 0.2
+            || p.right_stick().length() > 0.2
+    });
+    let any = cursor.read().count() > 0
+        || wheel.read().count() > 0
+        || keys.get_pressed().next().is_some()
+        || buttons.get_pressed().next().is_some()
+        || pad_busy;
+    if any || act.last_input.is_none() {
+        act.last_input = Some(Instant::now());
+    }
+}
+
+/// Hold each frame to the frame-rate limit (see [`frame_rate`]).
+fn frame_limiter(
+    settings: Res<Settings>,
+    bg: Res<InBackground>,
+    act: Res<Activity>,
+    state: Res<State<crate::AppState>>,
+    speed: Res<crate::sim_plugin::Speed>,
+    mut last: Local<Option<Instant>>,
+) {
+    let g = &settings.graphics;
+    let still = *state.get() == crate::AppState::Menu || speed.multiplier == 0.0;
+    let quiet = act.last_input.is_some_and(|t| t.elapsed() >= IDLE_AFTER);
+    let cap = frame_rate(
+        g.frame_cap,
+        g.background_saver,
+        act.hidden,
+        bg.on,
+        still && quiet,
+    );
     if cap > 0
         && let Some(prev) = *last
     {
@@ -610,6 +724,17 @@ fn frame_limiter(settings: Res<Settings>, bg: Res<InBackground>, mut last: Local
         }
     }
     *last = Some(Instant::now());
+}
+
+/// Renderer settings for the start of the game: the fast graphics card unless the player
+/// chose the power-saving one. The `WGPU_POWER_PREF` environment variable still wins.
+pub fn wgpu_settings(g: &Graphics) -> bevy::render::settings::WgpuSettings {
+    use bevy::render::settings::{PowerPreference, WgpuSettings};
+    let mut w = WgpuSettings::default();
+    if g.power_saving_gpu && PowerPreference::from_env().is_none() {
+        w.power_preference = PowerPreference::LowPower;
+    }
+    w
 }
 
 /// A window cursor position in the main camera's viewport coordinates, which differ from
@@ -667,6 +792,7 @@ mod tests {
         assert_eq!(g.render_scale, 1.0);
         GraphicsAction::Step(Detail::Crowds, 1).apply(&mut g);
         assert_eq!(g.crowds, Level::High);
+        g.frame_cap = 0;
         GraphicsAction::FrameCap(-1).apply(&mut g);
         assert_eq!(g.frame_cap, *FRAME_CAPS.last().unwrap());
         GraphicsAction::FrameCap(1).apply(&mut g);
@@ -686,11 +812,42 @@ mod tests {
     }
 
     #[test]
+    fn old_files_get_the_new_frame_cap_once() {
+        let old: Graphics = ron::from_str("(frame_cap: 0, bloom: false)").unwrap();
+        assert_eq!(old.defaults_version, 0);
+        let g = old.sanitized();
+        assert_eq!(g.frame_cap, DEFAULT_FRAME_CAP);
+        assert!(!g.bloom);
+        // A player who picks unlimited afterwards keeps it.
+        let again = Graphics { frame_cap: 0, ..g }.sanitized();
+        assert_eq!(again.frame_cap, 0);
+        assert_eq!(Graphics::default().frame_cap, 60);
+    }
+
+    #[test]
+    fn frame_rate_slows_when_nothing_needs_it() {
+        // Playing, focused: the player's limit, or none.
+        assert_eq!(frame_rate(60, true, false, false, false), 60);
+        assert_eq!(frame_rate(0, true, false, false, false), 0);
+        // Paused and idle, in the background, minimized.
+        assert_eq!(frame_rate(60, true, false, false, true), PAUSED_FPS);
+        assert_eq!(frame_rate(0, true, false, true, true), BACKGROUND_FPS);
+        assert_eq!(frame_rate(144, true, true, true, true), HIDDEN_FPS);
+        // A limit already below the slow rate stays.
+        assert_eq!(frame_rate(15, true, false, false, true), 15);
+        // Saver off: only the player's limit.
+        assert_eq!(frame_rate(60, false, true, true, true), 60);
+        assert_eq!(frame_rate(0, false, true, true, true), 0);
+    }
+
+    #[test]
     fn every_label_has_english() {
         for id in [
             Preset::Custom.text_id(),
             "settings-graphics-unlimited",
             "settings-graphics-note",
+            "settings-graphics-power-gpu",
+            "settings-graphics-power-note",
         ]
         .into_iter()
         .chain(Level::ALL.map(Level::text_id))

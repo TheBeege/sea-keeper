@@ -281,6 +281,12 @@ pub struct SpeciesDef {
     pub mvp_count: Option<f64>,
     pub founder_biomass: f64,
     pub establish_seasons: u32,
+    /// How much food this species wants before it comes, as a multiple of the usual
+    /// threshold (1.0 = usual). Light-fed producers have no food to wait for; for them it
+    /// slows (above 1) or speeds (below 1) the wait instead. When unset, each species gets its
+    /// own fixed value between 0.7 and 1.4 from its id, so species don't move in step.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attraction: Option<f64>,
     pub glory: f64,
     pub fact: String,
     /// Draw this species like another one (that species' id). New species from mods have no
@@ -405,6 +411,16 @@ pub struct WorldConfig {
     /// Falls back to `attraction_seasons` where zero.
     #[serde(default)]
     pub tier_attraction_seasons: [u32; TIERS],
+    /// Ticks between arrival checks for one species. Each species is checked on its own beat
+    /// within that stride, so arrivals land at any time, not only when a season ends.
+    #[serde(default = "four")]
+    pub attraction_check_ticks: u32,
+    /// How a patch's richness sets the pace of the wait. A patch with just enough food counts
+    /// three quarters of a season per season; one with this many times the food counts one
+    /// and a half.
+    /// Species reaching the same prey at once still arrive at different times.
+    #[serde(default = "twenty")]
+    pub attraction_rich_ratio: f64,
     /// Seasons of good food a settled species needs before it reaches a new, empty vent, seep or
     /// whale fall (index = tier). Like real vent larvae, they come on deep currents.
     #[serde(default = "spread_default")]
@@ -488,6 +504,10 @@ fn one() -> f64 {
 
 fn two() -> i32 {
     2
+}
+
+fn twenty() -> f64 {
+    20.0
 }
 
 fn spread_default() -> [u32; TIERS] {

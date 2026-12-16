@@ -699,6 +699,9 @@ impl Settings {
         }
         Window {
             title: "Sea Keeper".into(),
+            // The app id on Wayland and WM_CLASS on X11: matches sea-keeper.desktop, so docks
+            // show its icon for the running game.
+            name: Some("sea-keeper".into()),
             resolution: self.resolution.into(),
             mode: self.display_mode.window_mode(),
             present_mode: self.present_mode(),
