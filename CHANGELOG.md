@@ -26,6 +26,13 @@ and the crash entry now says why.
 - A new **Good home** map layer shows where the picked species would do well right now.
 - Zone cards say which species are growing or shrinking.
 
+### See the picked species in the sea
+- While a species card is open (or its Species or Good home map layer is on), its creatures
+glow teal, every other creature dims, and a ring marks each nearby zone where it lives, at the
+depth it is most common. Closing the card puts the sea back. The glow is steady with reduced
+motion, sky blue with the colour-safe palette, and the rest dims further with high contrast.
+Photo mode leaves it out.
+
 ### Life reaches new vents
 - Vents, seeps, and whale falls that open far from existing life now get colonized. Microbes
 arrive within about a season, and animals follow tier by tier, a little later the farther they
