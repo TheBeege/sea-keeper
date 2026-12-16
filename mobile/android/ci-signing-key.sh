@@ -6,6 +6,7 @@
 # build still installs but can't update an install from another build. See mobile/README.md.
 set -euo pipefail
 ks="$RUNNER_TEMP/release.jks"
+rm -f "$ks"
 if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
   echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$ks"
   # Pasted secrets often end in a newline.
