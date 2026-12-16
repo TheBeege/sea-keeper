@@ -623,6 +623,7 @@ drawer-pick-species = Elige una especie en una zona, el registro o el códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidad
 zone-chip-vent = Fumarola activa
+zone-chip-ice = Cubierto de hielo
 zone-chip-seep = Rezumadero
 zone-chip-seep-dormant = Rezumadero dormido
 zone-life-count =
@@ -1722,3 +1723,8 @@ zone-trend-up = Creciendo
 zone-trend-down = Menguando
 legend-fit = Buen hogar para { $species }
 sp-show-fit = Mostrar dónde le iría bien
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plancton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

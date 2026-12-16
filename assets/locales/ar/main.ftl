@@ -613,6 +613,7 @@ drawer-pick-species = اختر نوعًا من منطقة أو من السجل �
 zone-title = المنطقة { $x }، { $y }
 zone-depth = العمق { $depth } م
 zone-chip-vent = منفس نشط
+zone-chip-ice = مغطى بالجليد
 zone-chip-seep = منفذ تسرب
 zone-chip-seep-dormant = منفذ تسرب خامد
 zone-life-count = الأنواع: { $count }
@@ -1661,3 +1662,8 @@ zone-trend-up = يزداد
 zone-trend-down = يتناقص
 legend-fit = موطن جيد لـ { $species }
 sp-show-fit = أرني أين سيعيش جيدًا
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = العوالق
+cast-grazers = الرعاة
+cast-change = { $who } { $pct }

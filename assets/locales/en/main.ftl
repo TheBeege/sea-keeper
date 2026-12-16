@@ -244,6 +244,7 @@ zone-empty = empty
 zone-title = Zone { $x }, { $y }
 zone-depth = { $depth } m deep
 zone-chip-vent = Active vent
+zone-chip-ice = Iced over
 zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species
@@ -1320,3 +1321,8 @@ zone-trend-up = Growing
 zone-trend-down = Shrinking
 legend-fit = Good home for { $species }
 sp-show-fit = Show where it would do well
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plankton
+cast-grazers = Grazers
+cast-change = { $who } { $pct }

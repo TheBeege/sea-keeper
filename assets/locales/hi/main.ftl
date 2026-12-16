@@ -599,6 +599,7 @@ drawer-pick-species = किसी क्षेत्र, लॉग या क�
 zone-title = क्षेत्र { $x }, { $y }
 zone-depth = { $depth } मी गहरा
 zone-chip-vent = सक्रिय झरोखा
+zone-chip-ice = बर्फ़ से ढका
 zone-chip-seep = रिसाव
 zone-chip-seep-dormant = सोया हुआ रिसाव
 zone-life-count = { $count } प्रजातियाँ
@@ -1653,3 +1654,8 @@ zone-trend-up = बढ़ रही
 zone-trend-down = घट रही
 legend-fit = { $species } के लिए अच्छा घर
 sp-show-fit = दिखाएँ कहाँ अच्छी रहेगी
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = प्लवक
+cast-grazers = चरने वाले जीव
+cast-change = { $who } { $pct }

@@ -599,6 +599,7 @@ drawer-pick-species = 구역, 기록, 도감에서 종을 고르세요.
 zone-title = 구역 { $x }, { $y }
 zone-depth = 깊이 { $depth }m
 zone-chip-vent = 활동 중인 열수구
+zone-chip-ice = 얼음으로 덮임
 zone-chip-seep = 용출구
 zone-chip-seep-dormant = 잠든 용출구
 zone-life-count = { $count }종
@@ -1634,3 +1635,8 @@ zone-trend-up = 늘어남
 zone-trend-down = 줄어듦
 legend-fit = { $species }에게 좋은 서식지
 sp-show-fit = 잘 살 수 있는 곳 보기
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 플랑크톤
+cast-grazers = 초식동물
+cast-change = { $who } { $pct }

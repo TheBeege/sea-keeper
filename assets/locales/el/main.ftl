@@ -252,6 +252,7 @@ zone-empty = άδεια
 zone-title = Ζώνη { $x }, { $y }
 zone-depth = Βάθος { $depth } μ
 zone-chip-vent = Ενεργή πηγή
+zone-chip-ice = Καλυμμένη με πάγο
 zone-chip-seep = Διαρροή
 zone-chip-seep-dormant = Αδρανής διαρροή
 zone-life-count = { $count ->
@@ -1738,3 +1739,8 @@ zone-trend-up = Αυξάνεται
 zone-trend-down = Μειώνεται
 legend-fit = Καλό σπίτι: { $species }
 sp-show-fit = Δείξε πού θα τα πήγαινε καλά
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Πλαγκτόν
+cast-grazers = Φυτοφάγα
+cast-change = { $who } { $pct }

@@ -231,6 +231,8 @@ fn prepare(
     worker.reset();
     start.0 = cam.focus;
     let s = &mut sim.0;
+    // The zone the game flies to at the start, before any seasons pass.
+    let home = crate::camera::start_col(s);
     if crate::appenv::var_os("SHOWCASE").is_some() {
         for a in s.world.seep_active.iter_mut() {
             *a = true;
@@ -270,6 +272,39 @@ fn prepare(
             *u = i < n;
         }
         s.glory = 900.0;
+    }
+    // `SEA_KEEPER_CAST=i,dx,dy;...`: use power i at the zone the game starts on, shifted by
+    // (dx, dy), then
+    // run `SEA_KEEPER_CAST_TICKS` ticks so the area shows what it changed.
+    if let Ok(v) = crate::appenv::var("CAST") {
+        let (hx, hy) = s.world.col_xy(home);
+        for item in v.split(';') {
+            let f: Vec<i64> = item
+                .split(',')
+                .filter_map(|x| x.trim().parse().ok())
+                .collect();
+            let Some(&power) = f.first().and_then(|&i| sim::Power::ALL.get(i as usize)) else {
+                continue;
+            };
+            let (dx, dy) = (
+                f.get(1).copied().unwrap_or(0),
+                f.get(2).copied().unwrap_or(0),
+            );
+            let x = (hx as i64 + dx).clamp(0, s.world.width as i64 - 1) as usize;
+            let y = (hy as i64 + dy).clamp(0, s.world.height as i64 - 1) as usize;
+            s.glory = s.glory.max(900.0);
+            let col = s.world.col_index(x, y);
+            if let Err(e) = s.apply_now(sim::Command { power, col }) {
+                warn!("devshot cast {power:?}: {e:?}");
+            }
+        }
+        if let Some(n) = crate::appenv::var("CAST_TICKS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+        {
+            s.run(n);
+        }
+        let _ = s.drain_events();
     }
     if let Some(i) = crate::appenv::var("AIM")
         .ok()
