@@ -1671,3 +1671,11 @@ feed-dead-zone = इस प्रस्फुटन के नीचे के �
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = पर कुछ नया अपने आप नहीं आएगा। जीवन आपके हाथ के पीछे चलता है: घर के पास कोई शक्ति चलाएँ, और नए जीव वहीं बसेंगे जहाँ आपने काम किया है।
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = ज्वार का मंथन!
+feed-combo-tidal = आपने बृहत् ज्वार में मथा: चाँद भी साथ खींच रहा है, और पानी दोगुने ज़ोर से पलटता है।
+log-combo-storm = तूफ़ानी प्रस्फुटन!
+feed-combo-storm = आपने तूफ़ान में बीज डाले: लोहा उस सारे नाइट्रेट पर गिरा जो तूफ़ान ऊपर लाया। प्रस्फुटन आने वाला है।
+log-combo-song = यात्री गीत!
+feed-combo-song = आपने वहाँ मथा जहाँ शंख गा रहा है: धारा गीत को ले जाती है, और वह एक मौसम और बजता है।

@@ -1682,3 +1682,11 @@ feed-dead-zone = نفد الأكسجين من الماء تحت هذا الاز�
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = لكن لن يأتي شيء جديد من تلقاء نفسه. الحياة تتبع يدك: استخدم قوة قرب الديار، وسيستقر الوافدون الجدد حيث عملت.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = دوامة المد!
+feed-combo-tidal = حرّكت التيارات في المد الأعلى: القمر يشد معك، فينقلب الماء بضعف القوة.
+log-combo-storm = ازدهار العاصفة!
+feed-combo-storm = بذرت في عاصفة: سقط الحديد على كل النترات التي رفعتها العاصفة. انتظر ازدهارًا.
+log-combo-song = أغنية مسافرة!
+feed-combo-song = حرّكت التيارات حيث تغني المحارة: يحمل التيار الأغنية فتعزف موسمًا آخر.

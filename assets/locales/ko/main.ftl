@@ -1652,3 +1652,11 @@ feed-dead-zone = 이 대발생 아래의 물에 산소가 바닥났습니다. �
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = 하지만 새로운 생물은 저절로 오지 않습니다. 생명은 주인님의 손길을 따릅니다. 집 근처에서 권능을 쓰시면 손보신 곳에 새 생물이 자리 잡을 겁니다.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = 조수 소용돌이!
+feed-combo-tidal = 사리 때 휘저었습니다. 달이 함께 당겨 물이 두 배로 세게 뒤집힙니다.
+log-combo-storm = 폭풍 대발생!
+feed-combo-storm = 폭풍 속에 씨를 뿌렸습니다. 폭풍이 끌어올린 질산염 위에 철이 떨어졌으니 곧 대발생이 일어날 겁니다.
+log-combo-song = 떠도는 노래!
+feed-combo-song = 소라고둥이 노래하는 곳을 휘저었습니다. 해류가 노래를 실어 날라 한 계절 더 울립니다.

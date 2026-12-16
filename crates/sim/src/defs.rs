@@ -556,6 +556,23 @@ pub struct PowersConfig {
     /// Raise the seabed never lifts a column shallower than this (meters).
     #[serde(default = "default_raise_min")]
     pub raise_seabed_min_depth: f64,
+    /// Powers that do more at the right moment.
+    #[serde(default)]
+    pub combos: ComboConfig,
+}
+
+/// How much more a power does when it lands at the right moment (1 or 0 turns one off).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ComboConfig {
+    /// Stir's upwelling is multiplied by this at a new or full moon.
+    #[serde(default)]
+    pub tidal_churn: f64,
+    /// Seed's iron and silica are multiplied by this in a zone a storm is stirring.
+    #[serde(default)]
+    pub storm_bloom: f64,
+    /// Stirring a patch the conch sings to keeps the song going this many ticks longer.
+    #[serde(default)]
+    pub travelling_song_ticks: u32,
 }
 
 fn default_raise_min() -> f64 {

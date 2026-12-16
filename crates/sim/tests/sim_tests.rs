@@ -2176,7 +2176,7 @@ fn stirring_cools_the_surface_in_a_heat_wave() {
     twin.heatwave = true;
     twin.step();
     let plain = twin.world.cells[World::cell_index(home, 0)].temperature;
-    let lift = s.power_def(Power::StirCurrents).magnitude;
+    let lift = s.world.columns[home].stir_bonus;
     let cooled = plain - stirred;
     assert!(
         (cooled - s.data.events.upwelling_cooling * lift).abs() < 1e-6,
@@ -2256,4 +2256,58 @@ fn the_forecast_warns_of_trouble_a_season_ahead() {
         }
     }
     assert!(warned, "Triton warned of the summer heat wave");
+}
+
+#[test]
+fn well_timed_powers_do_more() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let col = s.home_col();
+    s.glory = 900.0;
+    // Wait for a spring tide, then stir: double the upwelling, and a combo.
+    while !s.is_spring_tide() {
+        s.step();
+    }
+    s.drain_events();
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col,
+    })
+    .unwrap();
+    let ev = s.drain_events();
+    assert!(ev.iter().any(|e| matches!(
+        e,
+        SimEvent::Combo {
+            combo: Combo::TidalChurn,
+            ..
+        }
+    )));
+    let base = s.power_def(Power::StirCurrents).magnitude;
+    assert!(
+        (s.world.columns[col].stir_bonus - base * s.data.powers.combos.tidal_churn).abs() < 1e-9
+    );
+
+    // Seed into a storm: more iron than a calm seed.
+    let mut calm = Sim::new(data(), 3, Start::OpenOcean);
+    calm.glory = 900.0;
+    let mut stormy = calm.clone();
+    for (c, _) in stormy.world.within(col, 1) {
+        stormy.world.columns[c].storm_ticks = 3;
+    }
+    let iron = |s: &Sim| s.world.cells[World::cell_index(col, 0)].iron;
+    let (i0, j0) = (iron(&calm), iron(&stormy));
+    for s in [&mut calm, &mut stormy] {
+        s.apply_now(Command {
+            power: Power::SeedWaters,
+            col,
+        })
+        .unwrap();
+    }
+    assert!(iron(&stormy) - j0 > (iron(&calm) - i0) * 2.0);
+    assert!(stormy.drain_events().iter().any(|e| matches!(
+        e,
+        SimEvent::Combo {
+            combo: Combo::StormBloom,
+            ..
+        }
+    )));
 }

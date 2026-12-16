@@ -1341,3 +1341,11 @@ feed-dead-zone = The water below this bloom has run out of oxygen, just like the
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = Nothing new will come on its own, though. Life follows your hand: use a power near home, and newcomers will settle where you've worked.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = Tidal churn!
+feed-combo-tidal = Stirred at a spring tide: the moon is pulling with you, and the water turns over twice as hard.
+log-combo-storm = Storm bloom!
+feed-combo-storm = Seeded in a storm: the iron landed on all the nitrate the storm dragged up. Expect a bloom.
+log-combo-song = Travelling song!
+feed-combo-song = Stirred where the conch sings: the current carries the song, and it plays a season longer.

@@ -124,6 +124,11 @@ pub enum SimEvent {
     DeadZoneComing {
         col: usize,
     },
+    /// A power used at just the right moment did more than usual.
+    Combo {
+        combo: Combo,
+        col: usize,
+    },
     /// A dead zone formed: the water below the surface ran out of oxygen.
     DeadZone {
         col: usize,
@@ -241,6 +246,19 @@ pub struct Cast {
     pub until: u64,
     /// Plankton and grazers (tiers 1 and 2) in the area when it was used.
     pub base: [f64; 2],
+}
+
+/// Powers that do more when the sea is ready for them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Combo {
+    /// Stir the currents at a new or full moon: the spring tide mixes the water harder.
+    TidalChurn,
+    /// Seed the waters where a storm has just stirred up the deep: iron meets nitrate and
+    /// the water blooms.
+    StormBloom,
+    /// Stir a patch Triton's conch is already singing to: the song carries on the current,
+    /// and the conch plays a season longer.
+    TravellingSong,
 }
 
 /// The moon's phase, one step per tick through the lunar cycle.
@@ -989,19 +1007,58 @@ impl Sim {
                 }
             }
             Power::StirCurrents => {
+                let pc = self.data.powers.combos.clone();
+                let tidal = pc.tidal_churn > 1.0 && self.is_spring_tide();
+                let mult = if tidal { pc.tidal_churn } else { 1.0 };
+                let song = self
+                    .world
+                    .within(cmd.col, def.radius)
+                    .iter()
+                    .any(|&(c, _)| self.world.columns[c].song_ticks > 0);
+                let song_more =
+                    (pc.travelling_song_ticks > 0 && song).then_some(pc.travelling_song_ticks);
                 for (c, _) in self.world.within(cmd.col, def.radius) {
                     let col = &mut self.world.columns[c];
-                    col.stir_bonus = def.magnitude;
+                    col.stir_bonus = def.magnitude * mult;
                     col.stir_ticks = def.duration_ticks;
+                    if let Some(more) = song_more {
+                        col.song_ticks = col.song_ticks.max(1) + more;
+                    }
+                }
+                if tidal {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::TidalChurn,
+                        col: cmd.col,
+                    });
+                }
+                if song_more.is_some() {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::TravellingSong,
+                        col: cmd.col,
+                    });
                 }
             }
             Power::SeedWaters => {
+                let pc = self.data.powers.combos.clone();
+                let stormy = pc.storm_bloom > 1.0
+                    && self
+                        .world
+                        .within(cmd.col, def.radius)
+                        .iter()
+                        .any(|&(c, _)| self.world.columns[c].storm_ticks > 0);
+                let mult = if stormy { pc.storm_bloom } else { 1.0 };
                 for (c, _) in self.world.within(cmd.col, def.radius) {
                     let cell = &mut self.world.cells[World::cell_index(c, 0)];
                     if cell.exists {
-                        cell.iron += def.magnitude * 0.1;
-                        cell.silica += def.magnitude;
+                        cell.iron += def.magnitude * 0.1 * mult;
+                        cell.silica += def.magnitude * mult;
                     }
+                }
+                if stormy {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::StormBloom,
+                        col: cmd.col,
+                    });
                 }
             }
             Power::RaiseSeabed => {

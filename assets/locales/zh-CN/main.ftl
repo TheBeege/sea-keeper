@@ -1652,3 +1652,11 @@ feed-dead-zone = 这片藻华下方的海水已经缺氧，就像墨西哥湾几
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = 不过，新的生命不会自己找上门。生命追随您的手：在家园附近使用神力，新来者就会在您照料过的地方定居。
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = 潮汐翻涌！
+feed-combo-tidal = 在大潮时搅动：月亮与您一同牵引，海水翻涌的力度加倍。
+log-combo-storm = 风暴藻华！
+feed-combo-storm = 在风暴中播撒：铁落在风暴翻上来的大量硝酸盐上。藻华要来了。
+log-combo-song = 流动之歌！
+feed-combo-song = 在海螺歌声所在处搅动：洋流载着歌声，让它多响一个季节。

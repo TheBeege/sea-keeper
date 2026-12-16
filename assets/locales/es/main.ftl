@@ -1743,3 +1743,11 @@ feed-dead-zone = El agua bajo esta floración se ha quedado sin oxígeno, como e
 
 # Added to every opening line: new species only settle where the player uses powers.
 opening-tend = Pero nada nuevo vendrá por sí solo. La vida sigue a tu mano: usa un poder cerca de casa y los recién llegados se asentarán donde hayas trabajado.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = ¡Remolino de marea!
+feed-combo-tidal = Agitaste en marea viva: la luna tira contigo y el agua se revuelve el doble.
+log-combo-storm = ¡Floración de tormenta!
+feed-combo-storm = Sembraste en una tormenta: el hierro cayó sobre todo el nitrato que subió la tormenta. Viene una floración.
+log-combo-song = ¡Canto viajero!
+feed-combo-song = Agitaste donde canta la caracola: la corriente lleva el canto y suena una estación más.
