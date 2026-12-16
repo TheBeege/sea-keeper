@@ -1349,3 +1349,7 @@ log-combo-storm = Storm bloom!
 feed-combo-storm = Seeded in a storm: the iron landed on all the nitrate the storm dragged up. Expect a bloom.
 log-combo-song = Travelling song!
 feed-combo-song = Stirred where the conch sings: the current carries the song, and it plays a season longer.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = Choked in a dead zone
+cause-suffocated = A dead zone: rotting bloom used up the oxygen below.

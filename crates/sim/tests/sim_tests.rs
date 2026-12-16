@@ -2157,6 +2157,8 @@ fn arrivals_and_settling_are_spread_out() {
     }
     let most = same.values().max().copied().unwrap_or(0);
     assert!(most <= 4, "{most} landed on one tick: {ticks:?}");
+}
+
 #[test]
 fn stirring_cools_the_surface_in_a_heat_wave() {
     let mut s = Sim::new(data(), 3, Start::Reef);

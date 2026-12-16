@@ -1690,3 +1690,7 @@ log-combo-storm = ازدهار العاصفة!
 feed-combo-storm = بذرت في عاصفة: سقط الحديد على كل النترات التي رفعتها العاصفة. انتظر ازدهارًا.
 log-combo-song = أغنية مسافرة!
 feed-combo-song = حرّكت التيارات حيث تغني المحارة: يحمل التيار الأغنية فتعزف موسمًا آخر.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = اختنق في منطقة ميتة
+cause-suffocated = منطقة ميتة: استهلك الازدهار المتعفن الأكسجين في الأسفل.

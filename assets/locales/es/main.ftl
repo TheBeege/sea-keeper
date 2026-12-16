@@ -1751,3 +1751,7 @@ log-combo-storm = ¡Floración de tormenta!
 feed-combo-storm = Sembraste en una tormenta: el hierro cayó sobre todo el nitrato que subió la tormenta. Viene una floración.
 log-combo-song = ¡Canto viajero!
 feed-combo-song = Agitaste donde canta la caracola: la corriente lleva el canto y suena una estación más.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = Asfixiado en una zona muerta
+cause-suffocated = Una zona muerta: la floración podrida agotó el oxígeno de abajo.

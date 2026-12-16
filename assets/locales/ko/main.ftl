@@ -1660,3 +1660,7 @@ log-combo-storm = 폭풍 대발생!
 feed-combo-storm = 폭풍 속에 씨를 뿌렸습니다. 폭풍이 끌어올린 질산염 위에 철이 떨어졌으니 곧 대발생이 일어날 겁니다.
 log-combo-song = 떠도는 노래!
 feed-combo-song = 소라고둥이 노래하는 곳을 휘저었습니다. 해류가 노래를 실어 날라 한 계절 더 울립니다.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = 데드존에서 질식
+cause-suffocated = 데드존: 썩어 가는 대발생이 아래의 산소를 다 써 버렸습니다.

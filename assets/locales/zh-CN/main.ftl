@@ -1660,3 +1660,7 @@ log-combo-storm = 风暴藻华！
 feed-combo-storm = 在风暴中播撒：铁落在风暴翻上来的大量硝酸盐上。藻华要来了。
 log-combo-song = 流动之歌！
 feed-combo-song = 在海螺歌声所在处搅动：洋流载着歌声，让它多响一个季节。
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = 在死区中窒息
+cause-suffocated = 死区：腐烂的藻华耗尽了下方的氧气。
