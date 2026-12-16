@@ -1735,3 +1735,8 @@ zone-trend-up = Αυξάνεται
 zone-trend-down = Μειώνεται
 legend-fit = Καλό σπίτι: { $species }
 sp-show-fit = Δείξε πού θα τα πήγαινε καλά
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Πλαγκτόν
+cast-grazers = Φυτοφάγα
+cast-change = { $who } { $pct }

@@ -170,10 +170,10 @@ struct Rising {
 
 /// A UI node pinned to a point in the world.
 #[derive(Component)]
-struct Pinned {
-    at: Vec3,
+pub(crate) struct Pinned {
+    pub at: Vec3,
     /// Screen offset of the node's top-left from the projected point, in pixels.
-    offset: Vec2,
+    pub offset: Vec2,
 }
 
 /// The bubble over a scheming creature: tap it to give the okay.
@@ -272,7 +272,7 @@ fn bubble(s: String, color: Color) -> impl Bundle {
     )
 }
 
-fn pinned_root(at: Vec3, offset: Vec2) -> impl Bundle {
+pub(crate) fn pinned_root(at: Vec3, offset: Vec2) -> impl Bundle {
     (
         HudRoot,
         Pinned { at, offset },

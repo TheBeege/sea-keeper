@@ -1631,3 +1631,8 @@ zone-trend-up = 增长
 zone-trend-down = 减少
 legend-fit = { $species }的适宜家园
 sp-show-fit = 显示它能过得好的地方
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 浮游植物
+cast-grazers = 食草动物
+cast-change = { $who } { $pct }

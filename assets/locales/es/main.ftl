@@ -1719,3 +1719,8 @@ zone-trend-up = Creciendo
 zone-trend-down = Menguando
 legend-fit = Buen hogar para { $species }
 sp-show-fit = Mostrar dónde le iría bien
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plancton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

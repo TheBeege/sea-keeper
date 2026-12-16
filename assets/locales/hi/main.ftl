@@ -1650,3 +1650,8 @@ zone-trend-up = बढ़ रही
 zone-trend-down = घट रही
 legend-fit = { $species } के लिए अच्छा घर
 sp-show-fit = दिखाएँ कहाँ अच्छी रहेगी
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = प्लवक
+cast-grazers = चरने वाले जीव
+cast-change = { $who } { $pct }

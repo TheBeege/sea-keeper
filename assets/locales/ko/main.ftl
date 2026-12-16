@@ -1631,3 +1631,8 @@ zone-trend-up = 늘어남
 zone-trend-down = 줄어듦
 legend-fit = { $species }에게 좋은 서식지
 sp-show-fit = 잘 살 수 있는 곳 보기
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 플랑크톤
+cast-grazers = 초식동물
+cast-change = { $who } { $pct }

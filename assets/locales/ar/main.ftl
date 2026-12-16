@@ -1658,3 +1658,8 @@ zone-trend-up = يزداد
 zone-trend-down = يتناقص
 legend-fit = موطن جيد لـ { $species }
 sp-show-fit = أرني أين سيعيش جيدًا
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = العوالق
+cast-grazers = الرعاة
+cast-change = { $who } { $pct }
