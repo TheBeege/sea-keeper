@@ -2,7 +2,7 @@
   Windows installer for Sea Keeper, built with WiX Toolset v5 by the release workflow:
 
     wix build packaging/windows/sea-keeper.wxs -arch x64 -ext WixToolset.UI.wixext
-      -d Version=0.4.0 -d StageDir=<folder with sea-keeper.exe and assets> -o sea-keeper.msi
+      -d Version=0.5.0 -d StageDir=<folder with sea-keeper.exe and assets> -o sea-keeper.msi
 
   Installs per machine to Program Files\Sea Keeper with a Start menu shortcut. A newer MSI
   replaces an older one in place. Saves live in %APPDATA%\sea-keeper (the game moves an old %APPDATA%\poseidon there itself).
