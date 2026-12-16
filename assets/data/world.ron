@@ -68,6 +68,13 @@
     // Each species is checked this often (ticks), on its own beat, so arrivals land any time.
     attraction_check_ticks: 4,
     attraction_rich_ratio: 20.0,
+    // Settled vent, seep and whale-fall species reach a new, empty spot after this many seasons
+    // of good food there (index = tier). Microbes come within a season, like real vent mats.
+    // Animals also wait a season per spread_zones_per_season columns from their nearest
+    // population, up to spread_max_distance_seasons more.
+    spread_seasons: (1, 1, 2, 3, 4, 4, 4),
+    spread_zones_per_season: 15,
+    spread_max_distance_seasons: 4,
     // The polar sea along the north edge: an Arctic under sea ice. Rows and core are shares of
     // the map's height. The surface swings less than elsewhere (ice and meltwater buffer it),
     // freezes over at ice_temp and goes dark in the polar night.

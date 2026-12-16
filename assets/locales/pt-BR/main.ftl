@@ -5,7 +5,7 @@ language-name = Português
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = O mar está vazio e o Olimpo está rindo. Você não pode dar ordens nem a um único peixe, mas pode sacudir o fundo do mar, agitar as correntes e semear as águas. Crie as condições, e a vida virá.
+menu-intro = O mar está vazio e o Olimpo está rindo. Vamos resolver as duas coisas.
 menu-controls =
     Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
@@ -147,6 +147,7 @@ flavor-summer = Verão. Hélio está com força total e a água da superfície f
 flavor-autumn = Perséfone desce de novo. A água começa a se misturar outra vez.
 flavor-winter = Inverno. Deméter está emburrada, e as tempestades agitam as profundezas.
 feed-arrived = Tritão sopra a concha: { $species } à vista! Mantenha-os alimentados até se estabelecerem.
+feed-spread = Levados pelas correntes profundas, { $species } encontraram um novo lar.
 feed-established = { $species } se sentiu em casa. O Olimpo está levemente impressionado.
 feed-failed = { $species } desistiu e foi embora. Faltou alguma coisa: comida, calor ou espaço.
 feed-collapsed = { $species } está despencando. Zeus está rindo tanto que deixou cair um raio.
@@ -621,6 +622,7 @@ drawer-pick-species = Escolha uma espécie numa zona, no registro ou no códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidade
 zone-chip-vent = Fonte ativa
+zone-chip-ice = Coberto de gelo
 zone-chip-seep = Exsudação
 zone-chip-seep-dormant = Exsudação adormecida
 zone-life-count =
@@ -658,6 +660,7 @@ log-show-me = Me mostra
 log-about = Espécie
 log-season = Nova estação: { $season }
 log-arrived = { $species } avistados
+log-spread = { $species } encontraram um novo lar
 log-established = { $species } estabelecidos
 log-failed = { $species } foram embora
 log-collapsed = { $species } despencando
@@ -1718,3 +1721,8 @@ zone-trend-up = Crescendo
 zone-trend-down = Encolhendo
 legend-fit = Bom lar para { $species }
 sp-show-fit = Mostrar onde iria bem
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plâncton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

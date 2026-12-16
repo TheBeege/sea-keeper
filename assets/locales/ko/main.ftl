@@ -5,7 +5,7 @@ language-name = 한국어
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 물고기 한 마리에게도 명령할 수는 없지만, 해저를 흔들고, 해류를 휘젓고, 바다에 씨를 뿌릴 수는 있습니다. 조건을 만들어 주면 생명은 찾아옵니다.
+menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 둘 다 바로잡아 봅시다.
 menu-controls =
     오른쪽 드래그 회전  |  휠 확대/축소  |  { $pan } 이동  |  { $updown } 위/아래  |  { $turn } 방향 전환
     { $powers } 권능  |  Esc 취소  |  { $pause } 일시정지  |  { $speed } 속도  |  { $overlay } 오버레이
@@ -139,6 +139,7 @@ flavor-summer = 여름입니다. 헬리오스가 한창이라 표층수가 잔�
 flavor-autumn = 페르세포네가 다시 저승으로 내려갑니다. 바닷물이 다시 섞이기 시작합니다.
 flavor-winter = 겨울입니다. 데메테르는 토라져 있고, 폭풍이 심해를 휘젓습니다.
 feed-arrived = 트리톤이 소라고둥을 붑니다: { $species } 발견! 정착할 때까지 잘 먹여 주세요.
+feed-spread = 깊은 해류를 타고 온 { $species }이(가) 새 보금자리를 찾았습니다.
 feed-established = { $species }이(가) 완전히 자리를 잡았습니다. 올림포스가 살짝 감탄했습니다.
 feed-failed = { $species }이(가) 포기하고 떠났습니다. 먹이든, 온기든, 공간이든 뭔가 모자랐습니다.
 feed-collapsed = { $species }이(가) 무너지고 있습니다. 제우스가 너무 웃다가 번개를 떨어뜨렸습니다.
@@ -597,6 +598,7 @@ drawer-pick-species = 구역, 기록, 도감에서 종을 고르세요.
 zone-title = 구역 { $x }, { $y }
 zone-depth = 깊이 { $depth }m
 zone-chip-vent = 활동 중인 열수구
+zone-chip-ice = 얼음으로 덮임
 zone-chip-seep = 용출구
 zone-chip-seep-dormant = 잠든 용출구
 zone-life-count = { $count }종
@@ -630,6 +632,7 @@ log-show-me = 보여 줘
 log-about = 종 정보
 log-season = { $season } 시작
 log-arrived = { $species } 발견
+log-spread = { $species }, 새 보금자리 발견
 log-established = { $species } 정착
 log-failed = { $species } 떠남
 log-collapsed = { $species } 급감
@@ -1630,3 +1633,8 @@ zone-trend-up = 늘어남
 zone-trend-down = 줄어듦
 legend-fit = { $species }에게 좋은 서식지
 sp-show-fit = 잘 살 수 있는 곳 보기
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 플랑크톤
+cast-grazers = 초식동물
+cast-change = { $who } { $pct }

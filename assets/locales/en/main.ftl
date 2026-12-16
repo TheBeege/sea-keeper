@@ -28,7 +28,7 @@ branch-energy-reef = sunlight and warm water
 difficulty-gentle = Gentle start
 difficulty-steady = Steady
 difficulty-hard = Tricky
-menu-intro = The sea is empty and Olympus is laughing. You can't command a single fish, but you can shake the seafloor, stir the currents, and seed the water. Build the conditions, and life will come.
+menu-intro = The sea is empty, and Olympus is laughing. Let's fix both.
 menu-controls =
     Right-drag rotate  |  wheel zoom  |  { $pan } pan  |  { $updown } up/down  |  { $turn } turn
     { $powers } powers  |  Esc cancel  |  { $pause } pause  |  { $speed } speed  |  { $overlay } overlay  |  { $slice } depth slice  |  { $saveload } save/load  |  { $mute } mute
@@ -242,6 +242,7 @@ zone-empty = empty
 zone-title = Zone { $x }, { $y }
 zone-depth = { $depth } m deep
 zone-chip-vent = Active vent
+zone-chip-ice = Iced over
 zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species
@@ -292,6 +293,7 @@ log-show-me = Show me
 log-about = Species
 log-season = { $season } begins
 log-arrived = { $species } spotted
+log-spread = { $species } found a new home
 log-established = { $species } settled
 log-failed = { $species } left
 log-collapsed = { $species } crashing
@@ -330,6 +332,7 @@ flavor-summer = Summer. Helios is at full strength and the surface water goes st
 flavor-autumn = Persephone heads back down. The water starts to mix again.
 flavor-winter = Winter. Demeter is sulking, storms are stirring the deep.
 feed-arrived = Triton blows the conch: { $species } spotted! Keep them fed until they settle in.
+feed-spread = Carried on the deep currents, { $species } found a new home.
 feed-established = { $species } have made themselves at home. Olympus is mildly impressed.
 feed-failed = The { $species } gave up and left. Something was missing: food, warmth, or room.
 feed-collapsed = { $species } are crashing. Zeus is laughing so hard he dropped a thunderbolt.
@@ -1316,3 +1319,8 @@ zone-trend-up = Growing
 zone-trend-down = Shrinking
 legend-fit = Good home for { $species }
 sp-show-fit = Show where it would do well
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plankton
+cast-grazers = Grazers
+cast-change = { $who } { $pct }

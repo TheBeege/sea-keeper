@@ -5,7 +5,7 @@ language-name = العربية
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
+menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لنُصلح الأمرين معًا.
 menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
     ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
@@ -153,6 +153,7 @@ flavor-summer = الصيف. هيليوس في كامل قوته، والماء �
 flavor-autumn = بيرسيفوني تنزل من جديد. يبدأ الماء يختلط مرة أخرى.
 flavor-winter = الشتاء. ديميتر غاضبة، والعواصف تقلّب الأعماق.
 feed-arrived = تريتون ينفخ في المحارة: شوهد { $species }! أطعمها حتى تستقر.
+feed-spread = حملته التيارات العميقة، فوجد { $species } موطنًا جديدًا.
 feed-established = استقر { $species } كأنه في بيته. أوليمبوس معجب قليلًا.
 feed-failed = استسلم { $species } ورحل. كان ينقصه شيء: الغذاء أو الدفء أو المكان.
 feed-collapsed = { $species } ينهار. زيوس يضحك حتى أسقط صاعقته.
@@ -611,6 +612,7 @@ drawer-pick-species = اختر نوعًا من منطقة أو من السجل �
 zone-title = المنطقة { $x }، { $y }
 zone-depth = العمق { $depth } م
 zone-chip-vent = منفس نشط
+zone-chip-ice = مغطى بالجليد
 zone-chip-seep = منفذ تسرب
 zone-chip-seep-dormant = منفذ تسرب خامد
 zone-life-count = الأنواع: { $count }
@@ -644,6 +646,7 @@ log-show-me = أرني
 log-about = النوع
 log-season = بداية { $season }
 log-arrived = رُصد { $species }
+log-spread = { $species } وجد موطنًا جديدًا
 log-established = استوطن { $species }
 log-failed = رحل { $species }
 log-collapsed = انهيار { $species }
@@ -1657,3 +1660,8 @@ zone-trend-up = يزداد
 zone-trend-down = يتناقص
 legend-fit = موطن جيد لـ { $species }
 sp-show-fit = أرني أين سيعيش جيدًا
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = العوالق
+cast-grazers = الرعاة
+cast-change = { $who } { $pct }

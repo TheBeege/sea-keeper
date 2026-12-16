@@ -5,7 +5,7 @@ language-name = Español
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
+menu-intro = El mar está vacío y el Olimpo se ríe. Arreglemos las dos cosas.
 menu-controls =
     Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausa  |  { $speed } velocidad  |  { $overlay } capas
@@ -147,6 +147,7 @@ flavor-summer = Verano. Helios está en plena forma y el agua de la superficie s
 flavor-autumn = Perséfone vuelve a bajar. El agua empieza a mezclarse otra vez.
 flavor-winter = Invierno. Deméter está de morros y las tormentas revuelven las profundidades.
 feed-arrived = Tritón toca la caracola: ¡se avistó { $species }! Mantenlas alimentadas hasta que se asienten.
+feed-spread = Llevados por las corrientes profundas, { $species } encontraron un nuevo hogar.
 feed-established = { $species } se instaló como en casa. El Olimpo está levemente impresionado.
 feed-failed = { $species } se rindió y se fue. Faltaba algo: comida, calor o espacio.
 feed-collapsed = { $species } se está desplomando. Zeus se ríe tanto que se le cayó un rayo.
@@ -621,6 +622,7 @@ drawer-pick-species = Elige una especie en una zona, el registro o el códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidad
 zone-chip-vent = Fumarola activa
+zone-chip-ice = Cubierto de hielo
 zone-chip-seep = Rezumadero
 zone-chip-seep-dormant = Rezumadero dormido
 zone-life-count =
@@ -658,6 +660,7 @@ log-show-me = Muéstramelo
 log-about = Especie
 log-season = Nueva estación: { $season }
 log-arrived = { $species } a la vista
+log-spread = { $species } encontraron un nuevo hogar
 log-established = { $species } asentados
 log-failed = { $species } se fueron
 log-collapsed = { $species } en caída
@@ -1718,3 +1721,8 @@ zone-trend-up = Creciendo
 zone-trend-down = Menguando
 legend-fit = Buen hogar para { $species }
 sp-show-fit = Mostrar dónde le iría bien
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plancton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }

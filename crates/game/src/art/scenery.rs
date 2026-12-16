@@ -301,3 +301,62 @@ pub fn whale_flesh(seed: u32) -> Mesh {
     }
     mb.build_smooth()
 }
+
+/// Pack ice for one zone of `size` units across, centered on the origin with the waterline at
+/// y = 0. `(zx, zy)` is the zone's place on the map: the floes sit on one jittered grid that
+/// runs across the whole map, so the leads between them wander from zone to zone instead of
+/// repeating a pattern in every zone. Thick, ragged slabs with blue sides read as a lid on the
+/// sea, not as spots on the seabed below.
+pub fn pack_ice(size: f32, zx: usize, zy: usize) -> Mesh {
+    let mut mb = Mb::new();
+    let n = 2;
+    let cell = size / n as f32;
+    let snow = rgb(0.9, 0.95, 0.99);
+    let rim = rgb(0.62, 0.8, 0.9);
+    let under = rgb(0.38, 0.6, 0.74);
+    for j in 0..n {
+        for i in 0..n {
+            let (gx, gy) = ((zx * n + i) as u32, (zy * n + j) as u32);
+            let mut rng = Rng(gx.wrapping_mul(73_856_093) ^ gy.wrapping_mul(19_349_663));
+            // Now and then a lead opens where a floe would be.
+            if rng.f() < 0.1 {
+                continue;
+            }
+            let c = Vec3::new(
+                (i as f32 + 0.5 + rng.r(-0.2, 0.2)) * cell - size / 2.0,
+                0.0,
+                (j as f32 + 0.5 + rng.r(-0.2, 0.2)) * cell - size / 2.0,
+            );
+            let sides = 7 + (rng.f() * 3.0) as usize;
+            let spin = rng.r(0.0, TAU);
+            let top = rng.r(0.15, 0.32);
+            let bottom = -rng.r(0.25, 0.4);
+            let snow = jitter(snow, &mut rng, 0.04);
+            let ring: Vec<Vec3> = (0..sides)
+                .map(|k| {
+                    let a = spin + k as f32 / sides as f32 * TAU + rng.r(-0.2, 0.2);
+                    let r = cell * rng.r(0.5, 0.7);
+                    c + Vec3::new(a.cos() * r, 0.0, a.sin() * r)
+                })
+                .collect();
+            let mid = mb.vert(c + Vec3::Y * top, Paint::new(snow), 0.0);
+            let tops: Vec<u32> = ring
+                .iter()
+                .map(|&p| mb.vert(p + Vec3::Y * top, Paint::new(snow), 0.0))
+                .collect();
+            for k in 0..sides {
+                mb.tri(mid, tops[(k + 1) % sides], tops[k]);
+            }
+            // Sides only: nothing looks at the underside, and the cutaway hides the ice.
+            for k in 0..sides {
+                let (p, q) = (ring[k], ring[(k + 1) % sides]);
+                let a = mb.vert(p + Vec3::Y * top, Paint::new(rim), 0.0);
+                let b = mb.vert(q + Vec3::Y * top, Paint::new(rim), 0.0);
+                let d = mb.vert(p + Vec3::Y * bottom, Paint::new(under), 0.0);
+                let e = mb.vert(q + Vec3::Y * bottom, Paint::new(under), 0.0);
+                mb.quad(a, b, e, d);
+            }
+        }
+    }
+    mb.build()
+}

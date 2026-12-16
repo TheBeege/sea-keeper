@@ -29,7 +29,7 @@ branch-energy-reef = ηλιακό φως και ζεστό νερό
 difficulty-gentle = Ήπιο ξεκίνημα
 difficulty-steady = Σταθερό
 difficulty-hard = Δύσκολο
-menu-intro = Η θάλασσα είναι άδεια και ο Όλυμπος γελάει. Δεν μπορείς να διατάξεις ούτε ένα ψάρι, μπορείς όμως να σείσεις τον βυθό, να αναδεύσεις τα ρεύματα και να σπείρεις τα νερά. Φτιάξε τις συνθήκες και η ζωή θα έρθει.
+menu-intro = Η θάλασσα είναι άδεια και ο Όλυμπος γελάει. Ας τα διορθώσουμε και τα δύο.
 menu-controls =
     Δεξί σύρσιμο: περιστροφή  |  ροδέλα: ζουμ  |  { $pan }: μετακίνηση  |  { $updown }: πάνω/κάτω  |  { $turn }: στροφή
     { $powers } δυνάμεις  |  Esc ακύρωση  |  { $pause } παύση  |  { $speed } ταχύτητα  |  { $overlay } επίπεδα
@@ -250,6 +250,7 @@ zone-empty = άδεια
 zone-title = Ζώνη { $x }, { $y }
 zone-depth = Βάθος { $depth } μ
 zone-chip-vent = Ενεργή πηγή
+zone-chip-ice = Καλυμμένη με πάγο
 zone-chip-seep = Διαρροή
 zone-chip-seep-dormant = Αδρανής διαρροή
 zone-life-count = { $count ->
@@ -303,6 +304,7 @@ log-show-me = Δείξε μου
 log-about = Είδος
 log-season = Νέα εποχή: { $season }
 log-arrived = Εντοπίστηκε: { $species }
+log-spread = Νέο σπίτι: { $species }
 log-established = Εγκαταστάθηκε: { $species }
 log-failed = Έφυγε: { $species }
 log-collapsed = Καταρρέει: { $species }
@@ -341,6 +343,7 @@ flavor-summer = Καλοκαίρι. Ο Ήλιος καίει στο φουλ κ�
 flavor-autumn = Η Περσεφόνη κατεβαίνει ξανά στον Κάτω Κόσμο. Τα νερά αρχίζουν πάλι να ανακατεύονται.
 flavor-winter = Χειμώνας. Η Δήμητρα έχει μούτρα και οι καταιγίδες ανακατεύουν τα βαθιά.
 feed-arrived = Ο Τρίτωνας φυσάει το κοχύλι: εντοπίστηκε { $species }! Κράτα το ταϊσμένο μέχρι να εγκατασταθεί.
+feed-spread = Με τα ρεύματα του βυθού, { $species } βρήκε νέο σπίτι.
 feed-established = Είδος { $species }: βολεύτηκε για τα καλά. Ο Όλυμπος εντυπωσιάστηκε, μετρίως.
 feed-failed = Είδος { $species }: τα παράτησε κι έφυγε. Κάτι έλειπε: τροφή, ζέστη ή χώρος.
 feed-collapsed = Είδος { $species }: ο πληθυσμός καταρρέει. Ο Δίας γελάει τόσο που του έπεσε ο κεραυνός.
@@ -1734,3 +1737,8 @@ zone-trend-up = Αυξάνεται
 zone-trend-down = Μειώνεται
 legend-fit = Καλό σπίτι: { $species }
 sp-show-fit = Δείξε πού θα τα πήγαινε καλά
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Πλαγκτόν
+cast-grazers = Φυτοφάγα
+cast-change = { $who } { $pct }

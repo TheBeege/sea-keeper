@@ -5,7 +5,7 @@ language-name = हिन्दी
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। आप एक भी मछली को हुक्म नहीं दे सकते, लेकिन आप समुद्र तल को हिला सकते हैं, धाराओं को मथ सकते हैं और पानी में बीज बो सकते हैं। हालात बनाइए, जीवन अपने आप आएगा।
+menu-intro = समुद्र ख़ाली है और ओलंपस हँस रहा है। चलिए, दोनों को ठीक करते हैं।
 menu-controls =
     दायाँ बटन खींचें: घुमाएँ  |  व्हील: ज़ूम  |  { $pan }: खिसकाएँ  |  { $updown }: ऊपर/नीचे  |  { $turn }: मुड़ें
     { $powers } शक्तियाँ  |  Esc रद्द  |  { $pause } रोकें  |  { $speed } गति  |  { $overlay } परत
@@ -139,6 +139,7 @@ flavor-summer = ग्रीष्म। हीलियोस पूरे ज�
 flavor-autumn = पर्सेफ़ोनी फिर नीचे जा रही हैं। पानी फिर से मिलने लगता है।
 flavor-winter = शीत। डिमीटर रूठी हुई हैं, तूफ़ान गहराइयों को मथ रहे हैं।
 feed-arrived = ट्राइटन शंख फूँकता है: { $species } दिखाई दिए! जब तक वे बस न जाएँ, उन्हें खिलाते रहें।
+feed-spread = गहरी धाराओं के साथ बहकर { $species } को नया घर मिल गया।
 feed-established = { $species } ने यहाँ घर बसा लिया है। ओलंपस थोड़ा प्रभावित है।
 feed-failed = { $species } हार मानकर चले गए। कुछ कमी थी: भोजन, गर्मी या जगह।
 feed-collapsed = { $species } की संख्या ढह रही है। ज़्यूस इतना हँस रहे हैं कि उनका वज्र गिर गया।
@@ -597,6 +598,7 @@ drawer-pick-species = किसी क्षेत्र, लॉग या क�
 zone-title = क्षेत्र { $x }, { $y }
 zone-depth = { $depth } मी गहरा
 zone-chip-vent = सक्रिय झरोखा
+zone-chip-ice = बर्फ़ से ढका
 zone-chip-seep = रिसाव
 zone-chip-seep-dormant = सोया हुआ रिसाव
 zone-life-count = { $count } प्रजातियाँ
@@ -630,6 +632,7 @@ log-show-me = दिखाओ
 log-about = प्रजाति
 log-season = { $season } शुरू
 log-arrived = { $species } दिखे
+log-spread = { $species } को नया घर मिला
 log-established = { $species } बस गए
 log-failed = { $species } चले गए
 log-collapsed = { $species } घट रहे हैं
@@ -1649,3 +1652,8 @@ zone-trend-up = बढ़ रही
 zone-trend-down = घट रही
 legend-fit = { $species } के लिए अच्छा घर
 sp-show-fit = दिखाएँ कहाँ अच्छी रहेगी
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = प्लवक
+cast-grazers = चरने वाले जीव
+cast-change = { $who } { $pct }

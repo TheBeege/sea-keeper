@@ -5,7 +5,7 @@ language-name = 简体中文
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
+menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。这两件事，我们一起解决。
 menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
     { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
@@ -139,6 +139,7 @@ flavor-summer = 夏天到了。赫利俄斯火力全开，表层海水变得平�
 flavor-autumn = 珀耳塞福涅又回冥界去了。海水开始重新混合。
 flavor-winter = 冬天到了。得墨忒耳在生闷气，风暴搅动着深海。
 feed-arrived = 特里同吹响海螺：发现{ $species }！好好喂着，直到它们定居下来。
+feed-spread = { $species }随深海洋流漂来，找到了新家。
 feed-established = { $species }已经安家落户。奥林匹斯有点刮目相看。
 feed-failed = { $species }放弃并离开了。缺了点什么：食物、温度，或者空间。
 feed-collapsed = { $species }数量正在崩溃。宙斯笑得太厉害，把雷霆都掉了。
@@ -597,6 +598,7 @@ drawer-pick-species = 从区域、日志或图鉴中选一个物种。
 zone-title = 区域 { $x }, { $y }
 zone-depth = 深 { $depth } 米
 zone-chip-vent = 活跃喷口
+zone-chip-ice = 冰封
 zone-chip-seep = 冷泉
 zone-chip-seep-dormant = 休眠冷泉
 zone-life-count = { $count } 种
@@ -630,6 +632,7 @@ log-show-me = 带我去
 log-about = 物种
 log-season = { $season }开始
 log-arrived = 发现{ $species }
+log-spread = { $species }找到了新家
 log-established = { $species }定居了
 log-failed = { $species }离开了
 log-collapsed = { $species }数量暴跌
@@ -1630,3 +1633,8 @@ zone-trend-up = 增长
 zone-trend-down = 减少
 legend-fit = { $species }的适宜家园
 sp-show-fit = 显示它能过得好的地方
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 浮游植物
+cast-grazers = 食草动物
+cast-change = { $who } { $pct }
