@@ -41,7 +41,14 @@ impl Plugin for PowerAreaPlugin {
             )
             .add_systems(
                 Update,
-                (draw_casts, draw_wind, sync_labels, sync_tints, flash_layer)
+                (
+                    draw_casts,
+                    draw_wind,
+                    draw_tended,
+                    sync_labels,
+                    sync_tints,
+                    flash_layer,
+                )
                     .run_if(in_state(AppState::Playing)),
             );
     }
@@ -192,6 +199,49 @@ fn draw_pattern(
                 1.0 + p * half,
                 faint.with_alpha(faint.alpha() * (1.0 - p)),
             );
+        }
+    }
+}
+
+/// Tended water, where newcomers may settle: a thin gold line round each tended patch that
+/// fades as the tending wears off.
+fn draw_tended(
+    sim: Res<SimRes>,
+    mut gizmos: Gizmos<PowerGizmos>,
+    photo: Option<Res<crate::photo::PhotoMode>>,
+) {
+    let s = &sim.0;
+    let full = s.data.world.tend_seasons as u64 * s.ticks_per_season();
+    if full == 0 || photo_on(&photo) {
+        return;
+    }
+    let w = &s.world;
+    let tended = |x: i64, y: i64| {
+        x >= 0
+            && y >= 0
+            && x < w.width as i64
+            && y < w.height as i64
+            && w.columns[y as usize * w.width + x as usize].tended_ticks > 0
+    };
+    let h = COL / 2.0;
+    for (i, col) in w.columns.iter().enumerate() {
+        if col.tended_ticks == 0 {
+            continue;
+        }
+        let (x, y) = w.col_xy(i);
+        let (x, y) = (x as i64, y as i64);
+        let k = (col.tended_ticks as f32 / full as f32).clamp(0.0, 1.0);
+        let color = GOLD.with_alpha(0.15 + 0.5 * k);
+        let c = col_center(w, i) + Vec3::Y * 0.4;
+        for (dx, dy, a, b) in [
+            (1, 0, Vec3::new(h, 0.0, -h), Vec3::new(h, 0.0, h)),
+            (-1, 0, Vec3::new(-h, 0.0, -h), Vec3::new(-h, 0.0, h)),
+            (0, 1, Vec3::new(-h, 0.0, h), Vec3::new(h, 0.0, h)),
+            (0, -1, Vec3::new(-h, 0.0, -h), Vec3::new(h, 0.0, -h)),
+        ] {
+            if !tended(x + dx, y + dy) {
+                gizmos.line(c + a, c + b, color);
+            }
         }
     }
 }

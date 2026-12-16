@@ -51,6 +51,7 @@ impl Sim {
                 };
             }
             col.song_ticks = col.song_ticks.saturating_sub(1);
+            col.tended_ticks = col.tended_ticks.saturating_sub(1);
             if col.heat_ticks > 0 {
                 col.heat_ticks -= 1;
                 if col.heat_ticks == 0 {

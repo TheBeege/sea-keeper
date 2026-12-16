@@ -1095,7 +1095,7 @@ lesson-seed-pad = Out here the algae are short of iron. Press { $prev } or { $ne
 lesson-speed-title = Let time run
 lesson-speed = Time has stood still so far. Life moves in seasons. Speed time up to 3x or faster with the buttons at the top right (they glow). You can pause whenever you like.
 lesson-newcomers-title = Wait for newcomers
-lesson-newcomers = When the algae have food to spare, grazers notice and send founders. Keep time running and watch Triton's log on the left. In a real sea this takes a few seasons; I've hurried it along here.
+lesson-newcomers = When the algae have food to spare, grazers notice and send founders, but only to water you've worked lately. The patch you seeded glows gold for a year. Keep time running and watch Triton's log on the left. In a real sea this takes a few seasons; I've hurried it along here.
 lesson-settle-title = Help them settle
 lesson-settle = Founders are not settled yet. They must keep their numbers above a minimum for a few seasons. Keep the algae under them fed: Stir the currents (it glows) brings rich water up from the deep. If they die out, more will try again later.
 lesson-glory-title = Glory and challenges
@@ -1322,3 +1322,11 @@ sp-show-fit = Show where it would do well
 cast-plankton = Plankton
 cast-grazers = Grazers
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = Tended
+zone-tended = Newcomers can settle here for { $seasons } more { $seasons ->
+        [one] season
+       *[other] seasons
+    }.
+zone-untended = Untended: no newcomers settle here. Use a power nearby to call them.

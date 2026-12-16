@@ -45,8 +45,20 @@ fn main() {
             }
         }
         println!(
-            "y{y:2} settled T1 {} T2 {} T3 {} T4 {} | best waiting ratio T2 {:.2} T3 {:.2} T4 {:.2} | glory {:.0}",
-            est[1], est[2], est[3], est[4], best[2], best[3], best[4], s.glory
+            "y{y:2} settled T1 {} T2 {} T3 {} T4 {} | best waiting ratio T2 {:.2} T3 {:.2} T4 {:.2} | glory {:.0} | life {:.0} | surface N {:.2}",
+            est[1],
+            est[2],
+            est[3],
+            est[4],
+            best[2],
+            best[3],
+            best[4],
+            s.glory,
+            s.world.totals().iter().sum::<f64>(),
+            (0..s.world.columns.len())
+                .map(|c| s.world.cells[World::cell_index(c, 0)].nitrate)
+                .sum::<f64>()
+                / s.world.columns.len() as f64
         );
     }
 }

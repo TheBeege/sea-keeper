@@ -397,6 +397,14 @@ pub struct WorldConfig {
     /// (0 = no gate).
     #[serde(default)]
     pub tier_gate: u8,
+    /// New founders only settle in a patch Poseidon has worked within this many seasons: each
+    /// power marks the zones it touches. 0 turns the rule off (life comes on its own).
+    #[serde(default)]
+    pub tend_seasons: u32,
+    /// Seasons the start's home patch counts as tended when a game begins, so the first life
+    /// arrives while the player learns the powers.
+    #[serde(default)]
+    pub home_tend_seasons: u32,
     /// The polar sea along the north edge. `None` keeps the classic map's climate.
     #[serde(default)]
     pub polar: Option<PolarConfig>,

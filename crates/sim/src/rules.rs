@@ -15,8 +15,21 @@ impl Sim {
     /// Founders need a dense patch, so a well-tended corner beats a thin global average.
     pub fn food_supply_at(&self, s: usize) -> (f64, usize) {
         let def = &self.data.species[s];
+        let gate = self.data.world.tend_seasons > 0;
         if def.role == Role::Producer && def.energy == Some(Energy::Light) {
-            return (f64::INFINITY, 0);
+            if !gate {
+                return (f64::INFINITY, 0);
+            }
+            // Seaweeds and plankton drift in anywhere, but only take hold where Poseidon
+            // has been working the sea.
+            return self
+                .world
+                .columns
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.tended_ticks > 0)
+                .max_by_key(|(_, c)| c.tended_ticks)
+                .map_or((0.0, 0), |(i, _)| (f64::INFINITY, i));
         }
         let n = self.data.species.len();
         let cols = self.world.columns.len();
@@ -70,12 +83,15 @@ impl Sim {
             // Same order as `World::within`, without allocating for every column.
             let (x, y) = ((c % self.world.width) as i64, (c / self.world.width) as i64);
             let mut sum = 0.0;
+            let mut tended = !gate;
             for ny in (y - r).max(0)..=(y + r).min(h - 1) {
                 for nx in (x - r).max(0)..=(x + r).min(w - 1) {
-                    sum += density[(ny * w + nx) as usize];
+                    let k = (ny * w + nx) as usize;
+                    sum += density[k];
+                    tended |= self.world.columns[k].tended_ticks > 0;
                 }
             }
-            if sum > best.0 {
+            if tended && sum > best.0 {
                 best = (sum, c);
             }
         }
@@ -327,7 +343,9 @@ impl Sim {
                     }
                     self.rules[s].state = SpeciesState::Eligible;
                     let (supply, center) = self.food_supply_at(s);
-                    let patch = supply.is_finite().then_some(center);
+                    // With tending on, even light-fed producers settle only in tended water.
+                    let gate = self.data.world.tend_seasons > 0;
+                    let patch = (supply.is_finite() || gate).then_some(center);
                     let pick = self.species_attraction(s);
                     // Seasons this check is worth, per season: three quarters for a patch with
                     // just enough food, up to one and a half for a rich one. Light-fed producers

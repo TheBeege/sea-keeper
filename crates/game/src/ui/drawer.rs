@@ -324,7 +324,21 @@ fn zone_view(
                     !live,
                 ));
             }
+            if w.columns[col].tended_ticks > 0 {
+                r.spawn(chip(t("zone-chip-tended"), GOLD, false));
+            }
         });
+        // Whether newcomers may settle here: they only come where Poseidon has worked lately.
+        if s.data.world.tend_seasons > 0 {
+            let ticks = w.columns[col].tended_ticks as u64;
+            let line = if ticks > 0 {
+                let seasons = ticks.div_ceil(s.ticks_per_season()) as i64;
+                tf("zone-tended", &targs! { "seasons" => seasons })
+            } else {
+                t("zone-untended")
+            };
+            h.spawn(text(line, 12.0, if ticks > 0 { GOLD } else { QUIET }));
+        }
     });
     for slot in 0..SLOTS {
         let cell = World::cell_index(col, slot);

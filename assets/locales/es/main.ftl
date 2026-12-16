@@ -1445,7 +1445,7 @@ lesson-seed-pad = Aquí a las algas les falta hierro. Pulsa { $prev } o { $next 
 lesson-speed-title = Deja correr el tiempo
 lesson-speed = Hasta ahora el tiempo ha estado detenido. La vida avanza por estaciones. Acelera el tiempo a 3x o más con los botones de arriba a la derecha (brillan). Puedes pausar cuando quieras.
 lesson-newcomers-title = Espera a los recién llegados
-lesson-newcomers = Cuando a las algas les sobra comida, los herbívoros se dan cuenta y envían fundadores. Deja correr el tiempo y mira el registro de Tritón a la izquierda. En un mar de verdad esto tarda unas estaciones; aquí lo he apurado un poco.
+lesson-newcomers = Cuando las algas tienen comida de sobra, los herbívoros lo notan y envían fundadores, pero solo a las aguas que has trabajado hace poco. La zona que sembraste brilla en dorado durante un año. Deja correr el tiempo y mira el registro de Tritón a la izquierda. En un mar real esto tarda unas estaciones; aquí lo he acelerado.
 lesson-settle-title = Ayúdalos a asentarse
 lesson-settle = Los fundadores aún no se han asentado. Deben mantener su número por encima de un mínimo durante unas estaciones. Sigue alimentando las algas bajo ellos: Agitar corrientes (brilla) sube agua rica desde el fondo. Si desaparecen, otros volverán a intentarlo más tarde.
 lesson-glory-title = Gloria y desafíos
@@ -1724,3 +1724,11 @@ sp-show-fit = Mostrar dónde le iría bien
 cast-plankton = Plancton
 cast-grazers = Herbívoros
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = Atendida
+zone-tended = Aquí pueden asentarse recién llegados durante { $seasons } { $seasons ->
+        [one] estación más
+       *[other] estaciones más
+    }.
+zone-untended = Sin atender: aquí no se asienta nadie nuevo. Usa un poder cerca para llamarlos.

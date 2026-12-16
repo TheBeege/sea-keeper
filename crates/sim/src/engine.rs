@@ -534,10 +534,39 @@ impl Sim {
                 sim.seed_established("phaeocystis");
             }
         }
+        // Poseidon's first visit: the home patch starts tended, so the first newcomers can
+        // come while the player learns what the powers do.
+        let ticks = sim.data.world.home_tend_seasons as u64 * sim.ticks_per_season();
+        if ticks > 0 {
+            let home = sim.home_col();
+            for (c, _) in sim.world.within(home, 2) {
+                sim.world.columns[c].tended_ticks = ticks as u32;
+            }
+        }
         sim.check_unlocks();
         sim.events.clear();
         sim.history = crate::history::History::begin(&sim);
         sim
+    }
+
+    /// The start's home zone: the first vent or whale fall, else the zone with the most life.
+    pub fn home_col(&self) -> usize {
+        let first = self.world.vents.first().map(|v| v.col);
+        let first = first.or_else(|| self.world.carcasses.first().map(|c| c.col));
+        first.unwrap_or_else(|| {
+            let n = self.world.n_species;
+            (0..self.world.columns.len())
+                .max_by(|&a, &b| {
+                    let life = |c: usize| -> f64 {
+                        self.world.pop
+                            [c * crate::world::SLOTS * n..(c + 1) * crate::world::SLOTS * n]
+                            .iter()
+                            .sum()
+                    };
+                    life(a).total_cmp(&life(b))
+                })
+                .unwrap_or(0)
+        })
     }
 
     pub(crate) fn resolve_diets(&mut self) {
@@ -765,6 +794,24 @@ impl Sim {
         });
     }
 
+    /// Mark the zones a power touched as tended, so founders may settle there.
+    fn tend(&mut self, power: Power, col: usize, radius: i32) {
+        let ticks = self.data.world.tend_seasons as u64 * self.ticks_per_season();
+        if ticks == 0 || power == Power::Proteus {
+            return;
+        }
+        // Aeolus blows over half the sea, but his gift is felt most where Poseidon pointed.
+        let r = if power == Power::AeolusWinds {
+            2
+        } else {
+            radius.max(1)
+        };
+        for (c, _) in self.world.within(col, r) {
+            let t = &mut self.world.columns[c].tended_ticks;
+            *t = (*t).max(ticks as u32);
+        }
+    }
+
     /// Plankton and grazers (tiers 1 and 2) within `radius` zones of `col`.
     pub fn life_near(&self, col: usize, radius: i32) -> [f64; 2] {
         let n = self.world.n_species;
@@ -881,6 +928,7 @@ impl Sim {
         });
         self.powers_used[cmd.power.index()] = true;
         self.note_cast(cmd.power, cmd.col, &def);
+        self.tend(cmd.power, cmd.col, def.radius);
         if let Some(n) = self.power_uses.get_mut(cmd.power.index()) {
             *n += 1;
         }

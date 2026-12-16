@@ -1388,7 +1388,7 @@ lesson-seed-pad = 이 바다의 조류는 철이 모자랍니다. { $prev } 또�
 lesson-speed-title = 시간 흐르게 하기
 lesson-speed = 지금까지 시간은 멈춰 있었습니다. 생명은 계절 단위로 움직입니다. 오른쪽 위 버튼(빛나는 버튼)으로 시간을 3배 이상 빠르게 하세요. 언제든 멈출 수 있습니다.
 lesson-newcomers-title = 새 손님 기다리기
-lesson-newcomers = 조류의 먹이가 남아돌면 초식 동물이 알아채고 개척자를 보냅니다. 시간을 계속 흐르게 하고 왼쪽의 트리톤의 기록을 지켜보세요. 실제 바다라면 몇 계절이 걸리지만 여기서는 제가 조금 서둘렀습니다.
+lesson-newcomers = 조류에 먹이가 남아돌면 초식동물이 알아채고 개척자를 보냅니다. 하지만 최근에 당신이 손본 바다로만 옵니다. 씨를 뿌린 곳은 1년 동안 금빛으로 빛납니다. 시간을 계속 흐르게 하고 왼쪽의 트리톤 기록을 지켜보세요. 실제 바다에서는 몇 계절이 걸리지만 여기서는 서둘러 놓았습니다.
 lesson-settle-title = 정착 돕기
 lesson-settle = 개척자는 아직 정착하지 않았습니다. 몇 계절 동안 수가 최소치 위로 유지되어야 합니다. 그 아래 조류를 계속 먹이세요. 해류 휘젓기(빛나는 버튼)는 깊은 바다의 풍부한 물을 끌어올립니다. 사라지더라도 나중에 다른 무리가 다시 옵니다.
 lesson-glory-title = 영광과 도전
@@ -1636,3 +1636,8 @@ sp-show-fit = 잘 살 수 있는 곳 보기
 cast-plankton = 플랑크톤
 cast-grazers = 초식동물
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = 돌봄
+zone-tended = 앞으로 { $seasons }계절 동안 새 생물이 이곳에 자리 잡을 수 있습니다.
+zone-untended = 돌보지 않음: 새 생물이 이곳에 자리 잡지 않습니다. 근처에서 권능을 써서 불러오세요.

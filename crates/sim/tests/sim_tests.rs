@@ -6,7 +6,92 @@ fn data() -> GameData {
         .expect("data loads");
     d.world.width = 24;
     d.world.height = 24;
+    // Most tests check how the sea itself behaves; tending has its own tests below.
+    d.world.tend_seasons = 0;
     d
+}
+
+/// Game data as shipped: founders only settle where Poseidon has tended the sea.
+fn tended_data() -> GameData {
+    let mut d = data();
+    d.world.tend_seasons =
+        data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data"))
+            .expect("data loads")
+            .world
+            .tend_seasons;
+    assert!(
+        d.world.tend_seasons > 0,
+        "tending is on in the shipped data"
+    );
+    d
+}
+
+fn settled(s: &Sim) -> usize {
+    s.rules
+        .iter()
+        .filter(|r| r.state == SpeciesState::Established)
+        .count()
+}
+
+#[test]
+fn an_untended_sea_never_gains_a_species() {
+    for start in [
+        Start::Vents,
+        Start::Seeps,
+        Start::OpenOcean,
+        Start::Kelp,
+        Start::Reef,
+        Start::Polar,
+    ] {
+        let mut s = Sim::new(tended_data(), 3, start);
+        let at_start = settled(&s);
+        let mut arrived = 0;
+        for _ in 0..6 * 4 * s.ticks_per_season() {
+            s.step();
+            arrived += s
+                .drain_events()
+                .iter()
+                .filter(|e| matches!(e, SimEvent::Arrived { .. }))
+                .count();
+        }
+        assert_eq!(arrived, 0, "{start:?}: founders came to an untended sea");
+        assert!(
+            settled(&s) <= at_start,
+            "{start:?}: gained species untended"
+        );
+    }
+}
+
+#[test]
+fn founders_settle_where_poseidon_tends() {
+    let mut s = Sim::new(tended_data(), 3, Start::OpenOcean);
+    let home = s.home_col();
+    let at_start = settled(&s);
+    let mut cols = Vec::new();
+    for _ in 0..4 * 4 * s.ticks_per_season() {
+        s.glory = s.glory.max(100.0);
+        let _ = s.queue(Command {
+            power: Power::StirCurrents,
+            col: home,
+        });
+        s.step();
+        for e in s.drain_events() {
+            if let SimEvent::Arrived { col, .. } = e {
+                cols.push(col);
+            }
+        }
+    }
+    assert!(!cols.is_empty(), "nobody came to a tended patch");
+    let r = s.data.world.attraction_radius as i64 + 2;
+    let (hx, hy) = s.world.col_xy(home);
+    for c in cols {
+        let (x, y) = s.world.col_xy(c);
+        assert!(
+            (x as i64 - hx as i64).abs() <= r + 2 && (y as i64 - hy as i64).abs() <= r + 2,
+            "founders settled at {x},{y}, far from the tended patch at {hx},{hy}"
+        );
+    }
+    assert!(settled(&s) > at_start);
 }
 
 #[test]
