@@ -262,7 +262,7 @@ impl History {
                     }
                 }
                 SimEvent::Returned { species } => self.note(t, Mark::Returned(species)),
-                SimEvent::Collapsed { species } => {
+                SimEvent::Collapsed { species, .. } => {
                     let quiet = COLLAPSE_QUIET_SEASONS * sim.ticks_per_season();
                     let last = self.last_collapse[species];
                     if last.is_none_or(|l| t >= l + quiet) {

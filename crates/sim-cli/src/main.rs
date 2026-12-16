@@ -553,7 +553,7 @@ fn main() {
                     SimEvent::Arrived { species, .. }
                     | SimEvent::Established { species }
                     | SimEvent::FailedToEstablish { species }
-                    | SimEvent::Collapsed { species }
+                    | SimEvent::Collapsed { species, .. }
                     | SimEvent::Recolonizing { species } => {
                         println!("  t{:5} {:?} {}", sim.tick, ev_name(&ev), names[*species])
                     }

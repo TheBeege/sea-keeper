@@ -2,6 +2,7 @@
 //! See the technical design, section 6.
 
 use crate::defs::*;
+use crate::diag::Cause;
 use crate::engine::{Food, Sim, SimEvent, SpeciesState};
 use crate::world::{SEAFLOOR, SLOTS, World};
 
@@ -133,6 +134,46 @@ impl Sim {
         food_ok && self.tier_gate_open(s) && self.any_suitable_cell(s)
     }
 
+    /// Tell the player, once, when a settled species is on course to crash within a few
+    /// seasons. Called before this season's total joins the record.
+    fn warn_if_shrinking(&mut self, s: usize, total: f64) {
+        // Blooms rise and fall with the seasons, so only a species smaller than it was this
+        // time last year is in real trouble.
+        let h = &self.rules[s].history;
+        if h.len() < 4 {
+            return;
+        }
+        let (prev, year_ago) = (h[h.len() - 1], h[h.len() - 4]);
+        if prev <= 0.0 || year_ago <= 0.0 {
+            return;
+        }
+        let trend = total / prev - 1.0;
+        let yearly = total / year_ago - 1.0;
+        if yearly >= 0.0 {
+            self.diag.warned[s] = false;
+            return;
+        }
+        const WARN_SEASONS: u32 = 4;
+        if self.diag.warned[s] || trend > -0.1 || yearly > -0.25 {
+            return;
+        }
+        if let Some(seasons) = self.seasons_left(s, total, trend)
+            && seasons <= WARN_SEASONS
+        {
+            let cause = self.cause_from(s, &self.diag.last[s]);
+            // Dying back from overcrowding, or out of season, sorts itself out.
+            if matches!(cause, Some(Cause::Crowding | Cause::OffSeason)) {
+                return;
+            }
+            self.diag.warned[s] = true;
+            self.events.push(SimEvent::Shrinking {
+                species: s,
+                cause,
+                seasons,
+            });
+        }
+    }
+
     /// Big animals only come to a sea that already has the tier below them: a species of
     /// tier `WorldConfig::tier_gate` or higher needs some species one tier down, on its own
     /// route, settled first. Without this, whales would turn up as soon as there was enough
@@ -228,6 +269,8 @@ impl Sim {
     pub(crate) fn season_end(&mut self) {
         let n = self.data.species.len();
         let wc = self.data.world.clone();
+        self.diag.ensure(n);
+        self.diag.roll();
         self.whale_deaths();
 
         // Local history for attraction.
@@ -342,10 +385,13 @@ impl Sim {
                             self.rules[s].collapsed = true;
                             let penalty = self.rules[s].last_glory * wc.collapse_penalty;
                             self.glory = (self.glory - penalty).max(0.0);
-                            self.events.push(SimEvent::Collapsed { species: s });
+                            let cause = self.cause_from(s, &self.diag.last[s]);
+                            self.events.push(SimEvent::Collapsed { species: s, cause });
                         }
+                        self.diag.warned[s] = false;
                     } else {
                         self.rules[s].collapsed = false;
+                        self.warn_if_shrinking(s, total);
                     }
                 }
             }

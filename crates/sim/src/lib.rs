@@ -6,6 +6,7 @@ pub mod achievements;
 pub mod challenge;
 pub mod data;
 pub mod defs;
+pub mod diag;
 pub mod endgame;
 pub mod engine;
 pub mod gazette;
@@ -18,5 +19,6 @@ mod tick;
 pub mod world;
 
 pub use defs::*;
+pub use diag::{Cause, Need, Report};
 pub use engine::*;
 pub use world::{SEAFLOOR, SLOTS, World};

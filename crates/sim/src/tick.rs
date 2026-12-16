@@ -360,16 +360,6 @@ impl Sim {
         }
     }
 
-    fn temp_factor(def: &SpeciesDef, t: f64) -> f64 {
-        let (lo, hi) = def.temp_range;
-        if t < lo || t > hi {
-            return 0.0;
-        }
-        let mid = (lo + hi) / 2.0;
-        let half = ((hi - lo) / 2.0).max(1e-6);
-        1.0 - 0.5 * ((t - mid) / half).powi(2)
-    }
-
     /// Producer and symbiont-host growth, sharing nutrients and sulfide fairly.
     pub(crate) fn producer_step(&mut self) {
         let n = self.world.n_species;
@@ -383,6 +373,8 @@ impl Sim {
             .collect();
         let factors: Vec<f64> = (0..n).map(|s| self.season_factor(s)).collect();
         let mut growth = vec![0.0f64; n];
+        // Per grower in this cell: (biomass, energy factor) where it can grow, for the meters.
+        let mut seen = vec![(0.0f64, 0.0f64); n];
         for cell in 0..self.world.n_cells() {
             let env = self.world.cells[cell];
             if !env.exists {
@@ -391,6 +383,7 @@ impl Sim {
             let mut demand = [0.0f64; 5]; // nitrate, iron, silica, sulfide, methane
             for &s in &growers {
                 growth[s] = 0.0;
+                seen[s] = (0.0, 0.0);
                 let b = self.world.pop(cell, s);
                 if b <= 0.0 || !self.suitable(cell, s) {
                     continue;
@@ -402,6 +395,7 @@ impl Sim {
                     _ => env.light,
                 };
                 let f_e = energy / (energy + def.k_energy.max(1e-9));
+                seen[s] = (b, f_e);
                 let f_n = def
                     .needs
                     .iter()
@@ -410,7 +404,7 @@ impl Sim {
                         a / (a + need.k)
                     })
                     .fold(1.0f64, f64::min);
-                let f_t = Self::temp_factor(def, env.temperature);
+                let f_t = crate::diag::temp_factor(def, env.temperature);
                 let crowd = (1.0 - b / def.space_cap).max(0.0);
                 let g = def.mu * f_e * f_n * f_t * crowd * b * factors[s];
                 growth[s] = g.max(0.0);
@@ -432,6 +426,18 @@ impl Sim {
                 })
                 .collect();
             for &s in &growers {
+                let (b, f_e) = seen[s];
+                if b > 0.0 {
+                    let def = &self.data.species[s];
+                    let d = &mut self.diag.now[s];
+                    d.grow_weight += b;
+                    d.energy += b * f_e * chem_idx(def).map_or(1.0, |k| ratio[k]);
+                    for need in &def.needs {
+                        let a = nutrient(&env, need.nutrient);
+                        d.nutrients[crate::diag::nut_index(need.nutrient)] +=
+                            b * a / (a + need.k) * ratio[nut_idx(need.nutrient)];
+                    }
+                }
                 if growth[s] <= 0.0 {
                     continue;
                 }
@@ -458,6 +464,7 @@ impl Sim {
                     None => {}
                 }
                 *self.world.pop_mut(cell, s) += g;
+                self.diag.now[s].gained += g;
                 self.stats.production[s] += g;
                 self.stats.col_production[(cell / SLOTS) * self.data.species.len() + s] += g;
             }
@@ -630,12 +637,18 @@ impl Sim {
             };
             let got = eaten * scale;
             match food {
-                Food::Species(j) => self.world.pop[src * n + j] -= got,
+                Food::Species(j) => {
+                    self.world.pop[src * n + j] -= got;
+                    self.diag.now[j].eaten_by[i] += got;
+                }
                 Food::Detritus => self.world.cells[src].detritus -= got,
                 Food::Sulfide => {}
             }
             let def = &self.data.species[i];
             let gain = got * def.efficiency * factors[i];
+            let d = &mut self.diag.now[i];
+            d.gained += gain;
+            d.food_gain += gain;
             self.world.pop[cell * n + i] += gain;
             self.stats.production[i] += gain;
             self.stats.col_production[(cell / SLOTS) * n_all + i] += gain;
@@ -669,6 +682,9 @@ impl Sim {
     pub(crate) fn mortality_step(&mut self) {
         let n = self.world.n_species;
         let wc = self.data.world.clone();
+        for d in &mut self.diag.now {
+            d.ticks += 1;
+        }
         for cell in 0..self.world.n_cells() {
             if !self.world.cells[cell].exists {
                 continue;
@@ -679,10 +695,33 @@ impl Sim {
                     continue;
                 }
                 let def = &self.data.species[s];
-                let natural = (def.mortality * b + def.crowding * b * b).min(b);
+                let (age, crowd) = (def.mortality * b, def.crowding * b * b);
+                let natural = (age + crowd).min(b);
                 let mut dead = natural;
-                if !self.suitable(cell, s) {
-                    dead += (b - natural) * wc.unsuitable_death;
+                let suitable = self.suitable(cell, s);
+                let temp = self.world.cells[cell].temperature;
+                let d = &mut self.diag.now[s];
+                let k = if age + crowd > 0.0 {
+                    natural / (age + crowd)
+                } else {
+                    0.0
+                };
+                d.old_age += age * k;
+                d.upkeep += age * k;
+                d.crowding += crowd * k;
+                d.weight += b;
+                d.warmth += b * crate::diag::temp_factor(def, temp);
+                d.temp += b * temp;
+                if !suitable {
+                    let extra = (b - natural) * wc.unsuitable_death;
+                    dead += extra;
+                    if temp < def.temp_range.0 {
+                        d.cold += extra;
+                    } else if temp > def.temp_range.1 {
+                        d.heat += extra;
+                    } else {
+                        d.habitat += extra;
+                    }
                 }
                 *self.world.pop_mut(cell, s) -= dead;
                 self.world.cells[cell].detritus += dead;

@@ -122,6 +122,8 @@ pub enum UiAction {
     /// Pick a species: shows it in the drawer and the codex.
     Species(usize),
     ShowOnMap(usize),
+    /// Show the Good home layer for a species.
+    ShowFit(usize),
     DrawerToggle,
     /// Fold or unfold the left column.
     LogToggle,
@@ -331,7 +333,7 @@ fn button_colors(
 
 /// Turning off the selected species also turns off its map overlay.
 fn clear_species_overlay(selection: Res<Selection>, mut overlay: ResMut<Overlay>) {
-    if selection.species.is_none() && *overlay == Overlay::Species {
+    if selection.species.is_none() && overlay.needs_species() {
         *overlay = Overlay::None;
     }
 }
@@ -424,6 +426,11 @@ fn on_activate(
         UiAction::ShowOnMap(s) => {
             selection.species = Some(s);
             *overlay = Overlay::Species;
+            ui.codex_open = false;
+        }
+        UiAction::ShowFit(s) => {
+            selection.species = Some(s);
+            *overlay = Overlay::Fit;
             ui.codex_open = false;
         }
         UiAction::DrawerToggle => ui.drawer_open = !ui.drawer_open,

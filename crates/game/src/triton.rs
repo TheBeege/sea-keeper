@@ -61,13 +61,31 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             Some(*species),
             false,
         ),
-        SimEvent::Collapsed { species } => (
+        SimEvent::Collapsed { species, cause } => {
+            let why = tf(
+                "feed-why",
+                &targs! { "text" => crate::doing::cause_sentence(sim, *cause) },
+            );
+            (
+                LogKind::Trouble,
+                sp("log-collapsed", *species),
+                format!("{} {why}", sp("feed-collapsed", *species)),
+                None,
+                Some(*species),
+                true,
+            )
+        }
+        SimEvent::Shrinking {
+            species,
+            cause,
+            seasons,
+        } => (
             LogKind::Trouble,
-            sp("log-collapsed", *species),
-            sp("feed-collapsed", *species),
+            sp("log-shrinking", *species),
+            crate::doing::shrinking_text(sim, *cause, *seasons),
             None,
             Some(*species),
-            true,
+            false,
         ),
         SimEvent::Recolonizing { species } => (
             LogKind::Trouble,
