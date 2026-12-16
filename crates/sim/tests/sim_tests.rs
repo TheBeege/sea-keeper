@@ -1265,6 +1265,9 @@ fn eager_gods() -> GameData {
     for g in &mut d.gods.gods {
         g.chance = 1.0;
     }
+    // However empty the sea.
+    d.gods.crowd_min = 1.0;
+    d.gods.crowd_max = 1.0;
     d
 }
 
@@ -1299,6 +1302,44 @@ fn all_twelve_gods_have_pranks() {
         );
         assert!(g.meddle.is_some(), "{} has no meddle", g.id);
     }
+}
+
+/// A god called to empty water drifts toward the nearest life rather than hovering over nothing.
+#[test]
+fn gods_drift_from_empty_water_to_life() {
+    let mut d = eager_gods();
+    d.gods.gods.retain(|g| g.id == "zeus");
+    let mut s = Sim::new(d, 3, Start::Vents);
+    s.run(s.ticks_per_season() * 8);
+    let cols = s.world.columns.len();
+    let empty = (0..cols)
+        .min_by(|&a, &b| animals_near(&s, a, 1).total_cmp(&animals_near(&s, b, 1)))
+        .unwrap();
+    assert!(animals_near(&s, empty, 1) < s.data.gods.min_life);
+    s.olympus.visit = None;
+    s.olympus.quiet = 0;
+    let from = s.events.len();
+    s.events.push(SimEvent::Storm { col: empty });
+    s.olympus_step_for_tests(from);
+    let v = s.olympus.visit.as_ref().expect("Zeus comes for the storm");
+    assert_ne!(v.col, empty);
+    assert!(
+        animals_near(&s, v.col, 1) >= s.data.gods.min_life,
+        "Zeus hovers where there's life"
+    );
+}
+
+/// The more species have settled, the likelier a visit.
+#[test]
+fn busier_seas_draw_more_visits() {
+    let mut s = Sim::new(data(), 3, Start::Vents);
+    let quiet = s.crowd();
+    for i in 0..s.data.species.len() {
+        s.rules[i].state = SpeciesState::Established;
+    }
+    let busy = s.crowd();
+    assert!(quiet < 1.0 && busy > quiet, "{quiet} -> {busy}");
+    assert!(busy <= s.data.gods.crowd_max);
 }
 
 /// A species settling brings the god that waits for it, but a picky god stays home until
@@ -1620,22 +1661,32 @@ fn prank_and_offering_challenges_count() {
 #[test]
 #[ignore]
 fn visit_rates() {
-    let (mut all_pranks, mut all_meddles) = (0, 0);
+    let (mut all_visits, mut all_empty, mut all_pranks, mut all_meddles) = (0, 0, 0, 0);
     for start in [
         Start::Vents,
         Start::OpenOcean,
         Start::Kelp,
         Start::Reef,
         Start::Seeps,
+        Start::Polar,
     ] {
         for seed in 7..11 {
             let mut s = Sim::new(data(), seed, start);
-            let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
+            let (mut visits, mut empty, mut ready, mut first_ready, mut meddles) =
+                (0, 0, 0, None, 0);
+            let (mut crowd, mut first_visit) = (0, None);
             for _ in 0..(s.ticks_per_season() * 60) {
                 s.step();
                 for e in s.drain_events() {
                     match e {
-                        SimEvent::GodVisits { .. } => visits += 1,
+                        SimEvent::GodVisits { col, .. } => {
+                            visits += 1;
+                            first_visit.get_or_insert(s.tick / s.ticks_per_season());
+                            crowd += s.established_count();
+                            if animals_near(&s, col, 1) < 1.0 {
+                                empty += 1;
+                            }
+                        }
                         SimEvent::PrankReady { .. } => {
                             ready += 1;
                             first_ready.get_or_insert(s.tick / s.ticks_per_season());
@@ -1646,15 +1697,38 @@ fn visit_rates() {
                     }
                 }
             }
+            all_visits += visits;
+            all_empty += empty;
             all_pranks += ready;
             all_meddles += meddles;
             println!(
-                "{start:?} seed {seed}: {visits} visits, {ready} pranks, first in season \
-                 {first_ready:?}, {meddles} meddles"
+                "{start:?} seed {seed}: {visits} visits ({empty} empty, avg {:.1} species, first \
+                 in season {first_visit:?}), \
+                 {ready} pranks, first in season {first_ready:?}, {meddles} meddles, \
+                 {} species at the end",
+                crowd as f64 / visits.max(1) as f64,
+                s.established_count()
             );
         }
     }
-    println!("all: {all_pranks} pranks, {all_meddles} meddles");
+    println!(
+        "all: {all_visits} visits ({all_empty} empty), {all_pranks} pranks, {all_meddles} meddles"
+    );
+}
+
+/// Animal (non-producer) biomass within `r` zones of `col`.
+fn animals_near(s: &Sim, col: usize, r: i32) -> f64 {
+    let w = &s.world;
+    w.within(col, r)
+        .iter()
+        .flat_map(|&(c, _)| (0..SLOTS).map(move |slot| World::cell_index(c, slot)))
+        .map(|cell| {
+            (0..w.n_species)
+                .filter(|&sp| s.data.species[sp].role != Role::Producer)
+                .map(|sp| w.pop(cell, sp))
+                .sum::<f64>()
+        })
+        .sum()
 }
 
 // ---- World history ----
