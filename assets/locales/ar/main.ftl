@@ -543,6 +543,8 @@ power-recharging = يعود بعد فصول: { $seasons }
 aim-title = { $power }
 aim-click = انقر لاستخدامه هنا (-{ $cost } مجد)
 aim-cancel = Esc للإلغاء. اضغط Shift مع الاستمرار لمواصلة التصويب.
+power-tip-click = انقر للتصويب، ثم انقر على البحر.
+power-tip-tap = المس للتصويب، ثم المس البحر.
 aim-look-earth-shake = ابحث عن: الحيد في المنتصف، أو تلّ باهت على المنحدر الغربي.
 aim-look-stir-currents = ابحث عن: مياه عميقة بجوار مياه ضحلة مشمسة.
 aim-look-seed-waters = ابحث عن: مياه مشمسة ينقصها الحديد أو السيليكا (تظهرها الطبقات).
@@ -1276,7 +1278,7 @@ update-close = إغلاق
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = أصبح شريط القوى مضغوطًا
-powerbar-tiles-text = لم تعد قواك تتسع كبطاقات، فصارت كل قوة مربعًا صغيرًا. مرّر المؤشر فوق مربع أو انقر عليه لترى اسمه وكلفته ومفتاحه.
+powerbar-tiles-text = لم تعد قواك تتسع كبطاقات، فصارت كل قوة مربعًا صغيرًا. أبقِ المؤشر فوق مربع أو اضغط عليه مطولًا لترى اسمه وكلفته ومفتاحه.
 
 # إحصاءات العالم وتاريخه
 stats-open = الإحصاءات والتاريخ

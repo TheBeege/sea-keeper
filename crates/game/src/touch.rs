@@ -11,6 +11,9 @@
 //!   lifts without moving, and pans the camera when it drags.
 //! - Two fingers on the sea pinch to zoom, twist to turn the camera and slide up or down
 //!   together to tilt it.
+//! - Holding a finger still on the interface counts how long it has rested there
+//!   ([`TouchHold`]): the power bar opens a tooltip after a long press, and a long press that
+//!   opened one lifts without clicking.
 //! - The Android back button acts as Esc.
 //!
 //! Touch mode is on for Android and iOS. `SEA_KEEPER_TOUCH=1` turns it on elsewhere, for
@@ -100,6 +103,17 @@ enum Gesture {
     },
     /// Wait for every finger to lift (after a pinch, so the last finger doesn't pan).
     Lift,
+}
+
+/// A finger resting on the interface without scrolling: how long it has been down, and
+/// whether its lift should click. A long press shows a tooltip, and the lift that ends it
+/// shouldn't also press the button under it.
+#[derive(Resource, Default, Debug, Clone, Copy, PartialEq)]
+pub struct TouchHold {
+    /// Seconds the finger has rested on the interface; 0 when no finger is resting.
+    pub held: f32,
+    /// Set by whatever showed a tooltip for this press: the lift then clicks nothing.
+    pub cancel_click: bool,
 }
 
 #[derive(Resource, Default, Debug)]
@@ -198,7 +212,8 @@ pub struct TouchPlugin;
 impl Plugin for TouchPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<TouchCam>()
-            .init_resource::<TouchState>();
+            .init_resource::<TouchState>()
+            .init_resource::<TouchHold>();
         if !enabled() {
             return;
         }
@@ -215,10 +230,13 @@ impl Plugin for TouchPlugin {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn drive_touch(
     touches: Res<Touches>,
     keys: Res<ButtonInput<KeyCode>>,
+    time: Res<Time>,
     mut st: ResMut<TouchState>,
+    mut hold: ResMut<TouchHold>,
     mut cam: ResMut<TouchCam>,
     mut windows: Query<(Entity, &mut Window), With<PrimaryWindow>>,
     on_ui: OnUi,
@@ -303,6 +321,11 @@ fn drive_touch(
                         fake.scroll(window, pos.y - last.y);
                     }
                 }
+                if vertical.is_none() {
+                    hold.held += time.delta_secs();
+                } else {
+                    hold.held = 0.0;
+                }
                 Gesture::Ui {
                     id,
                     start,
@@ -312,13 +335,15 @@ fn drive_touch(
             }
             None => {
                 let end = lifted(id).unwrap_or(last);
-                if vertical.is_some() {
-                    // It was a drag: lift off every button so nothing is pressed.
+                if vertical.is_some() || hold.cancel_click {
+                    // It was a drag, or a long press that opened a tooltip: lift off every
+                    // button so nothing is pressed.
                     fake.move_to(&mut win, window, AWAY);
                 } else if end != last {
                     fake.move_to(&mut win, window, end);
                 }
                 fake.button(window, ButtonState::Released);
+                *hold = TouchHold::default();
                 after_lift(&down)
             }
         },
@@ -438,6 +463,8 @@ mod tests {
             .init_resource::<crate::ui::UiState>()
             .init_resource::<TouchState>()
             .init_resource::<TouchCam>()
+            .init_resource::<TouchHold>()
+            .init_resource::<Time>()
             .add_message::<WindowEvent>()
             .add_message::<CursorMoved>()
             .add_systems(PreUpdate, drive_touch.after(InputSystems));
@@ -579,6 +606,28 @@ mod tests {
         // Released away from every button.
         assert_eq!(clicks(&app), vec![ButtonState::Released]);
         assert_eq!(cursor(&mut app), None);
+    }
+
+    #[test]
+    fn long_press_counts_and_a_tooltip_cancels_the_click() {
+        let mut app = touch_app(false);
+        finger(&mut app, 1, TouchPhase::Started, 100.0, 300.0);
+        app.update();
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(std::time::Duration::from_millis(300));
+        finger(&mut app, 1, TouchPhase::Moved, 101.0, 300.0);
+        app.update();
+        let held = app.world().resource::<TouchHold>().held;
+        assert!((held - 0.3).abs() < 1e-3, "{held}");
+        // Something showed a tooltip for this press.
+        app.world_mut().resource_mut::<TouchHold>().cancel_click = true;
+        finger(&mut app, 1, TouchPhase::Ended, 101.0, 300.0);
+        app.update();
+        // Released away from every button, and the hold is over.
+        assert_eq!(clicks(&app), vec![ButtonState::Released]);
+        assert_eq!(cursor(&mut app), None);
+        assert_eq!(*app.world().resource::<TouchHold>(), TouchHold::default());
     }
 
     #[test]

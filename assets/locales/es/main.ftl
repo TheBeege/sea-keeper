@@ -545,6 +545,8 @@ power-recharging =
 aim-title = { $power }
 aim-click = Haz clic para usarlo aquí (-{ $cost } de Gloria)
 aim-cancel = Esc cancela. Mantén Shift para seguir apuntando.
+power-tip-click = Haz clic para apuntarlo y luego haz clic en el mar.
+power-tip-tap = Toca para apuntarlo y luego toca el mar.
 aim-look-earth-shake = Busca: la dorsal que cruza por el medio, o un montículo pálido en el talud oeste.
 aim-look-stir-currents = Busca: agua profunda junto a agua somera y soleada.
 aim-look-seed-waters = Busca: agua soleada con poco hierro o sílice (Capas lo muestra).
@@ -1310,7 +1312,7 @@ update-close = Cerrar
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = La barra de poderes ahora es compacta
-powerbar-tiles-text = Tus poderes ya no caben como tarjetas, así que ahora cada uno es una casilla. Pasa el cursor o toca una para ver su nombre, su coste y su tecla.
+powerbar-tiles-text = Tus poderes ya no caben como tarjetas, así que ahora cada uno es una casilla. Deja el cursor sobre una o mantenla pulsada para ver su nombre, su coste y su tecla.
 
 # Estadísticas e historia del mundo
 stats-open = Estadísticas e historia

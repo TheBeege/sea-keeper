@@ -11,6 +11,7 @@ use crate::targs;
 use crate::view::{DepthSlice, Overlay, Pointer, Selection, col_center, depth_to_y};
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::Pressed;
 use sim::{Power, Season, SpeciesState};
 
 /// Layout, logical pixels.
@@ -29,6 +30,7 @@ impl Plugin for HudPlugin {
             .init_resource::<Toasts>()
             .init_resource::<ShownBarLook>()
             .init_resource::<BarSeen>()
+            .init_resource::<PowerTipShown>()
             .add_systems(OnEnter(AppState::Playing), reset_bar_seen)
             .add_systems(OnEnter(AppState::Playing), (spawn_hud, glide_home))
             .add_systems(
@@ -44,7 +46,8 @@ impl Plugin for HudPlugin {
                     update_status,
                     update_powers,
                     choose_bar_look,
-                    power_plate,
+                    power_tooltip,
+                    power_plate.after(power_tooltip),
                     aim_tooltip,
                     layers_menu,
                     legend,
@@ -262,6 +265,9 @@ struct PlateStatus;
 struct PlateKey;
 #[derive(Component)]
 struct AimTip;
+/// The tooltip over a power button after the cursor rests on it.
+#[derive(Component)]
+struct PowerTip;
 #[derive(Component)]
 struct LayersMenu;
 #[derive(Component)]
@@ -629,6 +635,26 @@ fn spawn_hud(
                 ));
             });
         });
+    // A power's tooltip, placed over its button by `power_tooltip`.
+    commands.spawn((
+        HudRoot,
+        PowerTip,
+        GlobalZIndex(41),
+        Pickable::IGNORE,
+        Node {
+            position_type: PositionType::Absolute,
+            width: px(POWER_TIP_W),
+            flex_direction: FlexDirection::Column,
+            row_gap: px(6),
+            padding: UiRect::all(px(14)),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(14)),
+            display: Display::None,
+            ..default()
+        },
+        BackgroundColor(PANEL_SOLID),
+        BorderColor::all(alpha(GOLD, 0.5)),
+    ));
     // Aim / hover tooltip, layers menu, legend and toast slots (filled by their systems).
     commands.spawn((
         HudRoot,
@@ -1726,12 +1752,203 @@ fn choose_bar_look(
     }
 }
 
+// ---------------------------------------------------------------------------------------
+// Power tooltips
+// ---------------------------------------------------------------------------------------
+
+/// How long the cursor (or a finger) rests on a power before its tooltip opens, seconds.
+const POWER_TIP_DELAY: f32 = 0.5;
+/// After a tooltip closes, the next one opens at once for this long, so sliding along the
+/// bar reads each power without waiting again.
+const POWER_TIP_GRACE: f32 = 0.4;
+const POWER_TIP_W: f32 = 320.0;
+
+/// The power whose tooltip is open (the name plate hides while one is).
+#[derive(Resource, Default)]
+struct PowerTipShown(Option<Power>);
+
+/// Where `power_tooltip` is up to.
+#[derive(Default)]
+struct TipClock {
+    /// The power under the cursor, and when the cursor reached it.
+    resting: Option<(Power, f32)>,
+    /// When a tooltip was last open.
+    last_open: Option<f32>,
+    /// A click closed this power's tooltip; it stays closed until the cursor leaves.
+    closed_by_click: Option<Power>,
+    /// What the tooltip's contents were built for.
+    built: Option<(Entity, Power, String, bool)>,
+}
+
+/// Should a tooltip be open now? `resting` is the power under the cursor and since when.
+fn tip_due(resting: Option<(Power, f32)>, last_open: Option<f32>, now: f32) -> bool {
+    let Some((_, since)) = resting else {
+        return false;
+    };
+    now - since >= POWER_TIP_DELAY || last_open.is_some_and(|t| now - t <= POWER_TIP_GRACE)
+}
+
+/// Where a tooltip goes: centred over its button and kept on screen (logical pixels).
+/// Returns `left` and `bottom`.
+fn tip_place(button_center_x: f32, button_top: f32, win: Vec2) -> (f32, f32) {
+    let max_left = (win.x - POWER_TIP_W - SIDE).max(SIDE);
+    let left = (button_center_x - POWER_TIP_W / 2.0).clamp(SIDE, max_left);
+    (left, (win.y - button_top + 8.0).max(0.0))
+}
+
+/// Rest the cursor on a power (or long-press it on a touch screen) to read what it does,
+/// what to aim it at, what it costs, and its key. The controller's cursor works as a mouse.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn power_tooltip(
+    mut commands: Commands,
+    time: Res<Time<Real>>,
+    windows: Query<&Window>,
+    ui_scale: Res<UiScale>,
+    sim: Res<SimRes>,
+    settings: Res<Settings>,
+    screen: Res<SettingsScreen>,
+    ui: Res<UiState>,
+    icons: Res<Icons>,
+    mut hold: ResMut<crate::touch::TouchHold>,
+    mut shown: ResMut<PowerTipShown>,
+    buttons: Query<(
+        &UiAction,
+        &Hovered,
+        &InheritedVisibility,
+        Has<Pressed>,
+        &ComputedNode,
+        &UiGlobalTransform,
+    )>,
+    mut tip: Query<(Entity, &mut Node), With<PowerTip>>,
+    mut clock: Local<TipClock>,
+) {
+    let Ok((entity, mut node)) = tip.single_mut() else {
+        return;
+    };
+    let now = time.elapsed_secs();
+    let touch = crate::touch::enabled();
+    let under = buttons.iter().find_map(|(a, h, v, pressed, n, t)| match a {
+        UiAction::Power(p) if h.get() && v.get() => Some((*p, pressed, n, t)),
+        _ => None,
+    });
+    // On a touch screen the cursor stays where the last tap was, so only a finger that is
+    // still down counts, and only once it has rested for the delay.
+    let under = under.filter(|_| !touch || hold.held > 0.0);
+    let power = under.map(|(p, ..)| p);
+    if clock.resting.map(|(p, _)| p) != power {
+        clock.resting = power.map(|p| (p, now));
+        clock.closed_by_click = None;
+    }
+    if let Some((p, true, ..)) = under
+        && !touch
+    {
+        clock.closed_by_click = Some(p);
+    }
+    let resting = if touch {
+        // Time the press itself, not how long the cursor has sat there.
+        power.map(|p| (p, now - hold.held))
+    } else {
+        clock.resting
+    };
+    let open = !screen.open
+        && !ui.codex_open
+        && clock.closed_by_click.is_none()
+        // No sliding along on touch: a quick tap just after a long press should still aim.
+        && tip_due(resting, clock.last_open.filter(|_| !touch), now);
+    let Some((p, _, button, transform)) = under.filter(|_| open) else {
+        if node.display != Display::None {
+            node.display = Display::None;
+        }
+        if shown.0.is_some() {
+            shown.0 = None;
+        }
+        return;
+    };
+    clock.last_open = Some(now);
+    if touch && !hold.cancel_click {
+        // The finger lifting off now shouldn't also aim the power.
+        hold.cancel_click = true;
+    }
+    if shown.0 != Some(p) {
+        shown.0 = Some(p);
+    }
+    // Place it over the button.
+    let inv = button.inverse_scale_factor;
+    let scale = ui_scale.0.max(0.1);
+    let win = windows
+        .iter()
+        .next()
+        .map(|w| Vec2::new(w.width(), w.height()))
+        .unwrap_or(Vec2::ZERO)
+        / scale;
+    let center = transform.translation * inv;
+    let top = center.y - button.size().y * inv / 2.0;
+    let (left, bottom) = tip_place(center.x, top, win);
+    node.left = px(left);
+    node.bottom = px(bottom);
+    node.top = Val::Auto;
+    if node.display != Display::Flex {
+        node.display = Display::Flex;
+    }
+    // Contents, rebuilt only when what they say changes.
+    let (status, status_color) = power_status(&sim.0, p);
+    let key = (entity, p, status.clone(), touch);
+    if clock.built.as_ref() == Some(&key) {
+        return;
+    }
+    clock.built = Some(key);
+    commands.entity(entity).despawn_children();
+    let key_label = settings.bindings.label(Action::power(p.index()));
+    commands.entity(entity).with_children(|c| {
+        c.spawn(Node {
+            column_gap: px(8),
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|h| {
+            h.spawn(icons.node(power_icon(p), 18.0, power_color(p)));
+            h.spawn((
+                Node {
+                    flex_grow: 1.0,
+                    ..default()
+                },
+                children![heading(power_name(p), 15.0, INK)],
+            ));
+            if !touch && !key_label.is_empty() {
+                h.spawn((
+                    Node {
+                        padding: UiRect::axes(px(5), px(0)),
+                        border: UiRect::all(px(1)),
+                        border_radius: BorderRadius::all(px(4)),
+                        ..default()
+                    },
+                    BorderColor::all(LINE_STRONG),
+                    children![text(key_label, 11.0, QUIET)],
+                ));
+            }
+        });
+        c.spawn(text(status, 13.0, status_color));
+        c.spawn(text(power_help(p), 13.0, BODY));
+        c.spawn(text(power_look_for(p), 12.0, TEAL_SOFT));
+        c.spawn(text(
+            t(if touch {
+                "power-tip-tap"
+            } else {
+                "power-tip-click"
+            }),
+            11.0,
+            QUIET,
+        ));
+    });
+}
+
 /// The plate above the tiles names the power under the cursor, else the one being aimed
 /// (a controller's bumpers aim too), with its cost or recharge and its key.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn power_plate(
     sim: Res<SimRes>,
     shown: Res<ShownBarLook>,
+    tip: Res<PowerTipShown>,
     targeting: Res<Targeting>,
     settings: Res<Settings>,
     icons: Res<Icons>,
@@ -1750,7 +1967,7 @@ fn power_plate(
         UiAction::Power(p) if h.get() && v.get() => Some(*p),
         _ => None,
     });
-    let power = if shown.0 == BarLook::Cards {
+    let power = if shown.0 == BarLook::Cards || tip.0.is_some() {
         None
     } else {
         hovered.or(targeting.0)
@@ -1790,6 +2007,27 @@ fn power_plate(
 #[cfg(test)]
 mod bar_tests {
     use super::*;
+
+    #[test]
+    fn tooltip_waits_a_moment_then_slides_along() {
+        let p = Power::SeedWaters;
+        assert!(!tip_due(None, None, 5.0));
+        assert!(!tip_due(Some((p, 5.0)), None, 5.2));
+        assert!(tip_due(Some((p, 5.0)), None, 5.0 + POWER_TIP_DELAY));
+        // Just after another tooltip closed, the next opens at once.
+        assert!(tip_due(Some((p, 5.0)), Some(4.9), 5.0));
+        assert!(!tip_due(Some((p, 5.0)), Some(4.0), 5.0));
+    }
+
+    #[test]
+    fn tooltip_stays_on_screen() {
+        let win = Vec2::new(1280.0, 720.0);
+        // Centred over a button in the middle, its bottom 8 px above the button.
+        assert_eq!(tip_place(640.0, 600.0, win), (480.0, 128.0));
+        // Kept off the edges.
+        assert_eq!(tip_place(20.0, 600.0, win).0, SIDE);
+        assert_eq!(tip_place(1270.0, 600.0, win).0, 1280.0 - POWER_TIP_W - SIDE);
+    }
 
     #[test]
     fn roomiest_look_that_fits() {
