@@ -462,6 +462,9 @@ jobs:
         run: cargo install cargo-ndk --locked
       - name: Build the game library
         env:
+          # Without this the two libraries keep ~470 MB of debug info and symbols (the
+          # line tables Cargo.toml keeps for desktop crash reports), and the APK is ~500 MB.
+          CARGO_PROFILE_RELEASE_STRIP: debuginfo
           SEA_KEEPER_CRASH_DSN: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_CRASH_DSN || secrets.SEA_KEEPER_CRASH_DSN) || '' }}
           SEA_KEEPER_ANALYTICS_KEY: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_KEY || secrets.SEA_KEEPER_ANALYTICS_KEY) || '' }}
           SEA_KEEPER_ANALYTICS_HOST: ${{ github.event_name != 'pull_request' && (vars.SEA_KEEPER_ANALYTICS_HOST || secrets.SEA_KEEPER_ANALYTICS_HOST) || '' }}
