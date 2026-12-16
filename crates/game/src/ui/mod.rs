@@ -17,7 +17,7 @@ pub mod gazette;
 mod guide;
 pub mod hide;
 pub mod hscroll;
-mod hud;
+pub(crate) mod hud;
 mod log;
 mod menu;
 mod moment;
@@ -519,6 +519,11 @@ fn world_click(
     mut fx: ResMut<hud::PowerFx>,
     mut worker: ResMut<SimWorker>,
     hidden: Res<hide::HudHidden>,
+    (mut flash, mut overlay, time): (
+        ResMut<crate::power_area::LayerFlash>,
+        ResMut<crate::view::Overlay>,
+        Res<Time>,
+    ),
 ) {
     if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 || hidden.blocks_input() {
         return;
@@ -533,6 +538,7 @@ fn world_click(
                 // next batch and drop any batch still running on the old one.
                 worker.reset();
                 fx.fire(power, col, sim.0.power_def(power).cost);
+                flash.start(power, &mut overlay, time.elapsed_secs());
                 if !controls.key_pressed(KeyCode::ShiftLeft)
                     && !controls.key_pressed(KeyCode::ShiftRight)
                 {

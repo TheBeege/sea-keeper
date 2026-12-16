@@ -1576,3 +1576,8 @@ gz-quiet-1-head = समुद्र में कुछ नहीं हुआ
 gz-quiet-1-body = हमारे संवाददाता पूरे साल ख़बर का इंतज़ार करते रहे। समुद्र ने साथ नहीं दिया। ज़्यूस ने इसे "बरसों का सबसे अच्छा साल" कहा।
 gz-quiet-2-head = समुद्र: अब भी वहीं
 gz-quiet-2-body = लहरों के नीचे एक शांत साल। ओलिंपस को शक है कि जीव कुछ बड़ा बचाकर रख रहे हैं।
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = प्लवक
+cast-grazers = चरने वाले जीव
+cast-change = { $who } { $pct }

@@ -24,6 +24,7 @@ mod mods;
 mod moments;
 mod music;
 mod photo;
+mod power_area;
 mod profile;
 mod saves;
 mod settings;
@@ -99,7 +100,7 @@ pub fn main() {
             view::ViewPlugin,
             (ui::UiPlugin, photo::PhotoPlugin),
             (audio::AudioFxPlugin, music::MusicPlugin),
-            gods::GodsPlugin,
+            (gods::GodsPlugin, power_area::PowerAreaPlugin),
             settings::SettingsPlugin,
             access::AccessPlugin,
             devshot::DevShotPlugin,

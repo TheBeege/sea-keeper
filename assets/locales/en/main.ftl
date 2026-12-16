@@ -1243,3 +1243,8 @@ gz-quiet-1-head = Nothing happens in sea
 gz-quiet-1-body = Our reporters waited all year for news. The sea did not oblige. Zeus called it "the best year in ages".
 gz-quiet-2-head = Sea: still there
 gz-quiet-2-body = A quiet year under the waves. Olympus suspects the creatures are saving something up.
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plankton
+cast-grazers = Grazers
+cast-change = { $who } { $pct }

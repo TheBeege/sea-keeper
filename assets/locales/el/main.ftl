@@ -1661,3 +1661,8 @@ gz-quiet-1-head = Τίποτα δεν συμβαίνει στη θάλασσα
 gz-quiet-1-body = Οι ρεπόρτερ μας περίμεναν ειδήσεις όλη τη χρονιά. Η θάλασσα δεν συνεργάστηκε. Ο Δίας τη χαρακτήρισε «την καλύτερη χρονιά εδώ και καιρό».
 gz-quiet-2-head = Η θάλασσα: ακόμα εκεί
 gz-quiet-2-body = Μια ήσυχη χρονιά κάτω από τα κύματα. Ο Όλυμπος υποψιάζεται ότι τα πλάσματα κάτι φυλάνε.
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Πλαγκτόν
+cast-grazers = Φυτοφάγα
+cast-change = { $who } { $pct }

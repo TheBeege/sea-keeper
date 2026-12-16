@@ -1558,3 +1558,8 @@ gz-quiet-1-head = 海里什么也没发生
 gz-quiet-1-body = 本报记者等了一整年新闻，大海毫不配合。宙斯称之为“多年来最好的一年”。
 gz-quiet-2-head = 大海：还在
 gz-quiet-2-body = 浪花下平静的一年。奥林匹斯怀疑生物们正在憋什么大招。
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 浮游植物
+cast-grazers = 食草动物
+cast-change = { $who } { $pct }

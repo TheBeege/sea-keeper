@@ -1558,3 +1558,8 @@ gz-quiet-1-head = 바다에 아무 일도 없다
 gz-quiet-1-body = 본지 기자들은 일 년 내내 소식을 기다렸지만 바다는 협조하지 않았습니다. 제우스는 "근래 최고의 해"라고 했습니다.
 gz-quiet-2-head = 바다, 아직 거기 있음
 gz-quiet-2-body = 파도 아래 조용한 한 해였습니다. 올림포스는 생물들이 뭔가를 아껴 두고 있다고 의심합니다.
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = 플랑크톤
+cast-grazers = 초식동물
+cast-change = { $who } { $pct }

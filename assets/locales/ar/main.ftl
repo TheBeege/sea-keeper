@@ -1584,3 +1584,8 @@ gz-quiet-1-head = لا شيء يحدث في البحر
 gz-quiet-1-body = انتظر مراسلونا الأخبار طوال العام. لم يتعاون البحر. وصفه زيوس بأنه «أفضل عام منذ زمن».
 gz-quiet-2-head = البحر: ما زال هناك
 gz-quiet-2-body = عام هادئ تحت الأمواج. يشكّ الأولمب في أن المخلوقات تدّخر شيئًا ما.
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = العوالق
+cast-grazers = الرعاة
+cast-change = { $who } { $pct }

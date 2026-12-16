@@ -1645,3 +1645,8 @@ gz-quiet-1-head = No pasa nada en el mar
 gz-quiet-1-body = Nuestros reporteros esperaron noticias todo el año. El mar no colaboró. Zeus lo llamó «el mejor año en mucho tiempo».
 gz-quiet-2-head = El mar: sigue ahí
 gz-quiet-2-body = Un año tranquilo bajo las olas. El Olimpo sospecha que las criaturas están tramando algo.
+
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Plancton
+cast-grazers = Herbívoros
+cast-change = { $who } { $pct }
