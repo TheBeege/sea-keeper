@@ -92,6 +92,8 @@ power-recharging =
 aim-title = { $power }
 aim-click = Click to use it here (-{ $cost } Glory)
 aim-cancel = Esc cancels. Hold Shift to keep aiming.
+power-tip-click = Click to aim it, then click the sea.
+power-tip-tap = Tap to aim it, then tap the sea.
 aim-look-earth-shake = Look for: the ridge down the middle, or a pale mound on the western slope.
 aim-look-stir-currents = Look for: deep water next to shallow, sunlit water.
 aim-look-seed-waters = Look for: sunlit water short on iron or silica (Layers shows it).
@@ -960,7 +962,7 @@ update-close = Close
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = The power bar is now compact
-powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Hover or tap a tile to see its name, cost, and key.
+powerbar-tiles-text = Your powers no longer fit as cards, so each one is now a tile. Rest the cursor on a tile, or press and hold it, to see its name, cost, and key.
 
 # World stats and history
 stats-open = Stats & history
