@@ -16,6 +16,8 @@ if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
   # Say which secret is wrong, instead of Gradle's "Failed to read key".
   if ! keytool -list -keystore "$ks" -storepass "$STORE_PASSWORD" > "$RUNNER_TEMP/keys.txt" 2>&1; then
     cat "$RUNNER_TEMP/keys.txt"
+    # EOFException or "Invalid keystore format" means the file itself is cut short or wrong.
+    echo "ANDROID_UPLOAD_KEYSTORE_BASE64 decodes to $(wc -c < "$ks") bytes (compare: wc -c upload.jks)."
     echo "::error::Can't open the keystore: check ANDROID_UPLOAD_KEYSTORE_BASE64 (base64 -w0 upload.jks) and ANDROID_UPLOAD_STORE_PASSWORD"
     exit 1
   fi
