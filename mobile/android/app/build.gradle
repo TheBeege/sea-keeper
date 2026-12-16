@@ -45,6 +45,13 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+    packaging {
+        jniLibs {
+            // Compress the game library in the APK (~3x smaller download). Android unpacks
+            // it at install.
+            useLegacyPackaging true
+        }
+    }
     buildFeatures {
         prefab true
     }
