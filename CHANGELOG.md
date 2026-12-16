@@ -17,6 +17,15 @@ and the crash entry now says why.
 - A new **Good home** map layer shows where the picked species would do well right now.
 - Zone cards say which species are growing or shrinking.
 
+### Life reaches new vents
+- Vents, seeps, and whale falls that open far from existing life now get colonized. Microbes
+arrive within about a season, and animals follow tier by tier, a little later the farther they
+have to travel. Before, a species settled at one vent never reached a new one across the map.
+Triton notes each move in the log ("found a new home").
+- Vent heat no longer stacks. A zone takes the heat of its hottest vent instead of the sum, so
+a tight cluster of vents no longer cooks everything but archaea and Pompeii worms. Sulfide
+still adds up, so a cluster feeds more life than a lone vent.
+
 ### Text
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
 
