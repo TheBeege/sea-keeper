@@ -8,6 +8,7 @@
 
 mod access;
 mod achievements;
+mod app_icon;
 mod appenv;
 mod art;
 mod audio;
@@ -114,6 +115,7 @@ pub fn main() {
             mods::ModsPlugin,
             steam::SteamPlugin,
             touch::TouchPlugin,
+            app_icon::AppIconPlugin,
         ))
         .run();
 }
