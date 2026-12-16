@@ -26,8 +26,11 @@ impl Sim {
             .map(|c| polar_weight(&wc, &self.world, c))
             .collect();
         let freezing = season == Season::Autumn.index() || season == Season::Winter.index();
+        self.flow
+            .fit(self.world.cells.len(), self.world.columns.len());
         for (i, col) in self.world.columns.iter_mut().enumerate() {
             let mut up = wc.upwelling_base + seasons.mixing[season];
+            let normal = up;
             // As sea ice forms it squeezes out salty brine, which sinks and stirs the water.
             if freezing && let Some(p) = &wc.polar {
                 up += p.freeze_mixing * polar_w[i];
@@ -68,6 +71,18 @@ impl Sim {
                 col.storm_ticks -= 1;
             }
             col.upwelling = up.clamp(0.0, 2.0);
+            // Sinking water shows as negative flow (the far side of a wind).
+            self.flow.vertical[i] = if up < 0.0 {
+                up.max(-2.0)
+            } else {
+                col.upwelling
+            };
+            let brine = if freezing && let Some(p) = &wc.polar {
+                p.freeze_mixing * polar_w[i]
+            } else {
+                0.0
+            };
+            self.flow.extra_up[i] = col.upwelling - normal - brine;
         }
 
         // Vents age and wane.
@@ -128,11 +143,19 @@ impl Sim {
                 } else if base_slot == 1 {
                     t += lat[col] * 0.5;
                 }
+                // Warm or cold water brought by currents (sunlit and twilight bands only).
+                if slot < 2 {
+                    t += self.flow.heat[cell];
+                }
                 // The polar sea: cold, buffered by ice, dark in winter.
                 let w = polar_w[col];
                 if w > 0.0
                     && let Some(p) = &wc.polar
                 {
+                    // Ice and meltwater soak up warm water arriving on the current.
+                    if slot < 2 {
+                        self.flow.heat[cell] *= 1.0 - w;
+                    }
                     if base_slot == 0 {
                         let cold = p.surface_temp
                             + (seasons.surface_temp_offset[season] - mean_off) * p.season_swing

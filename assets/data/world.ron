@@ -27,6 +27,12 @@
     vent_heat_center: 28.0,
     vent_heat_neighbor: 8.0,
     current_speed: 0.05,
+    // Currents carry heat: warm or cold water keeps its temperature as it moves, and loses this
+    // share of the difference to the air each tick. Storms, wind, tides and Stir bring up cold
+    // water: the surface cools by upwelling_chill x extra upwelling x (surface - twilight).
+    heat_relax: 0.02,
+    upwelling_chill: 0.005,
+    heat_max: 1.5,
     swim_share: 0.08,
     unsuitable_death: 0.5,
     extinction_floor: 0.001,

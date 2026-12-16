@@ -9,6 +9,7 @@ pub mod defs;
 pub mod diag;
 pub mod endgame;
 pub mod engine;
+pub mod flow;
 pub mod gazette;
 pub mod goals;
 pub mod gods;
