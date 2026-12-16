@@ -611,6 +611,7 @@ drawer-pick-species = اختر نوعًا من منطقة أو من السجل �
 zone-title = المنطقة { $x }، { $y }
 zone-depth = العمق { $depth } م
 zone-chip-vent = منفس نشط
+zone-chip-ice = مغطى بالجليد
 zone-chip-seep = منفذ تسرب
 zone-chip-seep-dormant = منفذ تسرب خامد
 zone-life-count = الأنواع: { $count }

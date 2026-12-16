@@ -621,6 +621,7 @@ drawer-pick-species = Escolha uma espécie numa zona, no registro ou no códice.
 zone-title = Zona { $x }, { $y }
 zone-depth = { $depth } m de profundidade
 zone-chip-vent = Fonte ativa
+zone-chip-ice = Coberto de gelo
 zone-chip-seep = Exsudação
 zone-chip-seep-dormant = Exsudação adormecida
 zone-life-count =

@@ -1209,7 +1209,7 @@ fn aim_tooltip(
     ui_scale: Res<UiScale>,
     icons: Res<Icons>,
     mut tip: Query<(Entity, &mut Node, &mut BorderColor), With<AimTip>>,
-    mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64)>>,
+    mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64, bool)>>,
 ) {
     let Ok((entity, mut node, mut border)) = tip.single_mut() else {
         return;
@@ -1258,6 +1258,8 @@ fn aim_tooltip(
         Some(col),
         ok,
         s.tick / s.ticks_per_season().max(1),
+        // Ice comes and goes mid-season; redraw so the "Iced over" chip keeps up.
+        s.world.columns[col].ice,
     );
     if last.as_ref() == Some(&key) {
         return;
@@ -1334,6 +1336,7 @@ fn aim_tooltip(
                 .collect::<std::collections::BTreeSet<_>>()
                 .len();
             let vent = w.vents.iter().any(|v| v.col == col && v.active);
+            let ice = w.columns[col].ice;
             commands.entity(entity).with_children(|c| {
                 c.spawn(heading(
                     tf("hover-zone", &targs! { "x" => cx as i64, "y" => cy as i64 }),
@@ -1348,6 +1351,9 @@ fn aim_tooltip(
                     12.0,
                     BODY,
                 ));
+                if ice {
+                    c.spawn(chip(t("zone-chip-ice"), ICE, false));
+                }
                 if vent {
                     c.spawn(chip(t("zone-chip-vent"), ORANGE, false));
                 }
