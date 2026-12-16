@@ -1257,7 +1257,9 @@ settings-graphics-haze = Θολούρα στο βάθος
 settings-graphics-frame-cap = Όριο καρέ ανά δευτερόλεπτο
 settings-graphics-unlimited = Χωρίς όριο
 settings-graphics-fps = { $fps } fps
-settings-graphics-background = Εξοικονόμηση ενέργειας στο παρασκήνιο
+settings-graphics-background = Εξοικονόμηση ενέργειας σε παύση ή στο παρασκήνιο
+settings-graphics-power-gpu = Χρήση της οικονομικής κάρτας γραφικών
+settings-graphics-power-note = Σε φορητούς με δύο κάρτες γραφικών, η οικονομική ξοδεύει λιγότερη μπαταρία αλλά σχεδιάζει λιγότερα καρέ. Ισχύει από την επόμενη φορά που θα ανοίξεις το Sea Keeper.
 settings-graphics-note = Οι χαμηλότερες ρυθμίσεις βοηθούν τους πιο αργούς υπολογιστές. Κάτω από 100%, η θάλασσα σχεδιάζεται με λιγότερα pixel και τεντώνεται για να χωρέσει, ενώ το κείμενο μένει καθαρό.
 
 # Crash reports and play statistics

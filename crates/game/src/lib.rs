@@ -69,6 +69,7 @@ pub fn main() {
     // Before anything reads game data, translations or assets.
     mods::init(&settings);
     let window = settings.window();
+    let wgpu = graphics::wgpu_settings(&settings.graphics);
     let mut app = App::new();
     // Mod folders become asset sources, which must exist before the asset plugin is built.
     mods::register_sources(&mut app);
@@ -77,6 +78,10 @@ pub fn main() {
             DefaultPlugins
                 .set(WindowPlugin {
                     primary_window: Some(window),
+                    ..default()
+                })
+                .set(bevy::render::RenderPlugin {
+                    render_creation: wgpu.into(),
                     ..default()
                 })
                 .set(AssetPlugin {
