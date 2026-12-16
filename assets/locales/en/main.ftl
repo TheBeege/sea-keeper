@@ -1316,3 +1316,16 @@ zone-trend-up = Growing
 zone-trend-down = Shrinking
 legend-fit = Good home for { $species }
 sp-show-fit = Show where it would do well
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = Currents
+layer-updown = Rising and sinking water
+layer-flow3d = Currents in 3D
+legend-colder = colder than usual
+legend-warmer = warmer than usual
+legend-currents-note = Arrows drift with the current, sped up so you can see them. Currents carry warm and cold water with them.
+legend-currents-deep = No currents this deep. Only the sunlit and twilight bands drift.
+legend-rising = rising
+legend-sinking = sinking
+legend-updown-note = Rising water brings cold, nutrient-rich water up from below. Storms, wind, tides, and Stir the currents make more of it.
+legend-flow3d-note = Arrows show where the water goes, coloured by its temperature, and sped up so you can see them.

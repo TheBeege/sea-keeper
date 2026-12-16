@@ -21,7 +21,8 @@
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
 //! - `SEA_KEEPER_PICK=id` picks that species and opens it in the drawer.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
-//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light|fit` shows that map layer.
+//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light|fit|currents|updown|flow3d`
+//!   shows that map layer.
 //! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
 //! - `SEA_KEEPER_PHOTO=filter,blur,clarity,fov,tilt[,nopanel];...` takes each shot in photo
 //!   mode with that look (one entry per shot, the last repeats; `-` for none), e.g.
@@ -178,6 +179,9 @@ fn prepare(
             "temperature" => Overlay::Temperature,
             "light" => Overlay::Light,
             "fit" => Overlay::Fit,
+            "currents" => Overlay::Currents,
+            "updown" => Overlay::UpDown,
+            "flow3d" => Overlay::Flow3d,
             _ => Overlay::None,
         };
     }

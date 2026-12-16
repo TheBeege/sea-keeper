@@ -127,6 +127,40 @@ pub fn step_of(v: f64) -> usize {
     (v.clamp(0.0, 1.0) * (STEPS - 1) as f64).round() as usize
 }
 
+/// Steps of the two-sided ramp: an odd number, so "usual" has a step of its own.
+pub const STEPS2: usize = 9;
+
+/// Two-sided stops: blue (colder than usual, or rising), pale grey (usual), orange (warmer,
+/// or sinking). Blue against orange stays apart for every common colour blindness, so the
+/// colour-safe palette uses the same ramp.
+const STOPS2: [(f32, [f32; 3]); 5] = [
+    (0.0, [0.16, 0.36, 0.86]),
+    (0.25, [0.45, 0.70, 0.96]),
+    (0.5, [0.86, 0.88, 0.90]),
+    (0.75, [0.98, 0.70, 0.36]),
+    (1.0, [0.85, 0.33, 0.06]),
+];
+
+/// Colour of step `i` of `STEPS2`.
+pub fn step2_color(i: usize) -> Color {
+    let t = i as f32 / (STEPS2 - 1) as f32;
+    let i = STOPS2
+        .iter()
+        .rposition(|s| s.0 <= t)
+        .unwrap_or(0)
+        .min(STOPS2.len() - 2);
+    let (t0, a) = STOPS2[i];
+    let (t1, b) = STOPS2[i + 1];
+    let f = (t - t0) / (t1 - t0);
+    let c = |k: usize| a[k] + (b[k] - a[k]) * f;
+    Color::srgb(c(0), c(1), c(2))
+}
+
+/// Which two-sided step a 0 to 1 value (0.5 = usual) falls in.
+pub fn step2_of(v: f64) -> usize {
+    (v.clamp(0.0, 1.0) * (STEPS2 - 1) as f64).round() as usize
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

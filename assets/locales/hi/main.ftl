@@ -1649,3 +1649,16 @@ zone-trend-up = बढ़ रही
 zone-trend-down = घट रही
 legend-fit = { $species } के लिए अच्छा घर
 sp-show-fit = दिखाएँ कहाँ अच्छी रहेगी
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = धाराएँ
+layer-updown = ऊपर उठता और नीचे डूबता पानी
+layer-flow3d = 3D में धाराएँ
+legend-colder = सामान्य से ठंडा
+legend-warmer = सामान्य से गर्म
+legend-currents-note = तीर धारा के साथ बहते हैं, देखने लायक बनाने के लिए तेज़ किए गए हैं। धाराएँ गर्म और ठंडा पानी साथ ले जाती हैं।
+legend-currents-deep = इतनी गहराई पर कोई धारा नहीं। सिर्फ़ धूप वाली और धुंधलके की परतें बहती हैं।
+legend-rising = ऊपर उठता
+legend-sinking = नीचे डूबता
+legend-updown-note = ऊपर उठता पानी नीचे से ठंडा, पोषक तत्वों से भरपूर पानी लाता है। तूफ़ान, हवा, ज्वार, और धाराएँ मथें इसे बढ़ाते हैं।
+legend-flow3d-note = तीर दिखाते हैं कि पानी कहाँ जाता है, रंग उसका तापमान बताता है, और देखने के लिए तेज़ किए गए हैं।

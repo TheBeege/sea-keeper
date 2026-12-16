@@ -1630,3 +1630,16 @@ zone-trend-up = 增长
 zone-trend-down = 减少
 legend-fit = { $species }的适宜家园
 sp-show-fit = 显示它能过得好的地方
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = 洋流
+layer-updown = 上升与下沉的海水
+layer-flow3d = 立体洋流
+legend-colder = 比平时冷
+legend-warmer = 比平时暖
+legend-currents-note = 箭头随洋流漂移，为便于观察已加快速度。洋流会带着暖水和冷水一起流动。
+legend-currents-deep = 这么深的地方没有洋流。只有阳光层和暮光层会漂流。
+legend-rising = 上升
+legend-sinking = 下沉
+legend-updown-note = 上升流把下方寒冷、富含营养的海水带上来。风暴、风、潮汐和搅动洋流都会让它更强。
+legend-flow3d-note = 箭头显示海水的去向，颜色代表水温，并已加快速度以便观察。

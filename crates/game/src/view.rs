@@ -64,6 +64,12 @@ pub enum Overlay {
     Species,
     /// How well the picked species would do in each zone.
     Fit,
+    /// Sideways currents in the viewed band, over warmer or colder water than usual.
+    Currents,
+    /// Water rising (upwelling) or sinking in each zone.
+    UpDown,
+    /// Currents through the whole water column, coloured by temperature.
+    Flow3d,
 }
 
 impl Overlay {
@@ -76,7 +82,10 @@ impl Overlay {
             Silica => Sulfide,
             Sulfide => Temperature,
             Temperature => Light,
-            Light => Species,
+            Light => Currents,
+            Currents => UpDown,
+            UpDown => Flow3d,
+            Flow3d => Species,
             Species => Fit,
             Fit => None,
         }
@@ -84,6 +93,14 @@ impl Overlay {
     /// Layers that only mean something for a picked species.
     pub fn needs_species(self) -> bool {
         matches!(self, Overlay::Species | Overlay::Fit)
+    }
+    /// Layers drawn with moving streaks (see `crate::flow_view`).
+    pub fn is_flow(self) -> bool {
+        matches!(self, Overlay::Currents | Overlay::UpDown | Overlay::Flow3d)
+    }
+    /// Layers whose tiles use the two-sided ramp (cold/rising blue, warm/sinking orange).
+    pub fn two_sided(self) -> bool {
+        matches!(self, Overlay::Currents | Overlay::UpDown)
     }
     /// Name for the layers menu and the legend.
     pub fn label_long(self) -> String {
@@ -97,6 +114,9 @@ impl Overlay {
             Overlay::Light => "layer-light",
             Overlay::Species => "layer-species",
             Overlay::Fit => "layer-fit",
+            Overlay::Currents => "layer-currents",
+            Overlay::UpDown => "layer-updown",
+            Overlay::Flow3d => "layer-flow3d",
         })
     }
 }
@@ -160,6 +180,8 @@ pub struct Critter {
 pub(crate) struct Palette {
     haze: Vec<Handle<StandardMaterial>>,
     ramp: Vec<Handle<StandardMaterial>>,
+    /// The two-sided ramp for the current and up/down layers.
+    ramp2: Vec<Handle<StandardMaterial>>,
     chimney: Handle<Mesh>,
     chimney_mat: Handle<SeaMaterial>,
     puff: Handle<Mesh>,
@@ -327,6 +349,17 @@ fn build_scene(
             })
         })
         .collect();
+    let ramp2: Vec<_> = (0..crate::light::STEPS2)
+        .map(|i| {
+            materials.add(StandardMaterial {
+                base_color: crate::light::step2_color(i).with_alpha(0.82),
+                unlit: true,
+                fog_enabled: false,
+                alpha_mode: AlphaMode::Blend,
+                ..default()
+            })
+        })
+        .collect();
     let looks = sim
         .0
         .data
@@ -343,6 +376,7 @@ fn build_scene(
     let palette = Palette {
         haze,
         ramp,
+        ramp2,
         chimney: meshes.add(scenery::chimney(7)),
         chimney_mat: art::material::sea(
             &mut sea,
@@ -1233,6 +1267,11 @@ fn recolor_ramp(
             m.base_color = crate::light::step_color(i).with_alpha(0.82);
         }
     }
+    for (i, h) in palette.ramp2.iter().enumerate() {
+        if let Some(mut m) = materials.get_mut(h) {
+            m.base_color = crate::light::step2_color(i).with_alpha(0.82);
+        }
+    }
 }
 
 fn sync_overlay(
@@ -1258,7 +1297,10 @@ fn sync_overlay(
     }
     let world = &sim.0.world;
     for (tile, mut tr, mut m, mut vis) in &mut q {
-        if *overlay == Overlay::None || (overlay.needs_species() && selection.species.is_none()) {
+        if *overlay == Overlay::None
+            || *overlay == Overlay::Flow3d
+            || (overlay.needs_species() && selection.species.is_none())
+        {
             *vis = Visibility::Hidden;
             continue;
         }
@@ -1289,11 +1331,23 @@ fn sync_overlay(
             }
             // The best slot of the column; 1 is ideal, so it lands on the ramp's top step.
             Overlay::Fit => sim.0.column_fit(tile.0, selection.species.unwrap_or(0)) * 0.999,
-            Overlay::None => 0.0,
+            // Two-sided: 0.5 is usual. Colder water (or rising water, which comes up cold) leans
+            // to the blue end, warmer (or sinking) water to the orange end.
+            Overlay::Currents => {
+                0.5 + 0.5 * sim.0.heat_anomaly(cell) / crate::flow_view::HEAT_SCALE
+            }
+            Overlay::UpDown => {
+                0.5 - 0.5 * sim.0.vertical_flow(tile.0) / crate::flow_view::VERTICAL_SCALE
+            }
+            Overlay::Flow3d | Overlay::None => 0.0,
         };
-        let level = crate::light::step_of(v);
-        if m.0 != palette.ramp[level] {
-            m.0 = palette.ramp[level].clone();
+        let mat = if overlay.two_sided() {
+            &palette.ramp2[crate::light::step2_of(v)]
+        } else {
+            &palette.ramp[crate::light::step_of(v)]
+        };
+        if m.0 != *mat {
+            m.0 = mat.clone();
         }
         let (top, _) = slot_y_range(world, tile.0, slot);
         let c = col_center(world, tile.0);
