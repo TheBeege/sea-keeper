@@ -538,10 +538,33 @@ impl Sim {
             None => self.roll_weather(next),
         };
         let after = Season::from_index(next.index() + 1);
-        self.forecast = Some(self.roll_weather(after));
+        let coming = self.roll_weather(after);
+        // Triton reads the sky a season ahead, so the player has time to answer trouble.
+        if coming.heatwave {
+            self.events.push(SimEvent::HeatWaveComing);
+        }
+        if let Some(col) = coming.dead_zone {
+            self.events.push(SimEvent::DeadZoneComing { col });
+        }
+        self.forecast = Some(coming);
         self.heatwave = weather.heatwave;
         if weather.heatwave {
             self.events.push(SimEvent::HeatWave);
+        }
+        if let Some(col) = weather.dead_zone {
+            let ticks = self.data.events.dead_zone_ticks;
+            let mut formed = false;
+            for (c, _) in self.world.within(col, 1) {
+                let k = &mut self.world.columns[c];
+                // Water that is being stirred keeps its oxygen.
+                if k.stir_ticks == 0 && k.tide_ticks == 0 && k.storm_ticks == 0 {
+                    k.stale_ticks = ticks;
+                    formed = true;
+                }
+            }
+            if formed {
+                self.events.push(SimEvent::DeadZone { col });
+            }
         }
         // Storms strike 12 x 12-zone blocks (the quarters of the classic map), each with
         // its own chance, so a bigger map sees more storms but each stays the same size.

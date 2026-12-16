@@ -119,6 +119,15 @@ pub enum SimEvent {
         col: usize,
     },
     HeatWave,
+    /// The forecast for next season holds trouble: Triton warns the player a season ahead.
+    HeatWaveComing,
+    DeadZoneComing {
+        col: usize,
+    },
+    /// A dead zone formed: the water below the surface ran out of oxygen.
+    DeadZone {
+        col: usize,
+    },
     PowerUsed {
         power: Power,
         col: usize,
@@ -186,6 +195,9 @@ pub struct Prophecy {
     /// Center zones of the storm blocks Zeus will hit.
     pub storms: Vec<usize>,
     pub heatwave: bool,
+    /// Where a dead zone will form next season.
+    #[serde(default)]
+    pub dead_zone: Option<usize>,
     /// Vents that will die within two seasons.
     pub dying_vents: Vec<usize>,
     /// Species whose founders are one good season away.
@@ -203,6 +215,9 @@ pub struct Weather {
     /// One entry per 12 x 12-zone storm block, row by row.
     pub storms: Vec<bool>,
     pub heatwave: bool,
+    /// Where a dead zone will form under a rotting bloom, if anywhere.
+    #[serde(default)]
+    pub dead_zone: Option<usize>,
 }
 
 /// Aeolus's prevailing wind: upwelling along one half of the map, less on the other.
@@ -706,7 +721,21 @@ impl Sim {
         let (w, h) = (self.world.width, self.world.height);
         let blocks = w.div_ceil(crate::rules::STORM_BLOCK) * h.div_ceil(crate::rules::STORM_BLOCK);
         let storms = (0..blocks).map(|_| self.rng.random_bool(sc)).collect();
-        Weather { storms, heatwave }
+        // A dead zone forms under the bloom that dropped the most dead matter last season.
+        let warm = season == Season::Summer || season == Season::Autumn;
+        let dead_zone = (warm && self.rng.random_bool(ev.dead_zone_chance.clamp(0.0, 1.0)))
+            .then(|| {
+                let d = &self.local.detritus[1];
+                (0..d.len())
+                    .filter(|&c| d[c] >= ev.dead_zone_min_detritus)
+                    .max_by(|&a, &b| d[a].total_cmp(&d[b]))
+            })
+            .flatten();
+        Weather {
+            storms,
+            heatwave,
+            dead_zone,
+        }
     }
 
     /// What Proteus would say right now.
@@ -729,6 +758,7 @@ impl Sim {
                 })
                 .collect(),
             heatwave: weather.heatwave,
+            dead_zone: weather.dead_zone,
             dying_vents: self
                 .world
                 .vents

@@ -572,6 +572,22 @@ pub struct EventsConfig {
     /// Chance per summer.
     pub heatwave_chance: f64,
     pub heatwave_temp: f64,
+    /// Degrees the surface cools per unit of upwelling Poseidon adds (Stir, Spring tide):
+    /// cold deep water rising takes the edge off a heat wave.
+    #[serde(default)]
+    pub upwelling_cooling: f64,
+    /// Chance per summer and autumn of a dead zone under last season's richest bloom.
+    #[serde(default)]
+    pub dead_zone_chance: f64,
+    /// How long a dead zone lasts unless the water is stirred.
+    #[serde(default)]
+    pub dead_zone_ticks: u32,
+    /// Share of the animals below the sunlit band that die each tick in a dead zone.
+    #[serde(default)]
+    pub dead_zone_death: f64,
+    /// A bloom needs this much dead matter sinking from it in a season to start a dead zone.
+    #[serde(default)]
+    pub dead_zone_min_detritus: f64,
 }
 
 /// Everything the sim needs, loaded together.

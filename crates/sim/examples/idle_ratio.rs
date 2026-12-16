@@ -45,7 +45,7 @@ fn main() {
             }
         }
         println!(
-            "y{y:2} settled T1 {} T2 {} T3 {} T4 {} | best waiting ratio T2 {:.2} T3 {:.2} T4 {:.2} | glory {:.0} | life {:.0} | surface N {:.2}",
+            "y{y:2} settled T1 {} T2 {} T3 {} T4 {} | best waiting ratio T2 {:.2} T3 {:.2} T4 {:.2} | glory {:.0} | life {:.0} | surface N {:.2} | max col detritus {:.1}",
             est[1],
             est[2],
             est[3],
@@ -58,7 +58,8 @@ fn main() {
             (0..s.world.columns.len())
                 .map(|c| s.world.cells[World::cell_index(c, 0)].nitrate)
                 .sum::<f64>()
-                / s.world.columns.len() as f64
+                / s.world.columns.len() as f64,
+            s.local.detritus[1].iter().cloned().fold(0.0, f64::max)
         );
     }
 }

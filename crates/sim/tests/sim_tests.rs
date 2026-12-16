@@ -710,6 +710,7 @@ fn halcyon_days_only_in_winter_and_it_stops_storms() {
     s.forecast = Some(Weather {
         storms: vec![true; 1000],
         heatwave: false,
+        dead_zone: None,
     });
     s.run(s.ticks_per_season());
     assert_eq!(s.world.columns[col].storm_ticks, 0);
@@ -2156,4 +2157,102 @@ fn arrivals_and_settling_are_spread_out() {
     }
     let most = same.values().max().copied().unwrap_or(0);
     assert!(most <= 4, "{most} landed on one tick: {ticks:?}");
+#[test]
+fn stirring_cools_the_surface_in_a_heat_wave() {
+    let mut s = Sim::new(data(), 3, Start::Reef);
+    let home = s.home_col();
+    let far = s.world.col_index(0, 0);
+    s.heatwave = true;
+    s.glory = 500.0;
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col: home,
+    })
+    .unwrap();
+    let before = s.world.cells[World::cell_index(far, 0)].temperature;
+    s.step();
+    let stirred = s.world.cells[World::cell_index(home, 0)].temperature;
+    let mut twin = Sim::new(data(), 3, Start::Reef);
+    twin.heatwave = true;
+    twin.step();
+    let plain = twin.world.cells[World::cell_index(home, 0)].temperature;
+    let lift = s.power_def(Power::StirCurrents).magnitude;
+    let cooled = plain - stirred;
+    assert!(
+        (cooled - s.data.events.upwelling_cooling * lift).abs() < 1e-6,
+        "stir cooled {cooled} (far zone was {before})"
+    );
+}
+
+#[test]
+fn dead_zones_are_warned_and_stirring_clears_them() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    let col = s.home_col();
+    // Next season holds a dead zone under the home bloom.
+    s.forecast = Some(Weather {
+        storms: vec![false; 1000],
+        heatwave: false,
+        dead_zone: Some(col),
+    });
+    let tps = s.ticks_per_season();
+    while !(s.tick + 1).is_multiple_of(tps) {
+        s.step();
+    }
+    s.drain_events();
+    s.step();
+    let ev = s.drain_events();
+    assert!(
+        ev.iter().any(|e| matches!(e, SimEvent::DeadZone { col: c } if *c == col)),
+        "dead zone formed"
+    );
+    assert!(s.world.columns[col].stale_ticks > 0);
+    // Animals below the surface suffocate while it lasts.
+    let fish = (0..s.data.species.len())
+        .find(|&i| s.data.species[i].role != Role::Producer)
+        .unwrap();
+    let deep = World::cell_index(col, SEAFLOOR);
+    *s.world.pop_mut(deep, fish) = 10.0;
+    let mut calm = s.clone();
+    calm.step();
+    // The same sea without the dead zone, to see what it took.
+    let mut fresh = s.clone();
+    for c in &mut fresh.world.columns {
+        c.stale_ticks = 0;
+    }
+    fresh.step();
+    s.glory = 500.0;
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col,
+    })
+    .unwrap();
+    s.step();
+    assert_eq!(s.world.columns[col].stale_ticks, 0, "stirring cleared it");
+    assert!(calm.world.columns[col].stale_ticks > 0);
+    assert!(
+        calm.world.pop(deep, fish) < fresh.world.pop(deep, fish),
+        "the dead zone killed animals below the surface: {} vs {}, stale {} fish {}",
+        calm.world.pop(deep, fish),
+        fresh.world.pop(deep, fish),
+        calm.world.columns[col].stale_ticks,
+        calm.data.species[fish].id
+    );
+}
+
+#[test]
+fn the_forecast_warns_of_trouble_a_season_ahead() {
+    let mut d = data();
+    d.events.heatwave_chance = 1.0;
+    let mut s = Sim::new(d, 3, Start::Reef);
+    let mut warned = false;
+    for _ in 0..4 * s.ticks_per_season() {
+        s.step();
+        for e in s.drain_events() {
+            if matches!(e, SimEvent::HeatWaveComing) {
+                warned = true;
+                assert!(s.forecast.as_ref().is_some_and(|w| w.heatwave));
+            }
+        }
+    }
+    assert!(warned, "Triton warned of the summer heat wave");
 }
