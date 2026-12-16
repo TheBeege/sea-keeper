@@ -30,6 +30,12 @@ still adds up, so a cluster feeds more life than a lone vent.
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
 - The title screen has a shorter, livelier intro line in every language.
 
+### Installing
+- On Windows, the game's .exe, its taskbar button, and its window now show the Sea Keeper
+trident instead of a blank icon.
+- On Linux, docks and app switchers show the trident for the running game, and the icon comes
+in more sizes.
+
 ## [0.4.0] - 2026-12-15
 
 A new place to start, the polar seas, plus four strange animals for the deep. Triton now
