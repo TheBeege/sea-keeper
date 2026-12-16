@@ -1376,10 +1376,13 @@ pub fn overlay_color(o: Overlay) -> Color {
         Overlay::Light => GOLD,
         Overlay::Species => GREEN,
         Overlay::Fit => TEAL,
+        Overlay::Currents => ICE,
+        Overlay::UpDown => VIOLET,
+        Overlay::Flow3d => TEAL_SOFT,
     }
 }
 
-pub const OVERLAYS: [Overlay; 9] = [
+pub const OVERLAYS: [Overlay; 12] = [
     Overlay::None,
     Overlay::Nitrate,
     Overlay::Iron,
@@ -1387,6 +1390,9 @@ pub const OVERLAYS: [Overlay; 9] = [
     Overlay::Sulfide,
     Overlay::Temperature,
     Overlay::Light,
+    Overlay::Currents,
+    Overlay::UpDown,
+    Overlay::Flow3d,
     Overlay::Species,
     Overlay::Fit,
 ];
@@ -1507,8 +1513,29 @@ fn legend(
             t("legend-fit-high"),
             Some(t("legend-fit-note")),
         ),
+        Overlay::Currents => (
+            t("legend-colder"),
+            t("legend-warmer"),
+            // Only the sunlit and twilight bands move sideways.
+            Some(t(if slice.0 >= 2 {
+                "legend-currents-deep"
+            } else {
+                "legend-currents-note"
+            })),
+        ),
+        Overlay::UpDown => (
+            t("legend-rising"),
+            t("legend-sinking"),
+            Some(t("legend-updown-note")),
+        ),
+        Overlay::Flow3d => (
+            tf("zone-temp", &targs! { "temp" => 0 }),
+            tf("zone-temp", &targs! { "temp" => 35 }),
+            Some(t("legend-flow3d-note")),
+        ),
         _ => (t("legend-low"), t("legend-high"), None),
     };
+    let two_sided = overlay.two_sided();
     commands.entity(entity).with_children(|c| {
         c.spawn(heading(what, 14.0, INK));
         c.spawn(text(
@@ -1523,13 +1550,22 @@ fn legend(
             ..default()
         })
         .with_children(|g| {
-            for i in 0..crate::light::STEPS {
+            let steps = if two_sided {
+                crate::light::STEPS2
+            } else {
+                crate::light::STEPS
+            };
+            for i in 0..steps {
                 g.spawn((
                     Node {
                         flex_grow: 1.0,
                         ..default()
                     },
-                    BackgroundColor(crate::light::step_color(i)),
+                    BackgroundColor(if two_sided {
+                        crate::light::step2_color(i)
+                    } else {
+                        crate::light::step_color(i)
+                    }),
                 ));
             }
         });

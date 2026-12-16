@@ -368,6 +368,18 @@ pub struct WorldConfig {
     pub vent_heat_center: f64,
     pub vent_heat_neighbor: f64,
     pub current_speed: f64,
+    /// Share of a cell's heat anomaly (warm or cold water brought by currents) lost to the
+    /// air each tick.
+    #[serde(default)]
+    pub heat_relax: f64,
+    /// How strongly upwelling above the normal seasonal stirring chills the surface, per unit
+    /// of extra upwelling and degree of difference with the water below.
+    #[serde(default)]
+    pub upwelling_chill: f64,
+    /// Largest heat anomaly, in degrees C, either way. Keeps small maps (where each zone spans
+    /// more latitude) from building fierce warm and cold tongues.
+    #[serde(default)]
+    pub heat_max: f64,
     pub swim_share: f64,
     pub unsuitable_death: f64,
     pub extinction_floor: f64,

@@ -2453,3 +2453,56 @@ fn heat_from_neighbouring_vents_does_not_stack() {
     );
     assert!(mid % w >= 1);
 }
+
+#[test]
+fn currents_carry_warm_water_north_and_cold_water_south() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    s.run(3 * 4 * s.ticks_per_season());
+    let w = s.world.width;
+    let row = s.world.height / 2;
+    let surface = |x: usize| World::cell_index(row * w + x, 0);
+    // The clockwise gyre runs north up the east edge and south down the west edge.
+    assert!(s.heat_anomaly(surface(w - 1)) > 0.3, "east side warmer");
+    assert!(s.heat_anomaly(surface(0)) < -0.3, "west side colder");
+    let max = s.data.world.heat_max;
+    assert!(s.flow.heat.iter().all(|h| h.abs() <= max + 1e-9));
+    // The current field the game draws matches the sim's (half speed in twilight, none deeper).
+    let col = row * w + w - 1;
+    let (_, top) = s.current_at(col, 0);
+    let (_, twilight) = s.current_at(col, 1);
+    assert!(top < 0.0, "east edge flows north");
+    assert!((twilight - top * 0.5).abs() < 1e-12);
+    assert_eq!(s.current_at(col, 2), (0.0, 0.0));
+}
+
+#[test]
+fn stirring_brings_up_cold_water() {
+    let mut s = unlocked_sim(Start::OpenOcean);
+    s.run(2 * s.ticks_per_season());
+    // A deep zone in the middle of the map, away from the polar ice.
+    let mid = s.world.height / 2 * s.world.width;
+    let col = (mid..s.world.columns.len())
+        .find(|&c| s.world.columns[c].depth > 2000.0)
+        .unwrap();
+    let cell = World::cell_index(col, 0);
+    let before = s.heat_anomaly(cell);
+    let up_before = s.vertical_flow(col);
+    s.apply_now(Command {
+        power: Power::StirCurrents,
+        col,
+    })
+    .unwrap();
+    s.run(13);
+    assert!(s.vertical_flow(col) > up_before + 1.0, "water rises");
+    let after = s.heat_anomaly(cell);
+    assert!(after < before - 0.5, "surface cools: {before} -> {after}");
+}
+
+#[test]
+fn heat_from_currents_survives_a_save() {
+    let mut s = Sim::new(data(), 3, Start::OpenOcean);
+    s.run(200);
+    let back = Sim::load(&s.save(), data()).unwrap();
+    assert_eq!(back.flow.heat, s.flow.heat);
+    assert!(back.flow.heat.iter().any(|h| *h != 0.0));
+}

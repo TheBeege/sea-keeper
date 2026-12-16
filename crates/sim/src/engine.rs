@@ -423,6 +423,10 @@ pub struct Sim {
     /// Why each species grows or shrinks, for the player (display only, not saved).
     #[serde(skip)]
     pub diag: crate::diag::Diag,
+    /// Heat carried by currents and the flow field. Saved after the history (see
+    /// [`Sim::save`]) so saves from before it existed still load.
+    #[serde(skip)]
+    pub flow: crate::flow::Flow,
 }
 
 /// Buffers the feeding step keeps between ticks (all zero between uses).
@@ -454,6 +458,7 @@ struct SaveFileOut<'a> {
     species_ids: Vec<String>,
     sim: &'a Sim,
     history: &'a crate::history::History,
+    flow: &'a crate::flow::Flow,
 }
 
 #[derive(Deserialize)]
@@ -525,6 +530,7 @@ impl Sim {
             scratch: Vec::new(),
             feed: FeedBuffers::default(),
             diag: Default::default(),
+            flow: Default::default(),
             data,
         };
         sim.resolve_diets();
@@ -1177,6 +1183,7 @@ impl Sim {
         }
         self.environment_step();
         self.water_step();
+        self.heat_step();
         self.producer_step();
         self.feeding_step();
         self.mortality_step();
@@ -1288,6 +1295,7 @@ impl Sim {
             species_ids: self.data.species.iter().map(|s| s.id.clone()).collect(),
             sim: self,
             history: &self.history,
+            flow: &self.flow,
         };
         let raw = postcard::to_allocvec(&file).expect("sim state serializes");
         zstd::encode_all(raw.as_slice(), 3).expect("compression works in memory")
@@ -1304,8 +1312,14 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
-        let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
+        let (f, rest): (SaveFile, _) = postcard::take_from_bytes(&raw).map_err(corrupt)?;
         debug_assert_eq!(f.version, version);
+        // Heat carried by currents came later, as a trailing section; older saves end here.
+        let flow = if rest.is_empty() {
+            None
+        } else {
+            Some(postcard::from_bytes::<crate::flow::Flow>(rest).map_err(corrupt)?)
+        };
         let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
         if ids != species_ids {
@@ -1314,6 +1328,7 @@ impl Sim {
         let mut sim = sim;
         sim.data = data;
         sim.resolve_diets();
+        sim.flow = flow.unwrap_or_default();
         sim.history = match history {
             Some(h) if h.fits(sim.data.species.len()) => h,
             _ => crate::history::History::catch_up(&sim),

@@ -1679,3 +1679,16 @@ scout-hungry = 이곳의 먹이: 필요량의 { $percent }%
 scout-coming = 오는 중: { $percent }%
 scout-and-more = { $species } 외 { $count }종
 scout-use = { $power } 사용
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = 해류
+layer-updown = 솟아오르고 가라앉는 물
+layer-flow3d = 3D 해류
+legend-colder = 평소보다 차가움
+legend-warmer = 평소보다 따뜻함
+legend-currents-note = 화살표는 해류를 따라 흘러가며, 잘 보이도록 빠르게 표시돼요. 해류는 따뜻한 물과 차가운 물을 함께 실어 날라요.
+legend-currents-deep = 이 깊이에는 해류가 없어요. 햇빛층과 박명층만 흘러가요.
+legend-rising = 솟아오름
+legend-sinking = 가라앉음
+legend-updown-note = 솟아오르는 물은 아래에서 차갑고 영양분이 풍부한 물을 끌어올려요. 폭풍, 바람, 조수, 해류 휘젓기가 이를 더 키워요.
+legend-flow3d-note = 화살표는 물이 가는 곳을 보여 주며, 색은 수온을 나타내요. 잘 보이도록 빠르게 표시돼요.

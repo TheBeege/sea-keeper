@@ -1770,3 +1770,16 @@ scout-hungry = Comida aqui: { $percent }% do que precisa
 scout-coming = A caminho: { $percent }%
 scout-and-more = { $species } e mais { $count }
 scout-use = Usar { $power }
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = Correntes
+layer-updown = Água que sobe e desce
+layer-flow3d = Correntes em 3D
+legend-colder = mais fria que o normal
+legend-warmer = mais quente que o normal
+legend-currents-note = As setas seguem a corrente, aceleradas para você ver. As correntes levam água quente e fria com elas.
+legend-currents-deep = Não há correntes nesta profundidade. Só as camadas iluminada e de penumbra se deslocam.
+legend-rising = subindo
+legend-sinking = descendo
+legend-updown-note = A água que sobe traz água fria e rica em nutrientes lá de baixo. Tempestades, vento, marés e Agitar correntes aumentam isso.
+legend-flow3d-note = As setas mostram para onde a água vai, coloridas pela temperatura e aceleradas para você ver.

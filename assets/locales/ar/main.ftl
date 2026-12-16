@@ -1709,3 +1709,16 @@ scout-hungry = الغذاء هنا: { $percent }٪ مما يحتاجه
 scout-coming = في الطريق: { $percent }٪
 scout-and-more = { $species } و{ $count } غيره
 scout-use = استخدم { $power }
+
+# Flow layers: currents, rising and sinking water, and both in 3D.
+layer-currents = التيارات
+layer-updown = المياه الصاعدة والهابطة
+layer-flow3d = التيارات بثلاثة أبعاد
+legend-colder = أبرد من المعتاد
+legend-warmer = أدفأ من المعتاد
+legend-currents-note = تنجرف الأسهم مع التيار، مسرَّعةً كي تراها. تحمل التيارات معها المياه الدافئة والباردة.
+legend-currents-deep = لا تيارات في هذا العمق. وحدهما طبقتا ضوء الشمس والشفق تنجرفان.
+legend-rising = صاعدة
+legend-sinking = هابطة
+legend-updown-note = تجلب المياه الصاعدة مياهًا باردة غنية بالمغذيات من الأسفل. وتزيدها العواصف والرياح والمد وتحريك التيارات.
+legend-flow3d-note = تُظهر الأسهم إلى أين تذهب المياه، ملوّنةً بحسب حرارتها ومسرَّعةً كي تراها.

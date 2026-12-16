@@ -16,6 +16,7 @@ mod camera;
 mod challenge;
 mod devshot;
 mod doing;
+mod flow_view;
 mod gamepad;
 mod gods;
 mod graphics;
@@ -105,7 +106,7 @@ pub fn main() {
             achievements::AchievementsPlugin,
             camera::CameraPlugin,
             graphics::GraphicsPlugin,
-            view::ViewPlugin,
+            (view::ViewPlugin, flow_view::FlowViewPlugin),
             (ui::UiPlugin, photo::PhotoPlugin),
             (audio::AudioFxPlugin, music::MusicPlugin),
             (
