@@ -618,7 +618,7 @@ pub(crate) mod tests {
             "key" => 1, "name" => "n", "cost" => 40, "weeks" => 2, "reason" => "r",
             "have" => 1, "need" => 2, "ticks" => 3, "title" => "t", "reward" => 10,
             "text" => "x", "mark" => "#", "tier" => 2, "branch" => "v", "state" => "s",
-            "biomass" => "1.0", "mvp" => 20, "count" => 1, "needed" => 3, "percent" => 50,
+            "biomass" => "1.0", "mvp" => 20, "times" => "2.5", "count" => 1, "needed" => 3, "percent" => 50,
             "food" => "f", "eaters" => "e", "bands" => "b", "low" => 1, "high" => 30,
             "zones" => 1, "fact" => "f", "energy" => "e", "x" => 1, "y" => 2, "depth" => 300,
             "temp" => 4, "n" => "1.0", "fe" => "0.10", "si" => "1.0", "h2s" => "0.0",

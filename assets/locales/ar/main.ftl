@@ -585,10 +585,12 @@ food-detritus = فتات عضوي (الثلج البحري)
 food-sulfide = الكبريتيد
 sp-scouting = استكشاف: { $count } من { $needed } فصول جيدة متتالية
 sp-settling = استيطان: { $count } من { $needed } فصول فوق { $mvp }
+sp-settling-cover = استيطان: { $count } من { $needed } فصول بما يكفي للبقاء
 sp-cooldown = رحل الآن. قد يحاول مجددًا بعد فصول: { $seasons }.
 sp-locked = يجب أن يستوطن طعامه أولًا.
 sp-locked-tier = لا تأتي الحيوانات الكبيرة إلا إلى بحر استوطن فيه نوع من المستوى { $tier } بالفعل.
-sp-biomass = الكتلة الحيوية { $biomass } (يلزم { $mvp } للبقاء)
+sp-population = عدد الأفراد { $count } (يلزم { $mvp } للبقاء)
+sp-cover = { $times }× ما يلزمه للبقاء
 sp-food = الطعام:
 sp-food-plenty = وفير ({ $percent }٪)
 sp-food-some = بعضه ({ $percent }٪)
@@ -623,7 +625,8 @@ zone-light = ضوء { $percent }%
 zone-light-dark = لا ضوء
 zone-water = الماء
 zone-life = الحياة
-zone-biomass = كتلة حيوية
+zone-count = فرد
+zone-cover = غطاء
 chem-nitrate = النترات
 chem-iron = الحديد
 chem-silica = السيليكا
@@ -1299,6 +1302,7 @@ stats-empty = العب فصلًا أو فصلين وستمتلئ الرسوم ا
 stats-all-tiers = كل المستويات
 stats-by-tier-note = الكتلة الحيوية الكلية لكل مستوى، مرة كل فصل. المقياس لوغاريتمي: كل خط في الشبكة عشرة أضعاف الذي تحته.
 stats-species-note = الكتلة الحيوية لأنواع هذا المستوى، مرة كل فصل (مقياس لوغاريتمي). يبدأ الخط حين يصل النوع وينقطع حيث اختفى.
+stats-species-note-count = عدد أفراد كل نوع في هذا المستوى، مرة كل فصل (مقياس لوغاريتمي). يبدأ الخط حين يصل النوع وينقطع حيث اختفى.
 stats-glory-held = المجد المتاح
 stats-glory-rate = المجد المكتسب في كل فصل
 stats-other = أخرى ({ $count })
@@ -1418,7 +1422,7 @@ lesson-seed-pad = الطحالب هنا ينقصها الحديد. اضغط { $p
 lesson-speed-title = دع الوقت يجري
 lesson-speed = كان الوقت متوقفًا حتى الآن. تتحرك الحياة بالفصول. سرّع الوقت إلى 3x أو أكثر بالأزرار في أعلى اليمين (إنها تتوهج). يمكنك الإيقاف المؤقت متى شئت.
 lesson-newcomers-title = انتظر الوافدين الجدد
-lesson-newcomers = حين يفيض الغذاء عن حاجة الطحالب، تلاحظ آكلات العشب ذلك وترسل روّادًا. دع الوقت يجري وراقب سجل تريتون على اليسار. في بحر حقيقي يستغرق هذا بضعة فصول؛ هنا استعجلته قليلًا.
+lesson-newcomers = عندما يفيض غذاء الطحالب، تلاحظ الحيوانات الراعية ذلك وترسل روّادها، لكن فقط إلى المياه التي عملت فيها مؤخرًا. البقعة التي بذرتها تتوهج بالذهب لمدة عام. دع الوقت يجري وراقب سجل تريتون على اليسار. في بحر حقيقي يستغرق هذا بضعة مواسم؛ لقد عجّلته هنا.
 lesson-settle-title = ساعدهم على الاستقرار
 lesson-settle = لم يستقر الروّاد بعد. يجب أن يبقى عددهم فوق حد أدنى لبضعة فصول. واصل إطعام الطحالب تحتهم: تحريك التيارات (إنه يتوهج) يرفع الماء الغني من الأعماق. وإن اختفوا، سيحاول غيرهم لاحقًا.
 lesson-glory-title = المجد والتحديات
@@ -1667,6 +1671,45 @@ sp-show-fit = أرني أين سيعيش جيدًا
 cast-plankton = العوالق
 cast-grazers = الرعاة
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = مُعتنى بها
+zone-tended = يمكن للوافدين الجدد الاستقرار هنا لمدة { $seasons } { $seasons ->
+        [one] موسم آخر
+       *[other] مواسم أخرى
+    }.
+zone-untended = غير مُعتنى بها: لن يستقر هنا أي وافد جديد. استخدم قوة قريبة لتناديهم.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = موجة حر قادمة
+feed-heatwave-coming = مولاي، هيليوس يستعد لموجة حر في الصيف القادم. المرجان وعشب الكلب البحري ينضجان فيها. حرّك التيارات فوقها عندما تأتي: الماء البارد الصاعد من الأعماق يخفف الحر.
+log-dead-zone-coming = منطقة ميتة قادمة
+feed-dead-zone-coming = ازدهار كبير هنا يموت ويغرق. في الموسم القادم سيستهلك التعفن الأكسجين في الأسفل ويخنق كل ما يعيش هناك. حرّك التيارات فوقه أولًا ويبقى الماء منعشًا.
+log-dead-zone = منطقة ميتة
+feed-dead-zone = نفد الأكسجين من الماء تحت هذا الازدهار، كما يحدث في خليج المكسيك معظم الصيف. حرّك التيارات فوقه لتنزل الأكسجين قبل أن تختنق الحيوانات هناك.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = لكن لن يأتي شيء جديد من تلقاء نفسه. الحياة تتبع يدك: استخدم قوة قرب الديار، وسيستقر الوافدون الجدد حيث عملت.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = دوامة المد!
+feed-combo-tidal = حرّكت التيارات في المد الأعلى: القمر يشد معك، فينقلب الماء بضعف القوة.
+log-combo-storm = ازدهار العاصفة!
+feed-combo-storm = بذرت في عاصفة: سقط الحديد على كل النترات التي رفعتها العاصفة. انتظر ازدهارًا.
+log-combo-song = أغنية مسافرة!
+feed-combo-song = حرّكت التيارات حيث تغني المحارة: يحمل التيار الأغنية فتعزف موسمًا آخر.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = اختنق في منطقة ميتة
+cause-suffocated = منطقة ميتة: استهلك الازدهار المتعفن الأكسجين في الأسفل.
+
+## Needs bubbles over the sea
+scout-untended = ينتظر مياهًا مُعتنى بها
+scout-hungry = الغذاء هنا: { $percent }٪ مما يحتاجه
+scout-coming = في الطريق: { $percent }٪
+scout-and-more = { $species } و{ $count } غيره
+scout-use = استخدم { $power }
+
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = التيارات
 layer-updown = المياه الصاعدة والهابطة

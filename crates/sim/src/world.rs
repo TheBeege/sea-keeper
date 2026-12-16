@@ -33,6 +33,14 @@ pub struct Column {
     /// Triton's conch is playing reef song here: founders find the place faster.
     #[serde(default)]
     pub song_ticks: u32,
+    /// Poseidon has worked this zone lately: new life only settles where he has tended the
+    /// sea (see `WorldConfig::tend_seasons`). Counts down each tick.
+    #[serde(default)]
+    pub tended_ticks: u32,
+    /// A dead zone: rotting bloom has used up the oxygen below the surface. Mixing the water
+    /// (Stir, Spring tide, a storm) clears it.
+    #[serde(default)]
+    pub stale_ticks: u32,
     /// Surface warming (or chill, if negative) from a god, and how long it lasts.
     #[serde(default)]
     pub heat_bonus: f64,
@@ -304,6 +312,8 @@ impl World {
                     heat_bonus: 0.0,
                     heat_ticks: 0,
                     song_ticks: 0,
+                    tended_ticks: 0,
+                    stale_ticks: 0,
                     upwelling: cfg.upwelling_base,
                     clarity: 1.0,
                     ice: false,

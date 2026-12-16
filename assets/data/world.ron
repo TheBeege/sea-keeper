@@ -99,4 +99,9 @@
     )),
     // Tier 5 and 6 animals only come once a species of the tier below has settled somewhere.
     tier_gate: 5,
+    // Life follows Poseidon's hand: founders of a new species only settle in a patch where a
+    // power has touched the sea within this many seasons. An untended sea never gains a
+    // species beyond the ones it starts with.
+    tend_seasons: 4,
+    home_tend_seasons: 0,
 )

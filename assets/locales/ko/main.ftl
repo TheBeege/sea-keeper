@@ -571,10 +571,12 @@ food-detritus = 유기물 찌꺼기 (바다눈)
 food-sulfide = 황화물
 sp-scouting = 정찰 중: 좋은 계절 { $needed }번 연속 중 { $count }번
 sp-settling = 정착 중: { $mvp } 이상으로 { $needed }계절 중 { $count }계절
+sp-settling-cover = 정착 중: 남을 만큼 { $needed }계절 중 { $count }계절
 sp-cooldown = 지금은 떠났어요. { $seasons }계절 뒤에 다시 올 수도 있어요.
 sp-locked = 먹이가 먼저 정착해야 합니다.
 sp-locked-tier = 큰 동물은 { $tier }단계 종이 이미 정착한 바다에만 찾아옵니다.
-sp-biomass = 생물량 { $biomass } (남으려면 { $mvp } 필요)
+sp-population = 개체 수 { $count } (남으려면 { $mvp } 필요)
+sp-cover = 남는 데 필요한 양의 { $times }배
 sp-food = 먹이:
 sp-food-plenty = 넉넉함 ({ $percent }%)
 sp-food-some = 조금 ({ $percent }%)
@@ -609,7 +611,8 @@ zone-light = 빛 { $percent }%
 zone-light-dark = 빛 없음
 zone-water = 물
 zone-life = 생물
-zone-biomass = 생물량
+zone-count = 마리
+zone-cover = 덮인 정도
 chem-nitrate = 질산염
 chem-iron = 철
 chem-silica = 규산염
@@ -1279,6 +1282,7 @@ stats-empty = 한두 계절만 지나면 그래프가 채워져요.
 stats-all-tiers = 모든 단계
 stats-by-tier-note = 계절마다 잰 단계별 전체 생물량이에요. 로그 눈금이라 눈금선 하나 위는 열 배예요.
 stats-species-note = 계절마다 잰 이 단계 종들의 생물량이에요(로그 눈금). 선은 종이 도착하면 시작하고, 사라지면 끊겨요.
+stats-species-note-count = 계절마다 센 이 단계 종들의 개체 수예요(로그 눈금). 선은 종이 도착하면 시작하고, 사라지면 끊겨요.
 stats-glory-held = 가진 영광
 stats-glory-rate = 계절마다 얻은 영광
 stats-other = 기타 ({ $count })
@@ -1392,7 +1396,7 @@ lesson-seed-pad = 이 바다의 조류는 철이 모자랍니다. { $prev } 또�
 lesson-speed-title = 시간 흐르게 하기
 lesson-speed = 지금까지 시간은 멈춰 있었습니다. 생명은 계절 단위로 움직입니다. 오른쪽 위 버튼(빛나는 버튼)으로 시간을 3배 이상 빠르게 하세요. 언제든 멈출 수 있습니다.
 lesson-newcomers-title = 새 손님 기다리기
-lesson-newcomers = 조류의 먹이가 남아돌면 초식 동물이 알아채고 개척자를 보냅니다. 시간을 계속 흐르게 하고 왼쪽의 트리톤의 기록을 지켜보세요. 실제 바다라면 몇 계절이 걸리지만 여기서는 제가 조금 서둘렀습니다.
+lesson-newcomers = 조류에 먹이가 남아돌면 초식동물이 알아채고 개척자를 보냅니다. 하지만 최근에 당신이 손본 바다로만 옵니다. 씨를 뿌린 곳은 1년 동안 금빛으로 빛납니다. 시간을 계속 흐르게 하고 왼쪽의 트리톤 기록을 지켜보세요. 실제 바다에서는 몇 계절이 걸리지만 여기서는 서둘러 놓았습니다.
 lesson-settle-title = 정착 돕기
 lesson-settle = 개척자는 아직 정착하지 않았습니다. 몇 계절 동안 수가 최소치 위로 유지되어야 합니다. 그 아래 조류를 계속 먹이세요. 해류 휘젓기(빛나는 버튼)는 깊은 바다의 풍부한 물을 끌어올립니다. 사라지더라도 나중에 다른 무리가 다시 옵니다.
 lesson-glory-title = 영광과 도전
@@ -1640,6 +1644,42 @@ sp-show-fit = 잘 살 수 있는 곳 보기
 cast-plankton = 플랑크톤
 cast-grazers = 초식동물
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = 돌봄
+zone-tended = 앞으로 { $seasons }계절 동안 새 생물이 이곳에 자리 잡을 수 있습니다.
+zone-untended = 돌보지 않음: 새 생물이 이곳에 자리 잡지 않습니다. 근처에서 권능을 써서 불러오세요.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = 폭염이 다가옵니다
+feed-heatwave-coming = 주인님, 헬리오스가 다음 여름 폭염을 준비하고 있습니다. 산호와 켈프가 익어 버립니다. 그때가 오면 그 위로 해류를 휘저으세요. 아래에서 올라온 찬물이 열기를 누그러뜨립니다.
+log-dead-zone-coming = 데드존이 다가옵니다
+feed-dead-zone-coming = 이곳의 큰 대발생이 죽어 가라앉고 있습니다. 다음 계절에 썩으면서 아래의 산소를 다 써 버려 그곳 생물이 질식합니다. 미리 그 위로 해류를 휘저으면 물이 신선하게 유지됩니다.
+log-dead-zone = 데드존
+feed-dead-zone = 이 대발생 아래의 물에 산소가 바닥났습니다. 멕시코만에서 거의 매년 여름 일어나는 일입니다. 생물들이 질식하기 전에 그 위로 해류를 휘저어 산소를 내려보내세요.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = 하지만 새로운 생물은 저절로 오지 않습니다. 생명은 주인님의 손길을 따릅니다. 집 근처에서 권능을 쓰시면 손보신 곳에 새 생물이 자리 잡을 겁니다.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = 조수 소용돌이!
+feed-combo-tidal = 사리 때 휘저었습니다. 달이 함께 당겨 물이 두 배로 세게 뒤집힙니다.
+log-combo-storm = 폭풍 대발생!
+feed-combo-storm = 폭풍 속에 씨를 뿌렸습니다. 폭풍이 끌어올린 질산염 위에 철이 떨어졌으니 곧 대발생이 일어날 겁니다.
+log-combo-song = 떠도는 노래!
+feed-combo-song = 소라고둥이 노래하는 곳을 휘저었습니다. 해류가 노래를 실어 날라 한 계절 더 울립니다.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = 데드존에서 질식
+cause-suffocated = 데드존: 썩어 가는 대발생이 아래의 산소를 다 써 버렸습니다.
+
+## Needs bubbles over the sea
+scout-untended = 돌본 물을 기다리는 중
+scout-hungry = 이곳의 먹이: 필요량의 { $percent }%
+scout-coming = 오는 중: { $percent }%
+scout-and-more = { $species } 외 { $count }종
+scout-use = { $power } 사용
+
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = 해류
 layer-updown = 솟아오르고 가라앉는 물

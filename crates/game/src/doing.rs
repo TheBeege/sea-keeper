@@ -94,6 +94,7 @@ pub fn loss_label(sim: &Sim, c: Option<Cause>) -> String {
         Some(Cause::Crowding) => t("loss-crowding"),
         Some(Cause::Cold) => t("loss-cold"),
         Some(Cause::Heat) => t("loss-heat"),
+        Some(Cause::Suffocated) => t("loss-suffocated"),
         Some(_) => t("loss-habitat"),
     }
 }
@@ -113,6 +114,7 @@ pub fn cause_sentence(sim: &Sim, c: Option<Cause>) -> String {
         Cause::Cold => t("cause-cold"),
         Cause::Heat => t("cause-heat"),
         Cause::Habitat => t("cause-habitat"),
+        Cause::Suffocated => t("cause-suffocated"),
         Cause::Crowding => t("cause-crowding"),
         Cause::OffSeason => t("cause-off-season"),
     }
@@ -130,6 +132,8 @@ pub fn hint(sim: &Sim, s: usize, c: Cause) -> Option<String> {
         Cause::Nutrient(_) => power_hint(Power::SeedWaters),
         Cause::Energy(Energy::Light) => power_hint(Power::RaiseSeabed),
         Cause::Energy(_) => power_hint(Power::EarthShake),
+        // Mixing brings oxygen down, and cold water up.
+        Cause::Suffocated | Cause::Heat => power_hint(Power::StirCurrents),
         Cause::Eaten(p) => {
             let prey = &sim.data.species[p].id;
             let hunters: Vec<String> = sim
@@ -163,7 +167,7 @@ pub fn hint(sim: &Sim, s: usize, c: Cause) -> Option<String> {
             }
             tf("hint-food", &targs! { "list" => i18n::list(&foods) })
         }
-        Cause::Cold | Cause::Heat => tf(
+        Cause::Cold => tf(
             "hint-temp",
             &targs! {
                 "low" => def.temp_range.0.round() as i64,

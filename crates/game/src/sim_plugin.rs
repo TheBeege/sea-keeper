@@ -892,11 +892,18 @@ mod tests {
         (arrived, settled)
     }
 
-    /// The lesson's "wait for newcomers" and "help them settle" steps must not drag: even a
-    /// player who does nothing sees grazers arrive and settle within a few minutes at 3x.
+    /// The lesson's "wait for newcomers" and "help them settle" steps must not drag: a player
+    /// who only does the lesson's one Seed near the algae sees grazers arrive and settle
+    /// within a few minutes at 3x.
     #[test]
     fn tutorial_newcomers_come_quickly() {
         let mut sim = tutorial_sim();
+        let home = sim.home_col();
+        sim.apply_now(sim::Command {
+            power: sim::Power::SeedWaters,
+            col: home,
+        })
+        .expect("the lesson's seed");
         let (arrived, settled) = newcomer_seasons(&mut sim);
         let present: Vec<&str> = sim
             .rules

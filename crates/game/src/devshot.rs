@@ -310,6 +310,27 @@ fn prepare(
         }
         let _ = s.drain_events();
     }
+    // `SEA_KEEPER_DEAD_ZONE=dx,dy`: forecast a dead zone there; `SEA_KEEPER_STALE=dx,dy`: one
+    // already formed there (both relative to the start zone).
+    let (hx, hy) = s.world.col_xy(home);
+    let near = |s: &sim::Sim, v: &str| {
+        let f: Vec<i64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        let x = (hx as i64 + f.first().copied().unwrap_or(0)).clamp(0, s.world.width as i64 - 1);
+        let y = (hy as i64 + f.get(1).copied().unwrap_or(0)).clamp(0, s.world.height as i64 - 1);
+        s.world.col_index(x as usize, y as usize)
+    };
+    if let Ok(v) = crate::appenv::var("DEAD_ZONE") {
+        let col = near(s, &v);
+        let mut f = s.forecast.clone().unwrap_or_default();
+        f.dead_zone = Some(col);
+        s.forecast = Some(f);
+    }
+    if let Ok(v) = crate::appenv::var("STALE") {
+        let col = near(s, &v);
+        for (c, _) in s.world.within(col, 1) {
+            s.world.columns[c].stale_ticks = 13;
+        }
+    }
     if let Some(i) = crate::appenv::var("AIM")
         .ok()
         .and_then(|v| v.parse::<usize>().ok())

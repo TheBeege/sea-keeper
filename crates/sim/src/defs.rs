@@ -274,6 +274,11 @@ pub struct SpeciesDef {
     pub off_season_factor: f64,
     /// Minimum viable population (total biomass).
     pub mvp: f64,
+    /// How many animals make up the minimum viable population. Only the player sees this:
+    /// it turns biomass into a headcount on screen, and the sim never reads it. Left out, it
+    /// is worked out from `body_mass_g` (see `SpeciesDef::mvp_headcount`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mvp_count: Option<f64>,
     pub founder_biomass: f64,
     pub establish_seasons: u32,
     /// How much food this species wants before it comes, as a multiple of the usual
@@ -288,6 +293,43 @@ pub struct SpeciesDef {
     /// art of their own; without this they show as a faint haze.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub looks_like: Option<String>,
+}
+
+impl SpeciesDef {
+    /// Whether the player sees this species as a count of animals. Producers (plankton,
+    /// algae, kelp, coral) and microbes show as how much of their room they fill instead.
+    pub fn counted(&self) -> bool {
+        self.role != Role::Producer && self.body_mass_g >= 1e-4
+    }
+
+    /// Animals in the minimum viable population: `mvp_count`, or else a number that falls
+    /// with body size (about 50 blue whales, 300 great whites, 24,000 anchovies, 1.2
+    /// million copepods), rounded to two figures.
+    pub fn mvp_headcount(&self) -> f64 {
+        let n = self
+            .mvp_count
+            .unwrap_or_else(|| 50.0 * (1e8 / self.body_mass_g.max(1e-6)).powf(0.4));
+        two_figures(n.max(1.0))
+    }
+
+    /// Biomass of one animal, in sim units. `None` for species shown as coverage.
+    pub fn biomass_per_head(&self) -> Option<f64> {
+        self.counted().then(|| self.mvp / self.mvp_headcount())
+    }
+
+    /// How many animals this much biomass is. `None` for species shown as coverage.
+    pub fn headcount(&self, biomass: f64) -> Option<f64> {
+        self.biomass_per_head().map(|h| biomass / h)
+    }
+}
+
+/// `n` rounded to two significant figures (1234 -> 1200, 57.6 -> 58).
+fn two_figures(n: f64) -> f64 {
+    if n < 100.0 {
+        return n.round();
+    }
+    let step = 10f64.powi(n.log10().floor() as i32 - 1);
+    (n / step).round() * step
 }
 
 fn default_space_cap() -> f64 {
@@ -420,6 +462,14 @@ pub struct WorldConfig {
     /// (0 = no gate).
     #[serde(default)]
     pub tier_gate: u8,
+    /// New founders only settle in a patch Poseidon has worked within this many seasons: each
+    /// power marks the zones it touches. 0 turns the rule off (life comes on its own).
+    #[serde(default)]
+    pub tend_seasons: u32,
+    /// Seasons the start's home patch counts as tended when a game begins, so the first life
+    /// arrives while the player learns the powers.
+    #[serde(default)]
+    pub home_tend_seasons: u32,
     /// The polar sea along the north edge. `None` keeps the classic map's climate.
     #[serde(default)]
     pub polar: Option<PolarConfig>,
@@ -579,6 +629,23 @@ pub struct PowersConfig {
     /// Raise the seabed never lifts a column shallower than this (meters).
     #[serde(default = "default_raise_min")]
     pub raise_seabed_min_depth: f64,
+    /// Powers that do more at the right moment.
+    #[serde(default)]
+    pub combos: ComboConfig,
+}
+
+/// How much more a power does when it lands at the right moment (1 or 0 turns one off).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ComboConfig {
+    /// Stir's upwelling is multiplied by this at a new or full moon.
+    #[serde(default)]
+    pub tidal_churn: f64,
+    /// Seed's iron and silica are multiplied by this in a zone a storm is stirring.
+    #[serde(default)]
+    pub storm_bloom: f64,
+    /// Stirring a patch the conch sings to keeps the song going this many ticks longer.
+    #[serde(default)]
+    pub travelling_song_ticks: u32,
 }
 
 fn default_raise_min() -> f64 {
@@ -595,6 +662,22 @@ pub struct EventsConfig {
     /// Chance per summer.
     pub heatwave_chance: f64,
     pub heatwave_temp: f64,
+    /// Degrees the surface cools per unit of upwelling Poseidon adds (Stir, Spring tide):
+    /// cold deep water rising takes the edge off a heat wave.
+    #[serde(default)]
+    pub upwelling_cooling: f64,
+    /// Chance per summer and autumn of a dead zone under last season's richest bloom.
+    #[serde(default)]
+    pub dead_zone_chance: f64,
+    /// How long a dead zone lasts unless the water is stirred.
+    #[serde(default)]
+    pub dead_zone_ticks: u32,
+    /// Share of the animals below the sunlit band that die each tick in a dead zone.
+    #[serde(default)]
+    pub dead_zone_death: f64,
+    /// A bloom needs this much dead matter sinking from it in a season to start a dead zone.
+    #[serde(default)]
+    pub dead_zone_min_detritus: f64,
 }
 
 /// Everything the sim needs, loaded together.

@@ -571,10 +571,12 @@ food-detritus = अपरद (समुद्री बर्फ़)
 food-sulfide = सल्फ़ाइड
 sp-scouting = टोह: लगातार { $needed } अच्छी ऋतुओं में से { $count }
 sp-settling = बस रही है: { $needed } में से { $count } ऋतुएँ { $mvp } से ऊपर
+sp-settling-cover = बस रही है: { $needed } में से { $count } ऋतुएँ टिकने लायक मात्रा के साथ
 sp-cooldown = अभी के लिए चली गई। { $seasons } ऋतु बाद फिर कोशिश कर सकती है।
 sp-locked = पहले इसके भोजन को बसना होगा।
 sp-locked-tier = बड़े जानवर सिर्फ़ उसी समुद्र में आते हैं जहाँ स्तर { $tier } की कोई प्रजाति पहले से बस चुकी हो।
-sp-biomass = जैवभार { $biomass } (टिकने के लिए { $mvp } चाहिए)
+sp-population = आबादी { $count } (टिकने के लिए { $mvp } चाहिए)
+sp-cover = टिकने के लिए ज़रूरी मात्रा का { $times }×
 sp-food = भोजन:
 sp-food-plenty = भरपूर ({ $percent }%)
 sp-food-some = थोड़ा ({ $percent }%)
@@ -609,7 +611,8 @@ zone-light = { $percent }% रोशनी
 zone-light-dark = कोई रोशनी नहीं
 zone-water = पानी
 zone-life = जीवन
-zone-biomass = जैवभार
+zone-count = जीव
+zone-cover = फैलाव
 chem-nitrate = नाइट्रेट
 chem-iron = लोहा
 chem-silica = सिलिका
@@ -1282,6 +1285,7 @@ stats-empty = एक-दो मौसम खेलिए, ग्राफ़ भ
 stats-all-tiers = सभी स्तर
 stats-by-tier-note = हर स्तर का कुल जैवभार, हर मौसम में एक बार। पैमाना लघुगणकीय है: हर ग्रिड रेखा नीचे वाली से दस गुना है।
 stats-species-note = इस स्तर की प्रजातियों का जैवभार, हर मौसम में एक बार (लघुगणकीय पैमाना)। रेखा प्रजाति के आने पर शुरू होती है और जहाँ वह मिट गई वहाँ टूट जाती है।
+stats-species-note-count = इस स्तर की हर प्रजाति के जीवों की गिनती, हर मौसम में एक बार (लघुगणकीय पैमाना)। रेखा प्रजाति के आने पर शुरू होती है और जहाँ वह मिट गई वहाँ टूट जाती है।
 stats-glory-held = हाथ में महिमा
 stats-glory-rate = हर मौसम में अर्जित महिमा
 stats-other = अन्य ({ $count })
@@ -1398,7 +1402,7 @@ lesson-seed-pad = यहाँ शैवाल के पास लोहा क
 lesson-speed-title = समय को चलने दीजिए
 lesson-speed = अब तक समय रुका हुआ था। जीवन ऋतुओं में आगे बढ़ता है। ऊपर दाईं ओर के बटनों (वे चमक रहे हैं) से समय को 3x या उससे तेज़ कीजिए। आप जब चाहें रोक सकते हैं।
 lesson-newcomers-title = नए मेहमानों का इंतज़ार
-lesson-newcomers = जब शैवाल के पास भोजन बचने लगता है, तो चरने वाले जीव भाँप लेते हैं और अग्रदूत भेजते हैं। समय चलने दीजिए और बाईं ओर ट्राइटन का लॉग देखते रहिए। असली समुद्र में इसमें कुछ ऋतुएँ लगती हैं; यहाँ मैंने थोड़ी जल्दी कर दी है।
+lesson-newcomers = जब शैवाल के पास भोजन बचता है, तो चरने वाले जीव ध्यान देते हैं और संस्थापक भेजते हैं, पर सिर्फ़ उस पानी में जहाँ आपने हाल में काम किया हो। आपने जहाँ बीज डाले, वह जगह एक साल तक सुनहरी चमकती है। समय चलने दें और बाईं ओर ट्राइटन का लॉग देखें। असली समुद्र में इसमें कुछ मौसम लगते हैं; यहाँ मैंने इसे जल्दी कर दिया है।
 lesson-settle-title = बसने में मदद कीजिए
 lesson-settle = अग्रदूत अभी बसे नहीं हैं। उन्हें कुछ ऋतुओं तक अपनी संख्या एक न्यूनतम से ऊपर रखनी होगी। उनके नीचे के शैवाल को खिलाते रहिए: धाराएँ मथें (वह चमक रहा है) गहराई से पोषक पानी ऊपर लाता है। अगर वे मिट जाएँ, तो बाद में दूसरे फिर कोशिश करेंगे।
 lesson-glory-title = महिमा और चुनौतियाँ
@@ -1659,6 +1663,42 @@ sp-show-fit = दिखाएँ कहाँ अच्छी रहेगी
 cast-plankton = प्लवक
 cast-grazers = चरने वाले जीव
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = देखभाल में
+zone-tended = यहाँ नए जीव { $seasons } और मौसमों तक बस सकते हैं।
+zone-untended = बिना देखभाल: यहाँ कोई नया जीव नहीं बसेगा। उन्हें बुलाने के लिए पास में कोई शक्ति चलाएँ।
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = लू आने वाली है
+feed-heatwave-coming = स्वामी, हीलियोस अगली गर्मी में समुद्री लू की तैयारी कर रहा है। मूंगे और केल्प उसमें पक जाते हैं। जब वह आए, उनके ऊपर धाराएँ मथें: नीचे से उठा ठंडा पानी गर्मी कम करता है।
+log-dead-zone-coming = मृत क्षेत्र आने वाला है
+feed-dead-zone-coming = यहाँ का एक बड़ा प्रस्फुटन मरकर नीचे डूब रहा है। अगले मौसम में सड़न नीचे की ऑक्सीजन खत्म कर देगी और वहाँ के जीवों का दम घुट जाएगा। पहले ही उसके ऊपर धाराएँ मथें, तो पानी ताज़ा रहेगा।
+log-dead-zone = मृत क्षेत्र
+feed-dead-zone = इस प्रस्फुटन के नीचे के पानी में ऑक्सीजन खत्म हो गई है, जैसा मेक्सिको की खाड़ी में लगभग हर गर्मी होता है। वहाँ के जानवरों का दम घुटने से पहले ऊपर धाराएँ मथकर ऑक्सीजन नीचे पहुँचाएँ।
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = पर कुछ नया अपने आप नहीं आएगा। जीवन आपके हाथ के पीछे चलता है: घर के पास कोई शक्ति चलाएँ, और नए जीव वहीं बसेंगे जहाँ आपने काम किया है।
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = ज्वार का मंथन!
+feed-combo-tidal = आपने बृहत् ज्वार में मथा: चाँद भी साथ खींच रहा है, और पानी दोगुने ज़ोर से पलटता है।
+log-combo-storm = तूफ़ानी प्रस्फुटन!
+feed-combo-storm = आपने तूफ़ान में बीज डाले: लोहा उस सारे नाइट्रेट पर गिरा जो तूफ़ान ऊपर लाया। प्रस्फुटन आने वाला है।
+log-combo-song = यात्री गीत!
+feed-combo-song = आपने वहाँ मथा जहाँ शंख गा रहा है: धारा गीत को ले जाती है, और वह एक मौसम और बजता है।
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = मृत क्षेत्र में दम घुटा
+cause-suffocated = मृत क्षेत्र: सड़ते प्रस्फुटन ने नीचे की ऑक्सीजन खत्म कर दी।
+
+## Needs bubbles over the sea
+scout-untended = देखभाल वाले पानी का इंतज़ार
+scout-hungry = यहाँ भोजन: ज़रूरत का { $percent }%
+scout-coming = आ रहा है: { $percent }%
+scout-and-more = { $species } और { $count } अन्य
+scout-use = { $power } चलाएँ
+
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = धाराएँ
 layer-updown = ऊपर उठता और नीचे डूबता पानी

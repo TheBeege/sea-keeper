@@ -124,6 +124,20 @@ pub enum SimEvent {
         col: usize,
     },
     HeatWave,
+    /// The forecast for next season holds trouble: Triton warns the player a season ahead.
+    HeatWaveComing,
+    DeadZoneComing {
+        col: usize,
+    },
+    /// A power used at just the right moment did more than usual.
+    Combo {
+        combo: Combo,
+        col: usize,
+    },
+    /// A dead zone formed: the water below the surface ran out of oxygen.
+    DeadZone {
+        col: usize,
+    },
     PowerUsed {
         power: Power,
         col: usize,
@@ -191,6 +205,9 @@ pub struct Prophecy {
     /// Center zones of the storm blocks Zeus will hit.
     pub storms: Vec<usize>,
     pub heatwave: bool,
+    /// Where a dead zone will form next season.
+    #[serde(default)]
+    pub dead_zone: Option<usize>,
     /// Vents that will die within two seasons.
     pub dying_vents: Vec<usize>,
     /// Species whose founders are one good season away.
@@ -208,6 +225,9 @@ pub struct Weather {
     /// One entry per 12 x 12-zone storm block, row by row.
     pub storms: Vec<bool>,
     pub heatwave: bool,
+    /// Where a dead zone will form under a rotting bloom, if anywhere.
+    #[serde(default)]
+    pub dead_zone: Option<usize>,
 }
 
 /// Aeolus's prevailing wind: upwelling along one half of the map, less on the other.
@@ -231,6 +251,19 @@ pub struct Cast {
     pub until: u64,
     /// Plankton and grazers (tiers 1 and 2) in the area when it was used.
     pub base: [f64; 2],
+}
+
+/// Powers that do more when the sea is ready for them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Combo {
+    /// Stir the currents at a new or full moon: the spring tide mixes the water harder.
+    TidalChurn,
+    /// Seed the waters where a storm has just stirred up the deep: iron meets nitrate and
+    /// the water blooms.
+    StormBloom,
+    /// Stir a patch Triton's conch is already singing to: the song carries on the current,
+    /// and the conch plays a season longer.
+    TravellingSong,
 }
 
 /// The moon's phase, one step per tick through the lunar cycle.
@@ -550,10 +583,39 @@ impl Sim {
                 sim.seed_established("phaeocystis");
             }
         }
+        // Poseidon's first visit: the home patch starts tended, so the first newcomers can
+        // come while the player learns what the powers do.
+        let ticks = sim.data.world.home_tend_seasons as u64 * sim.ticks_per_season();
+        if ticks > 0 {
+            let home = sim.home_col();
+            for (c, _) in sim.world.within(home, 2) {
+                sim.world.columns[c].tended_ticks = ticks as u32;
+            }
+        }
         sim.check_unlocks();
         sim.events.clear();
         sim.history = crate::history::History::begin(&sim);
         sim
+    }
+
+    /// The start's home zone: the first vent or whale fall, else the zone with the most life.
+    pub fn home_col(&self) -> usize {
+        let first = self.world.vents.first().map(|v| v.col);
+        let first = first.or_else(|| self.world.carcasses.first().map(|c| c.col));
+        first.unwrap_or_else(|| {
+            let n = self.world.n_species;
+            (0..self.world.columns.len())
+                .max_by(|&a, &b| {
+                    let life = |c: usize| -> f64 {
+                        self.world.pop
+                            [c * crate::world::SLOTS * n..(c + 1) * crate::world::SLOTS * n]
+                            .iter()
+                            .sum()
+                    };
+                    life(a).total_cmp(&life(b))
+                })
+                .unwrap_or(0)
+        })
     }
 
     pub(crate) fn resolve_diets(&mut self) {
@@ -693,7 +755,21 @@ impl Sim {
         let (w, h) = (self.world.width, self.world.height);
         let blocks = w.div_ceil(crate::rules::STORM_BLOCK) * h.div_ceil(crate::rules::STORM_BLOCK);
         let storms = (0..blocks).map(|_| self.rng.random_bool(sc)).collect();
-        Weather { storms, heatwave }
+        // A dead zone forms under the bloom that dropped the most dead matter last season.
+        let warm = season == Season::Summer || season == Season::Autumn;
+        let dead_zone = (warm && self.rng.random_bool(ev.dead_zone_chance.clamp(0.0, 1.0)))
+            .then(|| {
+                let d = &self.local.detritus[1];
+                (0..d.len())
+                    .filter(|&c| d[c] >= ev.dead_zone_min_detritus)
+                    .max_by(|&a, &b| d[a].total_cmp(&d[b]))
+            })
+            .flatten();
+        Weather {
+            storms,
+            heatwave,
+            dead_zone,
+        }
     }
 
     /// What Proteus would say right now.
@@ -716,6 +792,7 @@ impl Sim {
                 })
                 .collect(),
             heatwave: weather.heatwave,
+            dead_zone: weather.dead_zone,
             dying_vents: self
                 .world
                 .vents
@@ -779,6 +856,24 @@ impl Sim {
             until: self.tick + ticks,
             base: self.life_near(col, radius),
         });
+    }
+
+    /// Mark the zones a power touched as tended, so founders may settle there.
+    fn tend(&mut self, power: Power, col: usize, radius: i32) {
+        let ticks = self.data.world.tend_seasons as u64 * self.ticks_per_season();
+        if ticks == 0 || power == Power::Proteus {
+            return;
+        }
+        // Aeolus blows over half the sea, but his gift is felt most where Poseidon pointed.
+        let r = if power == Power::AeolusWinds {
+            2
+        } else {
+            radius.max(1)
+        };
+        for (c, _) in self.world.within(col, r) {
+            let t = &mut self.world.columns[c].tended_ticks;
+            *t = (*t).max(ticks as u32);
+        }
     }
 
     /// Plankton and grazers (tiers 1 and 2) within `radius` zones of `col`.
@@ -897,6 +992,7 @@ impl Sim {
         });
         self.powers_used[cmd.power.index()] = true;
         self.note_cast(cmd.power, cmd.col, &def);
+        self.tend(cmd.power, cmd.col, def.radius);
         if let Some(n) = self.power_uses.get_mut(cmd.power.index()) {
             *n += 1;
         }
@@ -927,19 +1023,58 @@ impl Sim {
                 }
             }
             Power::StirCurrents => {
+                let pc = self.data.powers.combos.clone();
+                let tidal = pc.tidal_churn > 1.0 && self.is_spring_tide();
+                let mult = if tidal { pc.tidal_churn } else { 1.0 };
+                let song = self
+                    .world
+                    .within(cmd.col, def.radius)
+                    .iter()
+                    .any(|&(c, _)| self.world.columns[c].song_ticks > 0);
+                let song_more =
+                    (pc.travelling_song_ticks > 0 && song).then_some(pc.travelling_song_ticks);
                 for (c, _) in self.world.within(cmd.col, def.radius) {
                     let col = &mut self.world.columns[c];
-                    col.stir_bonus = def.magnitude;
+                    col.stir_bonus = def.magnitude * mult;
                     col.stir_ticks = def.duration_ticks;
+                    if let Some(more) = song_more {
+                        col.song_ticks = col.song_ticks.max(1) + more;
+                    }
+                }
+                if tidal {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::TidalChurn,
+                        col: cmd.col,
+                    });
+                }
+                if song_more.is_some() {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::TravellingSong,
+                        col: cmd.col,
+                    });
                 }
             }
             Power::SeedWaters => {
+                let pc = self.data.powers.combos.clone();
+                let stormy = pc.storm_bloom > 1.0
+                    && self
+                        .world
+                        .within(cmd.col, def.radius)
+                        .iter()
+                        .any(|&(c, _)| self.world.columns[c].storm_ticks > 0);
+                let mult = if stormy { pc.storm_bloom } else { 1.0 };
                 for (c, _) in self.world.within(cmd.col, def.radius) {
                     let cell = &mut self.world.cells[World::cell_index(c, 0)];
                     if cell.exists {
-                        cell.iron += def.magnitude * 0.1;
-                        cell.silica += def.magnitude;
+                        cell.iron += def.magnitude * 0.1 * mult;
+                        cell.silica += def.magnitude * mult;
                     }
+                }
+                if stormy {
+                    self.events.push(SimEvent::Combo {
+                        combo: Combo::StormBloom,
+                        col: cmd.col,
+                    });
                 }
             }
             Power::RaiseSeabed => {

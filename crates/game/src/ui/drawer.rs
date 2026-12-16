@@ -324,7 +324,21 @@ fn zone_view(
                     !live,
                 ));
             }
+            if w.columns[col].tended_ticks > 0 {
+                r.spawn(chip(t("zone-chip-tended"), GOLD, false));
+            }
         });
+        // Whether newcomers may settle here: they only come where Poseidon has worked lately.
+        if s.data.world.tend_seasons > 0 {
+            let ticks = w.columns[col].tended_ticks as u64;
+            let line = if ticks > 0 {
+                let seasons = ticks.div_ceil(s.ticks_per_season()) as i64;
+                tf("zone-tended", &targs! { "seasons" => seasons })
+            } else {
+                t("zone-untended")
+            };
+            h.spawn(text(line, 12.0, if ticks > 0 { GOLD } else { QUIET }));
+        }
     });
     for slot in 0..SLOTS {
         let cell = World::cell_index(col, slot);
@@ -572,7 +586,7 @@ fn organism_card(
                 ..default()
             })
             .with_children(|v| {
-                v.spawn(heading(format_biomass(biomass), 13.0, INK));
+                v.spawn(heading(zone_amount(def, biomass), 13.0, INK));
                 // Which way the whole species is heading, at a glance.
                 let trend = s
                     .trend(sp)
@@ -585,21 +599,73 @@ fn organism_card(
                         v.spawn(text(t("zone-trend-up"), 10.0, GREEN));
                     }
                     _ => {
-                        v.spawn(text(t("zone-biomass"), 10.0, QUIET));
+                        let unit = if def.counted() {
+                            "zone-count"
+                        } else {
+                            "zone-cover"
+                        };
+                        v.spawn(text(t(unit), 10.0, QUIET));
                     }
                 }
             });
         });
 }
 
-fn format_biomass(b: f64) -> String {
-    if b >= 100.0 {
-        format!("{b:.0}")
-    } else if b >= 10.0 {
-        format!("{b:.1}")
+// The player never sees raw biomass. Animals show as a headcount; plants, plankton, and
+// microbes show as how far past their minimum they are, or how much of a zone they fill.
+
+/// A compact count: 7, 950, 1.2k, 24k, 3.1M, 2.0B.
+fn format_count(n: f64) -> String {
+    let n = n.max(0.0);
+    if n >= 1e9 {
+        format!("{:.1}B", n / 1e9)
+    } else if n >= 1e6 {
+        format!("{:.1}M", n / 1e6)
+    } else if n >= 1e4 {
+        format!("{:.0}k", n / 1e3)
+    } else if n >= 1e3 {
+        format!("{:.1}k", n / 1e3)
     } else {
-        format!("{b:.2}")
+        format!("{n:.0}")
     }
+}
+
+/// How many times its minimum a species has: 0.4, 2.5, 12.
+fn format_times(x: f64) -> String {
+    if x >= 10.0 {
+        format!("{x:.0}")
+    } else {
+        format!("{x:.1}")
+    }
+}
+
+/// One zone's amount of a species: animals in it (at least one, since a zone only lists
+/// what is really there), or a level word for how much of its room it fills.
+fn zone_amount(def: &sim::SpeciesDef, biomass: f64) -> String {
+    match def.headcount(biomass) {
+        Some(n) => format_count(n.round().max(1.0)),
+        None => level_word(biomass / def.space_cap.max(1e-9)),
+    }
+}
+
+/// A gain or loss over a season in animals. Plants and microbes turn over many times a
+/// season, so their raw gains and losses read as nonsense percentages; they show the bars only.
+fn change_amount(s: &sim::Sim, sp: usize, v: f64) -> Option<String> {
+    s.data.species[sp]
+        .headcount(v)
+        .map(|n| format_count(n.round()))
+}
+
+/// One cause of loss: animals lost, or for plants and microbes its share of all losses.
+fn loss_amount(s: &sim::Sim, sp: usize, v: f64, lost: f64) -> String {
+    change_amount(s, sp, v).unwrap_or_else(|| {
+        let pct = v / lost.max(1e-9) * 100.0;
+        if pct >= 1.0 {
+            format!("{pct:.0}%")
+        } else {
+            "<1%".into()
+        }
+    })
 }
 
 // ---------------------------------------------------------------------------------------
@@ -723,11 +789,15 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
             SpeciesState::Establishing { seasons_ok } => {
                 c.spawn(text(
                     tf(
-                        "sp-settling",
+                        if def.counted() {
+                            "sp-settling"
+                        } else {
+                            "sp-settling-cover"
+                        },
                         &targs! {
                             "count" => seasons_ok as i64,
                             "needed" => def.establish_seasons as i64,
-                            "mvp" => def.mvp.round() as i64,
+                            "mvp" => format_count(def.mvp_headcount()),
                         },
                     ),
                     12.0,
@@ -757,14 +827,21 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
             }
             SpeciesState::Established => {}
         }
+        let total = s.world.total(sp);
         c.spawn(text(
-            tf(
-                "sp-biomass",
-                &targs! {
-                    "biomass" => format_biomass(s.world.total(sp)),
-                    "mvp" => def.mvp.round() as i64,
-                },
-            ),
+            match def.headcount(total) {
+                Some(n) => tf(
+                    "sp-population",
+                    &targs! {
+                        "count" => format_count(n.round()),
+                        "mvp" => format_count(def.mvp_headcount()),
+                    },
+                ),
+                None => tf(
+                    "sp-cover",
+                    &targs! { "times" => format_times(total / def.mvp.max(1e-9)) },
+                ),
+            },
             12.0,
             QUIET,
         ));
@@ -1072,11 +1149,9 @@ fn doing_card(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: usize) {
                         ..default()
                     },
                     children![text(
-                        format!(
-                            "{}{}",
-                            if gained { "+" } else { "−" },
-                            format_biomass(amount)
-                        ),
+                        change_amount(s, sp, amount)
+                            .map(|n| format!("{}{n}", if gained { "+" } else { "−" }))
+                            .unwrap_or_default(),
                         12.0,
                         if gained { GREEN } else { PINK },
                     )],
@@ -1097,7 +1172,11 @@ fn doing_card(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: usize) {
                         BackgroundColor(loss_color(*cause)),
                     ));
                     x.spawn(text(
-                        format!("{} {}", doing::loss_label(s, *cause), format_biomass(*v)),
+                        format!(
+                            "{} {}",
+                            doing::loss_label(s, *cause),
+                            loss_amount(s, sp, *v, lost)
+                        ),
                         11.0,
                         BODY,
                     ));

@@ -571,10 +571,12 @@ food-detritus = 有机碎屑（海洋雪）
 food-sulfide = 硫化物
 sp-scouting = 侦察中：连续 { $needed } 个好季节里已有 { $count } 个
 sp-settling = 定居中：{ $needed } 季中已有 { $count } 季高于 { $mvp }
+sp-settling-cover = 定居中：{ $needed } 季中已有 { $count } 季数量足够留下
 sp-cooldown = 暂时离开了。{ $seasons } 季后可能再来。
 sp-locked = 它的食物得先定居下来。
 sp-locked-tier = 大型动物只会来到已经有 { $tier } 级物种定居的海洋。
-sp-biomass = 生物量 { $biomass }（至少要 { $mvp } 才能留下）
+sp-population = 数量 { $count }（至少要 { $mvp } 才能留下）
+sp-cover = 留下所需量的 { $times } 倍
 sp-food = 食物：
 sp-food-plenty = 充足（{ $percent }%）
 sp-food-some = 一些（{ $percent }%）
@@ -609,7 +611,8 @@ zone-light = 光照 { $percent }%
 zone-light-dark = 无光
 zone-water = 海水
 zone-life = 生物
-zone-biomass = 生物量
+zone-count = 个体
+zone-cover = 覆盖
 chem-nitrate = 硝酸盐
 chem-iron = 铁
 chem-silica = 硅酸盐
@@ -1279,6 +1282,7 @@ stats-empty = 再过一两个季节，图表就会填满。
 stats-all-tiers = 所有等级
 stats-by-tier-note = 每季记录一次各等级的总生物量。纵轴为对数刻度：每条网格线是下一条的十倍。
 stats-species-note = 每季记录一次该等级各物种的生物量（对数刻度）。物种到来时曲线开始，灭绝处曲线中断。
+stats-species-note-count = 每季记录一次该等级各物种的个体数量（对数刻度）。物种到来时曲线开始，灭绝处曲线中断。
 stats-glory-held = 持有荣耀
 stats-glory-rate = 每季获得的荣耀
 stats-other = 其他（{ $count }）
@@ -1392,7 +1396,7 @@ lesson-seed-pad = 这里的藻类缺铁。按 { $prev } 或 { $next } 选“播�
 lesson-speed-title = 让时间流动
 lesson-speed = 到现在为止，时间一直是暂停的。生命以季节为单位变化。用右上角的按钮（正在发光）把时间加快到 3 倍或更快。随时都可以暂停。
 lesson-newcomers-title = 等待新来客
-lesson-newcomers = 藻类的食物有富余时，食草动物就会察觉并派来开拓者。让时间继续流动，留意左边特里同的日志。真实的海里这要好几个季节，这里我帮你加快了。
+lesson-newcomers = 当藻类有多余的食物时，食草动物会注意到并派来先驱者，但只会去你最近照料过的水域。你播种的那片海域会发出金光，持续一年。让时间继续流逝，留意左边特里同的日志。在真实的海洋里这需要好几个季节；这里我替你加快了。
 lesson-settle-title = 帮它们定居
 lesson-settle = 开拓者还没有定居。它们的数量要在最低线以上保持几个季节。继续喂饱它们脚下的藻类：“搅动洋流”（正在发光）会把深海的肥沃海水带上来。就算它们消失了，之后还会有别的来尝试。
 lesson-glory-title = 荣耀与挑战
@@ -1640,6 +1644,42 @@ sp-show-fit = 显示它能过得好的地方
 cast-plankton = 浮游植物
 cast-grazers = 食草动物
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = 照料中
+zone-tended = 新来者还可以在这里定居 { $seasons } 个季节。
+zone-untended = 无人照料：新来者不会在这里定居。在附近使用神力来召唤它们。
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = 热浪将至
+feed-heatwave-coming = 主上，赫利俄斯正在为明年夏天的热浪热身。珊瑚和海带会被煮熟。到时在它们上方搅动洋流：从深处上涌的冷水能缓解炎热。
+log-dead-zone-coming = 死区将至
+feed-dead-zone-coming = 这里的一大片藻华正在死亡下沉。下个季节，腐烂会耗尽下方的氧气，让那里的生物窒息。提前在上方搅动洋流，海水就能保持清新。
+log-dead-zone = 死区
+feed-dead-zone = 这片藻华下方的海水已经缺氧，就像墨西哥湾几乎每年夏天那样。在上方搅动洋流，把氧气送下去，免得那里的动物窒息。
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = 不过，新的生命不会自己找上门。生命追随您的手：在家园附近使用神力，新来者就会在您照料过的地方定居。
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = 潮汐翻涌！
+feed-combo-tidal = 在大潮时搅动：月亮与您一同牵引，海水翻涌的力度加倍。
+log-combo-storm = 风暴藻华！
+feed-combo-storm = 在风暴中播撒：铁落在风暴翻上来的大量硝酸盐上。藻华要来了。
+log-combo-song = 流动之歌！
+feed-combo-song = 在海螺歌声所在处搅动：洋流载着歌声，让它多响一个季节。
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = 在死区中窒息
+cause-suffocated = 死区：腐烂的藻华耗尽了下方的氧气。
+
+## Needs bubbles over the sea
+scout-untended = 等待受照料的水域
+scout-hungry = 此处食物：所需的 { $percent }%
+scout-coming = 正在赶来：{ $percent }%
+scout-and-more = { $species } 等 { $count } 种
+scout-use = 使用{ $power }
+
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = 洋流
 layer-updown = 上升与下沉的海水

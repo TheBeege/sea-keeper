@@ -800,7 +800,14 @@ fn main() {
             failures.push(format!("cell exceeded space cap: {max_cell_ratio:.2}x"));
         }
         let minutes = |t: u64| t as f64 * spt / 60.0;
-        if first_arrival.is_none_or(|t| minutes(t) > 10.0) {
+        if args.policy == "none" {
+            // Life follows Poseidon's hand: a sea nobody tends never gains a species.
+            if sim.data.world.tend_seasons > 0
+                && let Some(t) = first_arrival
+            {
+                failures.push(format!("founders came to an untended sea at tick {t}"));
+            }
+        } else if first_arrival.is_none_or(|t| minutes(t) > 10.0) {
             failures.push(format!("first arrival too late: {first_arrival:?}"));
         }
         // Pacing (design target): with a reasonable player, the first T3 settles after

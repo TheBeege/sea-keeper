@@ -201,6 +201,7 @@ food-detritus = detritus (marine snow)
 food-sulfide = sulfide
 sp-scouting = Scouting: { $count } of { $needed } good seasons in a row
 sp-settling = Settling in: { $count } of { $needed } seasons above { $mvp }
+sp-settling-cover = Settling in: { $count } of { $needed } seasons with enough to stay
 sp-cooldown =
     { $seasons ->
         [one] Gone for now. May try again in { $seasons } season.
@@ -208,7 +209,8 @@ sp-cooldown =
     }
 sp-locked = Its food has to settle in first.
 sp-locked-tier = Big animals only come to a sea where a tier { $tier } species has already settled.
-sp-biomass = Biomass { $biomass } (needs { $mvp } to stay)
+sp-population = Population { $count } (needs { $mvp } to stay)
+sp-cover = { $times }× the amount it needs to stay
 sp-food = Food:
 sp-food-plenty = plenty ({ $percent }%)
 sp-food-some = some ({ $percent }%)
@@ -251,7 +253,8 @@ zone-light = { $percent }% light
 zone-light-dark = no light
 zone-water = Water
 zone-life = Life
-zone-biomass = biomass
+zone-count = animals
+zone-cover = cover
 chem-nitrate = Nitrate
 chem-iron = Iron
 chem-silica = Silica
@@ -983,6 +986,7 @@ stats-empty = Play a season or two and the graphs fill in.
 stats-all-tiers = Every tier
 stats-by-tier-note = Total biomass of each tier, once a season. The scale is logarithmic: each gridline is ten times the one below.
 stats-species-note = Biomass of this tier's species, once a season (logarithmic scale). A line starts when its species arrives and breaks where it died out.
+stats-species-note-count = How many of each species in this tier, once a season (logarithmic scale). A line starts when its species arrives and breaks where it died out.
 stats-glory-held = Glory in hand
 stats-glory-rate = Glory earned per season
 stats-other = Other ({ $count })
@@ -1099,7 +1103,7 @@ lesson-seed-pad = Out here the algae are short of iron. Press { $prev } or { $ne
 lesson-speed-title = Let time run
 lesson-speed = Time has stood still so far. Life moves in seasons. Speed time up to 3x or faster with the buttons at the top right (they glow). You can pause whenever you like.
 lesson-newcomers-title = Wait for newcomers
-lesson-newcomers = When the algae have food to spare, grazers notice and send founders. Keep time running and watch Triton's log on the left. In a real sea this takes a few seasons; I've hurried it along here.
+lesson-newcomers = When the algae have food to spare, grazers notice and send founders, but only to water you've worked lately. The patch you seeded glows gold for a year. Keep time running and watch Triton's log on the left. In a real sea this takes a few seasons; I've hurried it along here.
 lesson-settle-title = Help them settle
 lesson-settle = Founders are not settled yet. They must keep their numbers above a minimum for a few seasons. Keep the algae under them fed: Stir the currents (it glows) brings rich water up from the deep. If they die out, more will try again later.
 lesson-glory-title = Glory and challenges
@@ -1326,6 +1330,45 @@ sp-show-fit = Show where it would do well
 cast-plankton = Plankton
 cast-grazers = Grazers
 cast-change = { $who } { $pct }
+
+# Zone panel: newcomers only settle where Poseidon has used a power lately.
+zone-chip-tended = Tended
+zone-tended = Newcomers can settle here for { $seasons } more { $seasons ->
+        [one] season
+       *[other] seasons
+    }.
+zone-untended = Untended: no newcomers settle here. Use a power nearby to call them.
+
+# Trouble Triton warns of a season ahead, and the power that answers it.
+log-heatwave-coming = Heat wave coming
+feed-heatwave-coming = Lord, Helios is warming up for a heat wave next summer. Corals and kelp cook in it. Stir the currents over them when it comes: cold water from below takes the edge off.
+log-dead-zone-coming = Dead zone coming
+feed-dead-zone-coming = A big bloom here is dying and sinking. Next season the rot will use up the oxygen below and suffocate anything down there. Stir the currents over it first and the water stays fresh.
+log-dead-zone = Dead zone
+feed-dead-zone = The water below this bloom has run out of oxygen, just like the Gulf of Mexico most summers. Stir the currents over it to bring oxygen down before the animals there suffocate.
+
+# Added to every opening line: new species only settle where the player uses powers.
+opening-tend = Nothing new will come on its own, though. Life follows your hand: use a power near home, and newcomers will settle where you've worked.
+
+# Combos: a power used at the right moment does more.
+log-combo-tidal = Tidal churn!
+feed-combo-tidal = Stirred at a spring tide: the moon is pulling with you, and the water turns over twice as hard.
+log-combo-storm = Storm bloom!
+feed-combo-storm = Seeded in a storm: the iron landed on all the nitrate the storm dragged up. Expect a bloom.
+log-combo-song = Travelling song!
+feed-combo-song = Stirred where the conch sings: the current carries the song, and it plays a season longer.
+
+# Deaths in a dead zone, in the species drawer.
+loss-suffocated = Choked in a dead zone
+cause-suffocated = A dead zone: rotting bloom used up the oxygen below.
+
+## Needs bubbles over the sea
+scout-untended = Waiting for tended water
+scout-hungry = Food here: { $percent }% of what it needs
+scout-coming = On its way: { $percent }%
+scout-and-more = { $species } and { $count } more
+scout-use = Use { $power }
+
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = Currents
 layer-updown = Rising and sinking water

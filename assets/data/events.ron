@@ -5,4 +5,14 @@
     storm_ticks: 4,
     heatwave_chance: 0.15,
     heatwave_temp: 3.0,
+    // Stirring and spring tides lift cold deep water: each unit of upwelling Poseidon adds
+    // cools the surface this many degrees, enough to carry a reef through a heat wave.
+    upwelling_cooling: 2.0,
+    // Dead zones: a big bloom dies, sinks, and rots, and the bacteria eating it use up the
+    // oxygen below (as in the Gulf of Mexico every summer). Warned a season ahead; stirring
+    // the water first, or during it, clears it.
+    dead_zone_chance: 0.3,
+    dead_zone_ticks: 13,
+    dead_zone_death: 0.05,
+    dead_zone_min_detritus: 40.0,
 )
