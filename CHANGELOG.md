@@ -6,62 +6,108 @@ files or balance.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
+The sea now needs Poseidon: an untended sea stops gaining life, trouble comes with a warning,
+and powers combine. Every power shows its work on the sea for as long as it lasts. Currents
+carry heat, species arrive one by one, life finds new vents, and each species card says how
+it's doing, in headcounts for animals. Android players get an APK with every release.
+
+### The sea needs you
+- Every power **tends** the zones it touches for 4 seasons, marked with gold edges on the map
+  and a "Tended" chip on the zone card. New species only settle near tended water, so a sea
+  left alone gains no new life.
+- **Heat waves** are announced a season ahead, and stirring the currents now cools the surface.
+- **Dead zones** can form in summer and autumn under the water with the most sinking debris.
+  A pulsing pink ring warns of one a season ahead. Once it lands, animals below the surface
+  slowly suffocate until something mixes the water: a stir, a tide, or a storm.
+- **Combos:** stir during a spring tide for double the mixing (Tidal churn), seed into
+  storm-churned water for extra iron and silica (Storm bloom), or stir across a whale song to
+  make it last another season (Travelling song). Each one writes a line in the log.
+- **Needs bubbles** float over the sea where species are scouting for a home: waiting for
+  tended water, short of food, or on their way. Where a power would help, the bubble offers it.
+
+### Powers you can see working
+- A power stays on screen until it wears off: a tint over its area, a moving pattern that says
+  what it does, and a countdown ring. Aeolus's winds draw drifting arrows.
+- A label over the area shows how plankton or grazers there have changed since the power landed.
+- Stir, Seed, Spring tide, and Aeolus briefly switch on the nutrient or iron map layer, unless
+  you already have a layer on.
+- Rest the cursor on a power (or press and hold it on a touch screen) for a tooltip with its
+  cost, what it does, and what to aim it at.
+
 ### Ocean currents carry heat, and you can see them
 - Currents now move warm and cold water, not just nutrients and plankton. The gyre carries warm
-water north up the east side and cool water south down the west, and the difference fades as
-the water trades heat with the air. Sea ice soaks up both.
+  water north up the east side and cool water south down the west, and the difference fades as
+  the water trades heat with the air. Sea ice soaks up both.
 - Storms, wind, tides, and Stir the currents bring cold water up from below, so a stirred patch
-cools for a while.
+  cools for a while.
 - Three new map layers: **Currents** (arrows drift with the current over water that is warmer
-or colder than usual), **Rising and sinking water**, and **Currents in 3D** (arrows travel
-through the whole water column, coloured by temperature). With reduced motion on, the arrows
-stand still.
+  or colder than usual), **Rising and sinking water**, and **Currents in 3D** (arrows travel
+  through the whole water column, coloured by temperature). With reduced motion on, the arrows
+  stand still.
 
 ### Species arrive and settle one by one
-- New species no longer turn up, or settle in, all at once when a season ends. Each species
-is weighed every few seconds on its own beat, and settles a season at a time counted from
-the day it arrived.
+- New species no longer turn up, or settle in, all at once when a season ends. Each species is
+  weighed every few seconds on its own beat, and settles a season at a time counted from the
+  day it arrived.
 - Each species has its own appetite: some come when their food is still thin, some wait for
-plenty. A richer patch draws a species in faster (up to twice as fast as a bare-enough one),
-and a lean spell sets it back by how lean it is.
-- Saves from earlier versions don't load (save version 12).
-
-### See why creatures thrive or crash
-- The species drawer has a **How it's doing** card: which way the species is heading and how
-fast, the main thing holding it back, last season's growth against its losses (eaten by whom,
-old age, crowding, too cold, too warm), and a meter for each need (sunlight or chemicals,
-each nutrient or food, warmth, room, safety from eaters, and breeding season). Triton
-suggests a fix where he has one.
-- Triton warns in the log when a settled species is on course to crash within a few seasons,
-and the crash entry now says why.
-- A new **Good home** map layer shows where the picked species would do well right now.
-- Zone cards say which species are growing or shrinking.
-
-### See the picked species in the sea
-- While a species card is open (or its Species or Good home map layer is on), its creatures
-glow teal, every other creature dims, and a ring marks each nearby zone where it lives, at the
-depth it is most common. Closing the card puts the sea back. The glow is steady with reduced
-motion, sky blue with the colour-safe palette, and the rest dims further with high contrast.
-Photo mode leaves it out.
+  plenty. A richer patch draws a species in faster (up to twice as fast as a bare-enough one),
+  and a lean spell sets it back by how lean it is.
 
 ### Life reaches new vents
 - Vents, seeps, and whale falls that open far from existing life now get colonized. Microbes
-arrive within about a season, and animals follow tier by tier, a little later the farther they
-have to travel. Before, a species settled at one vent never reached a new one across the map.
-Triton notes each move in the log ("found a new home").
+  arrive within about a season, and animals follow tier by tier, a little later the farther
+  they have to travel. Triton notes each move in the log ("found a new home").
 - Vent heat no longer stacks. A zone takes the heat of its hottest vent instead of the sum, so
-a tight cluster of vents no longer cooks everything but archaea and Pompeii worms. Sulfide
-still adds up, so a cluster feeds more life than a lone vent.
+  a tight cluster of vents no longer cooks everything but archaea and Pompeii worms. Sulfide
+  still adds up, so a cluster feeds more life than a lone vent.
+
+### See why creatures thrive or crash
+- The species drawer has a **How it's doing** card: which way the species is heading and how
+  fast, the main thing holding it back, last season's growth against its losses (eaten by whom,
+  old age, crowding, too cold, too warm, or suffocated), and a meter for each need (sunlight or
+  chemicals, each nutrient or food, warmth, room, safety from eaters, and breeding season).
+  Triton suggests a fix where he has one.
+- Triton warns in the log when a settled species is on course to crash within a few seasons,
+  and the crash entry now says why.
+- A new **Good home** map layer shows where the picked species would do well right now.
+- Zone cards say which species are growing or shrinking.
+- **Animals are counted by head:** "Population 69k (needs 79k to stay)". Plants, plankton, and
+  microbes show how much of the sea they cover instead ("2.7× the amount it needs to stay").
+
+### See the picked species in the sea
+- While a species card is open (or its Species or Good home map layer is on), its creatures
+  glow teal, every other creature dims, and a ring marks each nearby zone where it lives, at the
+  depth it is most common. Closing the card puts the sea back. The glow is steady with reduced
+  motion, sky blue with the colour-safe palette, and the rest dims further with high contrast.
+  Photo mode leaves it out.
+
+### Gods and the poles
+- Gods now visit lively water instead of empty ocean, and come more often to a busy sea.
+- Selene's copepod prank is now a moonlight snub.
+- Polar sea ice looks like real pack ice: thick, ragged floes with snow on top and open leads
+  between them. Frozen zones say "Iced over".
+
+### Smoother and lighter
+- The game runs at 60 frames a second by default instead of as fast as the screen allows.
+- **Save power when paused or in the background:** 30 fps while paused with no input, 20 while
+  another window has focus, and 10 while minimized. Any input brings the full rate back at once.
+- A new Graphics switch uses a laptop's power-saving graphics chip (after a restart).
+- The season and moon label in the top bar keeps a fixed width, so the chips beside it no
+  longer jump.
 
 ### Text
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
 - The title screen has a shorter, livelier intro line in every language.
 
 ### Installing
+- **Android:** every release now includes an APK for Android 12 and newer phones, tablets, and
+  Chromebooks.
 - On Windows, the game's .exe, its taskbar button, and its window now show the Sea Keeper
-trident instead of a blank icon.
+  trident instead of a blank icon.
 - On Linux, docks and app switchers show the trident for the running game, and the icon comes
-in more sizes.
+  in more sizes.
 
 ## [0.4.0] - 2026-12-15
 
