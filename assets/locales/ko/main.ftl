@@ -597,6 +597,7 @@ drawer-pick-species = 구역, 기록, 도감에서 종을 고르세요.
 zone-title = 구역 { $x }, { $y }
 zone-depth = 깊이 { $depth }m
 zone-chip-vent = 활동 중인 열수구
+zone-chip-ice = 얼음으로 덮임
 zone-chip-seep = 용출구
 zone-chip-seep-dormant = 잠든 용출구
 zone-life-count = { $count }종

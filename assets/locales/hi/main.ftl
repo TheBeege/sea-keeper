@@ -597,6 +597,7 @@ drawer-pick-species = किसी क्षेत्र, लॉग या क�
 zone-title = क्षेत्र { $x }, { $y }
 zone-depth = { $depth } मी गहरा
 zone-chip-vent = सक्रिय झरोखा
+zone-chip-ice = बर्फ़ से ढका
 zone-chip-seep = रिसाव
 zone-chip-seep-dormant = सोया हुआ रिसाव
 zone-life-count = { $count } प्रजातियाँ

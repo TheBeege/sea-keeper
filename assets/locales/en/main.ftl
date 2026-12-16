@@ -242,6 +242,7 @@ zone-empty = empty
 zone-title = Zone { $x }, { $y }
 zone-depth = { $depth } m deep
 zone-chip-vent = Active vent
+zone-chip-ice = Iced over
 zone-chip-seep = Seep
 zone-chip-seep-dormant = Dormant seep
 zone-life-count = { $count } species

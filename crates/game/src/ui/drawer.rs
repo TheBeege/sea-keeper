@@ -305,6 +305,9 @@ fn zone_view(
                 12.0,
                 QUIET,
             ));
+            if w.columns[col].ice {
+                r.spawn(chip(t("zone-chip-ice"), ICE, false));
+            }
             if w.vents.iter().any(|v| v.col == col && v.active) {
                 r.spawn(chip(t("zone-chip-vent"), ORANGE, false));
             }

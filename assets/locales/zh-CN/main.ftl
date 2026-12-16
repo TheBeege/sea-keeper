@@ -597,6 +597,7 @@ drawer-pick-species = 从区域、日志或图鉴中选一个物种。
 zone-title = 区域 { $x }, { $y }
 zone-depth = 深 { $depth } 米
 zone-chip-vent = 活跃喷口
+zone-chip-ice = 冰封
 zone-chip-seep = 冷泉
 zone-chip-seep-dormant = 休眠冷泉
 zone-life-count = { $count } 种

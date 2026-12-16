@@ -250,6 +250,7 @@ zone-empty = άδεια
 zone-title = Ζώνη { $x }, { $y }
 zone-depth = Βάθος { $depth } μ
 zone-chip-vent = Ενεργή πηγή
+zone-chip-ice = Καλυμμένη με πάγο
 zone-chip-seep = Διαρροή
 zone-chip-seep-dormant = Αδρανής διαρροή
 zone-life-count = { $count ->
