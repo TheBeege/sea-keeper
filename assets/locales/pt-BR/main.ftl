@@ -591,6 +591,7 @@ food-detritus = detritos (neve marinha)
 food-sulfide = sulfeto
 sp-scouting = Explorando: { $count } de { $needed } boas estações seguidas
 sp-settling = Se estabelecendo: { $count } de { $needed } estações acima de { $mvp }
+sp-settling-cover = Se estabelecendo: { $count } de { $needed } estações com o suficiente para ficar
 sp-cooldown =
     { $seasons ->
         [one] Foi embora por enquanto. Pode tentar de novo em { $seasons } estação.
@@ -598,7 +599,8 @@ sp-cooldown =
     }
 sp-locked = A comida dela precisa se estabelecer primeiro.
 sp-locked-tier = Animais grandes só aparecem num mar onde uma espécie de nível { $tier } já se estabeleceu.
-sp-biomass = Biomassa { $biomass } (precisa de { $mvp } para ficar)
+sp-population = População { $count } (precisa de { $mvp } para ficar)
+sp-cover = { $times }× o que precisa para ficar
 sp-food = Comida:
 sp-food-plenty = de sobra ({ $percent }%)
 sp-food-some = alguma ({ $percent }%)
@@ -637,7 +639,8 @@ zone-light = { $percent }% de luz
 zone-light-dark = sem luz
 zone-water = Água
 zone-life = Vida
-zone-biomass = biomassa
+zone-count = indivíduos
+zone-cover = cobertura
 chem-nitrate = Nitrato
 chem-iron = Ferro
 chem-silica = Sílica
@@ -1333,6 +1336,7 @@ stats-empty = Jogue uma ou duas estações e os gráficos se preenchem.
 stats-all-tiers = Todos os níveis
 stats-by-tier-note = Biomassa total de cada nível, uma vez por estação. A escala é logarítmica: cada linha da grade vale dez vezes a de baixo.
 stats-species-note = Biomassa das espécies deste nível, uma vez por estação (escala logarítmica). A linha começa quando a espécie chega e se interrompe onde ela sumiu.
+stats-species-note-count = Quantos indivíduos cada espécie deste nível tem, uma vez por estação (escala logarítmica). A linha começa quando a espécie chega e se interrompe onde ela sumiu.
 stats-glory-held = Glória disponível
 stats-glory-rate = Glória ganha por estação
 stats-other = Outras ({ $count })

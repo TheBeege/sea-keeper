@@ -2023,6 +2023,39 @@ fn starving_animal_is_hungry() {
 }
 
 #[test]
+fn headcounts_read_sensibly() {
+    let d = data::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/data")).unwrap();
+    let by_id = |id: &str| d.species.iter().find(|s| s.id == id).unwrap();
+    // Plants, plankton and microbes are not counted.
+    for id in [
+        "diatoms",
+        "giant_kelp",
+        "reef_coral",
+        "sulfur_bacteria",
+        "whalefall_bacteria",
+    ] {
+        assert!(!by_id(id).counted(), "{id} should show as coverage");
+    }
+    // Every animal is, with bigger animals fewer to a minimum population.
+    for s in d.species.iter().filter(|s| s.role != Role::Producer) {
+        assert!(s.counted(), "{} should be counted", s.id);
+        assert!(
+            s.mvp_headcount() >= 10.0,
+            "{} mvp of {}",
+            s.id,
+            s.mvp_headcount()
+        );
+    }
+    assert!(by_id("blue_whale").mvp_headcount() < by_id("orca").mvp_headcount());
+    assert!(by_id("orca").mvp_headcount() < by_id("anchovy").mvp_headcount());
+    assert!(by_id("anchovy").mvp_headcount() < by_id("copepods").mvp_headcount());
+    // The minimum population in biomass is exactly the minimum headcount.
+    let orca = by_id("orca");
+    let n = orca.headcount(orca.mvp).unwrap();
+    assert!((n - orca.mvp_headcount()).abs() < 1e-6);
+}
+
+#[test]
 fn species_have_their_own_appetite() {
     let mut d = data();
     let picks: Vec<f64> = {

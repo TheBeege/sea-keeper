@@ -274,6 +274,11 @@ pub struct SpeciesDef {
     pub off_season_factor: f64,
     /// Minimum viable population (total biomass).
     pub mvp: f64,
+    /// How many animals make up the minimum viable population. Only the player sees this:
+    /// it turns biomass into a headcount on screen, and the sim never reads it. Left out, it
+    /// is worked out from `body_mass_g` (see `SpeciesDef::mvp_headcount`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mvp_count: Option<f64>,
     pub founder_biomass: f64,
     pub establish_seasons: u32,
     /// How much food this species wants before it comes, as a multiple of the usual
@@ -288,6 +293,43 @@ pub struct SpeciesDef {
     /// art of their own; without this they show as a faint haze.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub looks_like: Option<String>,
+}
+
+impl SpeciesDef {
+    /// Whether the player sees this species as a count of animals. Producers (plankton,
+    /// algae, kelp, coral) and microbes show as how much of their room they fill instead.
+    pub fn counted(&self) -> bool {
+        self.role != Role::Producer && self.body_mass_g >= 1e-4
+    }
+
+    /// Animals in the minimum viable population: `mvp_count`, or else a number that falls
+    /// with body size (about 50 blue whales, 300 great whites, 24,000 anchovies, 1.2
+    /// million copepods), rounded to two figures.
+    pub fn mvp_headcount(&self) -> f64 {
+        let n = self
+            .mvp_count
+            .unwrap_or_else(|| 50.0 * (1e8 / self.body_mass_g.max(1e-6)).powf(0.4));
+        two_figures(n.max(1.0))
+    }
+
+    /// Biomass of one animal, in sim units. `None` for species shown as coverage.
+    pub fn biomass_per_head(&self) -> Option<f64> {
+        self.counted().then(|| self.mvp / self.mvp_headcount())
+    }
+
+    /// How many animals this much biomass is. `None` for species shown as coverage.
+    pub fn headcount(&self, biomass: f64) -> Option<f64> {
+        self.biomass_per_head().map(|h| biomass / h)
+    }
+}
+
+/// `n` rounded to two significant figures (1234 -> 1200, 57.6 -> 58).
+fn two_figures(n: f64) -> f64 {
+    if n < 100.0 {
+        return n.round();
+    }
+    let step = 10f64.powi(n.log10().floor() as i32 - 1);
+    (n / step).round() * step
 }
 
 fn default_space_cap() -> f64 {
