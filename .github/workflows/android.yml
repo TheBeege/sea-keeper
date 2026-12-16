@@ -61,22 +61,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.11.1'
-      - name: Build the APK and the App Bundle
-        working-directory: mobile/android
+      - name: Signing key
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          SEA_KEEPER_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
-          SEA_KEEPER_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          SEA_KEEPER_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
-            export SEA_KEEPER_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
-            echo "Signing the App Bundle with the upload key."
-          else
-            echo "No upload key secrets: the App Bundle is unsigned."
-          fi
-          gradle --no-daemon assembleDebug bundleRelease
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: mobile/android/ci-signing-key.sh
+      - name: Build the APK and the App Bundle
+        working-directory: mobile/android
+        run: gradle --no-daemon assembleDebug bundleRelease
       - uses: actions/upload-artifact@v7
         with:
           name: sea-keeper-android-debug

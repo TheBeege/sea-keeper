@@ -484,28 +484,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          ks="$RUNNER_TEMP/release.jks"
-          if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 -d > "$ks"
-            echo "Signing with the upload key."
-          else
-            # A one-off key: the APK installs, but can't update an install from another release.
-            KEY_ALIAS=oneoff
-            STORE_PASSWORD=$(openssl rand -hex 16)
-            KEY_PASSWORD=$STORE_PASSWORD
-            echo "::add-mask::$STORE_PASSWORD"
-            keytool -genkeypair -keystore "$ks" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
-              -validity 10000 -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
-              -dname "CN=Sea Keeper test build"
-            echo "No upload key secrets: signing with a one-off key."
-          fi
-          {
-            echo "SEA_KEEPER_UPLOAD_KEYSTORE=$ks"
-            echo "SEA_KEEPER_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD"
-            echo "SEA_KEEPER_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
-            echo "SEA_KEEPER_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
+        run: mobile/android/ci-signing-key.sh
       - name: Build the APK
         working-directory: mobile/android
         run: gradle --no-daemon assembleRelease
