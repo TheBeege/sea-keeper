@@ -12,6 +12,12 @@
 // `grudge_drain` per season. At `grudge_max` the god plots its meddle: announced
 // `warn_ticks` ahead, it lands within `meddle_radius` of where the god was last pranked.
 // An offering (`offering_cost` Glory) clears the meter and calls the meddle off.
+// Where: a god drifts up to `pull_radius` zones from its spot toward the most animal life
+// (its own pranksters count `prankster_weight` times). With under `min_life` biomass that
+// close, it goes to the liveliest patch of the whole sea instead.
+// How often: chances are scaled by settled species / `crowd_full` (kept within `crowd_min`
+// and `crowd_max`), and the gap between visits divided by the same (between 0.5 and 2), so
+// an empty sea draws few visits and a busy one more.
 // meddle: Thunder(nitrate, storm_ticks) | Gloom(share) | Heat(temp, ticks) |
 //         Tide(bonus, ticks) | Hammer (lifts the seabed and opens a vent) |
 //         Calm(ticks) (no storms) | Gust(bonus, ticks) (upwelling) | Dust(iron, silica) |
@@ -29,6 +35,12 @@
     warn_ticks: 13,
     meddle_radius: 1,
     offering_cost: 25.0,
+    pull_radius: 3,
+    min_life: 1.0,
+    prankster_weight: 3.0,
+    crowd_full: 10.0,
+    crowd_min: 0.25,
+    crowd_max: 1.5,
     gods: [
         (id: "zeus", when: [Storm], place: Event, chance: 0.6, meddle: Some(Thunder(nitrate: 3.0, storm_ticks: 4))),
         (id: "hades", when: [WhaleFall, VentDied], place: Event, chance: 1.0, meddle: Some(Gloom(share: 0.6))),
@@ -51,7 +63,7 @@
         (id: "hagfish_slime", species: "hagfish", god: "hades", glory: 15.0),
         (id: "osedax_mail", species: "osedax", god: "hades", glory: 15.0),
         (id: "lanternfish_glow", species: "lanternfish", god: "helios", glory: 15.0),
-        (id: "copepod_blush", species: "copepods", god: "selene", glory: 10.0),
+        (id: "copepod_snub", species: "copepods", god: "selene", glory: 10.0),
         (id: "leatherback_fans", species: "leatherback", god: "selene", glory: 25.0),
         (id: "coral_party", species: "reef_coral", god: "selene", glory: 10.0),
         (id: "kelp_wheat", species: "giant_kelp", god: "demeter", glory: 10.0),

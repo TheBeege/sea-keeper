@@ -5,7 +5,7 @@ language-name = 简体中文
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。你无法命令任何一条鱼，但你可以撼动海底、搅动洋流、向海水播种。创造条件，生命自会到来。
+menu-intro = 大海空空荡荡，奥林匹斯山正在嘲笑你。这两件事，我们一起解决。
 menu-controls =
     右键拖动 旋转  |  滚轮 缩放  |  { $pan } 平移  |  { $updown } 上/下  |  { $turn } 转向
     { $powers } 神力  |  Esc 取消  |  { $pause } 暂停  |  { $speed } 速度  |  { $overlay } 叠加图层
@@ -1020,8 +1020,8 @@ prank-osedax_mail-line = 抱歉，我们把你的信吃了。
 prank-osedax_mail = 食骨蠕虫在哈迪斯拆开之前就把他的鲸吃掉了。食骨蠕虫没有嘴也没有肠子：它们把根扎进骨头里，让体内的细菌来消化。
 prank-lanternfish_glow-line = 谁还需要太阳？
 prank-lanternfish_glow = 黄昏时灯笼鱼游了上来，没靠赫利俄斯就照亮了整片海。大洋中约四分之三的动物能自己发光，灯笼鱼和其他小动物组成的水层密得连早期声呐都把它误认成了假海底。
-prank-copepod_blush-line = 不是为了你，塞勒涅。
-prank-copepod_blush = 桡足类游进月光里，塞勒涅脸红了。特里同只好解释：它们每晚上来吃东西，天亮前再下去躲鱼。这是地球上规模最大的动物每日迁徙。
+prank-copepod_snub-line = 塞勒涅，调暗点，我们撤了。
+prank-copepod_snub = 塞勒涅满月高挂，正想大出风头，桡足类却沉到看不见的地方，让她独自照着一片空荡荡的海。在漆黑的北极冬季，桡足类和其他小动物跟着月亮上下迁移；满月时，整群会下沉约50米，躲开借着月光捕猎的鱼。
 prank-leatherback_fans-line = 啊呜，你的粉丝团。
 prank-leatherback_fans = 棱皮龟把塞勒涅的海月水母粉丝团一只一只吃掉了。棱皮龟几乎只吃水母，喉咙里长满朝后的刺，什么都溜不出去。
 prank-coral_party-line = 好吧，这次真是为了你。
@@ -1558,6 +1558,78 @@ gz-quiet-1-head = 海里什么也没发生
 gz-quiet-1-body = 本报记者等了一整年新闻，大海毫不配合。宙斯称之为“多年来最好的一年”。
 gz-quiet-2-head = 大海：还在
 gz-quiet-2-body = 浪花下平静的一年。奥林匹斯怀疑生物们正在憋什么大招。
+# 物种状况：抽屉卡片、特里同的警告和崩溃原因。
+doing-title = 近况如何
+doing-growing = 增长中，每季 { $percent }%
+doing-steady = 保持稳定
+doing-shrinking = 减少中，每季 { $percent }%
+doing-crash-in =
+    { $seasons ->
+       *[other] 照这样下去，约 { $seasons } 季后崩溃
+    }
+doing-new = 来得太晚，还看不出走向
+doing-last-season = 上一季
+doing-so-far = 本季至今
+doing-gained = 获得
+doing-lost = 损失
+doing-needs = 它需要什么
+doing-tip = 特里同：{ $text }
+loss-age = 衰老
+loss-crowding = 拥挤
+loss-cold = 太冷
+loss-heat = 太热
+loss-habitat = 不在适宜范围
+loss-eaten = 被吃：{ $species }
+need-light = 阳光
+need-sulfide = 热泉化学物质
+need-methane = 冷泉甲烷
+need-nitrate = 硝酸盐
+need-iron = 铁
+need-silica = 硅
+need-food = 食物
+need-warmth = 水温
+need-room = 空间
+need-safety = 免遭捕食
+need-breeding = 繁殖
+need-word-plenty = 充裕
+need-word-enough = 足够
+need-word-low = 偏少
+need-word-scarce = 匮乏
+need-word-limit = { $text } · 拖后腿
+need-warmth-value = { $temp }°C，喜欢 { $low } 到 { $high }
+need-breeding-on = 繁殖季
+need-breeding-off = 非繁殖季
+need-room-tight = 太挤
+need-safety-low = 被大量捕食
+cause-eaten = 被吃的速度比生长还快，主要是被{ $species }吃掉。
+cause-hunger = 它找不到足够的食物。
+cause-nutrient = 它缺少{ $text }。
+cause-light = 照到它的阳光太少。
+cause-sulfide = 到达它的热泉化学物质太少。
+cause-methane = 到达它的冷泉甲烷太少。
+cause-cold = 水对它来说太冷了。
+cause-heat = 水对它来说太热了。
+cause-habitat = 很多个体漂到了无法生存的地方。
+cause-crowding = 太拥挤了，正在自然减少。
+cause-off-season = 现在不是繁殖季，所以长得慢。
+cause-none = 没有什么拖它后腿。
+hint-power = 主上，{ $power }会有帮助。
+hint-hunters = 主上，{ $species }的天敌会有帮助：{ $list }。
+hint-no-hunters = 这片海里还没有捕食{ $species }的物种。
+hint-food = 帮它的食物长起来：{ $list }。
+hint-temp = 它在 { $low } 到 { $high }°C 之间过得最好。“适宜家园”图层会显示在哪里。
+log-shrinking = { $species }迅速减少
+feed-shrinking = { $text } 主上，大约 { $seasons } 季后就会崩溃。
+feed-shrinking-one = { $text } 主上，除非情况改变，下一季就会崩溃。
+feed-why = 原因：{ $text }
+layer-fit = 所选物种的适宜家园
+legend-fit-low = 无法生存
+legend-fit-high = 繁盛
+legend-fit-note = 按当前的阳光、营养、水温和食物计算，不计捕食者。
+zone-trend-up = 增长
+zone-trend-down = 减少
+legend-fit = { $species }的适宜家园
+sp-show-fit = 显示它能过得好的地方
 
 # Label over a working power: what has changed in the life there since it was used.
 cast-plankton = 浮游植物

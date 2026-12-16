@@ -142,6 +142,26 @@ pub struct GodsFile {
     /// Glory an offering costs.
     #[serde(default = "offering")]
     pub offering_cost: f64,
+    /// Gods drift up to this many zones from where they'd hover toward the most life.
+    #[serde(default = "three_i")]
+    pub pull_radius: i32,
+    /// Animal biomass (within one zone) that counts as company. With less than this anywhere
+    /// in `pull_radius`, the god goes to the liveliest patch of the whole sea instead.
+    #[serde(default = "one")]
+    pub min_life: f64,
+    /// A god's own pranksters count this many times over when picking a spot.
+    #[serde(default = "three")]
+    pub prankster_weight: f64,
+    /// Settled species at which the sea draws visits at the listed `chance` and `gap_ticks`.
+    /// An emptier sea draws fewer, a busier one more.
+    #[serde(default = "sixteen")]
+    pub crowd_full: f64,
+    /// Bounds on how much the crowd scales visit chances (and divides the gap between
+    /// visits).
+    #[serde(default = "crowd_min")]
+    pub crowd_min: f64,
+    #[serde(default = "crowd_max")]
+    pub crowd_max: f64,
     pub gods: Vec<GodDef>,
     pub pranks: Vec<PrankDef>,
 }
@@ -161,12 +181,33 @@ impl Default for GodsFile {
             warn_ticks: thirteen(),
             meddle_radius: one_i(),
             offering_cost: offering(),
+            pull_radius: three_i(),
+            min_life: one(),
+            prankster_weight: three(),
+            crowd_full: sixteen(),
+            crowd_min: crowd_min(),
+            crowd_max: crowd_max(),
             gods: Vec::new(),
             pranks: Vec::new(),
         }
     }
 }
 
+fn three_i() -> i32 {
+    3
+}
+fn three() -> f64 {
+    3.0
+}
+fn sixteen() -> f64 {
+    16.0
+}
+fn crowd_min() -> f64 {
+    0.1
+}
+fn crowd_max() -> f64 {
+    1.5
+}
 fn one() -> f64 {
     1.0
 }
@@ -266,7 +307,7 @@ impl Sim {
                 if v.ticks_left == 0 {
                     let god = v.god;
                     self.olympus.visit = None;
-                    self.olympus.quiet = self.data.gods.gap_ticks;
+                    self.olympus.quiet = self.visit_gap();
                     self.events.push(SimEvent::GodLeft { god });
                 }
             }
@@ -326,7 +367,8 @@ impl Sim {
             if def.picky && !self.has_prankster(g) {
                 continue;
             }
-            if !self.rng.random_bool(def.chance.clamp(0.0, 1.0)) {
+            let chance = (def.chance * self.crowd()).clamp(0.0, 1.0);
+            if !self.rng.random_bool(chance) {
                 continue;
             }
             let col = match (def.place, at) {
@@ -335,6 +377,7 @@ impl Sim {
                 (Place::Garden, _) => self.garden_col(),
                 _ => self.prankster_col(g),
             };
+            let col = self.lively_col(g, col);
             self.olympus.visit = Some(Visit {
                 god: g,
                 col,
@@ -343,6 +386,80 @@ impl Sim {
             });
             self.events.push(SimEvent::GodVisits { god: g, col });
             return;
+        }
+    }
+
+    /// How busy the sea is, as a factor on visit chances: settled species over `crowd_full`,
+    /// within `crowd_min..=crowd_max`. Gods come to watch a lively sea, not an empty one.
+    pub fn crowd(&self) -> f64 {
+        let g = &self.data.gods;
+        let n = self.established_count() as f64;
+        (n / g.crowd_full.max(1.0)).clamp(g.crowd_min, g.crowd_max.max(g.crowd_min))
+    }
+
+    /// Quiet ticks before the next visit: `gap_ticks`, shorter in a busy sea and longer in a
+    /// quiet one (up to twice as long, at most half as short).
+    fn visit_gap(&self) -> u32 {
+        let f = self.crowd().clamp(0.5, 2.0);
+        (self.data.gods.gap_ticks as f64 / f).round() as u32
+    }
+
+    /// Animal (non-producer) biomass in a zone, with this god's pranksters counted
+    /// `prankster_weight` times.
+    fn col_life(&self, col: usize, pranksters: &[usize]) -> (f64, f64) {
+        let animals = |s: usize| self.data.species[s].role != Role::Producer;
+        let life = self.col_biomass(col, animals);
+        let fun = self.col_biomass(col, |s| pranksters.contains(&s));
+        (
+            life,
+            life + fun * (self.data.gods.prankster_weight - 1.0).max(0.0),
+        )
+    }
+
+    /// Nudge a god from `col` toward company: the zone within `pull_radius` with the most
+    /// animal life around it (pranksters count extra), nearer zones winning ties. If there's
+    /// barely any life that close, the liveliest patch of the whole sea.
+    fn lively_col(&self, god: usize, col: usize) -> usize {
+        let gods = &self.data.gods;
+        let pranksters: Vec<usize> = self
+            .pranks_on(god)
+            .filter_map(|p| self.species_index(&gods.pranks[p].species))
+            .filter(|&s| self.rules[s].state == SpeciesState::Established)
+            .collect();
+        let per_col: Vec<(f64, f64)> = (0..self.world.columns.len())
+            .map(|c| self.col_life(c, &pranksters))
+            .collect();
+        // Life within one zone of `c`: what the god sees around it.
+        let around = |c: usize| {
+            self.world
+                .within(c, 1)
+                .iter()
+                .map(|&(n, _)| per_col[n])
+                .fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1))
+        };
+        let pick = |cands: Vec<(usize, u32)>| {
+            let mut best: Option<(f64, f64, usize)> = None;
+            for (c, d) in cands {
+                let (life, score) = around(c);
+                let score = score / (1.0 + 0.25 * d as f64);
+                if best.is_none_or(|b| score > b.0) {
+                    best = Some((score, life, c));
+                }
+            }
+            best
+        };
+        let near = pick(self.world.within(col, gods.pull_radius.max(0)));
+        match near {
+            Some((_, life, c)) if life >= gods.min_life => c,
+            _ => {
+                let all: Vec<(usize, u32)> =
+                    (0..self.world.columns.len()).map(|c| (c, 0)).collect();
+                match pick(all) {
+                    Some((_, life, c)) if life >= gods.min_life => c,
+                    // Nowhere is lively: stay put.
+                    _ => col,
+                }
+            }
         }
     }
 
@@ -506,7 +623,7 @@ impl Sim {
         };
         self.olympus.home[god] = Some(col);
         self.olympus.visit = None;
-        self.olympus.quiet = self.data.gods.gap_ticks;
+        self.olympus.quiet = self.visit_gap();
         self.events.push(SimEvent::Prank {
             prank,
             god,

@@ -5,7 +5,7 @@ language-name = Português
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = O mar está vazio e o Olimpo está rindo. Você não pode dar ordens nem a um único peixe, mas pode sacudir o fundo do mar, agitar as correntes e semear as águas. Crie as condições, e a vida virá.
+menu-intro = O mar está vazio e o Olimpo está rindo. Vamos resolver as duas coisas.
 menu-controls =
     Arrastar com botão direito: girar  |  roda: zoom  |  { $pan }: mover  |  { $updown }: subir/descer  |  { $turn }: virar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausar  |  { $speed } velocidade  |  { $overlay } camadas
@@ -1074,8 +1074,8 @@ prank-osedax_mail-line = Foi mal, comemos sua correspondência.
 prank-osedax_mail = Os vermes-de-osso comeram a baleia de Hades antes que ele pudesse abri-la. Os vermes Osedax não têm boca nem intestino: enfiam raízes no osso e deixam bactérias dentro deles digerirem tudo.
 prank-lanternfish_glow-line = Quem precisa do sol?
 prank-lanternfish_glow = Ao anoitecer, os peixes-lanterna subiram e iluminaram o mar inteiro sem nenhuma ajuda de Hélio. Cerca de três em cada quatro animais do oceano aberto conseguem produzir a própria luz, e as camadas de peixes-lanterna e outros bichinhos são tão densas que os primeiros sonares as confundiram com um falso fundo.
-prank-copepod_blush-line = Não é por você, Selene.
-prank-copepod_blush = Os copépodes subiram para o luar e Selene ficou vermelha. Tritão teve de explicar que eles sobem toda noite para comer e descem antes do amanhecer para se esconder dos peixes. É a maior migração diária de animais da Terra.
+prank-copepod_snub-line = Abaixa essa luz, Selene. Fui.
+prank-copepod_snub = Selene surgiu cheia e brilhante para a sua grande noite, e os copépodes afundaram até sumir de vista, deixando-a brilhar sobre um mar vazio. No escuro inverno ártico, os copépodes e outros bichinhos marcam suas subidas e descidas pela lua, e quando ela está cheia o enxame inteiro desce uns 50 metros para se esconder dos peixes que caçam ao luar.
 prank-leatherback_fans-line = Nhac. Seu fã-clube.
 prank-leatherback_fans = A tartaruga-de-couro comeu o fã-clube de águas-vivas-da-lua de Selene, uma por uma. Tartarugas-de-couro vivem quase só de águas-vivas, e a garganta delas é forrada de espinhos voltados para trás para nada escapar.
 prank-coral_party-line = Tá, essa É por você.
@@ -1645,6 +1645,79 @@ gz-quiet-1-head = Nada acontece no mar
 gz-quiet-1-body = Nossos repórteres esperaram o ano todo por notícias. O mar não colaborou. Zeus chamou de “o melhor ano em muito tempo”.
 gz-quiet-2-head = O mar: continua lá
 gz-quiet-2-body = Um ano calmo debaixo das ondas. O Olimpo desconfia que as criaturas estão guardando alguma coisa.
+# Como vai uma espécie: o cartão do painel, os avisos de Tritão e as causas de um colapso.
+doing-title = Como está indo
+doing-growing = Crescendo, { $percent }% por estação
+doing-steady = Estável
+doing-shrinking = Encolhendo, { $percent }% por estação
+doing-crash-in =
+    { $seasons ->
+        [one] Colapsa na próxima estação nesse ritmo
+       *[other] Colapsa em cerca de { $seasons } estações nesse ritmo
+    }
+doing-new = Nova demais para dizer para onde vai
+doing-last-season = Última estação
+doing-so-far = Esta estação até agora
+doing-gained = Ganhou
+doing-lost = Perdeu
+doing-needs = Do que precisa
+doing-tip = Tritão: { $text }
+loss-age = Velhice
+loss-crowding = Superlotação
+loss-cold = Frio demais
+loss-heat = Quente demais
+loss-habitat = Fora do seu ambiente
+loss-eaten = Comido por: { $species }
+need-light = Luz do sol
+need-sulfide = Química das fontes
+need-methane = Metano das exsudações
+need-nitrate = Nitrato
+need-iron = Ferro
+need-silica = Sílica
+need-food = Comida
+need-warmth = Temperatura
+need-room = Espaço
+need-safety = A salvo de predadores
+need-breeding = Reprodução
+need-word-plenty = De sobra
+need-word-enough = Suficiente
+need-word-low = Pouco
+need-word-scarce = Escasso
+need-word-limit = { $text } · está segurando
+need-warmth-value = { $temp } °C, gosta de { $low } a { $high }
+need-breeding-on = Na temporada
+need-breeding-off = Fora da temporada
+need-room-tight = Apertado demais
+need-safety-low = Muito caçado
+cause-eaten = É comido mais rápido do que cresce, principalmente por { $species }.
+cause-hunger = Não está achando comida suficiente.
+cause-nutrient = Está faltando { $text }.
+cause-light = Chega pouca luz do sol até ele.
+cause-sulfide = Chega pouca química das fontes até ele.
+cause-methane = Chega pouco metano das exsudações até ele.
+cause-cold = A água está fria demais para ele.
+cause-heat = A água está quente demais para ele.
+cause-habitat = Boa parte foi parar onde não consegue sobreviver.
+cause-crowding = Está apertado demais, então está diminuindo.
+cause-off-season = Está fora da temporada de reprodução, então cresce devagar.
+cause-none = Nada está segurando.
+hint-power = { $power } ajudaria, Senhor.
+hint-hunters = Caçadores de { $species } ajudariam, Senhor: { $list }.
+hint-no-hunters = Nada neste mar caça { $species } ainda.
+hint-food = Ajude a comida dele a crescer: { $list }.
+hint-temp = Vai melhor entre { $low } e { $high } °C. A camada Bom lar mostra onde.
+log-shrinking = { $species }: caindo rápido
+feed-shrinking = { $text } Cerca de { $seasons } estações antes de colapsar, Senhor.
+feed-shrinking-one = { $text } Colapsa na próxima estação se nada mudar, Senhor.
+feed-why = Por quê: { $text }
+layer-fit = Bom lar para a espécie escolhida
+legend-fit-low = não vive aqui
+legend-fit-high = prospera
+legend-fit-note = Luz do sol, nutrientes, temperatura e comida, agora. Sem contar predadores.
+zone-trend-up = Crescendo
+zone-trend-down = Encolhendo
+legend-fit = Bom lar para { $species }
+sp-show-fit = Mostrar onde iria bem
 
 # Label over a working power: what has changed in the life there since it was used.
 cast-plankton = Plâncton

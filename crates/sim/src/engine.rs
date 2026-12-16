@@ -82,6 +82,15 @@ pub enum SimEvent {
     },
     Collapsed {
         species: usize,
+        /// The main reason, from last season's losses and needs.
+        cause: Option<crate::diag::Cause>,
+    },
+    /// A settled species is shrinking fast enough to crash within a few seasons.
+    Shrinking {
+        species: usize,
+        cause: Option<crate::diag::Cause>,
+        /// Seasons left before it drops below its minimum, at this rate.
+        seasons: u32,
     },
     Recolonizing {
         species: usize,
@@ -366,6 +375,9 @@ pub struct Sim {
     pub(crate) scratch: Vec<f64>,
     #[serde(skip)]
     pub(crate) feed: FeedBuffers,
+    /// Why each species grows or shrinks, for the player (display only, not saved).
+    #[serde(skip)]
+    pub diag: crate::diag::Diag,
 }
 
 /// Buffers the feeding step keeps between ticks (all zero between uses).
@@ -474,6 +486,7 @@ impl Sim {
             suit: Vec::new(),
             scratch: Vec::new(),
             feed: FeedBuffers::default(),
+            diag: Default::default(),
             data,
         };
         sim.resolve_diets();
@@ -1018,6 +1031,7 @@ impl Sim {
             self.apply_command(c);
         }
         let (first_event, glory) = (self.events.len(), self.glory);
+        self.diag.ensure(self.data.species.len());
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }
@@ -1063,6 +1077,7 @@ impl Sim {
             self.apply_command(c);
         }
         let (first_event, glory) = (self.events.len(), self.glory);
+        self.diag.ensure(self.data.species.len());
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }

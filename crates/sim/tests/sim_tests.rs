@@ -1265,6 +1265,9 @@ fn eager_gods() -> GameData {
     for g in &mut d.gods.gods {
         g.chance = 1.0;
     }
+    // However empty the sea.
+    d.gods.crowd_min = 1.0;
+    d.gods.crowd_max = 1.0;
     d
 }
 
@@ -1299,6 +1302,44 @@ fn all_twelve_gods_have_pranks() {
         );
         assert!(g.meddle.is_some(), "{} has no meddle", g.id);
     }
+}
+
+/// A god called to empty water drifts toward the nearest life rather than hovering over nothing.
+#[test]
+fn gods_drift_from_empty_water_to_life() {
+    let mut d = eager_gods();
+    d.gods.gods.retain(|g| g.id == "zeus");
+    let mut s = Sim::new(d, 3, Start::Vents);
+    s.run(s.ticks_per_season() * 8);
+    let cols = s.world.columns.len();
+    let empty = (0..cols)
+        .min_by(|&a, &b| animals_near(&s, a, 1).total_cmp(&animals_near(&s, b, 1)))
+        .unwrap();
+    assert!(animals_near(&s, empty, 1) < s.data.gods.min_life);
+    s.olympus.visit = None;
+    s.olympus.quiet = 0;
+    let from = s.events.len();
+    s.events.push(SimEvent::Storm { col: empty });
+    s.olympus_step_for_tests(from);
+    let v = s.olympus.visit.as_ref().expect("Zeus comes for the storm");
+    assert_ne!(v.col, empty);
+    assert!(
+        animals_near(&s, v.col, 1) >= s.data.gods.min_life,
+        "Zeus hovers where there's life"
+    );
+}
+
+/// The more species have settled, the likelier a visit.
+#[test]
+fn busier_seas_draw_more_visits() {
+    let mut s = Sim::new(data(), 3, Start::Vents);
+    let quiet = s.crowd();
+    for i in 0..s.data.species.len() {
+        s.rules[i].state = SpeciesState::Established;
+    }
+    let busy = s.crowd();
+    assert!(quiet < 1.0 && busy > quiet, "{quiet} -> {busy}");
+    assert!(busy <= s.data.gods.crowd_max);
 }
 
 /// A species settling brings the god that waits for it, but a picky god stays home until
@@ -1620,22 +1661,32 @@ fn prank_and_offering_challenges_count() {
 #[test]
 #[ignore]
 fn visit_rates() {
-    let (mut all_pranks, mut all_meddles) = (0, 0);
+    let (mut all_visits, mut all_empty, mut all_pranks, mut all_meddles) = (0, 0, 0, 0);
     for start in [
         Start::Vents,
         Start::OpenOcean,
         Start::Kelp,
         Start::Reef,
         Start::Seeps,
+        Start::Polar,
     ] {
         for seed in 7..11 {
             let mut s = Sim::new(data(), seed, start);
-            let (mut visits, mut ready, mut first_ready, mut meddles) = (0, 0, None, 0);
+            let (mut visits, mut empty, mut ready, mut first_ready, mut meddles) =
+                (0, 0, 0, None, 0);
+            let (mut crowd, mut first_visit) = (0, None);
             for _ in 0..(s.ticks_per_season() * 60) {
                 s.step();
                 for e in s.drain_events() {
                     match e {
-                        SimEvent::GodVisits { .. } => visits += 1,
+                        SimEvent::GodVisits { col, .. } => {
+                            visits += 1;
+                            first_visit.get_or_insert(s.tick / s.ticks_per_season());
+                            crowd += s.established_count();
+                            if animals_near(&s, col, 1) < 1.0 {
+                                empty += 1;
+                            }
+                        }
                         SimEvent::PrankReady { .. } => {
                             ready += 1;
                             first_ready.get_or_insert(s.tick / s.ticks_per_season());
@@ -1646,15 +1697,38 @@ fn visit_rates() {
                     }
                 }
             }
+            all_visits += visits;
+            all_empty += empty;
             all_pranks += ready;
             all_meddles += meddles;
             println!(
-                "{start:?} seed {seed}: {visits} visits, {ready} pranks, first in season \
-                 {first_ready:?}, {meddles} meddles"
+                "{start:?} seed {seed}: {visits} visits ({empty} empty, avg {:.1} species, first \
+                 in season {first_visit:?}), \
+                 {ready} pranks, first in season {first_ready:?}, {meddles} meddles, \
+                 {} species at the end",
+                crowd as f64 / visits.max(1) as f64,
+                s.established_count()
             );
         }
     }
-    println!("all: {all_pranks} pranks, {all_meddles} meddles");
+    println!(
+        "all: {all_visits} visits ({all_empty} empty), {all_pranks} pranks, {all_meddles} meddles"
+    );
+}
+
+/// Animal (non-producer) biomass within `r` zones of `col`.
+fn animals_near(s: &Sim, col: usize, r: i32) -> f64 {
+    let w = &s.world;
+    w.within(col, r)
+        .iter()
+        .flat_map(|&(c, _)| (0..SLOTS).map(move |slot| World::cell_index(c, slot)))
+        .map(|cell| {
+            (0..w.n_species)
+                .filter(|&sp| s.data.species[sp].role != Role::Producer)
+                .map(|sp| w.pop(cell, sp))
+                .sum::<f64>()
+        })
+        .sum()
 }
 
 // ---- World history ----
@@ -1770,7 +1844,13 @@ fn a_species_teetering_on_the_edge_is_one_timeline_entry() {
     let mut h = s.history.clone();
     for season in 1..=6 {
         s.tick = season * tps;
-        h.observe_for_test(&s, &[SimEvent::Collapsed { species: sp }]);
+        h.observe_for_test(
+            &s,
+            &[SimEvent::Collapsed {
+                species: sp,
+                cause: None,
+            }],
+        );
     }
     let count = |h: &sim::history::History| {
         h.milestones
@@ -1781,7 +1861,13 @@ fn a_species_teetering_on_the_edge_is_one_timeline_entry() {
     assert_eq!(count(&h), 1);
     // A collapse long after the last one is news again.
     s.tick += sim::history::COLLAPSE_QUIET_SEASONS * tps;
-    h.observe_for_test(&s, &[SimEvent::Collapsed { species: sp }]);
+    h.observe_for_test(
+        &s,
+        &[SimEvent::Collapsed {
+            species: sp,
+            cause: None,
+        }],
+    );
     assert_eq!(count(&h), 2);
 }
 
@@ -1859,4 +1945,85 @@ fn gazette_quiet_year() {
     let issue = s.gazette(2).unwrap();
     assert_eq!(issue.stories, vec![sim::gazette::Story::Quiet]);
     assert!(issue.grudges.is_empty() && issue.quote.is_none());
+}
+
+/// The needs report adds up: over a season, a species' change in biomass is what it gained
+/// minus what it lost, and every meter is between 0 and 1.
+#[test]
+#[allow(clippy::needless_range_loop)]
+fn needs_report_adds_up() {
+    let mut s = Sim::new(data(), 11, Start::Kelp);
+    let tps = s.ticks_per_season();
+    s.run(tps * 12);
+    let before: Vec<f64> = (0..s.data.species.len())
+        .map(|i| s.world.total(i))
+        .collect();
+    s.run(tps);
+    let mut checked = 0;
+    for sp in 0..s.data.species.len() {
+        if s.rules[sp].state != SpeciesState::Established || before[sp] < 50.0 {
+            continue;
+        }
+        let r = s.report(sp).expect("a settled species has a report");
+        assert!(r.full_season);
+        let lost: f64 = r.losses.iter().map(|l| l.1).sum();
+        let change = s.world.total(sp) - before[sp];
+        let gap = (change - (r.gained - lost)).abs();
+        assert!(
+            gap <= 0.02 * (r.gained + lost).max(1.0),
+            "{}: change {change:.2}, gained {:.2}, lost {lost:.2}",
+            s.data.species[sp].id,
+            r.gained
+        );
+        for (need, v) in &r.needs {
+            assert!((0.0..=1.0).contains(v), "{need:?} = {v}");
+        }
+        checked += 1;
+    }
+    assert!(checked >= 3, "only {checked} species checked");
+}
+
+/// A starving animal is told it is hungry, and a crash carries its reason.
+#[test]
+fn starving_animal_is_hungry() {
+    let mut s = Sim::new(data(), 3, Start::Kelp);
+    let tps = s.ticks_per_season();
+    s.run(tps * 8);
+    let urchin = s.species_index("purple_urchin").unwrap();
+    let kelp = s.species_index("giant_kelp").unwrap();
+    let lettuce = s.species_index("sea_lettuce").unwrap();
+    // Put urchins everywhere kelp grows, then take all their food (kelp, sea lettuce, and
+    // detritus) away.
+    for c in 0..s.world.n_cells() {
+        if s.world.pop(c, kelp) > 0.0 {
+            *s.world.pop_mut(c, urchin) += 5.0;
+        }
+    }
+    s.rules[urchin].state = SpeciesState::Established;
+    let mut causes = Vec::new();
+    for _ in 0..tps * 3 {
+        for c in 0..s.world.n_cells() {
+            *s.world.pop_mut(c, kelp) = 0.0;
+            *s.world.pop_mut(c, lettuce) = 0.0;
+            s.world.cells[c].detritus = 0.0;
+        }
+        s.step();
+        for e in s.drain_events() {
+            if let SimEvent::Collapsed { species, cause } = e
+                && species == urchin
+            {
+                causes.push(cause);
+            }
+        }
+    }
+    let r = s.report(urchin).expect("urchins have a report");
+    let food = r.needs.iter().find(|n| n.0 == Need::Food).unwrap().1;
+    assert!(food < 0.1, "food meter {food}");
+    if s.world.total(urchin) > 0.0 {
+        assert_eq!(s.cause(urchin), Some(Cause::Hunger));
+    }
+    assert!(
+        causes.iter().all(|c| *c == Some(Cause::Hunger)),
+        "{causes:?}"
+    );
 }

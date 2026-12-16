@@ -14,6 +14,7 @@ mod audio;
 mod camera;
 mod challenge;
 mod devshot;
+mod doing;
 mod gamepad;
 mod gods;
 mod graphics;

@@ -5,7 +5,7 @@ language-name = 한국어
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 물고기 한 마리에게도 명령할 수는 없지만, 해저를 흔들고, 해류를 휘젓고, 바다에 씨를 뿌릴 수는 있습니다. 조건을 만들어 주면 생명은 찾아옵니다.
+menu-intro = 바다는 텅 비었고 올림포스는 웃고 있습니다. 둘 다 바로잡아 봅시다.
 menu-controls =
     오른쪽 드래그 회전  |  휠 확대/축소  |  { $pan } 이동  |  { $updown } 위/아래  |  { $turn } 방향 전환
     { $powers } 권능  |  Esc 취소  |  { $pause } 일시정지  |  { $speed } 속도  |  { $overlay } 오버레이
@@ -1020,8 +1020,8 @@ prank-osedax_mail-line = 미안, 우편물 먹었어.
 prank-osedax_mail = 뼈먹는벌레들이 하데스가 뜯어보기도 전에 그의 고래를 먹어 치웠습니다. 오세닥스 벌레는 입도 장도 없습니다. 뼈에 뿌리를 박고 몸속 세균이 대신 소화하게 합니다.
 prank-lanternfish_glow-line = 태양이 왜 필요해?
 prank-lanternfish_glow = 해 질 녘 샛비늘치들이 떠올라 헬리오스 도움 없이 바다 전체를 밝혔습니다. 대양 동물의 약 4분의 3은 스스로 빛을 낼 수 있고, 샛비늘치와 작은 동물들의 층은 너무 빽빽해서 초기 소나가 가짜 해저로 착각했습니다.
-prank-copepod_blush-line = 셀레네, 너 때문이 아니야.
-prank-copepod_blush = 요각류가 달빛 속으로 올라오자 셀레네가 얼굴을 붉혔습니다. 트리톤은 그들이 매일 밤 먹으러 올라왔다가 새벽 전에 물고기를 피해 내려간다고 설명해야 했습니다. 지구에서 가장 큰 동물의 일일 이동입니다.
+prank-copepod_snub-line = 셀레네, 불 좀 줄여. 우리 간다.
+prank-copepod_snub = 셀레네가 큰 밤을 맞아 둥글고 환하게 떠오르자, 요각류는 보이지 않는 곳까지 가라앉아 셀레네 혼자 텅 빈 바다를 비추게 했습니다. 어두운 북극의 겨울에는 요각류와 다른 작은 동물들이 달에 맞춰 오르내리는데, 보름달이 뜨면 무리 전체가 약 50미터 아래로 내려가 달빛으로 사냥하는 물고기를 피합니다.
 prank-leatherback_fans-line = 냠. 네 팬클럽.
 prank-leatherback_fans = 장수거북이 셀레네의 보름달물해파리 팬클럽을 하나씩 먹어 치웠습니다. 장수거북은 거의 해파리만 먹고 살며, 목구멍에는 뒤쪽을 향한 가시가 나 있어 아무것도 빠져나가지 못합니다.
 prank-coral_party-line = 좋아, 이번엔 진짜 너 때문이야.
@@ -1558,6 +1558,78 @@ gz-quiet-1-head = 바다에 아무 일도 없다
 gz-quiet-1-body = 본지 기자들은 일 년 내내 소식을 기다렸지만 바다는 협조하지 않았습니다. 제우스는 "근래 최고의 해"라고 했습니다.
 gz-quiet-2-head = 바다, 아직 거기 있음
 gz-quiet-2-body = 파도 아래 조용한 한 해였습니다. 올림포스는 생물들이 뭔가를 아껴 두고 있다고 의심합니다.
+# 종의 형편: 서랍 카드, 트리톤의 경고, 급감 이유.
+doing-title = 지금 형편
+doing-growing = 늘어나는 중, 계절마다 { $percent }%
+doing-steady = 그대로 유지
+doing-shrinking = 줄어드는 중, 계절마다 { $percent }%
+doing-crash-in =
+    { $seasons ->
+       *[other] 이대로면 약 { $seasons }계절 뒤 급감
+    }
+doing-new = 아직 너무 새로 와서 방향을 알 수 없음
+doing-last-season = 지난 계절
+doing-so-far = 이번 계절 지금까지
+doing-gained = 얻음
+doing-lost = 잃음
+doing-needs = 필요한 것
+doing-tip = 트리톤: { $text }
+loss-age = 노화
+loss-crowding = 과밀
+loss-cold = 너무 차가움
+loss-heat = 너무 따뜻함
+loss-habitat = 살 수 없는 곳
+loss-eaten = 먹힘: { $species }
+need-light = 햇빛
+need-sulfide = 열수구 화학물질
+need-methane = 냉용수 메탄
+need-nitrate = 질산염
+need-iron = 철
+need-silica = 규산
+need-food = 먹이
+need-warmth = 수온
+need-room = 공간
+need-safety = 포식자로부터 안전
+need-breeding = 번식
+need-word-plenty = 넉넉함
+need-word-enough = 충분함
+need-word-low = 적음
+need-word-scarce = 부족함
+need-word-limit = { $text } · 발목을 잡는 중
+need-warmth-value = { $temp }°C, 좋아하는 범위 { $low }~{ $high }
+need-breeding-on = 번식철
+need-breeding-off = 번식철 아님
+need-room-tight = 빽빽함
+need-safety-low = 많이 먹힘
+cause-eaten = 자라는 것보다 빨리 먹히고 있습니다. 주로 { $species }에게요.
+cause-hunger = 먹이를 충분히 찾지 못하고 있습니다.
+cause-nutrient = { $text }이(가) 모자랍니다.
+cause-light = 햇빛이 너무 적게 닿습니다.
+cause-sulfide = 열수구의 화학물질이 너무 적게 닿습니다.
+cause-methane = 냉용수의 메탄이 너무 적게 닿습니다.
+cause-cold = 물이 너무 차갑습니다.
+cause-heat = 물이 너무 따뜻합니다.
+cause-habitat = 많은 수가 살 수 없는 곳으로 떠밀려 갔습니다.
+cause-crowding = 너무 빽빽해서 줄어들고 있습니다.
+cause-off-season = 번식철이 아니라서 천천히 자랍니다.
+cause-none = 발목을 잡는 것이 없습니다.
+hint-power = 주인님, { $power }이(가) 도움이 될 겁니다.
+hint-hunters = 주인님, { $species }의 천적이 도움이 될 겁니다: { $list }.
+hint-no-hunters = 이 바다에는 아직 { $species }을(를) 사냥하는 종이 없습니다.
+hint-food = 먹이가 자라도록 도와주세요: { $list }.
+hint-temp = { $low }~{ $high }°C에서 가장 잘 삽니다. 좋은 서식지 레이어에서 어디인지 보세요.
+log-shrinking = { $species } 빠르게 감소
+feed-shrinking = { $text } 주인님, 약 { $seasons }계절 뒤면 급감합니다.
+feed-shrinking-one = { $text } 주인님, 뭔가 바뀌지 않으면 다음 계절에 급감합니다.
+feed-why = 이유: { $text }
+layer-fit = 선택한 종에게 좋은 서식지
+legend-fit-low = 살 수 없음
+legend-fit-high = 번성함
+legend-fit-note = 지금의 햇빛, 영양분, 수온, 먹이 기준. 포식자는 포함하지 않음.
+zone-trend-up = 늘어남
+zone-trend-down = 줄어듦
+legend-fit = { $species }에게 좋은 서식지
+sp-show-fit = 잘 살 수 있는 곳 보기
 
 # Label over a working power: what has changed in the life there since it was used.
 cast-plankton = 플랑크톤

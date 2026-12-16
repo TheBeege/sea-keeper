@@ -60,6 +60,9 @@ android {
             // reports). Gradle would otherwise try to strip it, fail without its own NDK
             // version installed, and warn.
             keepDebugSymbols += '**/libsea_keeper.so'
+            // Compress the game library in the APK (~3x smaller download). Android unpacks
+            // it at install.
+            useLegacyPackaging true
         }
     }
 }

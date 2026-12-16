@@ -5,7 +5,7 @@ language-name = العربية
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لا تستطيع أن تأمر سمكة واحدة، لكنك تستطيع أن تهزّ قاع البحر، وتحرّك التيارات، وتبذر الماء. هيّئ الظروف، وستأتي الحياة.
+menu-intro = البحر خاوٍ، وأوليمبوس يضحك. لنُصلح الأمرين معًا.
 menu-controls =
     السحب بالزر الأيمن: تدوير  |  العجلة: تكبير  |  { $pan }: تحريك  |  { $updown }: صعود/نزول  |  { $turn }: التفاف
     ⁦{ $powers }⁩ القوى  |  Esc إلغاء  |  { $pause } إيقاف مؤقت  |  ⁦{ $speed }⁩ السرعة  |  { $overlay } الطبقات
@@ -1040,8 +1040,8 @@ prank-osedax_mail-line = آسفون، أكلنا بريدك.
 prank-osedax_mail = أكلت ديدان العظام حوت هاديس قبل أن يفتحه. ليس لديدان أوسيداكس فم ولا أمعاء: تغرس جذورها في العظم وتدع البكتيريا التي في داخلها تهضمه.
 prank-lanternfish_glow-line = من يحتاج إلى الشمس؟
 prank-lanternfish_glow = عند الغسق صعدت أسماك الفانوس وأضاءت البحر كله دون أي مساعدة من هيليوس. نحو ثلاثة من كل أربعة حيوانات في المحيط المفتوح تستطيع صنع ضوئها بنفسها، وطبقات أسماك الفانوس وغيرها من الحيوانات الصغيرة كثيفة لدرجة أن أجهزة السونار الأولى حسبتها قاعًا زائفًا.
-prank-copepod_blush-line = ليس من أجلك يا سيليني.
-prank-copepod_blush = صعدت مجدافيات الأرجل إلى ضوء القمر فاحمرّ وجه سيليني. اضطر تريتون أن يشرح أنها تصعد كل ليلة لتأكل وتنزل قبل الفجر لتختبئ من الأسماك. إنها أكبر هجرة يومية للحيوانات على الأرض.
+prank-copepod_snub-line = خفّفي ضوءك يا سيليني. نحن ذاهبون.
+prank-copepod_snub = طلعت سيليني بدرًا ساطعًا في ليلتها الكبيرة، فغاصت مجدافيات الأرجل حتى اختفت عن الأنظار وتركتها تسطع على بحر فارغ. في شتاء القطب الشمالي المظلم، تضبط مجدافيات الأرجل وغيرها من الحيوانات الصغيرة صعودها ونزولها على القمر، وحين يكتمل البدر ينزل السرب كله نحو 50 مترًا ليختبئ من الأسماك التي تصطاد في ضوء القمر.
 prank-leatherback_fans-line = همّ. نادي معجبيك.
 prank-leatherback_fans = أكلت السلحفاة الجلدية نادي معجبي سيليني من قناديل القمر، واحدًا تلو الآخر. تعيش السلاحف الجلدية على قناديل البحر تقريبًا وحدها، وحلقها مبطّن بأشواك تتجه إلى الخلف فلا يفلت منها شيء.
 prank-coral_party-line = حسنًا، هذه فعلًا من أجلك.
@@ -1584,6 +1584,79 @@ gz-quiet-1-head = لا شيء يحدث في البحر
 gz-quiet-1-body = انتظر مراسلونا الأخبار طوال العام. لم يتعاون البحر. وصفه زيوس بأنه «أفضل عام منذ زمن».
 gz-quiet-2-head = البحر: ما زال هناك
 gz-quiet-2-body = عام هادئ تحت الأمواج. يشكّ الأولمب في أن المخلوقات تدّخر شيئًا ما.
+# حال النوع: بطاقة اللوحة، وتحذيرات تريتون، وأسباب الانهيار.
+doing-title = كيف حاله
+doing-growing = يزداد، { $percent }% كل فصل
+doing-steady = ثابت
+doing-shrinking = يتناقص، { $percent }% كل فصل
+doing-crash-in =
+    { $seasons ->
+        [one] ينهار في الفصل القادم بهذا المعدل
+       *[other] ينهار بعد نحو { $seasons } فصول بهذا المعدل
+    }
+doing-new = جديد جدًا، لا يُعرف اتجاهه بعد
+doing-last-season = الفصل الماضي
+doing-so-far = هذا الفصل حتى الآن
+doing-gained = كسب
+doing-lost = خسر
+doing-needs = ما يحتاجه
+doing-tip = تريتون: { $text }
+loss-age = الشيخوخة
+loss-crowding = الازدحام
+loss-cold = برد شديد
+loss-heat = دفء زائد
+loss-habitat = خارج موطنه
+loss-eaten = أكله: { $species }
+need-light = ضوء الشمس
+need-sulfide = كيمياء المنافس
+need-methane = ميثان النزّ
+need-nitrate = النترات
+need-iron = الحديد
+need-silica = السيليكا
+need-food = الطعام
+need-warmth = الحرارة
+need-room = المساحة
+need-safety = الأمان من المفترسين
+need-breeding = التكاثر
+need-word-plenty = وفير
+need-word-enough = كافٍ
+need-word-low = قليل
+need-word-scarce = شحيح
+need-word-limit = { $text } · يعيقه
+need-warmth-value = { $temp } °م، يحب من { $low } إلى { $high }
+need-breeding-on = موسم التكاثر
+need-breeding-off = خارج موسم التكاثر
+need-room-tight = مزدحم جدًا
+need-safety-low = يُؤكل كثيرًا
+cause-eaten = يُؤكل أسرع مما ينمو، وأكثر من يأكله: { $species }.
+cause-hunger = لا يجد ما يكفيه من الطعام.
+cause-nutrient = ينقصه: { $text }.
+cause-light = يصله القليل جدًا من ضوء الشمس.
+cause-sulfide = يصله القليل جدًا من كيمياء المنافس.
+cause-methane = يصله القليل جدًا من ميثان النزّ.
+cause-cold = الماء أبرد مما يحتمل.
+cause-heat = الماء أدفأ مما يحتمل.
+cause-habitat = انجرف كثير منه إلى حيث لا يعيش.
+cause-crowding = مزدحم جدًا، فهو يتناقص.
+cause-off-season = ليس موسم تكاثره، فينمو ببطء.
+cause-none = لا شيء يعيقه.
+hint-power = سيفيد { $power } يا مولاي.
+hint-hunters = سيفيد صيّادو { $species } يا مولاي: { $list }.
+hint-no-hunters = لا شيء في هذا البحر يصطاد { $species } بعد.
+hint-food = ساعد طعامه على النمو: { $list }.
+hint-temp = يعيش أفضل بين { $low } و{ $high } °م. طبقة الموطن الجيد تُظهر أين.
+log-shrinking = { $species }: تناقص سريع
+feed-shrinking = { $text } نحو { $seasons } فصول قبل أن ينهار يا مولاي.
+feed-shrinking-one = { $text } سينهار في الفصل القادم ما لم يتغير شيء يا مولاي.
+feed-why = السبب: { $text }
+layer-fit = موطن جيد للنوع المختار
+legend-fit-low = لا يعيش هنا
+legend-fit-high = يزدهر
+legend-fit-note = ضوء الشمس والمغذيات والحرارة والطعام، الآن. دون حساب المفترسين.
+zone-trend-up = يزداد
+zone-trend-down = يتناقص
+legend-fit = موطن جيد لـ { $species }
+sp-show-fit = أرني أين سيعيش جيدًا
 
 # Label over a working power: what has changed in the life there since it was used.
 cast-plankton = العوالق
