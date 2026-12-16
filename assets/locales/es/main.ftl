@@ -5,7 +5,7 @@ language-name = Español
 ## Main menu
 
 menu-title = SEA KEEPER
-menu-intro = El mar está vacío y el Olimpo se ríe. No puedes darle órdenes ni a un solo pez, pero puedes sacudir el fondo marino, agitar las corrientes y sembrar el agua. Crea las condiciones y la vida llegará.
+menu-intro = El mar está vacío y el Olimpo se ríe. Arreglemos las dos cosas.
 menu-controls =
     Arrastrar con clic derecho: girar  |  rueda: zoom  |  { $pan }: mover  |  { $updown }: subir/bajar  |  { $turn }: girar
     { $powers } poderes  |  Esc cancelar  |  { $pause } pausa  |  { $speed } velocidad  |  { $overlay } capas
