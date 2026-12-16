@@ -13,6 +13,20 @@ if [ -n "$ANDROID_UPLOAD_KEYSTORE_BASE64" ]; then
   KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '[:space:]')
   STORE_PASSWORD=$(printf '%s' "$STORE_PASSWORD" | tr -d '\r\n')
   KEY_PASSWORD=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
+  # A keystore made by a newer Java than the build's (17) can use formats that Java can't
+  # read. If so, a newer Java on the runner rewrites it in the older format Java 17 reads.
+  if ! keytool -list -keystore "$ks" -storepass "$STORE_PASSWORD" > /dev/null 2>&1; then
+    for home in $(env | sed -n 's/^JAVA_HOME_\([0-9]*\)_X64=\(.*\)/\1 \2/p' | sort -rn | cut -d' ' -f2-); do
+      if "$home/bin/keytool" -list -keystore "$ks" -storepass "$STORE_PASSWORD" > /dev/null 2>&1; then
+        echo "The keystore needs a newer Java: rewriting it with $home for the build."
+        "$home/bin/keytool" -J-Dkeystore.pkcs12.legacy -importkeystore -noprompt \
+          -srckeystore "$ks" -srcstorepass "$STORE_PASSWORD" \
+          -destkeystore "$ks.legacy" -deststoretype PKCS12 -deststorepass "$STORE_PASSWORD" > /dev/null
+        mv "$ks.legacy" "$ks"
+        break
+      fi
+    done
+  fi
   # Say which secret is wrong, instead of Gradle's "Failed to read key".
   if ! keytool -list -keystore "$ks" -storepass "$STORE_PASSWORD" > "$RUNNER_TEMP/keys.txt" 2>&1; then
     cat "$RUNNER_TEMP/keys.txt"
