@@ -7,6 +7,7 @@ use super::theme::*;
 use super::{DrawerTab, HudRoot, UiAction, UiState, fly_to};
 use crate::AppState;
 use crate::camera::OrbitCam;
+use crate::doing;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::settings::{Action, Controls};
 use crate::sim_plugin::SimRes;
@@ -569,7 +570,21 @@ fn organism_card(
             })
             .with_children(|v| {
                 v.spawn(heading(format_biomass(biomass), 13.0, INK));
-                v.spawn(text(t("zone-biomass"), 10.0, QUIET));
+                // Which way the whole species is heading, at a glance.
+                let trend = s
+                    .trend(sp)
+                    .filter(|_| s.rules[sp].state == SpeciesState::Established);
+                match trend {
+                    Some(x) if x <= -0.05 => {
+                        v.spawn(text(t("zone-trend-down"), 10.0, RED));
+                    }
+                    Some(x) if x >= 0.05 => {
+                        v.spawn(text(t("zone-trend-up"), 10.0, GREEN));
+                    }
+                    _ => {
+                        v.spawn(text(t("zone-biomass"), 10.0, QUIET));
+                    }
+                }
             });
         });
 }
@@ -755,6 +770,11 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
         ));
     });
 
+    // How it's doing: trend, why, gains and losses, and each need.
+    if s.world.total(sp) > 0.0 {
+        doing_card(b, s, sp);
+    }
+
     // What it eats.
     b.spawn(label(t("sp-eats"), QUIET));
     b.spawn(wrap_row()).with_children(|c| match def.role {
@@ -874,6 +894,282 @@ fn species_view(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: Option<usize>, i
         x.spawn(icons.node(Icon::Pin, 16.0, TEAL_SOFT));
         x.spawn(heading(t("sp-show-map"), 13.0, TEAL_SOFT));
     });
+    b.spawn(button_base(
+        UiAction::ShowFit(sp),
+        ButtonLook::OUTLINE,
+        row_node(36.0),
+    ))
+    .with_children(|x| {
+        x.spawn(icons.node(Icon::Layers, 16.0, TEAL_SOFT));
+        x.spawn(heading(t("sp-show-fit"), 13.0, TEAL_SOFT));
+    });
+}
+
+/// Colour for a loss in the losses bar.
+fn loss_color(c: Option<sim::Cause>) -> Color {
+    match c {
+        None => QUIET,
+        Some(sim::Cause::Eaten(_)) => PINK,
+        Some(sim::Cause::Crowding) => SAND,
+        Some(sim::Cause::Cold) => BLUE,
+        Some(sim::Cause::Heat) => ORANGE,
+        Some(_) => VIOLET,
+    }
+}
+
+fn grade_color(v: f64) -> Color {
+    match doing::grade(v) {
+        0 => RED,
+        1 => ORANGE,
+        2 => TEAL,
+        _ => GREEN,
+    }
+}
+
+/// A thin bar `frac` full.
+fn meter(c: &mut ChildSpawnerCommands, frac: f64, color: Color) {
+    c.spawn((
+        Node {
+            flex_grow: 1.0,
+            height: px(8),
+            border_radius: BorderRadius::all(px(4)),
+            overflow: Overflow::clip(),
+            ..default()
+        },
+        BackgroundColor(alpha(LINE_STRONG, 0.35)),
+    ))
+    .with_children(|m| {
+        m.spawn((
+            Node {
+                width: percent((frac.clamp(0.0, 1.0) * 100.0) as f32),
+                height: percent(100),
+                border_radius: BorderRadius::all(px(4)),
+                ..default()
+            },
+            BackgroundColor(color),
+        ));
+    });
+}
+
+/// The "How it's doing" card.
+fn doing_card(b: &mut ChildSpawnerCommands, s: &sim::Sim, sp: usize) {
+    let Some(r) = s.report(sp) else {
+        return;
+    };
+    let trend = r.trend.filter(|_| s.rules[sp].history.len() >= 2);
+    let (headline, color) = match trend {
+        Some(x) if x <= -0.02 => (
+            tf(
+                "doing-shrinking",
+                &targs! { "percent" => (-x * 100.0).round() as i64 },
+            ),
+            RED,
+        ),
+        Some(x) if x >= 0.02 => (
+            tf(
+                "doing-growing",
+                &targs! { "percent" => (x * 100.0).round().min(999.0) as i64 },
+            ),
+            GREEN,
+        ),
+        Some(_) => (t("doing-steady"), TEAL),
+        None => (t("doing-new"), BLUE),
+    };
+    b.spawn((
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(8),
+            padding: UiRect::all(px(12)),
+            flex_shrink: 0.0,
+            ..panel_node(12.0)
+        },
+        BackgroundColor(alpha(color, 0.07)),
+        BorderColor::all(alpha(color, 0.4)),
+    ))
+    .with_children(|c| {
+        c.spawn(Node {
+            justify_content: JustifyContent::SpaceBetween,
+            align_items: AlignItems::Center,
+            ..default()
+        })
+        .with_children(|x| {
+            x.spawn(label(t("doing-title"), color));
+            x.spawn(text(
+                t(if r.full_season {
+                    "doing-last-season"
+                } else {
+                    "doing-so-far"
+                }),
+                11.0,
+                QUIET,
+            ));
+        });
+        c.spawn(heading(headline, 16.0, color));
+        if let Some(k) = r.seasons_left.filter(|&k| k <= 12) {
+            c.spawn(text(
+                tf("doing-crash-in", &targs! { "seasons" => k as i64 }),
+                12.0,
+                BODY,
+            ));
+        }
+        c.spawn(text(doing::cause_sentence(s, r.cause), 13.0, INK));
+
+        // Gained against lost, on one scale.
+        let lost: f64 = r.losses.iter().map(|l| l.1).sum();
+        let scale = r.gained.max(lost).max(1e-9);
+        for (key, amount, gained) in [
+            ("doing-gained", r.gained, true),
+            ("doing-lost", lost, false),
+        ] {
+            c.spawn(Node {
+                column_gap: px(8),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|row| {
+                row.spawn((
+                    Node {
+                        width: px(64),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                    children![text(t(key), 12.0, BODY)],
+                ));
+                row.spawn((Node {
+                    flex_grow: 1.0,
+                    height: px(12),
+                    ..default()
+                },))
+                    .with_children(|bar| {
+                        if gained {
+                            bar.spawn((
+                                Node {
+                                    width: percent((amount / scale * 100.0) as f32),
+                                    height: percent(100),
+                                    border_radius: BorderRadius::all(px(3)),
+                                    ..default()
+                                },
+                                BackgroundColor(GREEN),
+                            ));
+                        } else {
+                            for (cause, v) in &r.losses {
+                                bar.spawn((
+                                    Node {
+                                        width: percent((v / scale * 100.0) as f32),
+                                        height: percent(100),
+                                        ..default()
+                                    },
+                                    BackgroundColor(loss_color(*cause)),
+                                ));
+                            }
+                        }
+                    });
+                row.spawn((
+                    Node {
+                        width: px(48),
+                        flex_shrink: 0.0,
+                        justify_content: JustifyContent::FlexEnd,
+                        ..default()
+                    },
+                    children![text(
+                        format!(
+                            "{}{}",
+                            if gained { "+" } else { "−" },
+                            format_biomass(amount)
+                        ),
+                        12.0,
+                        if gained { GREEN } else { PINK },
+                    )],
+                ));
+            });
+        }
+        // What the losses were, biggest first (tiny ones left out).
+        c.spawn(wrap_row()).with_children(|w| {
+            for (cause, v) in r.losses.iter().filter(|l| l.1 >= lost * 0.03).take(5) {
+                w.spawn(row()).with_children(|x| {
+                    x.spawn((
+                        Node {
+                            width: px(8),
+                            height: px(8),
+                            border_radius: BorderRadius::all(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(loss_color(*cause)),
+                    ));
+                    x.spawn(text(
+                        format!("{} {}", doing::loss_label(s, *cause), format_biomass(*v)),
+                        11.0,
+                        BODY,
+                    ));
+                });
+            }
+        });
+    });
+
+    // Each need as a meter.
+    b.spawn(label(t("doing-needs"), QUIET));
+    b.spawn(Node {
+        flex_direction: FlexDirection::Column,
+        row_gap: px(8),
+        flex_shrink: 0.0,
+        ..default()
+    })
+    .with_children(|list| {
+        for &(need, v) in &r.needs {
+            let flagged = r.cause.is_some_and(|c| doing::cause_is_need(c, need));
+            let color = if need == sim::Need::Breeding && v < 0.99 {
+                BLUE
+            } else {
+                grade_color(v)
+            };
+            let mut word = doing::need_word(s, sp, need, v, r.temp);
+            if flagged {
+                word = tf("need-word-limit", &targs! { "text" => word });
+            }
+            list.spawn(Node {
+                column_gap: px(8),
+                align_items: AlignItems::Center,
+                ..default()
+            })
+            .with_children(|row| {
+                row.spawn((
+                    Node {
+                        width: px(112),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                    children![text(doing::need_label(need), 12.0, INK)],
+                ));
+                meter(row, v, color);
+                row.spawn((
+                    Node {
+                        width: px(132),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                    children![text(word, 11.0, if flagged { color } else { BODY })],
+                ));
+            });
+        }
+    });
+
+    // Triton's suggestion.
+    if let Some(h) = r.cause.and_then(|c| doing::hint(s, sp, c)) {
+        b.spawn((
+            Node {
+                padding: UiRect::axes(px(12), px(10)),
+                flex_shrink: 0.0,
+                ..panel_node(12.0)
+            },
+            BackgroundColor(alpha(TEAL, 0.08)),
+            BorderColor::all(alpha(TEAL, 0.35)),
+            children![text(
+                tf("doing-tip", &targs! { "text" => h }),
+                12.0,
+                TEAL_SOFT
+            )],
+        ));
+    }
 }
 
 fn pips(c: &mut ChildSpawnerCommands, have: u32, need: u32, color: Color) {

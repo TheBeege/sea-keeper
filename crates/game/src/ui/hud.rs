@@ -1330,10 +1330,11 @@ pub fn overlay_color(o: Overlay) -> Color {
         Overlay::Temperature => PINK,
         Overlay::Light => GOLD,
         Overlay::Species => GREEN,
+        Overlay::Fit => TEAL,
     }
 }
 
-pub const OVERLAYS: [Overlay; 8] = [
+pub const OVERLAYS: [Overlay; 9] = [
     Overlay::None,
     Overlay::Nitrate,
     Overlay::Iron,
@@ -1342,6 +1343,7 @@ pub const OVERLAYS: [Overlay; 8] = [
     Overlay::Temperature,
     Overlay::Light,
     Overlay::Species,
+    Overlay::Fit,
 ];
 
 fn layers_menu(
@@ -1368,7 +1370,7 @@ fn layers_menu(
     commands.entity(entity).despawn_children();
     commands.entity(entity).with_children(|m| {
         for o in OVERLAYS {
-            if o == Overlay::Species && selection.species.is_none() {
+            if o.needs_species() && selection.species.is_none() {
                 continue;
             }
             m.spawn(button_base(
@@ -1431,6 +1433,10 @@ fn legend(
     commands.entity(entity).despawn_children();
     let what = match (*overlay, selection.species) {
         (Overlay::Species, Some(s)) => i18n::species_name(&sim.0.data.species[s]),
+        (Overlay::Fit, Some(s)) => tf(
+            "legend-fit",
+            &targs! { "species" => i18n::species_name(&sim.0.data.species[s]) },
+        ),
         (o, _) => o.label_long(),
     };
     let band = t([
@@ -1450,6 +1456,11 @@ fn legend(
             tf("zone-temp", &targs! { "temp" => 0 }),
             tf("zone-temp", &targs! { "temp" => 35 }),
             None,
+        ),
+        Overlay::Fit => (
+            t("legend-fit-low"),
+            t("legend-fit-high"),
+            Some(t("legend-fit-note")),
         ),
         _ => (t("legend-low"), t("legend-high"), None),
     };

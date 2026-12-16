@@ -62,6 +62,8 @@ pub enum Overlay {
     Temperature,
     Light,
     Species,
+    /// How well the picked species would do in each zone.
+    Fit,
 }
 
 impl Overlay {
@@ -75,8 +77,13 @@ impl Overlay {
             Sulfide => Temperature,
             Temperature => Light,
             Light => Species,
-            Species => None,
+            Species => Fit,
+            Fit => None,
         }
+    }
+    /// Layers that only mean something for a picked species.
+    pub fn needs_species(self) -> bool {
+        matches!(self, Overlay::Species | Overlay::Fit)
     }
     /// Name for the layers menu and the legend.
     pub fn label_long(self) -> String {
@@ -89,6 +96,7 @@ impl Overlay {
             Overlay::Temperature => "layer-temperature",
             Overlay::Light => "layer-light",
             Overlay::Species => "layer-species",
+            Overlay::Fit => "layer-fit",
         })
     }
 }
@@ -1250,9 +1258,7 @@ fn sync_overlay(
     }
     let world = &sim.0.world;
     for (tile, mut tr, mut m, mut vis) in &mut q {
-        if *overlay == Overlay::None
-            || (*overlay == Overlay::Species && selection.species.is_none())
-        {
+        if *overlay == Overlay::None || (overlay.needs_species() && selection.species.is_none()) {
             *vis = Visibility::Hidden;
             continue;
         }
@@ -1281,6 +1287,8 @@ fn sync_overlay(
                     .fold(0.0, f64::max);
                 (1.0 + best).log2() / 7.0
             }
+            // The best slot of the column; 1 is ideal, so it lands on the ramp's top step.
+            Overlay::Fit => sim.0.column_fit(tile.0, selection.species.unwrap_or(0)) * 0.999,
             Overlay::None => 0.0,
         };
         let level = crate::light::step_of(v);

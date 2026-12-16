@@ -6,6 +6,17 @@ files or balance.
 
 ## [Unreleased]
 
+### See why creatures thrive or crash
+- The species drawer has a **How it's doing** card: which way the species is heading and how
+fast, the main thing holding it back, last season's growth against its losses (eaten by whom,
+old age, crowding, too cold, too warm), and a meter for each need (sunlight or chemicals,
+each nutrient or food, warmth, room, safety from eaters, and breeding season). Triton
+suggests a fix where he has one.
+- Triton warns in the log when a settled species is on course to crash within a few seasons,
+and the crash entry now says why.
+- A new **Good home** map layer shows where the picked species would do well right now.
+- Zone cards say which species are growing or shrinking.
+
 ### Text
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
 

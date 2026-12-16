@@ -19,8 +19,9 @@
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
 //! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
+//! - `SEA_KEEPER_PICK=id` picks that species and opens it in the drawer.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
-//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light` shows that map layer.
+//! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light|fit` shows that map layer.
 //! - `SEA_KEEPER_SLICE=n` hides the n shallowest bands (0 to 3).
 //! - `SEA_KEEPER_PHOTO=filter,blur,clarity,fov,tilt[,nopanel];...` takes each shot in photo
 //!   mode with that look (one entry per shot, the last repeats; `-` for none), e.g.
@@ -145,6 +146,7 @@ fn prepare(
     mut settings_screen: ResMut<crate::settings::SettingsScreen>,
     mut captions: ResMut<crate::access::Captions>,
     mut targeting: ResMut<crate::ui::Targeting>,
+    (mut selection, mut ui): (ResMut<crate::view::Selection>, ResMut<crate::ui::UiState>),
 ) {
     // `SETTINGS=access`, `audio` or `mods` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
@@ -175,6 +177,7 @@ fn prepare(
             "sulfide" => Overlay::Sulfide,
             "temperature" => Overlay::Temperature,
             "light" => Overlay::Light,
+            "fit" => Overlay::Fit,
             _ => Overlay::None,
         };
     }
@@ -299,6 +302,14 @@ fn prepare(
             start.0 = c;
             cam.focus = c + Vec3::Y * crate::view::depth_to_y(w.columns[col].depth) * 0.5;
         }
+    }
+    // `PICK=id` picks that species and opens it in the drawer.
+    if let Ok(id) = crate::appenv::var("PICK")
+        && let Some(sp) = s.species_index(&id)
+    {
+        selection.species = Some(sp);
+        ui.drawer_open = true;
+        ui.drawer_tab = crate::ui::DrawerTab::Species;
     }
     if let Ok(id) = crate::appenv::var("PRANK")
         && let Some(p) = s.data.gods.pranks.iter().position(|p| p.id == id)
