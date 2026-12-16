@@ -1177,24 +1177,15 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
-        let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
+        let (f, rest): (SaveFile, _) = postcard::take_from_bytes(&raw).map_err(corrupt)?;
         debug_assert_eq!(f.version, version);
-        let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
-        let (species_ids, sim, history, flow) = if version == 10 {
-            let f: SaveFileV10 = postcard::from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, 10);
-            (f.species_ids, f.sim, None, None)
+        // Heat carried by currents came later, as a trailing section; older saves end here.
+        let flow = if rest.is_empty() {
+            None
         } else {
-            let (f, rest): (SaveFile, _) = postcard::take_from_bytes(&raw).map_err(corrupt)?;
-            debug_assert_eq!(f.version, version);
-            // Heat carried by currents came later, as a trailing section; older saves end here.
-            let flow = if rest.is_empty() {
-                None
-            } else {
-                Some(postcard::from_bytes::<crate::flow::Flow>(rest).map_err(corrupt)?)
-            };
-            (f.species_ids, f.sim, Some(f.history), flow)
+            Some(postcard::from_bytes::<crate::flow::Flow>(rest).map_err(corrupt)?)
         };
+        let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
         if ids != species_ids {
             return Err(SaveError::SpeciesMismatch);

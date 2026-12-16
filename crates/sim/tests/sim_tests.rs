@@ -2143,6 +2143,9 @@ fn heat_from_neighbouring_vents_does_not_stack() {
         base + one
     );
     assert!(mid % w >= 1);
+}
+
+#[test]
 fn currents_carry_warm_water_north_and_cold_water_south() {
     let mut s = Sim::new(data(), 3, Start::OpenOcean);
     s.run(3 * 4 * s.ticks_per_season());
