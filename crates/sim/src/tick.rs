@@ -199,6 +199,10 @@ impl Sim {
             .filter(|v| v.active)
             .map(|v| (v.col, v.output))
             .collect();
+        // Heat doesn't stack: the scalding water stays within a few metres of each chimney,
+        // so a zone takes the hottest single vent's heat. Sulfide does add up, which makes a
+        // cluster of vents richer than one alone (as in real vent fields).
+        let mut heat_at: Vec<(usize, f64)> = Vec::new();
         for (vcol, out) in vents {
             for (c, d) in self.world.within(vcol, 1) {
                 let floor = World::cell_index(c, SEAFLOOR);
@@ -207,8 +211,11 @@ impl Sim {
                 } else {
                     (wc.vent_heat_neighbor, wc.sulfide_neighbor_share)
                 };
+                match heat_at.iter_mut().find(|h| h.0 == floor) {
+                    Some(h) => h.1 = h.1.max(heat * out),
+                    None => heat_at.push((floor, heat * out)),
+                }
                 let env = &mut self.world.cells[floor];
-                env.temperature += heat * out;
                 let added = wc.sulfide_per_output * out * share;
                 env.sulfide += added;
                 self.stats.sulfide_produced += added;
@@ -222,6 +229,9 @@ impl Sim {
                 self.world.cells[cell].sulfide += wc.sulfide_per_output * out * wc.plume_share;
                 self.world.cells[cell].iron += wc.vent_iron * out * wc.plume_share;
             }
+        }
+        for (floor, heat) in heat_at {
+            self.world.cells[floor].temperature += heat;
         }
         // Cold seeps: a slow, steady leak of methane that never runs out.
         for i in 0..self.world.seeps.len() {

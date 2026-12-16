@@ -6,5 +6,7 @@ Comment=Shape the sea, and life will come
 Exec=sea-keeper
 Icon=sea-keeper
 Terminal=false
+# Matches the window name the game sets, so docks and taskbars show this entry's icon.
+StartupWMClass=sea-keeper
 Categories=Game;Simulation;
 Keywords=Poseidon;ocean;sea;ecosystem;simulation;

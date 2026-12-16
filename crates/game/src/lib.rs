@@ -8,6 +8,7 @@
 
 mod access;
 mod achievements;
+mod app_icon;
 mod appenv;
 mod art;
 mod audio;
@@ -26,6 +27,7 @@ mod mods;
 mod moments;
 mod music;
 mod photo;
+mod power_area;
 mod profile;
 mod saves;
 mod settings;
@@ -69,6 +71,7 @@ pub fn main() {
     // Before anything reads game data, translations or assets.
     mods::init(&settings);
     let window = settings.window();
+    let wgpu = graphics::wgpu_settings(&settings.graphics);
     let mut app = App::new();
     // Mod folders become asset sources, which must exist before the asset plugin is built.
     mods::register_sources(&mut app);
@@ -77,6 +80,10 @@ pub fn main() {
             DefaultPlugins
                 .set(WindowPlugin {
                     primary_window: Some(window),
+                    ..default()
+                })
+                .set(bevy::render::RenderPlugin {
+                    render_creation: wgpu.into(),
                     ..default()
                 })
                 .set(AssetPlugin {
@@ -101,7 +108,7 @@ pub fn main() {
             (view::ViewPlugin, flow_view::FlowViewPlugin),
             (ui::UiPlugin, photo::PhotoPlugin),
             (audio::AudioFxPlugin, music::MusicPlugin),
-            gods::GodsPlugin,
+            (gods::GodsPlugin, power_area::PowerAreaPlugin),
             settings::SettingsPlugin,
             access::AccessPlugin,
             devshot::DevShotPlugin,
@@ -115,6 +122,7 @@ pub fn main() {
             mods::ModsPlugin,
             steam::SteamPlugin,
             touch::TouchPlugin,
+            app_icon::AppIconPlugin,
         ))
         .run();
 }

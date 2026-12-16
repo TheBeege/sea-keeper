@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+### Species arrive and settle one by one
+- New species no longer turn up, or settle in, all at once when a season ends. Each species
+is weighed every few seconds on its own beat, and settles a season at a time counted from
+the day it arrived.
+- Each species has its own appetite: some come when their food is still thin, some wait for
+plenty. A richer patch draws a species in faster (up to twice as fast as a bare-enough one),
+and a lean spell sets it back by how lean it is.
+- Saves from earlier versions don't load (save version 12).
+
 ### See why creatures thrive or crash
 - The species drawer has a **How it's doing** card: which way the species is heading and how
 fast, the main thing holding it back, last season's growth against its losses (eaten by whom,
@@ -17,9 +26,31 @@ and the crash entry now says why.
 - A new **Good home** map layer shows where the picked species would do well right now.
 - Zone cards say which species are growing or shrinking.
 
+### See the picked species in the sea
+- While a species card is open (or its Species or Good home map layer is on), its creatures
+glow teal, every other creature dims, and a ring marks each nearby zone where it lives, at the
+depth it is most common. Closing the card puts the sea back. The glow is steady with reduced
+motion, sky blue with the colour-safe palette, and the rest dims further with high contrast.
+Photo mode leaves it out.
+
+### Life reaches new vents
+- Vents, seeps, and whale falls that open far from existing life now get colonized. Microbes
+arrive within about a season, and animals follow tier by tier, a little later the farther they
+have to travel. Before, a species settled at one vent never reached a new one across the map.
+Triton notes each move in the log ("found a new home").
+- Vent heat no longer stacks. A zone takes the heat of its hottest vent instead of the sum, so
+a tight cluster of vents no longer cooks everything but archaea and Pompeii worms. Sulfide
+still adds up, so a cluster feeds more life than a lone vent.
+
 ### Text
 - Lists in the English text, species facts, and challenges now use the Oxford comma.
 - The title screen has a shorter, livelier intro line in every language.
+
+### Installing
+- On Windows, the game's .exe, its taskbar button, and its window now show the Sea Keeper
+trident instead of a blank icon.
+- On Linux, docks and app switchers show the trident for the running game, and the icon comes
+in more sizes.
 
 ## [0.4.0] - 2026-12-15
 

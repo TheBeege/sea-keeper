@@ -22,6 +22,8 @@ struct SeaParams {
     extra: vec4<f32>,
     // rgb: glow color (linear, can exceed 1), a: flicker
     glow: vec4<f32>,
+    // Picked-species highlight: rgb rim color (linear), a: strength (0 = off)
+    mark: vec4<f32>,
 };
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> sea: SeaParams;
@@ -145,6 +147,15 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
 @if(VERTEX_UVS_A)
     glow_mask = in.uv.x;
     out.color = vec4<f32>(out.color.rgb + sea.glow.rgb * glow_mask * flicker, out.color.a);
+    // Picked-species highlight: shade toward the highlight color (keeping light and dark), plus
+    // a bright rim where the surface turns away from the camera, so the shape stands out
+    // whatever its own colors are. The rim breathes with mark.a; the tint holds steady.
+    if sea.mark.a > 0.0 {
+        let facing = abs(dot(normalize(pbr_input.N), normalize(pbr_input.V)));
+        let rim = pow(1.0 - facing, 2.0);
+        let tinted = mix(out.color.rgb, sea.mark.rgb * max(dot(out.color.rgb, vec3<f32>(0.3, 0.6, 0.1)), 0.25) * 1.8, 0.7);
+        out.color = vec4<f32>(tinted + sea.mark.rgb * sea.mark.a * 1.5 * rim, out.color.a);
+    }
     // Caustics fade with depth (world y = 0 is the surface; 1 unit is 60 m).
     if sea.extra.z > 0.0 {
         let depth_fade = exp(in.world_position.y / 9.0);

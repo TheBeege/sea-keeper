@@ -250,6 +250,7 @@ zone-empty = άδεια
 zone-title = Ζώνη { $x }, { $y }
 zone-depth = Βάθος { $depth } μ
 zone-chip-vent = Ενεργή πηγή
+zone-chip-ice = Καλυμμένη με πάγο
 zone-chip-seep = Διαρροή
 zone-chip-seep-dormant = Αδρανής διαρροή
 zone-life-count = { $count ->
@@ -303,6 +304,7 @@ log-show-me = Δείξε μου
 log-about = Είδος
 log-season = Νέα εποχή: { $season }
 log-arrived = Εντοπίστηκε: { $species }
+log-spread = Νέο σπίτι: { $species }
 log-established = Εγκαταστάθηκε: { $species }
 log-failed = Έφυγε: { $species }
 log-collapsed = Καταρρέει: { $species }
@@ -341,6 +343,7 @@ flavor-summer = Καλοκαίρι. Ο Ήλιος καίει στο φουλ κ�
 flavor-autumn = Η Περσεφόνη κατεβαίνει ξανά στον Κάτω Κόσμο. Τα νερά αρχίζουν πάλι να ανακατεύονται.
 flavor-winter = Χειμώνας. Η Δήμητρα έχει μούτρα και οι καταιγίδες ανακατεύουν τα βαθιά.
 feed-arrived = Ο Τρίτωνας φυσάει το κοχύλι: εντοπίστηκε { $species }! Κράτα το ταϊσμένο μέχρι να εγκατασταθεί.
+feed-spread = Με τα ρεύματα του βυθού, { $species } βρήκε νέο σπίτι.
 feed-established = Είδος { $species }: βολεύτηκε για τα καλά. Ο Όλυμπος εντυπωσιάστηκε, μετρίως.
 feed-failed = Είδος { $species }: τα παράτησε κι έφυγε. Κάτι έλειπε: τροφή, ζέστη ή χώρος.
 feed-collapsed = Είδος { $species }: ο πληθυσμός καταρρέει. Ο Δίας γελάει τόσο που του έπεσε ο κεραυνός.
@@ -1254,7 +1257,9 @@ settings-graphics-haze = Θολούρα στο βάθος
 settings-graphics-frame-cap = Όριο καρέ ανά δευτερόλεπτο
 settings-graphics-unlimited = Χωρίς όριο
 settings-graphics-fps = { $fps } fps
-settings-graphics-background = Εξοικονόμηση ενέργειας στο παρασκήνιο
+settings-graphics-background = Εξοικονόμηση ενέργειας σε παύση ή στο παρασκήνιο
+settings-graphics-power-gpu = Χρήση της οικονομικής κάρτας γραφικών
+settings-graphics-power-note = Σε φορητούς με δύο κάρτες γραφικών, η οικονομική ξοδεύει λιγότερη μπαταρία αλλά σχεδιάζει λιγότερα καρέ. Ισχύει από την επόμενη φορά που θα ανοίξεις το Sea Keeper.
 settings-graphics-note = Οι χαμηλότερες ρυθμίσεις βοηθούν τους πιο αργούς υπολογιστές. Κάτω από 100%, η θάλασσα σχεδιάζεται με λιγότερα pixel και τεντώνεται για να χωρέσει, ενώ το κείμενο μένει καθαρό.
 
 # Crash reports and play statistics
@@ -1735,6 +1740,10 @@ zone-trend-down = Μειώνεται
 legend-fit = Καλό σπίτι: { $species }
 sp-show-fit = Δείξε πού θα τα πήγαινε καλά
 
+# Label over a working power: what has changed in the life there since it was used.
+cast-plankton = Πλαγκτόν
+cast-grazers = Φυτοφάγα
+cast-change = { $who } { $pct }
 # Flow layers: currents, rising and sinking water, and both in 3D.
 layer-currents = Ρεύματα
 layer-updown = Νερό που ανεβαίνει και βυθίζεται

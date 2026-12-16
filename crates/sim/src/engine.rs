@@ -20,8 +20,11 @@ pub enum SpeciesState {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SpeciesRules {
     pub state: SpeciesState,
-    /// Consecutive seasons the food supply met the attraction threshold.
-    pub attraction_count: u32,
+    /// Seasons' worth of good food so far (fractional: checked every few ticks, and a richer
+    /// patch counts faster). Founders arrive once it reaches [`Sim::attraction_needed`].
+    pub attraction: f64,
+    /// Tick the founders arrived. Settling is judged once a season, counted from this tick.
+    pub arrived_tick: u64,
     /// Halves the food requirement when a once-established species returns.
     pub recolonizing: bool,
     /// Already penalized for being below MVP.
@@ -72,6 +75,11 @@ pub enum SimEvent {
     },
     Established {
         species: usize,
+    },
+    /// A settled species reached a new vent, seep or whale fall away from its others.
+    Spread {
+        species: usize,
+        col: usize,
     },
     /// A species that had died out has settled again (sent right after its `Established`).
     Returned {
@@ -211,6 +219,20 @@ pub struct Wind {
     pub ticks: u32,
 }
 
+/// A power the player used that is still working, so the game can show its area until it
+/// wears off and say what changed there since.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Cast {
+    pub power: Power,
+    pub col: usize,
+    pub radius: i32,
+    pub tick: u64,
+    /// The tick the power stops working.
+    pub until: u64,
+    /// Plankton and grazers (tiers 1 and 2) in the area when it was used.
+    pub base: [f64; 2],
+}
+
 /// The moon's phase, one step per tick through the lunar cycle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MoonPhase {
@@ -338,6 +360,9 @@ pub struct Sim {
     pub wind: Option<Wind>,
     /// Visiting gods and the pranks played on them.
     pub olympus: crate::gods::Olympus,
+    /// Powers still working, oldest first.
+    #[serde(default)]
+    pub casts: Vec<Cast>,
     pub rng: ChaCha8Rng,
     /// Population and Glory over time, and the timeline. Saved after the rest of the sim (see
     /// [`Sim::save`]) so saves from before it existed still load.
@@ -345,6 +370,10 @@ pub struct Sim {
     pub history: crate::history::History,
     #[serde(skip)]
     pub pending: Vec<Command>,
+    /// Settled species on their way to a new, empty spot: (spot column, species, good
+    /// seasons so far). Not saved: after a load the wait starts again, a few seasons at most.
+    #[serde(skip)]
+    pub(crate) spreading: Vec<(usize, usize, u32)>,
     #[serde(skip)]
     pub events: Vec<SimEvent>,
     /// Per-species diet, resolved to indices once.
@@ -385,11 +414,10 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 11;
+pub const SAVE_VERSION: u32 = 12;
 
-/// The oldest save version that still loads. Version 10 saves have no history; it starts
-/// when they are loaded.
-pub const OLDEST_SAVE_VERSION: u32 = 10;
+/// The oldest save version that still loads. Version 12 made arrival progress fractional.
+pub const OLDEST_SAVE_VERSION: u32 = 12;
 
 #[derive(Serialize)]
 struct SaveFileOut<'a> {
@@ -406,14 +434,6 @@ struct SaveFile {
     species_ids: Vec<String>,
     sim: Sim,
     history: crate::history::History,
-}
-
-/// A save from before history was kept (version 10).
-#[derive(Deserialize)]
-struct SaveFileV10 {
-    version: u32,
-    species_ids: Vec<String>,
-    sim: Sim,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -437,7 +457,8 @@ impl Sim {
         let rules = (0..n)
             .map(|_| SpeciesRules {
                 state: SpeciesState::Locked,
-                attraction_count: 0,
+                attraction: 0.0,
+                arrived_tick: 0,
                 recolonizing: false,
                 collapsed: false,
                 last_glory: 0.0,
@@ -465,9 +486,11 @@ impl Sim {
             forecast: None,
             wind: None,
             olympus: crate::gods::Olympus::default(),
+            casts: Vec::new(),
             rng,
             history: Default::default(),
             pending: Vec::new(),
+            spreading: Vec::new(),
             events: Vec::new(),
             diets: Vec::new(),
             suit: Vec::new(),
@@ -703,7 +726,7 @@ impl Sim {
             arrivals: (0..self.data.species.len())
                 .filter(|&s| {
                     self.rules[s].state == SpeciesState::Eligible
-                        && self.rules[s].attraction_count + 1 >= self.attraction_needed(s)
+                        && self.rules[s].attraction + 1.0 >= self.attraction_needed(s) as f64
                 })
                 .collect(),
             visitors: self.foretold_visitors(),
@@ -727,6 +750,54 @@ impl Sim {
         self.check_goals();
         self.olympus_step(from, false);
         Ok(())
+    }
+
+    /// Remember a power that keeps working after the click. Powers that act at once count
+    /// as working for one season, the time their change takes to show in the life there.
+    fn note_cast(&mut self, power: Power, col: usize, def: &PowerDef) {
+        let radius = match power {
+            Power::AeolusWinds | Power::Proteus => return,
+            _ => def.radius,
+        };
+        let ticks = match power {
+            Power::EarthShake
+            | Power::SerpentineVent
+            | Power::RaiseSeabed
+            | Power::ShrugShelf
+            | Power::SeedWaters => self.ticks_per_season(),
+            _ => def.duration_ticks as u64,
+        };
+        if ticks == 0 {
+            return;
+        }
+        self.casts.retain(|c| !(c.power == power && c.col == col));
+        self.casts.push(Cast {
+            power,
+            col,
+            radius,
+            tick: self.tick,
+            until: self.tick + ticks,
+            base: self.life_near(col, radius),
+        });
+    }
+
+    /// Plankton and grazers (tiers 1 and 2) within `radius` zones of `col`.
+    pub fn life_near(&self, col: usize, radius: i32) -> [f64; 2] {
+        let n = self.world.n_species;
+        let mut out = [0.0; 2];
+        for (c, _) in self.world.within(col, radius) {
+            for slot in 0..crate::world::SLOTS {
+                let cell = World::cell_index(c, slot);
+                for s in 0..n {
+                    match self.data.species[s].tier {
+                        1 => out[0] += self.world.pop(cell, s),
+                        2 => out[1] += self.world.pop(cell, s),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        out
     }
 
     pub fn power_def(&self, power: Power) -> &PowerDef {
@@ -825,6 +896,7 @@ impl Sim {
             col: cmd.col,
         });
         self.powers_used[cmd.power.index()] = true;
+        self.note_cast(cmd.power, cmd.col, &def);
         if let Some(n) = self.power_uses.get_mut(cmd.power.index()) {
             *n += 1;
         }
@@ -983,9 +1055,12 @@ impl Sim {
         self.movement_step();
         self.cleanup_step();
         self.tick += 1;
+        let now = self.tick;
+        self.casts.retain(|c| c.until > now);
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
+        self.arrivals_step();
         self.check_goals();
         self.olympus_step(from, true);
         self.record_history(first_event, glory);
@@ -1037,6 +1112,7 @@ impl Sim {
         if self.tick.is_multiple_of(self.ticks_per_season()) {
             self.season_end();
         }
+        self.arrivals_step();
         lap(7, "season_end", &mut t);
         self.check_goals();
         self.olympus_step(from, true);
@@ -1101,6 +1177,9 @@ impl Sim {
         if version < OLDEST_SAVE_VERSION {
             return Err(SaveError::TooOld(version));
         }
+        let f: SaveFile = postcard::from_bytes(&raw).map_err(corrupt)?;
+        debug_assert_eq!(f.version, version);
+        let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
         let (species_ids, sim, history, flow) = if version == 10 {
             let f: SaveFileV10 = postcard::from_bytes(&raw).map_err(corrupt)?;
             debug_assert_eq!(f.version, 10);

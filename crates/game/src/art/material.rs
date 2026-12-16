@@ -61,6 +61,9 @@ pub struct SeaParams {
     pub motion: Vec4,
     pub extra: Vec4,
     pub glow: Vec4,
+    /// Picked-species highlight: rgb rim color (linear), w strength (0 = off). Set by
+    /// `view::highlight`.
+    pub mark: Vec4,
 }
 
 #[derive(Asset, AsBindGroup, Reflect, Debug, Clone, Default)]
@@ -116,6 +119,7 @@ impl SeaExt {
                 motion: m,
                 extra: x,
                 glow: Vec4::ZERO,
+                mark: Vec4::ZERO,
             },
         }
     }
