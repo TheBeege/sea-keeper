@@ -529,6 +529,8 @@ power-recharging = { $seasons }계절 후 사용 가능
 aim-title = { $power }
 aim-click = 클릭해서 여기에 사용 (영광 -{ $cost })
 aim-cancel = Esc로 취소. Shift를 누르고 있으면 계속 조준합니다.
+power-tip-click = 클릭해서 조준한 다음 바다를 클릭하세요.
+power-tip-tap = 탭해서 조준한 다음 바다를 탭하세요.
 aim-look-earth-shake = 찾을 곳: 한가운데를 가로지르는 해령, 또는 서쪽 비탈의 희끄무레한 둔덕.
 aim-look-stir-currents = 찾을 곳: 햇빛 드는 얕은 물 옆의 깊은 물.
 aim-look-seed-waters = 찾을 곳: 철이나 규소가 부족한 햇빛 드는 물 (레이어로 볼 수 있어요).
@@ -1256,7 +1258,7 @@ update-close = 닫기
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = 권능 막대가 작아졌습니다
-powerbar-tiles-text = 권능이 너무 많아 카드로는 다 들어가지 않으므로 이제 타일로 표시됩니다. 타일에 마우스를 올리거나 탭하면 이름, 비용, 단축키를 볼 수 있습니다.
+powerbar-tiles-text = 권능이 너무 많아 카드로는 다 들어가지 않으므로 이제 타일로 표시됩니다. 타일에 마우스를 잠시 올려 두거나 길게 누르면 이름, 비용, 단축키를 볼 수 있습니다.
 
 # 세계 통계와 역사
 stats-open = 통계와 역사

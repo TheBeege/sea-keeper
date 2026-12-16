@@ -529,6 +529,8 @@ power-recharging = { $seasons } 季后可用
 aim-title = { $power }
 aim-click = 点击在这里使用（-{ $cost } 荣耀）
 aim-cancel = 按 Esc 取消。按住 Shift 可继续瞄准。
+power-tip-click = 点击瞄准，然后点击海面。
+power-tip-tap = 轻点瞄准，然后轻点海面。
 aim-look-earth-shake = 去找：中间那条洋中脊，或西侧斜坡上的浅色土丘。
 aim-look-stir-currents = 去找：紧挨着有阳光的浅水的深水。
 aim-look-seed-waters = 去找：缺铁或缺硅的有光海水（图层里能看到）。
@@ -1256,7 +1258,7 @@ update-close = 关闭
 
 # Power bar switching to tiles once the cards no longer fit on one row
 powerbar-tiles-title = 神力栏已变得紧凑
-powerbar-tiles-text = 神力太多，卡片放不下了，现在每个神力显示为一个图块。悬停或轻点图块即可查看名称、消耗和按键。
+powerbar-tiles-text = 神力太多，卡片放不下了，现在每个神力显示为一个图块。将光标在图块上停留片刻或长按图块，即可查看名称、消耗和按键。
 
 # 世界统计与历史
 stats-open = 统计与历史
