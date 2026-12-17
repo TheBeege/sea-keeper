@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+### Phones and tablets
+- Map layers finally show on phones with Qualcomm Adreno graphics (such as the Galaxy S24
+  Ultra), and they stay see-through. The same fix brings back flow arrows and other
+  see-through effects on those phones.
+- Scrolling a panel no longer zooms the sea when your finger lifts over another panel.
+
 ## [0.5.2] - 2026-12-17
 
 A small patch for phones and for dead zone warnings: map layers draw on more phones, two
