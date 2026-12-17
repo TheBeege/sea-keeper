@@ -182,6 +182,9 @@ pub(crate) struct Palette {
     ramp: Vec<Handle<StandardMaterial>>,
     /// The two-sided ramp for the current and up/down layers.
     ramp2: Vec<Handle<StandardMaterial>>,
+    /// DIAG: one solid material per stripe variant, and one per column for variant E.
+    diag: Vec<Handle<StandardMaterial>>,
+    diag_unique: Vec<Handle<StandardMaterial>>,
     chimney: Handle<Mesh>,
     chimney_mat: Handle<SeaMaterial>,
     puff: Handle<Mesh>,
@@ -374,10 +377,36 @@ fn build_scene(
             )
         })
         .collect();
+    // DIAG variants, each a solid colour:
+    // A red: unlit, fog on, Blend (0.5.2)      B green: unlit, fog on, Opaque
+    // C blue: lit, fog on, Blend               D white: unlit, fog off, Blend (0.5.1)
+    // E yellow: like A, one material per tile  F magenta: unlit, fog off, Opaque
+    let sm = |c: Color, unlit: bool, fog: bool, blend: bool| StandardMaterial {
+        base_color: if blend { c.with_alpha(0.82) } else { c },
+        unlit,
+        fog_enabled: fog,
+        alpha_mode: if blend { AlphaMode::Blend } else { AlphaMode::Opaque },
+        ..default()
+    };
+    let red = Color::srgb(1.0, 0.1, 0.1);
+    let yellow = Color::srgb(1.0, 0.95, 0.1);
+    let diag = vec![
+        materials.add(sm(red, true, true, true)),
+        materials.add(sm(Color::srgb(0.1, 1.0, 0.2), true, true, false)),
+        materials.add(sm(Color::srgb(0.1, 0.3, 1.0), false, true, true)),
+        materials.add(sm(Color::WHITE, true, false, true)),
+        materials.add(sm(yellow, true, true, true)),
+        materials.add(sm(Color::srgb(1.0, 0.1, 1.0), true, false, false)),
+    ];
+    let diag_unique = (0..world.columns.len())
+        .map(|_| materials.add(sm(yellow, true, true, true)))
+        .collect();
     let palette = Palette {
         haze,
         ramp,
         ramp2,
+        diag,
+        diag_unique,
         chimney: meshes.add(scenery::chimney(7)),
         chimney_mat: art::material::sea(
             &mut sea,
@@ -1325,10 +1354,12 @@ fn sync_overlay(
             }
             Overlay::Flow3d | Overlay::None => 0.0,
         };
-        let mat = if overlay.two_sided() {
-            &palette.ramp2[crate::light::step2_of(v)]
+        let _ = v;
+        let variant = (world.col_xy(tile.0).0 / 3) % 6;
+        let mat = if variant == 4 {
+            &palette.diag_unique[tile.0]
         } else {
-            &palette.ramp[crate::light::step_of(v)]
+            &palette.diag[variant]
         };
         if m.0 != *mat {
             m.0 = mat.clone();
