@@ -4,7 +4,7 @@
 
 use super::hud::{BOTTOM, LEFT_W, SIDE, TOP, kind_color, kind_icon};
 use super::theme::*;
-use super::{HudRoot, UiAction, UiState};
+use super::{BlocksWorld, HudRoot, UiAction, UiState};
 use crate::AppState;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::sim_plugin::{Feed, LogKind, SimRes};
@@ -16,7 +16,8 @@ pub struct LogPlugin;
 
 impl Plugin for LogPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnEnter(AppState::Playing), spawn_log)
+        app.init_resource::<ShortScreen>()
+            .add_systems(OnEnter(AppState::Playing), spawn_log)
             .add_systems(
                 Update,
                 spawn_log
@@ -25,7 +26,15 @@ impl Plugin for LogPlugin {
             )
             .add_systems(
                 Update,
-                (update_challenge, update_log, fold_log).run_if(in_state(AppState::Playing)),
+                (
+                    short_screen,
+                    update_challenge,
+                    update_log,
+                    fold_log,
+                    fit_short,
+                )
+                    .chain()
+                    .run_if(in_state(AppState::Playing)),
             );
     }
 }
@@ -45,10 +54,107 @@ struct Unfolded;
 #[derive(Component)]
 struct FoldedStrip;
 
+/// On a short screen, the one-chip filter in the log's header that steps through the filters.
+#[derive(Component)]
+struct FilterCycle;
+#[derive(Component)]
+struct FilterCycleText;
+#[derive(Component)]
+struct FilterCycleDot;
+/// The challenge's description and the "more waiting" line, folded away on a short screen.
+#[derive(Component)]
+struct ChallengeDetail;
+/// The chevron that says the challenge card unfolds (short screens only).
+#[derive(Component)]
+struct ChallengeChevron;
+
+/// Below this height (in interface pixels, such as a phone on its side) the left column
+/// tightens up so the log has room: the challenge shows only its title and progress until
+/// tapped, and the filters fold into one chip that steps through them.
+const SHORT_H: f32 = 700.0;
+
+/// The screen is short (see `SHORT_H`).
+#[derive(Resource, Default, PartialEq)]
+pub struct ShortScreen(pub bool);
+
+fn short_screen(
+    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    scale: Res<UiScale>,
+    mut short: ResMut<ShortScreen>,
+) {
+    let Ok(w) = windows.single() else { return };
+    let now = ShortScreen(w.height() / scale.0.max(0.1) < SHORT_H);
+    if *short != now {
+        *short = now;
+    }
+}
+
+/// Show the short-screen parts of the column, or the roomy ones.
+#[allow(clippy::type_complexity)]
+fn fit_short(
+    short: Res<ShortScreen>,
+    ui: Res<UiState>,
+    mut nodes: ParamSet<(
+        Query<&mut Node, With<FilterRow>>,
+        Query<&mut Node, With<FilterCycle>>,
+        Query<&mut Node, With<ChallengeDetail>>,
+        Query<&mut Node, With<ChallengeChevron>>,
+        Query<&mut Node, With<ChallengeCard>>,
+    )>,
+    mut chevron: Query<&mut UiTransform, With<ChallengeChevron>>,
+    mut label: Query<&mut Text, With<FilterCycleText>>,
+    mut dot: Query<&mut BackgroundColor, With<FilterCycleDot>>,
+) {
+    let short = short.0;
+    let show = |on: bool| if on { Display::Flex } else { Display::None };
+    let set = |n: &mut Node, d: Display| {
+        if n.display != d {
+            n.display = d;
+        }
+    };
+    for mut n in nodes.p0().iter_mut() {
+        set(&mut n, show(!short));
+    }
+    for mut n in nodes.p1().iter_mut() {
+        set(&mut n, show(short));
+    }
+    for mut n in nodes.p2().iter_mut() {
+        set(&mut n, show(!short || ui.challenge_open));
+    }
+    for mut n in nodes.p3().iter_mut() {
+        set(&mut n, show(short));
+    }
+    let pad = UiRect::all(px(if short { 10.0 } else { 14.0 }));
+    for mut n in nodes.p4().iter_mut() {
+        if n.padding != pad {
+            n.padding = pad;
+        }
+    }
+    let turn =
+        UiTransform::from_rotation(Rot2::degrees(if ui.challenge_open { 180.0 } else { 0.0 }));
+    for mut t in &mut chevron {
+        if *t != turn {
+            *t = turn;
+        }
+    }
+    let name = filter_label(ui.log_filter);
+    for mut t in &mut label {
+        if t.0 != name {
+            t.0 = name.clone();
+        }
+    }
+    let c = ui.log_filter.map(kind_color).unwrap_or(TEAL);
+    for mut bg in &mut dot {
+        if bg.0 != c {
+            bg.0 = c;
+        }
+    }
+}
+
 /// Width of the folded strip, the same as the folded drawer.
 const FOLDED_W: f32 = 52.0;
 
-const FILTERS: [Option<LogKind>; 6] = [
+pub const FILTERS: [Option<LogKind>; 6] = [
     None,
     Some(LogKind::Life),
     Some(LogKind::Earth),
@@ -114,6 +220,9 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                 ChallengeCard,
                 Unfolded,
                 BlocksWorld,
+                // Tapping it unfolds the description on a short screen (see `fit_short`).
+                bevy::ui_widgets::Button,
+                UiAction::ChallengeToggle,
                 Node {
                     flex_direction: FlexDirection::Column,
                     row_gap: px(6),
@@ -150,6 +259,42 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                     h.spawn(Node {
                         flex_grow: 1.0,
                         ..default()
+                    });
+                    let look = ButtonLook {
+                        normal: Color::NONE,
+                        hover: alpha(TEAL, 0.16),
+                        active: alpha(TEAL, 0.22),
+                        border: alpha(TEAL, 0.35),
+                        border_active: TEAL,
+                    };
+                    h.spawn((
+                        FilterCycle,
+                        button_base(
+                            UiAction::LogFilterCycle,
+                            look,
+                            Node {
+                                height: px(28),
+                                padding: UiRect::horizontal(px(10)),
+                                column_gap: px(6),
+                                align_items: AlignItems::Center,
+                                border_radius: BorderRadius::all(px(999)),
+                                display: Display::None,
+                                ..default()
+                            },
+                        ),
+                    ))
+                    .with_children(|b| {
+                        b.spawn((
+                            FilterCycleDot,
+                            Node {
+                                width: px(7),
+                                height: px(7),
+                                border_radius: BorderRadius::all(px(4)),
+                                ..default()
+                            },
+                            BackgroundColor(TEAL),
+                        ));
+                        b.spawn((FilterCycleText, text("", 12.0, INK)));
                     });
                     h.spawn(fold_button()).with_children(|b| {
                         b.spawn(icons.node(Icon::ChevronLeft, 18.0, INK));
@@ -265,6 +410,7 @@ fn fold_log(
 }
 
 /// The first challenge still open, with a progress bar.
+#[allow(clippy::too_many_arguments)]
 fn update_challenge(
     mut commands: Commands,
     sim: Res<SimRes>,
@@ -272,8 +418,12 @@ fn update_challenge(
     lang: Res<CurrentLang>,
     card: Query<Entity, With<ChallengeCard>>,
     added: Query<(), Added<ChallengeCard>>,
+    short: Res<ShortScreen>,
+    ui: Res<UiState>,
     mut last: Local<Option<(usize, usize, usize, usize)>>,
 ) {
+    let (short, open) = (short.0, ui.challenge_open);
+    let shown = |on: bool| if on { Display::Flex } else { Display::None };
     let Ok(card) = card.single() else { return };
     let s = &sim.0;
     let active = s.active_goals();
@@ -298,7 +448,29 @@ fn update_challenge(
         .with_children(|h| {
             h.spawn(icons.node(Icon::Glory, 14.0, GOLD));
             h.spawn(label(t("challenge-next"), GOLD));
+            h.spawn(Node {
+                flex_grow: 1.0,
+                ..default()
+            });
+            h.spawn((
+                ChallengeChevron,
+                Node {
+                    display: shown(short),
+                    ..default()
+                },
+                UiTransform::from_rotation(Rot2::degrees(if open { 180.0 } else { 0.0 })),
+                children![icons.node(Icon::ChevronDown, 14.0, QUIET)],
+            ));
         });
+        let detail = || {
+            (
+                ChallengeDetail,
+                Node {
+                    display: shown(!short || open),
+                    ..default()
+                },
+            )
+        };
         let Some(&g) = active.first() else {
             c.spawn(text(t("goals-all-done"), 13.0, BODY));
             return;
@@ -306,7 +478,8 @@ fn update_challenge(
         let d = &s.data.goals[g];
         let (have, need) = (key.1, key.2);
         c.spawn(heading(i18n::goal_title(d), 16.0, INK));
-        c.spawn(text(i18n::goal_text(d), 13.0, BODY));
+        c.spawn(detail())
+            .with_child(text(i18n::goal_text(d), 13.0, BODY));
         c.spawn(Node {
             column_gap: px(10),
             align_items: AlignItems::Center,
@@ -333,7 +506,7 @@ fn update_challenge(
             ));
         });
         if active.len() > 1 {
-            c.spawn(text(
+            c.spawn(detail()).with_child(text(
                 tf(
                     "challenge-more",
                     &targs! { "count" => (active.len() - 1) as i64 },

@@ -168,6 +168,9 @@ struct Rising {
     born: f32,
 }
 
+/// Pinned UI whose top would be above this (interface px) hides: that's the top bar.
+const TOP_BAR_BOTTOM: f32 = crate::ui::hud::TOP - 8.0;
+
 /// A UI node pinned to a point in the world.
 #[derive(Component)]
 pub(crate) struct Pinned {
@@ -605,7 +608,9 @@ fn play_show(
     }
 }
 
-/// Keep pinned UI over its point in the world, hidden when behind the camera or in photo mode.
+/// Keep pinned UI over its point in the world, hidden when behind the camera, in photo mode,
+/// or when it would start under the top bar (it draws above the HUD, and on a phone it would
+/// cover the bar's buttons).
 fn place_labels(
     cam: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
     scale: Res<UiScale>,
@@ -618,7 +623,7 @@ fn place_labels(
     };
     for (pin, mut node, mut vis) in &mut q {
         match camera.world_to_viewport(cam_t, pin.at) {
-            Ok(p) if !photo_on => {
+            Ok(p) if !photo_on && p.y / scale.0.max(0.01) + pin.offset.y >= TOP_BAR_BOTTOM => {
                 let k = scale.0.max(0.01);
                 node.left = px(p.x / k + pin.offset.x);
                 node.top = px(p.y / k + pin.offset.y);

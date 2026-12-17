@@ -74,6 +74,8 @@ pub struct UiState {
     /// Which depth layers are unfolded in the zone view (sunlit .. seafloor).
     pub open_layers: [bool; SLOTS],
     pub log_filter: Option<LogKind>,
+    /// On a short screen, the challenge card shows its description (it starts as one line).
+    pub challenge_open: bool,
     pub codex_open: bool,
     pub codex_branch: Branch,
     /// The codex shows the Book of Pranks instead of a branch.
@@ -94,6 +96,7 @@ impl Default for UiState {
             drawer_tab: DrawerTab::Zone,
             open_layers,
             log_filter: None,
+            challenge_open: false,
             codex_open: false,
             codex_branch: Branch::Vents,
             codex_pranks: false,
@@ -109,6 +112,8 @@ pub enum UiAction {
     /// Map size (zones per side) for the next new game.
     MapSize(usize),
     Speed(f32),
+    /// Step to the next speed (the top bar's single speed button on a narrow screen).
+    SpeedCycle,
     Pause,
     Power(Power),
     LayersMenu,
@@ -132,6 +137,10 @@ pub enum UiAction {
     DrawerTab(DrawerTab),
     ToggleLayer(usize),
     LogFilter(Option<LogKind>),
+    /// Step to the next log filter (the one-chip filter on a short screen).
+    LogFilterCycle,
+    /// Show or hide the challenge's description (on a short screen).
+    ChallengeToggle,
     /// Fly to a column (and pick it).
     ShowMe(usize),
     GuideNext,
@@ -385,6 +394,15 @@ fn on_activate(
     match *action {
         UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
         UiAction::Speed(m) => speed.set(m),
+        UiAction::SpeedCycle => {
+            let now = if speed.multiplier > 0.0 {
+                speed.multiplier
+            } else {
+                speed.last
+            };
+            let i = hud::SPEEDS.iter().position(|&m| m == now).unwrap_or(0);
+            speed.set(hud::SPEEDS[(i + 1) % hud::SPEEDS.len()]);
+        }
         UiAction::Pause => speed.toggle_pause(),
         UiAction::Power(p) => {
             targeting.0 = if targeting.0 == Some(p) {
@@ -444,6 +462,14 @@ fn on_activate(
             }
         }
         UiAction::LogFilter(f) => ui.log_filter = f,
+        UiAction::LogFilterCycle => {
+            let i = log::FILTERS
+                .iter()
+                .position(|f| *f == ui.log_filter)
+                .unwrap_or(0);
+            ui.log_filter = log::FILTERS[(i + 1) % log::FILTERS.len()];
+        }
+        UiAction::ChallengeToggle => ui.challenge_open = !ui.challenge_open,
         UiAction::ShowMe(col) => {
             if let Some(sim) = &sim {
                 fly_to(&mut cam, &sim.0, col);
