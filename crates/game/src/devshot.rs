@@ -161,13 +161,20 @@ fn prepare(
     if crate::appenv::var("CHALLENGE_OPEN").is_ok() {
         ui.challenge_open = true;
     }
-    // `SETTINGS=access`, `audio` or `mods` opens the settings screen on that page.
+    // `SETTINGS=general`, `audio`, `display`, `graphics`, `moments`, `access`, `privacy` or
+    // `mods` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
+        use crate::settings::Tab;
         settings_screen.open = true;
         match tab.as_str() {
-            "access" => settings_screen.tab = crate::settings::Tab::Access,
-            "audio" => settings_screen.tab = crate::settings::Tab::Audio,
-            "mods" => settings_screen.tab = crate::settings::Tab::Mods,
+            "general" => settings_screen.tab = Tab::General,
+            "audio" => settings_screen.tab = Tab::Audio,
+            "display" => settings_screen.tab = Tab::Display,
+            "graphics" => settings_screen.tab = Tab::Graphics,
+            "moments" => settings_screen.tab = Tab::Moments,
+            "access" => settings_screen.tab = Tab::Access,
+            "privacy" => settings_screen.tab = Tab::Privacy,
+            "mods" => settings_screen.tab = Tab::Mods,
             _ => {}
         }
     }
