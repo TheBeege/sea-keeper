@@ -54,7 +54,7 @@ impl Plugin for HudPlugin {
                     legend,
                     toasts,
                     draw_power_fx,
-                    compact_top_bar,
+                    fit_top_bar,
                 )
                     .run_if(in_state(AppState::Playing)),
             );
@@ -280,15 +280,56 @@ struct LayersMenu;
 struct Legend;
 #[derive(Component)]
 struct ToastSlot;
-/// Top-bar text that is dropped when the screen is narrow, so the bar still fits.
+/// The top bar itself: its parts fit in its width, or `fit_top_bar` drops some (see `Fold`).
 #[derive(Component)]
-enum Compact {
+struct TopBar;
+/// The stretchy gap between the status chips and the controls (not counted as content).
+#[derive(Component)]
+struct TopGap;
+/// The time chip's line of text: one row ("Spring, year 3 · New moon"), or the moon under the
+/// season once the bar is folded far enough.
+#[derive(Component)]
+struct SeasonLine;
+#[derive(Component)]
+struct MoonText;
+/// The single speed button that cycles 1x, 3x, 10x, 30x once the bar has no room for all four.
+#[derive(Component)]
+struct SpeedCycleText;
+
+/// How far the top bar has folded to fit the screen. Each step drops or tightens one more
+/// part, in this order, until everything fits; buttons that go are also in the game menu.
+#[derive(Component, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Fold {
     /// Tool button labels (Layers, Cutaway, Codex): their icons stay.
-    Label,
+    Labels = 1,
     /// The second line of the species chip.
     SubLine,
+    /// The time chip puts the moon under the season instead of beside it.
+    Season,
     /// The whole species chip (its numbers are also in the drawer's species tab).
     Chip,
+    /// The stats button (the game menu has it).
+    Stats,
+    /// The photo mode and hide-HUD buttons (the game menu has both).
+    Extras,
+    /// The four speed buttons become one that cycles.
+    Speeds,
+}
+
+impl Fold {
+    const LAST: u8 = Fold::Speeds as u8;
+}
+
+/// A part of the top bar that `fit_top_bar` hides from this fold on (or, with `shows`, only
+/// shows from it on).
+#[derive(Component, Clone, Copy)]
+struct Folds {
+    at: Fold,
+    shows: bool,
+}
+
+fn folds(at: Fold) -> Folds {
+    Folds { at, shows: false }
 }
 
 fn status_chip(
@@ -339,7 +380,7 @@ fn tool_button(
     action: impl Component,
     icon: Icon,
     label_text: Option<String>,
-) {
+) -> Entity {
     let mut node = row_node(40.0);
     if label_text.is_none() {
         node.width = px(40);
@@ -349,9 +390,10 @@ fn tool_button(
         .with_children(|b| {
             b.spawn(icons.node(icon, 18.0, INK));
             if let Some(l) = label_text {
-                b.spawn((Compact::Label, text(l, 14.0, INK)));
+                b.spawn((folds(Fold::Labels), text(l, 14.0, INK)));
             }
-        });
+        })
+        .id()
 }
 
 fn spawn_hud(
@@ -367,6 +409,7 @@ fn spawn_hud(
     commands
         .spawn((
             HudRoot,
+            TopBar,
             Node {
                 position_type: PositionType::Absolute,
                 top: px(12),
@@ -409,23 +452,44 @@ fn spawn_hud(
                     ..default()
                 })
                 .with_children(|v| {
-                    // Every season and moon phase sits in one grid cell, hidden, so the cell
-                    // is as wide as the longest line in this language and the chip never
-                    // changes size as the seasons turn. The HUD respawns on a language change.
-                    v.spawn(Node {
-                        display: Display::Grid,
+                    // Every season sits in one grid cell, hidden, and every moon phase in
+                    // another, so each cell is as wide as its longest text in this language
+                    // and the chip never changes size as the seasons turn. The HUD respawns on
+                    // a language change.
+                    let cell = || Node {
+                        grid_row: GridPlacement::start(1),
+                        grid_column: GridPlacement::start(1),
                         ..default()
-                    })
-                    .with_children(|g| {
-                        let cell = || Node {
-                            grid_row: GridPlacement::start(1),
-                            grid_column: GridPlacement::start(1),
+                    };
+                    v.spawn((
+                        SeasonLine,
+                        Node {
+                            align_items: AlignItems::Center,
                             ..default()
-                        };
-                        g.spawn((SeasonText, heading("", 14.0, INK), cell()));
-                        for line in season_line_sizes() {
-                            g.spawn((heading(line, 14.0, INK), cell(), Visibility::Hidden));
-                        }
+                        },
+                    ))
+                    .with_children(|l| {
+                        l.spawn(Node {
+                            display: Display::Grid,
+                            ..default()
+                        })
+                        .with_children(|g| {
+                            g.spawn((SeasonText, heading("", 14.0, INK), cell()));
+                            for line in season_sizes() {
+                                g.spawn((heading(line, 14.0, INK), cell(), Visibility::Hidden));
+                            }
+                        });
+                        l.spawn((folds(Fold::Season), heading(" · ", 14.0, INK)));
+                        l.spawn(Node {
+                            display: Display::Grid,
+                            ..default()
+                        })
+                        .with_children(|g| {
+                            g.spawn((MoonText, heading("", 14.0, INK), cell()));
+                            for line in moon_sizes() {
+                                g.spawn((heading(line, 14.0, INK), cell(), Visibility::Hidden));
+                            }
+                        });
                     });
                     v.spawn((
                         Node {
@@ -458,10 +522,10 @@ fn spawn_hud(
                 })
                 .with_children(|v| {
                     v.spawn((SettledText, heading("", 14.0, INK)));
-                    v.spawn((SettledSub, Compact::SubLine, text("", 11.0, QUIET)));
+                    v.spawn((SettledSub, folds(Fold::SubLine), text("", 11.0, QUIET)));
                 });
             });
-            r.commands().entity(species_chip).insert(Compact::Chip);
+            r.commands().entity(species_chip).insert(folds(Fold::Chip));
             // Olympus: one portrait per god with its grudge meter, filled once a game exists.
             group(r, |g| {
                 g.spawn((
@@ -474,10 +538,13 @@ fn spawn_hud(
                     },
                 ));
             });
-            r.spawn(Node {
-                flex_grow: 1.0,
-                ..default()
-            });
+            r.spawn((
+                TopGap,
+                Node {
+                    flex_grow: 1.0,
+                    ..default()
+                },
+            ));
             group(r, |g| {
                 g.spawn(button_base(
                     UiAction::Pause,
@@ -490,15 +557,18 @@ fn spawn_hud(
                 .with_children(|b| {
                     b.spawn((PauseIcon, icons.node(Icon::Pause, 16.0, INK)));
                 });
-                for m in [1.0, 3.0, 10.0, 30.0] {
-                    g.spawn(button_base(
-                        UiAction::Speed(m),
-                        ButtonLook::SEGMENT,
-                        Node {
-                            min_width: px(44),
-                            padding: UiRect::horizontal(px(8)),
-                            ..row_node(40.0)
-                        },
+                for m in SPEEDS {
+                    g.spawn((
+                        folds(Fold::Speeds),
+                        button_base(
+                            UiAction::Speed(m),
+                            ButtonLook::SEGMENT,
+                            Node {
+                                min_width: px(44),
+                                padding: UiRect::horizontal(px(8)),
+                                ..row_node(40.0)
+                            },
+                        ),
                     ))
                     .with_children(|b| {
                         b.spawn(heading(
@@ -508,6 +578,24 @@ fn spawn_hud(
                         ));
                     });
                 }
+                g.spawn((
+                    Folds {
+                        at: Fold::Speeds,
+                        shows: true,
+                    },
+                    button_base(
+                        UiAction::SpeedCycle,
+                        ButtonLook::SEGMENT,
+                        Node {
+                            min_width: px(44),
+                            padding: UiRect::horizontal(px(8)),
+                            ..row_node(40.0)
+                        },
+                    ),
+                ))
+                .with_children(|b| {
+                    b.spawn((SpeedCycleText, heading("", 14.0, INK)));
+                });
             });
             group(r, |g| {
                 tool_button(
@@ -526,7 +614,7 @@ fn spawn_hud(
                     b.spawn(icons.node(Icon::Cutaway, 18.0, INK));
                     b.spawn((
                         CutawayText,
-                        Compact::Label,
+                        folds(Fold::Labels),
                         text(t("btn-cutaway"), 14.0, INK),
                     ));
                 });
@@ -537,21 +625,24 @@ fn spawn_hud(
                     Icon::Codex,
                     Some(t("hud-codex")),
                 );
-                tool_button(g, &icons, UiAction::HideHud, Icon::EyeOff, None);
-                tool_button(
+                let hide = tool_button(g, &icons, UiAction::HideHud, Icon::EyeOff, None);
+                let photo = tool_button(
                     g,
                     &icons,
                     crate::photo::PhotoAction::Enter,
                     Icon::Camera,
                     None,
                 );
-                tool_button(
+                let stats = tool_button(
                     g,
                     &icons,
                     super::stats::StatsAction::Open,
                     Icon::Chart,
                     None,
                 );
+                g.commands().entity(hide).insert(folds(Fold::Extras));
+                g.commands().entity(photo).insert(folds(Fold::Extras));
+                g.commands().entity(stats).insert(folds(Fold::Stats));
                 tool_button(
                     g,
                     &icons,
@@ -973,39 +1064,50 @@ fn power_tile(
 // Keeping it current
 // ---------------------------------------------------------------------------------------
 
-/// The top bar's time line, such as "Spring, year 3 · Waning moon".
-fn season_line(season: Season, year: u32, moon: sim::MoonPhase) -> String {
-    let moon = t(match moon {
+/// The speeds the top bar offers, and the cycle button steps through.
+pub const SPEEDS: [f32; 4] = [1.0, 3.0, 10.0, 30.0];
+
+/// The top bar's season, such as "Spring, year 3".
+fn season_text(season: Season, year: u32) -> String {
+    tf(
+        "top-season",
+        &targs! { "season" => i18n::season(season), "year" => year as i64 },
+    )
+}
+
+/// The top bar's moon, such as "Waning moon".
+fn moon_text(moon: sim::MoonPhase) -> String {
+    t(match moon {
         sim::MoonPhase::New => "moon-new",
         sim::MoonPhase::Waxing => "moon-waxing",
         sim::MoonPhase::Full => "moon-full",
         sim::MoonPhase::Waning => "moon-waning",
-    });
-    tf(
-        "top-season",
-        &targs! { "season" => i18n::season(season), "year" => year as i64 },
-    ) + " · "
-        + &moon
+    })
 }
 
-/// The year the time line is sized for. Later years still show, and widen the line.
+/// The year the season text is sized for. Later years still show, and widen the chip.
 const SEASON_SIZE_YEAR: u32 = 999;
 
-/// Every time line the top bar can show (at a three-digit year), to size its cell.
-fn season_line_sizes() -> Vec<String> {
-    use sim::MoonPhase::*;
-    let mut lines = Vec::new();
-    for season in [
+/// Every season text the top bar can show (at a three-digit year), to size its cell.
+fn season_sizes() -> Vec<String> {
+    [
         Season::Spring,
         Season::Summer,
         Season::Autumn,
         Season::Winter,
-    ] {
-        for moon in [New, Waxing, Full, Waning] {
-            lines.push(season_line(season, SEASON_SIZE_YEAR, moon));
-        }
-    }
-    lines
+    ]
+    .into_iter()
+    .map(|s| season_text(s, SEASON_SIZE_YEAR))
+    .collect()
+}
+
+/// Every moon text, to size its cell.
+fn moon_sizes() -> Vec<String> {
+    use sim::MoonPhase::*;
+    [New, Waxing, Full, Waning]
+        .into_iter()
+        .map(moon_text)
+        .collect()
 }
 
 fn set_text(t: &mut Text, s: String) {
@@ -1051,6 +1153,8 @@ fn update_status(
         Query<&mut Text, With<SettledText>>,
         Query<&mut Text, With<SettledSub>>,
         Query<&mut Text, With<CutawayText>>,
+        Query<&mut Text, With<MoonText>>,
+        Query<&mut Text, With<SpeedCycleText>>,
     )>,
     mut spent: Query<(&mut Node, &Children), (With<GlorySpent>, Without<SeasonFill>)>,
     mut spent_text: Query<
@@ -1062,6 +1166,8 @@ fn update_status(
             Without<SettledText>,
             Without<SettledSub>,
             Without<CutawayText>,
+            Without<MoonText>,
+            Without<SpeedCycleText>,
         ),
     >,
     mut fill: Query<&mut Node, (With<SeasonFill>, Without<GlorySpent>)>,
@@ -1084,7 +1190,19 @@ fn update_status(
         );
     }
     for mut t in texts.p2().iter_mut() {
-        set_text(&mut t, season_line(s.season(), s.year(), s.moon_phase()));
+        set_text(&mut t, season_text(s.season(), s.year()));
+    }
+    for mut t in texts.p6().iter_mut() {
+        set_text(&mut t, moon_text(s.moon_phase()));
+    }
+    // The cycle button shows the speed it runs at (or would run at, unpaused).
+    let shown = if speed.multiplier > 0.0 {
+        speed.multiplier
+    } else {
+        speed.last
+    };
+    for mut t in texts.p7().iter_mut() {
+        set_text(&mut t, tf("speed-mult", &targs! { "mult" => shown as f64 }));
     }
     let count = |f: fn(&SpeciesState) -> bool| s.rules.iter().filter(|r| f(&r.state)).count();
     let settled = count(|st| *st == SpeciesState::Established);
@@ -1870,32 +1988,90 @@ fn toasts(
     });
 }
 
-/// Below these widths (in interface pixels) the top bar drops tool labels, then the species
-/// chip's second line, then the species chip, so every button stays on screen.
-const LABELS_FROM_W: f32 = 1450.0;
-const SUBLINE_FROM_W: f32 = 1300.0;
-const CHIP_FROM_W: f32 = 1250.0;
+/// How far the top bar is folded, and when it last changed.
+#[derive(Default)]
+struct BarFold {
+    level: u8,
+    /// Frames to wait for the last change to be laid out before measuring again.
+    settle: u8,
+    /// The window's size in interface pixels when last measured: a new size starts over.
+    room: Vec2,
+}
 
-fn compact_top_bar(
+/// Fold the top bar one step at a time while its parts are wider than the bar, so every
+/// button stays on screen whatever the screen width, interface size and language. It starts
+/// unfolded again whenever the window or interface size changes or the HUD is rebuilt.
+#[allow(clippy::type_complexity)]
+fn fit_top_bar(
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
     scale: Res<UiScale>,
-    mut q: Query<(&Compact, &mut Node)>,
+    bar: Query<(&ComputedNode, &Children, Ref<TopBar>)>,
+    mut nodes: ParamSet<(
+        Query<(&ComputedNode, &Node), Without<TopGap>>,
+        Query<(&Folds, &mut Node)>,
+        Query<&mut Node, With<SeasonLine>>,
+    )>,
+    mut state: Local<BarFold>,
 ) {
     let Ok(w) = windows.single() else { return };
-    let width = w.width() / scale.0.max(0.1);
-    for (c, mut node) in &mut q {
-        let from = match c {
-            Compact::Label => LABELS_FROM_W,
-            Compact::SubLine => SUBLINE_FROM_W,
-            Compact::Chip => CHIP_FROM_W,
-        };
-        let d = if width < from {
+    let Ok((bar_node, kids, bar_ref)) = bar.single() else {
+        return;
+    };
+    let room = Vec2::new(w.width(), w.height()) / scale.0.max(0.1);
+    let mut level = state.level;
+    if bar_ref.is_added() || room != state.room {
+        state.room = room;
+        level = 0;
+        state.settle = 2;
+    } else if state.settle > 0 {
+        state.settle -= 1;
+    } else if level < Fold::LAST {
+        // Content width: every shown part of the bar and the gaps between them.
+        let mut width = 0.0;
+        let mut shown = 0;
+        let parts = nodes.p0();
+        for k in kids.iter() {
+            let Ok((c, n)) = parts.get(k) else {
+                continue;
+            };
+            if n.display == Display::None {
+                continue;
+            }
+            width += c.size().x;
+            shown += 1;
+        }
+        let gap = 10.0 / bar_node.inverse_scale_factor();
+        width += gap * (shown.max(1) - 1) as f32;
+        if width > bar_node.size().x + 0.5 {
+            level += 1;
+            state.settle = 2;
+        }
+    }
+    state.level = level;
+    for (f, mut node) in nodes.p1().iter_mut() {
+        let folded = level >= f.at as u8;
+        let d = if folded != f.shows {
             Display::None
         } else {
             Display::Flex
         };
         if node.display != d {
             node.display = d;
+        }
+    }
+    let dir = if level >= Fold::Season as u8 {
+        FlexDirection::Column
+    } else {
+        FlexDirection::Row
+    };
+    for mut node in nodes.p2().iter_mut() {
+        if node.flex_direction != dir {
+            node.flex_direction = dir;
+            node.align_items = if dir == FlexDirection::Column {
+                AlignItems::Start
+            } else {
+                AlignItems::Center
+            };
         }
     }
 }

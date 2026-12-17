@@ -120,7 +120,9 @@ impl Lesson {
         match self {
             Lesson::FoodChain => matches!(action, UiAction::OpenCodex),
             Lesson::Seed => matches!(action, UiAction::Power(Power::SeedWaters)),
-            Lesson::Speed => matches!(action, UiAction::Speed(m) if *m >= 3.0),
+            Lesson::Speed => {
+                matches!(action, UiAction::Speed(m) if *m >= 3.0) || *action == UiAction::SpeedCycle
+            }
             Lesson::Settle => matches!(action, UiAction::Power(Power::StirCurrents)),
             _ => false,
         }

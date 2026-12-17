@@ -28,7 +28,8 @@ impl Plugin for GameMenuPlugin {
                     .run_if(in_state(AppState::Playing)),
             )
             .add_systems(OnExit(AppState::Playing), close_on_exit)
-            .add_observer(on_game_menu_activate);
+            .add_observer(on_game_menu_activate)
+            .add_observer(close_after);
     }
 }
 
@@ -109,6 +110,16 @@ fn close_on_exit(
     *menu = GameMenu::default();
     for e in &roots {
         commands.entity(e).despawn();
+    }
+}
+
+/// A menu button that does its job elsewhere (photo mode, hiding the HUD) and closes the menu.
+#[derive(Component)]
+struct ClosesMenu;
+
+fn close_after(ev: On<Activate>, q: Query<(), With<ClosesMenu>>, mut menu: ResMut<GameMenu>) {
+    if q.contains(ev.entity) {
+        menu.open = false;
     }
 }
 
@@ -224,8 +235,12 @@ fn rebuild(
         ))
         .with_children(|o| {
             o.spawn((
+                // Scrolls when the screen is too short for it (a phone on its side).
+                bevy::ui_widgets::ScrollArea,
                 Node {
                     width: px(520),
+                    max_height: percent(100),
+                    overflow: Overflow::scroll_y(),
                     flex_direction: FlexDirection::Column,
                     row_gap: px(12),
                     padding: UiRect::all(px(24)),
@@ -293,6 +308,24 @@ fn rebuild(
                 .with_children(|b| {
                     b.spawn(icons.node(Icon::Chart, 18.0, INK));
                     b.spawn(text(t("stats-open"), 15.0, INK));
+                });
+                // Photo mode and hiding the HUD are also top bar buttons, but a narrow screen
+                // folds those away (see `hud::fit_top_bar`).
+                p.spawn((
+                    ClosesMenu,
+                    button_base(crate::photo::PhotoAction::Enter, outline, wide()),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::Camera, 18.0, INK));
+                    b.spawn(text(t("action-photo-mode"), 15.0, INK));
+                });
+                p.spawn((
+                    ClosesMenu,
+                    button_base(super::UiAction::HideHud, outline, wide()),
+                ))
+                .with_children(|b| {
+                    b.spawn(icons.node(Icon::EyeOff, 18.0, INK));
+                    b.spawn(text(t("action-hide-hud"), 15.0, INK));
                 });
                 p.spawn(button_base(
                     super::gazette::GazetteAction::Open(None),

@@ -17,6 +17,8 @@
 //! - `SEA_KEEPER_HIDE_UI=1` hides the HUD.
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
+//! - `SEA_KEEPER_GAME_MENU=1` opens the in-game menu.
+//! - `SEA_KEEPER_CHALLENGE_OPEN=1` unfolds the challenge card's description (short screens).
 //! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
 //! - `SEA_KEEPER_PICK=id` picks that species and opens it in the drawer.
@@ -147,8 +149,18 @@ fn prepare(
     mut settings_screen: ResMut<crate::settings::SettingsScreen>,
     mut captions: ResMut<crate::access::Captions>,
     mut targeting: ResMut<crate::ui::Targeting>,
-    (mut selection, mut ui): (ResMut<crate::view::Selection>, ResMut<crate::ui::UiState>),
+    (mut selection, mut ui, mut game_menu): (
+        ResMut<crate::view::Selection>,
+        ResMut<crate::ui::UiState>,
+        ResMut<crate::ui::GameMenu>,
+    ),
 ) {
+    if crate::appenv::var("GAME_MENU").is_ok() {
+        game_menu.open = true;
+    }
+    if crate::appenv::var("CHALLENGE_OPEN").is_ok() {
+        ui.challenge_open = true;
+    }
     // `SETTINGS=access`, `audio` or `mods` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
         settings_screen.open = true;
