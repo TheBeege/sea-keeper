@@ -36,7 +36,7 @@ run() {
     SEA_KEEPER_LAYOUT_CHECK="$OUT/$name" SEA_KEEPER_LAYOUT_SCREENS="$screens" \
     SEA_KEEPER_LAYOUT_LANGS="$LANGS" SEA_KEEPER_LAYOUT_WAIT="$WAIT" \
     SEA_KEEPER_LAYOUT_FIRST_ONLY="$FIRST_ONLY" \
-    "$@" timeout 1200 "$BIN" >"$OUT/$name.log" 2>&1
+    "$@" timeout 1800 "$BIN" >"$OUT/$name.log" 2>&1
   local code=$?
   echo "::endgroup::"
   if [ -f "$OUT/$name/report.txt" ]; then

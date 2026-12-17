@@ -1,6 +1,7 @@
 //! The codex: every species of a branch laid out by tier, coloured by how it is doing, with
 //! what the picked species eats and what eats it lit up.
 
+use super::layout::{Screen, scroll_y};
 use super::theme::*;
 use super::{HudRoot, UiAction, UiState};
 use crate::AppState;
@@ -9,7 +10,6 @@ use crate::sim_plugin::SimRes;
 use crate::targs;
 use crate::view::Selection;
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
 use sim::{Branch, SpeciesState};
 use std::hash::{Hash, Hasher};
 
@@ -47,11 +47,6 @@ fn state_code(st: SpeciesState) -> u8 {
     }
 }
 
-/// Below this height (in interface pixels, such as a phone on its side) the codex tightens up:
-/// a one-line header with icon buttons, one sideways-scrolling row of tabs, and the endgames,
-/// legend, and tiers scrolling together as one page. Matches the settings screen's cut-off.
-const SHORT_H: f32 = 700.0;
-
 /// The codex's main scrolling page; its scroll survives rebuilds on the same tab.
 #[derive(Component)]
 struct CodexScroll;
@@ -75,9 +70,8 @@ fn update_codex(
     root: Query<Entity, With<CodexRoot>>,
     hud: Query<(), With<HudRoot>>,
     profile: Res<crate::profile::Profile>,
-    (windows, ui_scale, pages, details, tab_rows, scrolls): (
-        Query<&Window, With<bevy::window::PrimaryWindow>>,
-        Res<UiScale>,
+    (screen, pages, details, tab_rows, scrolls): (
+        Res<Screen>,
         Query<&ScrollPosition, With<CodexScroll>>,
         Query<&ScrollPosition, (With<DetailScroll>, Without<CodexScroll>)>,
         Query<&ChildOf, With<CodexTabs>>,
@@ -95,10 +89,10 @@ fn update_codex(
     if hud.is_empty() {
         return;
     }
-    let short = windows
-        .single()
-        .map(|w| w.height() / ui_scale.0.max(0.1) < SHORT_H)
-        .unwrap_or(false);
+    // On a short screen (a phone on its side) the codex tightens up: a one-line header with
+    // icon buttons, one sideways-scrolling row of tabs, and the endgames, legend, and tiers
+    // scrolling together as one page.
+    let short = screen.short;
     let s = &sim.0;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for r in &s.rules {
@@ -184,17 +178,14 @@ fn update_codex(
                 // the tiers, so the species get the whole height.
                 let page = (
                     CodexScroll,
-                    ScrollArea,
-                    ScrollPosition(page_scroll),
-                    Node {
+                    scroll_y(Node {
                         flex_grow: 1.0,
-                        min_height: px(0),
                         flex_direction: FlexDirection::Column,
                         row_gap: px(if short { 10 } else { 12 }),
                         padding: UiRect::right(px(6)),
-                        overflow: Overflow::scroll_y(),
                         ..default()
-                    },
+                    }),
+                    ScrollPosition(page_scroll),
                 );
                 if ui.codex_pranks {
                     p.spawn(page)
@@ -221,17 +212,15 @@ fn update_codex(
                     });
                     body.spawn((
                         DetailScroll,
-                        ScrollArea,
-                        ScrollPosition(detail_scroll),
-                        Node {
+                        scroll_y(Node {
                             width: px(if short { 300 } else { 340 }),
                             flex_shrink: 0.0,
                             flex_direction: FlexDirection::Column,
                             row_gap: px(10),
                             padding: UiRect::all(px(if short { 10 } else { 14 })),
-                            overflow: Overflow::scroll_y(),
                             ..panel_node(14.0)
-                        },
+                        }),
+                        ScrollPosition(detail_scroll),
                         BackgroundColor(CARD),
                         BorderColor::all(LINE),
                     ))

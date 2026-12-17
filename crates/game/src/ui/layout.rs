@@ -118,9 +118,13 @@ mod tests {
     }
 
     #[test]
-    fn phone_on_its_side_is_short_and_narrow() {
-        // A Pixel 6 is 914 x 411 logical pixels; phones get the smallest interface scale, 0.7.
+    fn phones_on_their_side_are_short() {
+        // Phones get the smallest interface scale, 0.7. A Pixel 6 is 914 x 411 logical
+        // pixels: short, but just wide enough for both side panels.
         let s = Screen::of(Vec2::new(914.0, 411.0) / 0.7);
+        assert!(s.short && !s.narrow);
+        // An iPhone 15, 852 x 393: short and narrow, so the side panels start folded.
+        let s = Screen::of(Vec2::new(852.0, 393.0) / 0.7);
         assert!(s.short && s.narrow);
     }
 

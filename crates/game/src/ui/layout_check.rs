@@ -300,6 +300,17 @@ impl Kind {
     }
 }
 
+/// Is the text wider than its box, or (right-to-left text, which can lay out past the box's
+/// start) does any letter sit outside it?
+fn text_spills(t: &TextLayoutInfo, node: &ComputedNode) -> bool {
+    let slack = TEXT_SLACK / node.inverse_scale_factor();
+    let width = node.content_box().width();
+    t.size.x > width + slack
+        || t.glyphs
+            .iter()
+            .any(|g| g.position.x < -slack || g.position.x > width + slack)
+}
+
 /// The node's bounding box on screen (physical pixels).
 fn rect_of(node: &ComputedNode, tf: &UiGlobalTransform) -> Rect {
     let h = node.size() / 2.0;
@@ -424,8 +435,8 @@ fn find_problems(world: &mut World) -> Vec<String> {
             Some(Kind::CutOff)
         } else if let Some(t) = text
             && nearest[0].is_none()
-            && t.size.x > node.content_box().width() + TEXT_SLACK / node.inverse_scale_factor()
             && style.overflow.x == OverflowAxis::Visible
+            && text_spills(t, node)
         {
             Some(Kind::TextSpills)
         } else {
