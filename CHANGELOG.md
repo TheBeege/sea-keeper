@@ -19,7 +19,7 @@ A small patch for phones and for dead zone warnings.
 
 ### Fixed
 - Dead zones only form under a dying bloom with animals below it to suffocate, so you no
-  longer get warnings (and Stir the Waters hints) over empty shallow corners or bare vent
+  longer get warnings (and hints to Stir the currents) over empty shallow corners or bare vent
   floors.
 - Needs bubbles for twilight species no longer sit over shallow water they can't live in.
 
