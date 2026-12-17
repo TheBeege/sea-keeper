@@ -53,6 +53,24 @@ pub(crate) const QUIET: Color = theme::QUIET;
 #[derive(Resource, Default)]
 pub struct Targeting(pub Option<Power>);
 
+/// On a touch screen a tap on the sea places the aimed power here instead of casting it; the
+/// confirm button beside it casts it. Only counts while that power is still being aimed.
+#[derive(Resource, Default, Debug, Clone, Copy, PartialEq)]
+pub struct Placed {
+    pub at: Option<(Power, usize)>,
+    /// The confirm button was pressed: cast it this frame.
+    pub confirm: bool,
+}
+
+impl Placed {
+    /// The zone the aimed power is placed on, if it is placed.
+    pub fn col(&self, targeting: &Targeting) -> Option<usize> {
+        self.at
+            .filter(|(p, _)| targeting.0 == Some(*p))
+            .map(|(_, c)| c)
+    }
+}
+
 /// Is the cursor over the interface (so the 3D world should ignore it)?
 #[derive(Resource, Default)]
 pub struct UiHover(pub bool);
@@ -140,6 +158,10 @@ pub enum UiAction {
     CloseTriumph,
     OpenAchievements,
     CloseAchievements,
+    /// Use the power placed on the sea (touch).
+    CastPlaced,
+    /// Stop aiming the placed power (touch).
+    CancelPlaced,
     /// Resume after a key moment.
     CarryOn,
     /// Open the key moment settings.
@@ -151,6 +173,7 @@ pub struct UiPlugin;
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Targeting>()
+            .init_resource::<Placed>()
             .init_resource::<UiHover>()
             .init_resource::<UiState>()
             .init_resource::<theme::Icons>()
@@ -158,8 +181,13 @@ impl Plugin for UiPlugin {
             .add_systems(Update, (button_colors, clear_species_overlay))
             .add_systems(
                 Update,
-                (power_keys, world_click).run_if(in_state(AppState::Playing)),
+                (power_keys, world_click, drag_placed)
+                    .chain()
+                    .run_if(in_state(AppState::Playing)),
             )
+            .add_systems(OnExit(AppState::Playing), |mut p: ResMut<Placed>| {
+                *p = Placed::default();
+            })
             .add_observer(on_activate)
             .add_plugins((
                 menu::MenuPlugin,
@@ -378,6 +406,7 @@ fn on_activate(
     sim: Option<Res<SimRes>>,
     mut party: ResMut<crate::profile::Celebration>,
     mut ach_open: ResMut<achievements::AchievementsOpen>,
+    mut placed: ResMut<Placed>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
@@ -392,6 +421,11 @@ fn on_activate(
             } else {
                 Some(p)
             };
+        }
+        UiAction::CastPlaced => placed.confirm = true,
+        UiAction::CancelPlaced => {
+            targeting.0 = None;
+            *placed = Placed::default();
         }
         UiAction::LayersMenu => ui.layers_menu = !ui.layers_menu,
         UiAction::SetOverlay(o) => {
@@ -512,7 +546,8 @@ fn power_keys(
     }
 }
 
-/// Click the sea: use the aimed power right away, or pick the zone.
+/// Click the sea: use the aimed power right away, or pick the zone. On a touch screen a tap
+/// places the aimed power instead, and the confirm button uses it.
 #[allow(clippy::too_many_arguments)]
 fn world_click(
     controls: Controls,
@@ -526,12 +561,44 @@ fn world_click(
     mut fx: ResMut<hud::PowerFx>,
     mut worker: ResMut<SimWorker>,
     hidden: Res<hide::HudHidden>,
+    mut placed: ResMut<Placed>,
     (mut flash, mut overlay, time): (
         ResMut<crate::power_area::LayerFlash>,
         ResMut<crate::view::Overlay>,
         Res<Time>,
     ),
 ) {
+    if targeting.0.is_none() && placed.at.is_some() {
+        *placed = Placed::default();
+    }
+    let mut cast = |power: Power, col: usize, sim: &mut SimRes, feed: &mut Feed| -> bool {
+        match sim.0.apply_now(Command { power, col }) {
+            Ok(()) => {
+                // The change was made here, not on the sim thread: send this state with the
+                // next batch and drop any batch still running on the old one.
+                worker.reset();
+                fx.fire(power, col, sim.0.power_def(power).cost);
+                flash.start(power, &mut overlay, time.elapsed_secs());
+                true
+            }
+            Err(e) => {
+                feed.warn(
+                    crate::i18n::t("cant-do-title"),
+                    crate::i18n::command_error(&e),
+                );
+                false
+            }
+        }
+    };
+    if std::mem::take(&mut placed.confirm) {
+        if let (Some(power), Some(col)) = (targeting.0, placed.col(&targeting))
+            && cast(power, col, &mut sim, &mut feed)
+        {
+            targeting.0 = None;
+            *placed = Placed::default();
+        }
+        return;
+    }
     if !controls.mouse_just_pressed(MouseButton::Left) || hover.0 || hidden.blocks_input() {
         return;
     }
@@ -539,28 +606,37 @@ fn world_click(
         return;
     };
     match targeting.0 {
-        Some(power) => match sim.0.apply_now(Command { power, col }) {
-            Ok(()) => {
-                // The change was made here, not on the sim thread: send this state with the
-                // next batch and drop any batch still running on the old one.
-                worker.reset();
-                fx.fire(power, col, sim.0.power_def(power).cost);
-                flash.start(power, &mut overlay, time.elapsed_secs());
-                if !controls.key_pressed(KeyCode::ShiftLeft)
-                    && !controls.key_pressed(KeyCode::ShiftRight)
-                {
-                    targeting.0 = None;
-                }
+        // Touch: place it (or move it here) and wait for the confirm button.
+        Some(power) if crate::touch::enabled() => placed.at = Some((power, col)),
+        Some(power) => {
+            if cast(power, col, &mut sim, &mut feed)
+                && !controls.key_pressed(KeyCode::ShiftLeft)
+                && !controls.key_pressed(KeyCode::ShiftRight)
+            {
+                targeting.0 = None;
             }
-            Err(e) => feed.warn(
-                crate::i18n::t("cant-do-title"),
-                crate::i18n::command_error(&e),
-            ),
-        },
+        }
         None => {
             selection.col = Some(col);
             ui.drawer_open = true;
             ui.drawer_tab = DrawerTab::Zone;
         }
+    }
+}
+
+/// A finger dragging the placed power moves it to the zone under the finger.
+fn drag_placed(
+    aim: Res<crate::touch::TouchAim>,
+    pointer: Res<Pointer>,
+    targeting: Res<Targeting>,
+    mut placed: ResMut<Placed>,
+) {
+    if !aim.dragging || placed.col(&targeting).is_none() {
+        return;
+    }
+    if let (Some(power), Some(col)) = (targeting.0, pointer.hovered_col)
+        && placed.at != Some((power, col))
+    {
+        placed.at = Some((power, col));
     }
 }
