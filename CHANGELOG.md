@@ -6,6 +6,10 @@ files or balance.
 
 ## [Unreleased]
 
+### Fixed
+- On phones and tablets, tapping a map layer in the Layers menu switches it on again. A tap
+  on the top bar or a menu no longer also picks the zone of sea underneath it.
+
 ## [0.5.0] - 2026-12-16
 
 The sea now needs Poseidon: an untended sea stops gaining life, trouble comes with a warning,
