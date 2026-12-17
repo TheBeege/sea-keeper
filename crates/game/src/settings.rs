@@ -1150,10 +1150,15 @@ fn on_settings_activate(
     mut settings: ResMut<Settings>,
     mut lang: ResMut<CurrentLang>,
     monitors: Query<&Monitor, With<PrimaryMonitor>>,
+    drag: Res<crate::ui::hscroll::HScrollDrag>,
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
     };
+    // The press began a drag of the tab row (on a short screen), not a click on a tab.
+    if drag.moved {
+        return;
+    }
     match *action {
         SettingsAction::Open => screen.open = true,
         SettingsAction::Close => screen.open = false,
@@ -1546,21 +1551,40 @@ fn rebuild_screen(
     telemetry: Res<crate::telemetry::Telemetry>,
     pads: Query<(&Gamepad, Option<&Name>)>,
     scrolls: Query<&ScrollPosition, With<BindingsScroll>>,
+    bodies: Query<&ScrollPosition, (With<BodyScroll>, Without<BindingsScroll>)>,
+    windows: Query<&Window, With<PrimaryWindow>>,
+    ui_scale: Res<UiScale>,
     mut pad_count: Local<usize>,
     mut last_view: Local<(Tab, bool)>,
+    mut was_short: Local<bool>,
 ) {
     let pads_changed = pads.iter().len() != *pad_count;
     *pad_count = pads.iter().len();
-    if !screen.is_changed() && !settings.is_changed() && !lang.is_changed() && !pads_changed {
+    let short = windows
+        .single()
+        .map(|w| w.height() / ui_scale.0.max(0.1) < SHORT_H)
+        .unwrap_or(false);
+    let short_changed = short != *was_short;
+    *was_short = short;
+    if !screen.is_changed()
+        && !settings.is_changed()
+        && !lang.is_changed()
+        && !pads_changed
+        && !short_changed
+    {
         return;
     }
     let pad_name = crate::gamepad::controller_name(&pads);
-    // Keep the bindings list where it was scrolled to, unless the page or view changed.
+    // Keep the page and the bindings list where they were scrolled to, unless the page or
+    // view changed (a setting changing rebuilds the whole screen).
     let view = (screen.tab, screen.pad_view);
-    let scroll = if view == *last_view {
-        scrolls.iter().next().map(|p| p.0).unwrap_or_default()
+    let (scroll, body_scroll) = if view == *last_view {
+        (
+            scrolls.iter().next().map(|p| p.0).unwrap_or_default(),
+            bodies.iter().next().map(|p| p.0).unwrap_or_default(),
+        )
     } else {
-        Vec2::ZERO
+        (Vec2::ZERO, Vec2::ZERO)
     };
     *last_view = view;
     for e in &roots {
@@ -1580,6 +1604,7 @@ fn rebuild_screen(
                 height: percent(100),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
+                padding: UiRect::all(px(if short { 6 } else { 16 })),
                 ..default()
             },
             // Dims the game and catches clicks meant for it.
@@ -1589,9 +1614,16 @@ fn rebuild_screen(
             root.spawn((
                 Node {
                     flex_direction: FlexDirection::Column,
-                    row_gap: px(10),
-                    padding: UiRect::all(px(24)),
+                    row_gap: px(if short { 4 } else { 10 }),
+                    padding: if short {
+                        UiRect::axes(px(24), px(10))
+                    } else {
+                        UiRect::all(px(24))
+                    },
                     width: px(PANEL_W),
+                    max_width: percent(100),
+                    // Never taller than the screen: the page in the middle scrolls instead.
+                    max_height: percent(100),
                     border_radius: BorderRadius::all(px(12)),
                     ..default()
                 },
@@ -1600,108 +1632,149 @@ fn rebuild_screen(
             .with_children(|panel| {
                 panel.spawn((
                     Text::new(text("settings-title")),
-                    font(30.0),
+                    font(if short { 22.0 } else { 30.0 }),
                     TextColor(INK),
-                ));
-                panel
-                    .spawn(Node {
-                        column_gap: px(8),
-                        row_gap: px(6),
-                        flex_wrap: FlexWrap::Wrap,
-                        margin: UiRect::bottom(px(6)),
+                    Node {
+                        flex_shrink: 0.0,
                         ..default()
-                    })
-                    .with_children(|tabs| {
+                    },
+                ));
+                if short {
+                    // One row of tabs that scrolls sideways, so the page keeps its height.
+                    let row = crate::ui::hscroll::spawn(panel, PANEL_W - 48.0, 8.0);
+                    panel.commands().entity(row).with_children(|tabs| {
                         for t in Tab::ALL {
-                            tabs.spawn(settings_button(
-                                SettingsAction::Tab(t),
-                                text(t.text_id()),
-                                112.0,
-                            ));
+                            // As wide as its name, on one line, since the row can scroll.
+                            tabs.spawn(tab_button(t)).insert(Node {
+                                min_width: px(112),
+                                min_height: px(30),
+                                flex_shrink: 0.0,
+                                padding: UiRect::axes(px(10), px(3)),
+                                justify_content: JustifyContent::Center,
+                                align_items: AlignItems::Center,
+                                border_radius: BorderRadius::all(px(8)),
+                                ..default()
+                            });
                         }
                     });
+                } else {
+                    panel
+                        .spawn(Node {
+                            column_gap: px(8),
+                            row_gap: px(6),
+                            flex_wrap: FlexWrap::Wrap,
+                            flex_shrink: 0.0,
+                            margin: UiRect::bottom(px(6)),
+                            ..default()
+                        })
+                        .with_children(|tabs| {
+                            for t in Tab::ALL {
+                                tabs.spawn(tab_button(t));
+                            }
+                        });
+                }
+                // The page itself scrolls when it is taller than the room left for it. The
+                // rows sit in an inner column that keeps its full height, so they never squash.
+                let scroller = (
+                    BodyScroll,
+                    bevy::ui_widgets::ScrollArea,
+                    ScrollPosition(body_scroll),
+                    Node {
+                        flex_direction: FlexDirection::Column,
+                        min_height: if short { px(0) } else { px(430) },
+                        flex_shrink: 1.0,
+                        overflow: Overflow::scroll_y(),
+                        ..default()
+                    },
+                );
                 let body = Node {
                     flex_direction: FlexDirection::Column,
                     row_gap: px(4),
-                    min_height: px(430),
+                    flex_shrink: 0.0,
+                    padding: UiRect::right(px(6)),
                     ..default()
                 };
-                panel.spawn(body).with_children(|b| match screen.tab {
-                    Tab::General => general_page(b, s, updates.as_deref()),
-                    Tab::Audio => {
-                        slider_row(
-                            b,
-                            "settings-audio-master",
-                            Slider::Master,
-                            percent_text(s.master_volume),
-                        );
-                        slider_row(
-                            b,
-                            "settings-audio-music",
-                            Slider::Music,
-                            percent_text(s.music_volume),
-                        );
-                        slider_row(
-                            b,
-                            "settings-audio-ambience",
-                            Slider::Ambience,
-                            percent_text(s.ambience_volume),
-                        );
-                        slider_row(
-                            b,
-                            "settings-audio-life",
-                            Slider::Life,
-                            percent_text(s.life_volume),
-                        );
-                        slider_row(
-                            b,
-                            "settings-audio-effects",
-                            Slider::Effects,
-                            percent_text(s.effects_volume),
-                        );
-                        toggle_row(b, "settings-audio-mute", Flag::Muted, s.muted);
-                        toggle_row(
-                            b,
-                            "settings-audio-background",
-                            Flag::MuteInBackground,
-                            s.mute_in_background,
-                        );
-                        note(b, "settings-audio-note");
-                    }
-                    Tab::Display => {
-                        choice_row(
-                            b,
-                            "settings-display-mode",
-                            Choice::DisplayMode,
-                            text(s.display_mode.text_id()),
-                        );
-                        choice_row(
-                            b,
-                            "settings-display-resolution",
-                            Choice::Resolution,
-                            format!("{} x {}", s.resolution.0, s.resolution.1),
-                        );
-                        toggle_row(b, "settings-display-vsync", Flag::Vsync, s.vsync);
-                        slider_row(
-                            b,
-                            "settings-display-ui-scale",
-                            Slider::UiScale,
-                            percent_text(s.ui_scale),
-                        );
-                        note(b, "settings-display-resolution-note");
-                    }
-                    Tab::Graphics => crate::graphics::graphics_page(b, s),
-                    Tab::Controls => controls_page(b, s, &screen, pad_name.clone(), scroll),
-                    Tab::Moments => moments_page(b, s),
-                    Tab::Access => access_page(b, s),
-                    Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
-                    Tab::Mods => crate::mods::mods_page(b, s),
+                panel.spawn(scroller).with_children(|page| {
+                    page.spawn(body).with_children(|b| match screen.tab {
+                        Tab::General => general_page(b, s, updates.as_deref()),
+                        Tab::Audio => {
+                            slider_row(
+                                b,
+                                "settings-audio-master",
+                                Slider::Master,
+                                percent_text(s.master_volume),
+                            );
+                            slider_row(
+                                b,
+                                "settings-audio-music",
+                                Slider::Music,
+                                percent_text(s.music_volume),
+                            );
+                            slider_row(
+                                b,
+                                "settings-audio-ambience",
+                                Slider::Ambience,
+                                percent_text(s.ambience_volume),
+                            );
+                            slider_row(
+                                b,
+                                "settings-audio-life",
+                                Slider::Life,
+                                percent_text(s.life_volume),
+                            );
+                            slider_row(
+                                b,
+                                "settings-audio-effects",
+                                Slider::Effects,
+                                percent_text(s.effects_volume),
+                            );
+                            toggle_row(b, "settings-audio-mute", Flag::Muted, s.muted);
+                            toggle_row(
+                                b,
+                                "settings-audio-background",
+                                Flag::MuteInBackground,
+                                s.mute_in_background,
+                            );
+                            note(b, "settings-audio-note");
+                        }
+                        Tab::Display => {
+                            choice_row(
+                                b,
+                                "settings-display-mode",
+                                Choice::DisplayMode,
+                                text(s.display_mode.text_id()),
+                            );
+                            choice_row(
+                                b,
+                                "settings-display-resolution",
+                                Choice::Resolution,
+                                format!("{} x {}", s.resolution.0, s.resolution.1),
+                            );
+                            toggle_row(b, "settings-display-vsync", Flag::Vsync, s.vsync);
+                            slider_row(
+                                b,
+                                "settings-display-ui-scale",
+                                Slider::UiScale,
+                                percent_text(s.ui_scale),
+                            );
+                            note(b, "settings-display-resolution-note");
+                        }
+                        Tab::Graphics => crate::graphics::graphics_page(b, s),
+                        Tab::Controls => {
+                            controls_page(b, s, &screen, pad_name.clone(), scroll, short)
+                        }
+                        Tab::Moments => moments_page(b, s),
+                        Tab::Access => access_page(b, s),
+                        Tab::Privacy => crate::telemetry::privacy_page(b, s, &telemetry.0),
+                        Tab::Mods => crate::mods::mods_page(b, s),
+                    });
                 });
                 panel
                     .spawn(Node {
                         column_gap: px(10),
                         justify_content: JustifyContent::FlexEnd,
-                        margin: UiRect::top(px(6)),
+                        flex_shrink: 0.0,
+                        margin: UiRect::top(px(if short { 2 } else { 6 })),
                         ..default()
                     })
                     .with_children(|f| {
@@ -1887,6 +1960,19 @@ fn access_page(b: &mut ChildSpawnerCommands, s: &Settings) {
 #[derive(Component)]
 struct BindingsScroll;
 
+/// The scrolling page under the tabs; its scroll survives rebuilds.
+#[derive(Component)]
+struct BodyScroll;
+
+/// Below this height (in interface pixels, such as a phone on its side) the screen tightens up:
+/// a smaller title, one sideways-scrolling row of tabs, and no inner scroll on the Controls page
+/// (the whole page scrolls instead). Matches the in-game left column's short-screen cut-off.
+const SHORT_H: f32 = 700.0;
+
+fn tab_button(t: Tab) -> impl Bundle {
+    settings_button(SettingsAction::Tab(t), text(t.text_id()), 112.0)
+}
+
 /// The Controls page: camera speeds, then keys, or controller options and buttons.
 fn controls_page(
     b: &mut ChildSpawnerCommands,
@@ -1894,6 +1980,7 @@ fn controls_page(
     screen: &SettingsScreen,
     pad_name: Option<String>,
     scroll: Vec2,
+    short: bool,
 ) {
     b.spawn(Node {
         column_gap: px(8),
@@ -1964,22 +2051,35 @@ fn controls_page(
         );
         toggle_row(b, "settings-camera-invert", Flag::Invert, s.invert_vertical);
     }
-    // Bindings in two columns, scrolling.
-    let height = if screen.pad_view { 200.0 } else { 236.0 };
-    b.spawn((
+    // Bindings in two columns, scrolling. On a short screen the whole page scrolls, so the
+    // list takes its full height rather than scrolling inside a scroll.
+    let height = if short {
+        Val::Auto
+    } else if screen.pad_view {
+        px(200)
+    } else {
+        px(236)
+    };
+    let mut list = b.spawn((
         BindingsScroll,
-        bevy::ui_widgets::ScrollArea,
-        ScrollPosition(scroll),
         Node {
             column_gap: px(24),
             margin: UiRect::top(px(8)),
-            height: px(height),
-            overflow: Overflow::scroll_y(),
+            height,
+            flex_shrink: 0.0,
+            overflow: if short {
+                Overflow::visible()
+            } else {
+                Overflow::scroll_y()
+            },
             align_items: AlignItems::FlexStart,
             ..default()
         },
-    ))
-    .with_children(|cols| {
+    ));
+    if !short {
+        list.insert((bevy::ui_widgets::ScrollArea, ScrollPosition(scroll)));
+    }
+    list.with_children(|cols| {
         // On the controller view, the actions a controller has buttons for come first.
         let mut order = Action::ALL.to_vec();
         if screen.pad_view {
