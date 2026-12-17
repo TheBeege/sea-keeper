@@ -6,6 +6,12 @@ files or balance.
 
 ## [Unreleased]
 
+### Fixed
+- Map layers show their colours on phones whose graphics chip drew nothing for them (seen on a
+  Galaxy S24 Ultra). The sea's haze now clears while a layer is on instead.
+- Dragging a scrolling panel (like Triton's log) keeps scrolling it when the finger slides off
+  the panel, instead of zooming the sea.
+
 ## [0.5.1] - 2026-12-17
 
 A touch-screen patch: powers are easier to aim on phones and tablets, and the interface fits

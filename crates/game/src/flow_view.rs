@@ -89,7 +89,6 @@ fn arrow_material(materials: &mut Assets<StandardMaterial>, c: Color) -> Handle<
     materials.add(StandardMaterial {
         base_color: c,
         unlit: true,
-        fog_enabled: false,
         alpha_mode: AlphaMode::Blend,
         ..default()
     })
