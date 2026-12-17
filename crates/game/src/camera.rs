@@ -156,7 +156,7 @@ fn orbit_controls(
         cam.yaw -= motion.delta.x * 0.005 * turn;
         cam.pitch = (cam.pitch + motion.delta.y * 0.004 * turn * invert).clamp(0.09, 1.55);
     }
-    if controls.active() && !over_ui && scroll.delta.y != 0.0 {
+    if controls.active() && !over_ui && !touch.panel_scroll && scroll.delta.y != 0.0 {
         let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
         cam.target_distance = None;

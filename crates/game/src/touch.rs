@@ -63,6 +63,8 @@ pub struct TouchCam {
     pub spin: f32,
     /// Two fingers sliding together, logical pixels (positive = down).
     pub tilt: f32,
+    /// A finger is scrolling a panel: the wheel events it sends are the panel's, never a zoom.
+    pub panel_scroll: bool,
 }
 
 impl Default for TouchCam {
@@ -73,6 +75,7 @@ impl Default for TouchCam {
             turn: 0.0,
             spin: 0.0,
             tilt: 0.0,
+            panel_scroll: false,
         }
     }
 }
@@ -225,6 +228,10 @@ pub struct TouchState {
     release_next: bool,
     /// Back was sent as Esc last frame; release it now.
     esc_down: bool,
+    /// Frames left in which wheel events from a panel scroll can still arrive. The wheel is
+    /// read a frame after touch writes it, by which time a lifted finger has moved the cursor
+    /// off the panel.
+    scroll_frames: u8,
 }
 
 /// Does a finger at this spot belong to the interface rather than the sea?
@@ -349,6 +356,10 @@ fn drive_touch(
     let Ok((window, mut win)) = windows.single_mut() else {
         return;
     };
+    if st.scroll_frames > 0 {
+        st.scroll_frames -= 1;
+        cam.panel_scroll = true;
+    }
     if st.release_next {
         fake.button(window, ButtonState::Released);
         st.release_next = false;
@@ -433,6 +444,8 @@ fn drive_touch(
                         }
                         // Natural scrolling: the content follows the finger.
                         fake.scroll(window, pos.y - last.y);
+                        st.scroll_frames = 2;
+                        cam.panel_scroll = true;
                     } else {
                         fake.move_to(&mut win, window, pos);
                     }
