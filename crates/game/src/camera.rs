@@ -66,7 +66,7 @@ pub fn bloom() -> Bloom {
 }
 
 fn spawn_camera(mut commands: Commands) {
-    commands.spawn((
+    let mut cam = commands.spawn((
         MainCamera,
         Camera3d::default(),
         Transform::from_xyz(0.0, 120.0, 220.0).looking_at(Vec3::ZERO, Vec3::Y),
@@ -87,6 +87,12 @@ fn spawn_camera(mut commands: Commands) {
             ..default()
         },
     ));
+    // GPU-driven (indirect) drawing loses every see-through mesh on some Android chips
+    // (Adreno 750: map layer tiles, flow arrows, tints all vanish; bevy_hanabi #548 sees
+    // the same on Adreno 740/830/840). Phones draw few enough meshes not to miss it.
+    if cfg!(target_os = "android") {
+        cam.insert(bevy::render::view::NoIndirectDrawing);
+    }
     commands.spawn((
         DirectionalLight {
             illuminance: 9000.0,
@@ -156,7 +162,7 @@ fn orbit_controls(
         cam.yaw -= motion.delta.x * 0.005 * turn;
         cam.pitch = (cam.pitch + motion.delta.y * 0.004 * turn * invert).clamp(0.09, 1.55);
     }
-    if controls.active() && !over_ui && scroll.delta.y != 0.0 {
+    if controls.active() && !over_ui && !touch.panel_scroll && scroll.delta.y != 0.0 {
         let factor = (1.0 - scroll.delta.y.clamp(-5.0, 5.0) * 0.1 * zoom).clamp(0.5, 1.5);
         cam.distance = (cam.distance * factor).clamp(12.0, max_distance(w, h));
         cam.target_distance = None;
