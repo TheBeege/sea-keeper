@@ -678,6 +678,9 @@ pub struct EventsConfig {
     /// A bloom needs this much dead matter sinking from it in a season to start a dead zone.
     #[serde(default)]
     pub dead_zone_min_detritus: f64,
+    /// Animal biomass below the sunlit band (in a 3x3 patch) a dead zone needs to threaten.
+    #[serde(default)]
+    pub dead_zone_min_animals: f64,
 }
 
 /// Everything the sim needs, loaded together.

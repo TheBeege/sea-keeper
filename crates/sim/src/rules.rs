@@ -178,7 +178,7 @@ impl Sim {
             };
             out.push(Waiting {
                 species: s,
-                col,
+                col: self.livable_near(s, col),
                 wait,
                 progress,
                 power: self.helping_power(s),
@@ -193,6 +193,28 @@ impl Sim {
             key(b).total_cmp(&key(a))
         });
         out
+    }
+
+    /// The column nearest `col` within the attraction patch where species `s` can live in
+    /// some band, so a bubble for twilight fish doesn't sit over a shallow shelf. `col` itself
+    /// if nothing in the patch fits right now.
+    fn livable_near(&self, s: usize, col: usize) -> usize {
+        let fits = |c: usize| {
+            (0..crate::world::SLOTS).any(|k| {
+                let cell = World::cell_index(c, k);
+                self.world.cells[cell].exists && self.suitable(cell, s)
+            })
+        };
+        if fits(col) {
+            return col;
+        }
+        let r = self.data.world.attraction_radius;
+        self.world
+            .within(col, r)
+            .into_iter()
+            .filter(|&(c, _)| fits(c))
+            .min_by_key(|&(_, d)| d)
+            .map_or(col, |(c, _)| c)
     }
 
     fn light_fed(&self, s: usize) -> bool {
@@ -710,6 +732,7 @@ impl Sim {
             (&mut lh.detritus, &self.stats.col_detritus),
             (&mut lh.sulfide, &self.stats.col_sulfide),
             (&mut lh.methane, &self.stats.col_methane),
+            (&mut lh.bloom, &self.stats.col_bloom),
         ] {
             hist[0] = std::mem::take(&mut hist[1]);
             hist[1] = now.clone();

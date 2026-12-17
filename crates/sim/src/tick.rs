@@ -697,6 +697,9 @@ impl Sim {
             self.world.cells[cell].detritus += waste;
             self.stats.detritus_produced += waste;
             self.stats.col_detritus[cell / SLOTS] += waste;
+            if cell % SLOTS == 0 {
+                self.stats.col_bloom[cell / SLOTS] += waste;
+            }
         }
         // Only eaten entries can have gone below zero; clamp them and reset the buffers.
         for &(_, _, food, src, _) in &asks {
@@ -782,6 +785,9 @@ impl Sim {
                 self.stats.natural_mortality[s] += natural;
                 self.stats.detritus_produced += dead;
                 self.stats.col_detritus[cell / SLOTS] += dead;
+                if cell % SLOTS == 0 {
+                    self.stats.col_bloom[cell / SLOTS] += dead;
+                }
             }
             let e = &mut self.world.cells[cell];
             let r = e.detritus * wc.remineralization;
