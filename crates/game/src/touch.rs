@@ -14,6 +14,9 @@
 //! - Holding a finger still on the interface counts how long it has rested there
 //!   ([`TouchHold`]): the power bar opens a tooltip after a long press, and a long press that
 //!   opened one lifts without clicking.
+//! - While a power is being aimed, a tap on the sea places it rather than casting it (see
+//!   [`TouchAim`]). A finger that lands on the placed area drags it instead of panning, and
+//!   the cast waits for the confirm button beside it.
 //! - The Android back button acts as Esc.
 //!
 //! Touch mode is on for Android and iOS. `SEA_KEEPER_TOUCH=1` turns it on elsewhere, for
@@ -75,6 +78,29 @@ impl TouchCam {
     }
 }
 
+/// A power placed on the sea, waiting for the confirm tap.
+#[derive(Resource, Default, Debug, Clone, Copy, PartialEq)]
+pub struct TouchAim {
+    /// Where the placed area is on screen (logical pixels) and its radius there. Written each
+    /// frame by the UI while a power is placed.
+    pub ghost: Option<(Vec2, f32)>,
+    /// A finger is dragging the placed area: the UI moves it to the zone under the cursor.
+    pub dragging: bool,
+}
+
+impl TouchAim {
+    /// Smallest grab radius, so a one-zone power is still easy to pick up.
+    const GRAB: f32 = 44.0;
+
+    /// Does a finger landing here pick up the placed area?
+    /// If so, the offset from the finger to the area's centre.
+    fn grab(&self, pos: Vec2) -> Option<Vec2> {
+        self.ghost
+            .filter(|(c, r)| c.distance(pos) <= r.max(Self::GRAB))
+            .map(|(c, _)| c - pos)
+    }
+}
+
 /// What the fingers are doing.
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 enum Gesture {
@@ -93,6 +119,9 @@ enum Gesture {
     Tap { id: u64, start: Vec2 },
     /// A finger dragging the sea.
     Pan { id: u64, last: Vec2 },
+    /// A finger dragging a placed power around. The cursor follows the finger, kept at the
+    /// area's centre so the area doesn't jump to where the finger landed.
+    Drag { id: u64, offset: Vec2 },
     /// Two fingers on the sea.
     Two {
         a: u64,
@@ -213,7 +242,8 @@ impl Plugin for TouchPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<TouchCam>()
             .init_resource::<TouchState>()
-            .init_resource::<TouchHold>();
+            .init_resource::<TouchHold>()
+            .init_resource::<TouchAim>();
         if !enabled() {
             return;
         }
@@ -238,6 +268,7 @@ fn drive_touch(
     mut st: ResMut<TouchState>,
     mut hold: ResMut<TouchHold>,
     mut cam: ResMut<TouchCam>,
+    mut aim: ResMut<TouchAim>,
     mut windows: Query<(Entity, &mut Window), With<PrimaryWindow>>,
     on_ui: OnUi,
     mut fake: Fake,
@@ -298,6 +329,10 @@ fn drive_touch(
                     }
                 } else if let Some(&(b, pb)) = down.get(1) {
                     two(id, pos, b, pb)
+                } else if let Some(offset) = aim.grab(pos) {
+                    aim.dragging = true;
+                    fake.move_to(&mut win, window, pos + offset);
+                    Gesture::Drag { id, offset }
                 } else {
                     Gesture::Tap { id, start: pos }
                 }
@@ -387,6 +422,31 @@ fn drive_touch(
                 }
             }
         }
+        Gesture::Drag { id, offset } => {
+            if let Some(&(b, pb)) = down.iter().find(|(i, _)| *i != id) {
+                // A second finger: stop dragging and pinch or turn instead.
+                aim.dragging = false;
+                match find(id) {
+                    Some(pa) => two(id, pa, b, pb),
+                    None => Gesture::Lift,
+                }
+            } else {
+                match find(id) {
+                    Some(pos) => {
+                        let at = pos + offset;
+                        if win.cursor_position() != Some(at) {
+                            fake.move_to(&mut win, window, at);
+                        }
+                        Gesture::Drag { id, offset }
+                    }
+                    None => {
+                        // Leave the placed area where the finger lifted, without a click.
+                        aim.dragging = false;
+                        Gesture::Idle
+                    }
+                }
+            }
+        }
         Gesture::Two {
             a,
             b,
@@ -464,6 +524,7 @@ mod tests {
             .init_resource::<TouchState>()
             .init_resource::<TouchCam>()
             .init_resource::<TouchHold>()
+            .init_resource::<TouchAim>()
             .init_resource::<Time>()
             .add_message::<WindowEvent>()
             .add_message::<CursorMoved>()
@@ -628,6 +689,41 @@ mod tests {
         assert_eq!(clicks(&app), vec![ButtonState::Released]);
         assert_eq!(cursor(&mut app), None);
         assert_eq!(*app.world().resource::<TouchHold>(), TouchHold::default());
+    }
+
+    #[test]
+    fn finger_on_a_placed_power_drags_it_without_clicking_or_panning() {
+        let mut app = touch_app(true);
+        app.world_mut().resource_mut::<TouchAim>().ghost = Some((Vec2::new(300.0, 200.0), 30.0));
+        // Lands inside the grab radius (44 px beats the 30 px area).
+        finger(&mut app, 1, TouchPhase::Started, 335.0, 200.0);
+        app.update();
+        assert!(app.world().resource::<TouchAim>().dragging);
+        // The cursor holds the area's centre, 35 px left of the finger.
+        assert_eq!(cursor(&mut app), Some(Vec2::new(300.0, 200.0)));
+        finger(&mut app, 1, TouchPhase::Moved, 400.0, 260.0);
+        app.update();
+        assert_eq!(cursor(&mut app), Some(Vec2::new(365.0, 260.0)));
+        finger(&mut app, 1, TouchPhase::Ended, 400.0, 260.0);
+        app.update();
+        app.update();
+        assert!(!app.world().resource::<TouchAim>().dragging);
+        assert!(clicks(&app).is_empty());
+        let cam = app.world_mut().resource_mut::<TouchCam>().take();
+        assert_eq!(cam.pan, Vec2::ZERO);
+    }
+
+    #[test]
+    fn finger_away_from_a_placed_power_still_pans() {
+        let mut app = touch_app(true);
+        app.world_mut().resource_mut::<TouchAim>().ghost = Some((Vec2::new(300.0, 200.0), 30.0));
+        finger(&mut app, 1, TouchPhase::Started, 500.0, 200.0);
+        app.update();
+        finger(&mut app, 1, TouchPhase::Moved, 540.0, 200.0);
+        app.update();
+        assert!(!app.world().resource::<TouchAim>().dragging);
+        let cam = app.world_mut().resource_mut::<TouchCam>().take();
+        assert_eq!(cam.pan, Vec2::new(40.0, 0.0));
     }
 
     #[test]

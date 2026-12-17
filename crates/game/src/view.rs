@@ -1426,6 +1426,7 @@ fn draw_highlights(
     pointer: Res<Pointer>,
     selection: Res<Selection>,
     targeting: Res<crate::ui::Targeting>,
+    placed: Res<crate::ui::Placed>,
     mut gizmos: Gizmos,
 ) {
     let world = &sim.0.world;
@@ -1441,7 +1442,14 @@ fn draw_highlights(
     if let Some(col) = selection.col {
         outline(col, 0, Color::srgb(1.0, 1.0, 1.0));
     }
-    if let Some(col) = pointer.hovered_col {
+    // On a touch screen the cursor is wherever the last finger was, so an aimed power shows
+    // only where it has been placed.
+    let aim_col = if crate::touch::enabled() && targeting.0.is_some() {
+        placed.col(&targeting)
+    } else {
+        pointer.hovered_col
+    };
+    if let Some(col) = aim_col {
         match targeting.0 {
             Some(power) => {
                 let r = sim.0.power_def(power).radius;

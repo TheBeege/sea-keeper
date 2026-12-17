@@ -48,7 +48,8 @@ impl Plugin for HudPlugin {
                     choose_bar_look,
                     power_tooltip,
                     power_plate.after(power_tooltip),
-                    aim_tooltip,
+                    place_bar,
+                    aim_tooltip.after(place_bar),
                     layers_menu,
                     legend,
                     toasts,
@@ -265,6 +266,11 @@ struct PlateStatus;
 struct PlateKey;
 #[derive(Component)]
 struct AimTip;
+/// Touch: the confirm and cancel buttons beside a placed power.
+#[derive(Component)]
+struct PlaceBar;
+#[derive(Component)]
+struct PlaceCost;
 /// The tooltip over a power button after the cursor rests on it.
 #[derive(Component)]
 struct PowerTip;
@@ -691,6 +697,58 @@ fn spawn_hud(
         BackgroundColor(PANEL_SOLID),
         BorderColor::all(alpha(GOLD, 0.5)),
     ));
+    // Touch: confirm or cancel a placed power, beside it on the sea.
+    commands
+        .spawn((
+            HudRoot,
+            PlaceBar,
+            BlocksWorld,
+            GlobalZIndex(41),
+            Node {
+                position_type: PositionType::Absolute,
+                width: px(PLACE_BAR_W),
+                height: px(PLACE_BAR_H),
+                column_gap: px(8),
+                display: Display::None,
+                ..default()
+            },
+        ))
+        .with_children(|bar| {
+            bar.spawn(button_base(
+                UiAction::CastPlaced,
+                ButtonLook::PRIMARY,
+                Node {
+                    flex_grow: 1.0,
+                    height: px(PLACE_BAR_H),
+                    padding: UiRect::horizontal(px(12)),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    column_gap: px(6),
+                    border_radius: BorderRadius::all(px(PLACE_BAR_H / 2.0)),
+                    ..default()
+                },
+            ))
+            .with_children(|b| {
+                b.spawn(icons.node(Icon::Check, 24.0, PANEL_SOLID));
+                b.spawn((PlaceCost, heading("", 16.0, PANEL_SOLID)));
+                b.spawn(icons.node(Icon::Glory, 16.0, PANEL_SOLID));
+            });
+            bar.spawn(button_base(
+                UiAction::CancelPlaced,
+                ButtonLook::CARD,
+                Node {
+                    width: px(PLACE_BAR_H),
+                    height: px(PLACE_BAR_H),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    border_radius: BorderRadius::all(px(PLACE_BAR_H / 2.0)),
+                    ..default()
+                },
+            ))
+            .with_children(|b| {
+                b.spawn(icons.node(Icon::Close, 20.0, INK));
+            });
+        });
     commands.spawn((
         HudRoot,
         LayersMenu,
@@ -1195,6 +1253,92 @@ fn update_powers(
     }
 }
 
+/// Size of the touch confirm bar, logical pixels.
+const PLACE_BAR_W: f32 = 168.0;
+const PLACE_BAR_H: f32 = 52.0;
+
+/// Touch: find where the placed power is on screen (for dragging it, see `touch::TouchAim`),
+/// and put the confirm bar beside it, on the side away from the aim tip.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn place_bar(
+    sim: Res<SimRes>,
+    targeting: Res<Targeting>,
+    placed: Res<super::Placed>,
+    mut aim: ResMut<crate::touch::TouchAim>,
+    windows: Query<&Window>,
+    cams: Query<(&Camera, &GlobalTransform), With<crate::camera::MainCamera>>,
+    ui_scale: Res<UiScale>,
+    mut bar: Query<&mut Node, With<PlaceBar>>,
+    mut cost: Query<&mut Text, With<PlaceCost>>,
+) {
+    let ghost = (|| {
+        let col = placed.col(&targeting)?;
+        let power = targeting.0?;
+        let window = windows.iter().next()?;
+        let (camera, cam_t) = cams.single().ok()?;
+        let w = &sim.0.world;
+        let c = col_center(w, col);
+        let floor = Vec3::new(c.x, depth_to_y(w.columns[col].depth), c.z);
+        // Viewport to window coordinates (they differ when the view is drawn smaller).
+        let to_window = |p: Vec3| -> Option<Vec2> {
+            let v = camera.world_to_viewport(cam_t, p).ok()?;
+            Some(match camera.logical_viewport_size() {
+                Some(view) if view.x > 0.0 && view.y > 0.0 => {
+                    v * Vec2::new(window.width(), window.height()) / view
+                }
+                _ => v,
+            })
+        };
+        let centre = to_window(floor)?;
+        let reach = crate::view::COL * (sim.0.power_def(power).radius as f32 + 0.5);
+        let r = [Vec3::X, Vec3::Z]
+            .into_iter()
+            .filter_map(|d| to_window(floor + d * reach))
+            .map(|p| p.distance(centre))
+            .fold(0.0, f32::max);
+        Some((centre, r, power))
+    })();
+    let want = ghost.map(|(c, r, _)| (c, r));
+    if aim.ghost != want {
+        aim.ghost = want;
+    }
+    let Ok(mut node) = bar.single_mut() else {
+        return;
+    };
+    let Some((centre, r, power)) = ghost else {
+        if node.display != Display::None {
+            node.display = Display::None;
+        }
+        return;
+    };
+    let k = ui_scale.0.max(0.1);
+    let win = windows
+        .iter()
+        .next()
+        .map(|w| Vec2::new(w.width(), w.height()))
+        .unwrap_or(Vec2::ZERO)
+        / k;
+    let p = centre / k;
+    let r = (r / k).min(win.x * 0.25);
+    // The aim tip opens to the right of the area unless that runs off screen (see
+    // aim_tooltip); the bar goes on the other side, kept on screen.
+    let tip_right = p.x + r + 340.0 <= win.x;
+    let left = if tip_right {
+        p.x - r - 12.0 - PLACE_BAR_W
+    } else {
+        p.x + r + 12.0
+    };
+    node.left = px(left.clamp(8.0, (win.x - 8.0 - PLACE_BAR_W).max(8.0)));
+    node.top = px((p.y - PLACE_BAR_H / 2.0).clamp(TOP, (win.y - BOTTOM - PLACE_BAR_H).max(TOP)));
+    node.display = Display::Flex;
+    if let Ok(mut text) = cost.single_mut() {
+        let want = format!("-{}", sim.0.power_cost(power).round() as i64);
+        if text.0 != want {
+            text.0 = want;
+        }
+    }
+}
+
 /// Follows the cursor: what the aimed power will do here, or what this zone is.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn aim_tooltip(
@@ -1210,17 +1354,30 @@ fn aim_tooltip(
     icons: Res<Icons>,
     mut tip: Query<(Entity, &mut Node, &mut BorderColor), With<AimTip>>,
     mut last: Local<Option<(Option<Power>, Option<usize>, bool, u64, bool)>>,
+    (placed, aim): (Res<super::Placed>, Res<crate::touch::TouchAim>),
 ) {
     let Ok((entity, mut node, mut border)) = tip.single_mut() else {
         return;
     };
-    let cursor = windows.iter().next().and_then(|w| w.cursor_position());
-    let (Some(cursor), Some(col)) = (cursor, pointer.hovered_col) else {
+    // Touch: an aimed power's tip sits beside where it is placed, not at the last finger.
+    let placing = crate::touch::enabled() && targeting.0.is_some();
+    let (cursor, col) = if placing {
+        (
+            aim.ghost.map(|(c, r)| c + Vec2::new(r, 0.0)),
+            placed.col(&targeting),
+        )
+    } else {
+        (
+            windows.iter().next().and_then(|w| w.cursor_position()),
+            pointer.hovered_col,
+        )
+    };
+    let (Some(cursor), Some(col)) = (cursor, col) else {
         node.display = Display::None;
         *last = None;
         return;
     };
-    if hover.0 || screen.open || ui.codex_open {
+    if (hover.0 && !placing) || screen.open || ui.codex_open {
         node.display = Display::None;
         *last = None;
         return;
@@ -1292,6 +1449,10 @@ fn aim_tooltip(
                 c.spawn(text(power_help(power), 13.0, BODY));
                 c.spawn(text(power_look_for(power), 12.0, TEAL_SOFT));
                 match reason {
+                    // Touch: the confirm button beside the area shows the cost.
+                    None if placing => {
+                        c.spawn(text(t("aim-place-touch"), 12.0, GREEN));
+                    }
                     None => {
                         c.spawn(Node {
                             column_gap: px(6),
@@ -1322,7 +1483,9 @@ fn aim_tooltip(
                         });
                     }
                 }
-                c.spawn(text(t("aim-cancel"), 11.0, QUIET));
+                if !placing {
+                    c.spawn(text(t("aim-cancel"), 11.0, QUIET));
+                }
             });
         }
         None => {
