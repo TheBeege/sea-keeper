@@ -2,13 +2,13 @@
 //! bars for the counting ones. Opens from the main menu and from the codex.
 
 use super::UiAction;
+use super::layout::scroll_y;
 use super::theme::*;
 use crate::achievements::Achievements;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::sim_plugin::{DataRes, SimRes};
 use crate::targs;
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
 use sim::achievements::{AchievementDef, AchievementKind};
 
 /// Is the achievements screen open?
@@ -166,17 +166,14 @@ fn update_screen(
                     6.0,
                 ));
                 p.spawn((
-                    ScrollArea,
-                    Node {
+                    scroll_y(Node {
                         flex_grow: 1.0,
-                        min_height: px(0),
                         flex_wrap: FlexWrap::Wrap,
                         align_content: AlignContent::FlexStart,
                         column_gap: px(12),
                         row_gap: px(12),
-                        overflow: Overflow::scroll_y(),
                         ..default()
-                    },
+                    }),
                 ))
                 .with_children(|grid| {
                     for def in &ach.defs {

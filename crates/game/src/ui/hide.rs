@@ -8,7 +8,6 @@
 //! A game also starts with both side panels folded when the screen is too narrow for them and
 //! a useful view of the sea (phones, small windows).
 
-use super::hud::{DRAWER_W, LEFT_W, SIDE};
 use super::theme::{INK, PANEL, text};
 use super::{HudRoot, UiAction, UiState};
 use crate::AppState;
@@ -17,12 +16,9 @@ use crate::settings::{Action, SettingsScreen};
 use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
-use bevy::window::PrimaryWindow;
 
 /// How long the "HUD hidden" hint stays up, in seconds.
 const HINT_SECS: f32 = 2.5;
-/// Width of sea to keep between the two panels before they start folded.
-const MIN_SEA_W: f32 = 480.0;
 
 #[derive(Resource, Default)]
 pub struct HudHidden {
@@ -84,14 +80,8 @@ fn reset(mut hidden: ResMut<HudHidden>) {
 }
 
 /// Fold both side panels when the screen can't fit them with some sea in between.
-fn fit_panels(
-    windows: Query<&Window, With<PrimaryWindow>>,
-    scale: Res<UiScale>,
-    mut ui: ResMut<UiState>,
-) {
-    let Ok(w) = windows.single() else { return };
-    let width = w.width() / scale.0.max(0.1);
-    if width < LEFT_W + DRAWER_W + 2.0 * SIDE + MIN_SEA_W {
+fn fit_panels(screen: Res<super::layout::Screen>, mut ui: ResMut<UiState>) {
+    if screen.narrow {
         ui.log_open = false;
         ui.drawer_open = false;
     }

@@ -93,3 +93,20 @@ jobs:
       - name: Game tests
         if: runner.os == 'Linux'
         run: cargo test -p sea-keeper
+      # Every screen at phone size (a Pixel 6 on its side), in every language: fails when
+      # anything runs off the screen or out of its box (crates/game/src/ui/layout_check.rs).
+      # Screens that are mostly numbers or art are checked in English only, to save time.
+      - name: Phone layout check
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libxkbcommon-x11-0
+          cargo build -p sea-keeper
+          FIRST_ONLY=worlds,challenges,credits,challenge,settings-display,settings-controls,settings-access,pranks,achievements \
+            tools/phone_layout_check.sh target/debug/sea-keeper target/phone-layout
+      - name: Phone layout screenshots
+        if: runner.os == 'Linux' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-layout
+          path: target/phone-layout
+          retention-days: 14

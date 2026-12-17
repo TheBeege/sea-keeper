@@ -3,6 +3,7 @@
 //! it, and a true fact). It folds away to a thin strip.
 
 use super::hud::{BOTTOM, DRAWER_W, SIDE, TOP};
+use super::layout::scroll_y;
 use super::theme::*;
 use super::{DrawerTab, HudRoot, UiAction, UiState, fly_to};
 use crate::AppState;
@@ -14,7 +15,6 @@ use crate::sim_plugin::SimRes;
 use crate::targs;
 use crate::view::Selection;
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
 use sim::{Band, Role, SLOTS, SpeciesState, World};
 
 pub struct DrawerPlugin;
@@ -76,11 +76,9 @@ fn spawn_drawer(
             ));
             d.spawn((
                 DrawerBody,
-                ScrollArea,
-                Node {
+                scroll_y(Node {
                     flex_direction: FlexDirection::Column,
                     flex_grow: 1.0,
-                    min_height: px(0),
                     row_gap: px(10),
                     padding: UiRect {
                         left: px(14),
@@ -88,9 +86,8 @@ fn spawn_drawer(
                         top: px(4),
                         bottom: px(14),
                     },
-                    overflow: Overflow::scroll_y(),
                     ..default()
-                },
+                }),
             ));
         });
 }

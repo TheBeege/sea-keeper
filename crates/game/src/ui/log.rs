@@ -3,6 +3,7 @@
 //! Like the drawer on the right, the column folds into a narrow strip.
 
 use super::hud::{BOTTOM, LEFT_W, SIDE, TOP, kind_color, kind_icon};
+use super::layout::{Screen, scroll_y};
 use super::theme::*;
 use super::{BlocksWorld, HudRoot, UiAction, UiState};
 use crate::AppState;
@@ -10,14 +11,12 @@ use crate::i18n::{self, CurrentLang, t, tf};
 use crate::sim_plugin::{Feed, LogKind, SimRes};
 use crate::targs;
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
 
 pub struct LogPlugin;
 
 impl Plugin for LogPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<ShortScreen>()
-            .add_systems(OnEnter(AppState::Playing), spawn_log)
+        app.add_systems(OnEnter(AppState::Playing), spawn_log)
             .add_systems(
                 Update,
                 spawn_log
@@ -26,13 +25,7 @@ impl Plugin for LogPlugin {
             )
             .add_systems(
                 Update,
-                (
-                    short_screen,
-                    update_challenge,
-                    update_log,
-                    fold_log,
-                    fit_short,
-                )
+                (update_challenge, update_log, fold_log, fit_short)
                     .chain()
                     .run_if(in_state(AppState::Playing)),
             );
@@ -68,31 +61,10 @@ struct ChallengeDetail;
 #[derive(Component)]
 struct ChallengeChevron;
 
-/// Below this height (in interface pixels, such as a phone on its side) the left column
-/// tightens up so the log has room: the challenge shows only its title and progress until
-/// tapped, and the filters fold into one chip that steps through them.
-const SHORT_H: f32 = 700.0;
-
-/// The screen is short (see `SHORT_H`).
-#[derive(Resource, Default, PartialEq)]
-pub struct ShortScreen(pub bool);
-
-fn short_screen(
-    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    scale: Res<UiScale>,
-    mut short: ResMut<ShortScreen>,
-) {
-    let Ok(w) = windows.single() else { return };
-    let now = ShortScreen(w.height() / scale.0.max(0.1) < SHORT_H);
-    if *short != now {
-        *short = now;
-    }
-}
-
 /// Show the short-screen parts of the column, or the roomy ones.
 #[allow(clippy::type_complexity)]
 fn fit_short(
-    short: Res<ShortScreen>,
+    screen: Res<Screen>,
     ui: Res<UiState>,
     mut nodes: ParamSet<(
         Query<&mut Node, With<FilterRow>>,
@@ -105,7 +77,7 @@ fn fit_short(
     mut label: Query<&mut Text, With<FilterCycleText>>,
     mut dot: Query<&mut BackgroundColor, With<FilterCycleDot>>,
 ) {
-    let short = short.0;
+    let short = screen.short;
     let show = |on: bool| if on { Display::Flex } else { Display::None };
     let set = |n: &mut Node, d: Display| {
         if n.display != d {
@@ -350,15 +322,12 @@ fn spawn_log(mut commands: Commands, old: Query<Entity, With<LogRoot>>, icons: R
                 });
                 p.spawn((
                     LogList,
-                    ScrollArea,
-                    Node {
+                    scroll_y(Node {
                         flex_direction: FlexDirection::Column,
                         flex_grow: 1.0,
-                        min_height: px(0),
                         row_gap: px(6),
-                        overflow: Overflow::scroll_y(),
                         ..default()
-                    },
+                    }),
                 ));
             });
         });
@@ -418,11 +387,11 @@ fn update_challenge(
     lang: Res<CurrentLang>,
     card: Query<Entity, With<ChallengeCard>>,
     added: Query<(), Added<ChallengeCard>>,
-    short: Res<ShortScreen>,
+    screen: Res<Screen>,
     ui: Res<UiState>,
     mut last: Local<Option<(usize, usize, usize, usize)>>,
 ) {
-    let (short, open) = (short.0, ui.challenge_open);
+    let (short, open) = (screen.short, ui.challenge_open);
     let shown = |on: bool| if on { Display::Flex } else { Display::None };
     let Ok(card) = card.single() else { return };
     let s = &sim.0;

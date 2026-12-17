@@ -702,7 +702,7 @@ impl Settings {
             // The app id on Wayland and WM_CLASS on X11: matches sea-keeper.desktop, so docks
             // show its icon for the running game.
             name: Some("sea-keeper".into()),
-            resolution: self.resolution.into(),
+            resolution: dev_window_size().unwrap_or(self.resolution).into(),
             mode: self.display_mode.window_mode(),
             present_mode: self.present_mode(),
             ..default()
@@ -871,6 +871,22 @@ impl Tab {
         Tab::Privacy,
         Tab::Mods,
     ];
+
+    /// The page a developer variable names (`SETTINGS=display`, see `devshot.rs`).
+    pub fn named(name: &str) -> Option<Tab> {
+        Some(match name {
+            "general" => Tab::General,
+            "audio" => Tab::Audio,
+            "display" => Tab::Display,
+            "graphics" => Tab::Graphics,
+            "controls" | "controls-pad" => Tab::Controls,
+            "moments" => Tab::Moments,
+            "access" => Tab::Access,
+            "privacy" => Tab::Privacy,
+            "mods" => Tab::Mods,
+            _ => return None,
+        })
+    }
 
     fn text_id(self) -> &'static str {
         match self {
@@ -1552,18 +1568,14 @@ fn rebuild_screen(
     pads: Query<(&Gamepad, Option<&Name>)>,
     scrolls: Query<&ScrollPosition, With<BindingsScroll>>,
     bodies: Query<&ScrollPosition, (With<BodyScroll>, Without<BindingsScroll>)>,
-    windows: Query<&Window, With<PrimaryWindow>>,
-    ui_scale: Res<UiScale>,
+    layout: Res<crate::ui::layout::Screen>,
     mut pad_count: Local<usize>,
     mut last_view: Local<(Tab, bool)>,
     mut was_short: Local<bool>,
 ) {
     let pads_changed = pads.iter().len() != *pad_count;
     *pad_count = pads.iter().len();
-    let short = windows
-        .single()
-        .map(|w| w.height() / ui_scale.0.max(0.1) < SHORT_H)
-        .unwrap_or(false);
+    let short = layout.short;
     let short_changed = short != *was_short;
     *was_short = short;
     if !screen.is_changed()
@@ -1677,15 +1689,13 @@ fn rebuild_screen(
                 // rows sit in an inner column that keeps its full height, so they never squash.
                 let scroller = (
                     BodyScroll,
-                    bevy::ui_widgets::ScrollArea,
-                    ScrollPosition(body_scroll),
-                    Node {
+                    crate::ui::layout::scroll_y(Node {
                         flex_direction: FlexDirection::Column,
                         min_height: if short { px(0) } else { px(430) },
                         flex_shrink: 1.0,
-                        overflow: Overflow::scroll_y(),
                         ..default()
-                    },
+                    }),
+                    ScrollPosition(body_scroll),
                 );
                 let body = Node {
                     flex_direction: FlexDirection::Column,
@@ -1964,11 +1974,6 @@ struct BindingsScroll;
 #[derive(Component)]
 struct BodyScroll;
 
-/// Below this height (in interface pixels, such as a phone on its side) the screen tightens up:
-/// a smaller title, one sideways-scrolling row of tabs, and no inner scroll on the Controls page
-/// (the whole page scrolls instead). Matches the in-game left column's short-screen cut-off.
-const SHORT_H: f32 = 700.0;
-
 fn tab_button(t: Tab) -> impl Bundle {
     settings_button(SettingsAction::Tab(t), text(t.text_id()), 112.0)
 }
@@ -2192,6 +2197,14 @@ fn apply_window(
     if prev.2 != now.2 {
         w.present_mode = settings.present_mode();
     }
+}
+
+/// `SEA_KEEPER_WINDOW=914x411` opens the window at that size (logical pixels), below the
+/// smallest size the settings allow, to check phone layouts on a desktop (see `ui/layout.rs`).
+fn dev_window_size() -> Option<(u32, u32)> {
+    let v = crate::appenv::var("WINDOW").ok()?;
+    let (w, h) = v.split_once('x')?;
+    Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
 }
 
 /// The interface is laid out for a 1280 x 720 screen or larger. On a smaller window or screen it

@@ -6,11 +6,11 @@
 //! (cargo-about), which also writes every license text to
 //! `assets/credits/THIRD_PARTY_LICENSES.md`. Both ship in the game's assets folder.
 
+use super::layout::scroll_y;
 use super::theme::*;
 use crate::i18n::{t, tf};
 use crate::targs;
 use bevy::prelude::*;
-use bevy::ui_widgets::ScrollArea;
 
 /// How the game credits its creator. A name, so not translated.
 pub const CREATOR: &str = "Bryan \u{201c}Beege\u{201d} Berry";
@@ -146,17 +146,14 @@ fn credits_columns(
     {
         // About, and everything that isn't code.
         cols.spawn((
-            ScrollArea,
-            Node {
+            scroll_y(Node {
                 width: px(520),
                 flex_shrink: 0.0,
-                min_height: px(0),
                 max_height: percent(100),
                 flex_direction: FlexDirection::Column,
                 row_gap: px(12),
-                overflow: Overflow::scroll_y(),
                 ..default()
-            },
+            }),
         ))
         .with_children(|col| {
             col.spawn((
@@ -288,44 +285,39 @@ fn credits_columns(
                 13.0,
                 QUIET,
             ));
-            p.spawn((
-                ScrollArea,
-                Node {
-                    flex_grow: 1.0,
-                    min_height: px(0),
-                    flex_direction: FlexDirection::Column,
-                    row_gap: px(14),
-                    margin: UiRect::top(px(6)),
-                    overflow: Overflow::scroll_y(),
-                    ..default()
-                },
-            ))
-            .with_children(|list| {
-                for (license, members) in groups {
-                    list.spawn(Node {
-                        flex_direction: FlexDirection::Column,
-                        row_gap: px(4),
-                        flex_shrink: 0.0,
-                        ..default()
-                    })
-                    .with_children(|g| {
-                        g.spawn(Node {
-                            column_gap: px(8),
-                            align_items: AlignItems::Center,
+            p.spawn((scroll_y(Node {
+                flex_grow: 1.0,
+                flex_direction: FlexDirection::Column,
+                row_gap: px(14),
+                margin: UiRect::top(px(6)),
+                ..default()
+            }),))
+                .with_children(|list| {
+                    for (license, members) in groups {
+                        list.spawn(Node {
+                            flex_direction: FlexDirection::Column,
+                            row_gap: px(4),
+                            flex_shrink: 0.0,
                             ..default()
                         })
-                        .with_children(|h| {
-                            h.spawn(heading(license.clone(), 14.0, TEAL_SOFT));
-                            h.spawn(chip(members.len().to_string(), TEAL, true));
+                        .with_children(|g| {
+                            g.spawn(Node {
+                                column_gap: px(8),
+                                align_items: AlignItems::Center,
+                                ..default()
+                            })
+                            .with_children(|h| {
+                                h.spawn(heading(license.clone(), 14.0, TEAL_SOFT));
+                                h.spawn(chip(members.len().to_string(), TEAL, true));
+                            });
+                            let names: Vec<String> = members
+                                .iter()
+                                .map(|c| format!("{} {}", c.name, c.version))
+                                .collect();
+                            g.spawn(text(names.join(" · "), 12.0, QUIET));
                         });
-                        let names: Vec<String> = members
-                            .iter()
-                            .map(|c| format!("{} {}", c.name, c.version))
-                            .collect();
-                        g.spawn(text(names.join(" · "), 12.0, QUIET));
-                    });
-                }
-            });
+                    }
+                });
         });
     }
 }

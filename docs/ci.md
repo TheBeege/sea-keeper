@@ -32,3 +32,13 @@ So:
 
 No check is a required status check on main, so skipped workflows don't block merging. If you
 make one required, drop its path filters first, or a skipped run will block the pull request.
+
+## Phone layout check
+
+The Linux game job also runs `tools/phone_layout_check.sh`: it renders the title screens and
+the in-game screens at phone size (a Pixel 6 on its side, in a virtual X screen with software
+Vulkan) in every language, and fails when anything runs off the screen, is cut off by a panel
+that doesn't scroll, or has text wider than its box. The report is in the step's log; the
+screenshots are the `phone-layout` artifact. `crates/game/src/ui/layout_check.rs` explains the
+rules and `crates/game/src/ui/layout.rs` the shared layout rules screens follow. Run it locally
+with `cargo build -p sea-keeper && tools/phone_layout_check.sh` (`LANGS=en` for a quick pass).

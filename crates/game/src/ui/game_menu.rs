@@ -3,6 +3,7 @@
 //! open.
 
 use super::HudRoot;
+use super::layout::scroll_y;
 use super::menu::{kind_look, save_when, small_button, time_ago};
 use super::theme::*;
 use crate::AppState;
@@ -236,16 +237,14 @@ fn rebuild(
         .with_children(|o| {
             o.spawn((
                 // Scrolls when the screen is too short for it (a phone on its side).
-                bevy::ui_widgets::ScrollArea,
-                Node {
+                scroll_y(Node {
                     width: px(520),
                     max_height: percent(100),
-                    overflow: Overflow::scroll_y(),
                     flex_direction: FlexDirection::Column,
                     row_gap: px(12),
                     padding: UiRect::all(px(24)),
                     ..panel_node(18.0)
-                },
+                }),
                 BackgroundColor(PANEL_SOLID),
                 BorderColor::all(LINE_STRONG),
             ))
