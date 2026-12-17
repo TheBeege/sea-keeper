@@ -421,11 +421,15 @@ fn on_activate(
     sim: Option<Res<SimRes>>,
     mut party: ResMut<crate::profile::Celebration>,
     mut ach_open: ResMut<achievements::AchievementsOpen>,
-    mut placed: ResMut<Placed>,
+    (mut placed, drag): (ResMut<Placed>, Res<hscroll::HScrollDrag>),
 ) {
     let Ok(action) = actions.get(ev.entity) else {
         return;
     };
+    // The press began a drag of a sideways-scrolling row (the codex tabs), not a click.
+    if drag.moved {
+        return;
+    }
     match *action {
         UiAction::MapSize(n) => commands.insert_resource(MapSize(n)),
         UiAction::Speed(m) => speed.set(m),

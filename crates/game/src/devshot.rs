@@ -18,6 +18,8 @@
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
 //! - `SEA_KEEPER_GAME_MENU=1` opens the in-game menu.
+//! - `SEA_KEEPER_CODEX=1` opens the codex on the home branch; `pranks` on the Book of Pranks,
+//!   or a branch name (`vents`, `ocean`, `kelp`, `seeps`, `reef`, `polar`, `whalefall`).
 //! - `SEA_KEEPER_CHALLENGE_OPEN=1` unfolds the challenge card's description (short screens).
 //! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
@@ -160,6 +162,21 @@ fn prepare(
     }
     if crate::appenv::var("CHALLENGE_OPEN").is_ok() {
         ui.challenge_open = true;
+    }
+    if let Ok(tab) = crate::appenv::var("CODEX") {
+        use sim::Branch;
+        ui.codex_open = true;
+        match tab.as_str() {
+            "pranks" => ui.codex_pranks = true,
+            "vents" => ui.codex_branch = Branch::Vents,
+            "ocean" => ui.codex_branch = Branch::OpenOcean,
+            "kelp" => ui.codex_branch = Branch::Kelp,
+            "seeps" => ui.codex_branch = Branch::Seeps,
+            "reef" => ui.codex_branch = Branch::Reef,
+            "polar" => ui.codex_branch = Branch::Polar,
+            "whalefall" => ui.codex_branch = Branch::WhaleFall,
+            _ => {}
+        }
     }
     // `SETTINGS=general`, `audio`, `display`, `graphics`, `moments`, `access`, `privacy` or
     // `mods` opens the settings screen on that page.
