@@ -3,6 +3,7 @@
 //! saves (every world, its saves, load, rename, delete), Challenges (the daily sea, or a sea
 //! code from a friend; see `crate::challenge`), and Credits and about (see `credits`).
 
+use super::layout::scroll_y;
 use super::theme::*;
 use super::{UiAction, UiState, despawn_all, guide::Guide, home_branch, hscroll};
 use crate::AppState;
@@ -16,7 +17,7 @@ use bevy::clipboard::Clipboard;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
-use bevy::ui_widgets::{Activate, ScrollArea};
+use bevy::ui_widgets::Activate;
 use bevy::window::{Ime, PrimaryWindow};
 use sim::Start;
 use sim::challenge::{CodeError, SeaCode};
@@ -831,20 +832,18 @@ fn spawn_menu(
             BlocksWorld,
             // Scrolls when the screen is too short for it (the interface also shrinks to fit
             // small screens, see `settings::fit_scale`).
-            ScrollArea,
-            Node {
+            scroll_y(Node {
                 width: percent(100),
                 height: percent(100),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
                 padding: UiRect::new(px(24), px(24), px(20), px(20)),
                 row_gap: px(14),
-                overflow: Overflow::scroll_y(),
                 // Without this the widest row (the branch cards) sets the screen's minimum
                 // width, and on a narrow screen the page runs off both sides.
                 min_width: px(0),
                 ..default()
-            },
+            }),
             BackgroundColor(Color::srgb(0.027, 0.067, 0.122)),
         ))
         .id();
@@ -1366,14 +1365,13 @@ fn worlds_page(r: &mut ChildSpawnerCommands, icons: &Icons, state: &MenuState) {
     })
     .with_children(|cols| {
         // Every world.
-        cols.spawn(Node {
+        cols.spawn(scroll_y(Node {
             width: px(440),
             flex_shrink: 0.0,
             flex_direction: FlexDirection::Column,
             row_gap: px(10),
-            overflow: Overflow::scroll_y(),
             ..default()
-        })
+        }))
         .with_children(|list| {
             for (i, w) in state.worlds.iter().enumerate() {
                 world_card(list, icons, i, w, i == state.selected);
@@ -1881,14 +1879,12 @@ fn world_detail(
         p.spawn(text(t("world-no-saves"), 14.0, BODY));
         return;
     }
-    p.spawn(Node {
+    p.spawn(scroll_y(Node {
         flex_direction: FlexDirection::Column,
         row_gap: px(6),
-        overflow: Overflow::scroll_y(),
         flex_grow: 1.0,
-        min_height: px(0),
         ..default()
-    })
+    }))
     .with_children(|list| {
         for (j, s) in w.saves.iter().enumerate() {
             save_row(

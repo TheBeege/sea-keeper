@@ -2003,8 +2003,7 @@ struct BarFold {
 /// unfolded again whenever the window or interface size changes or the HUD is rebuilt.
 #[allow(clippy::type_complexity)]
 fn fit_top_bar(
-    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    scale: Res<UiScale>,
+    screen: Res<super::layout::Screen>,
     bar: Query<(&ComputedNode, &Children, Ref<TopBar>)>,
     mut nodes: ParamSet<(
         Query<(&ComputedNode, &Node), Without<TopGap>>,
@@ -2013,11 +2012,10 @@ fn fit_top_bar(
     )>,
     mut state: Local<BarFold>,
 ) {
-    let Ok(w) = windows.single() else { return };
     let Ok((bar_node, kids, bar_ref)) = bar.single() else {
         return;
     };
-    let room = Vec2::new(w.width(), w.height()) / scale.0.max(0.1);
+    let room = screen.size;
     let mut level = state.level;
     if bar_ref.is_added() || room != state.room {
         state.room = room;
@@ -2127,8 +2125,7 @@ fn bar_change_toast(before: Option<BarLook>, look: BarLook, since_unlock: Option
 /// show the roomiest that fits on one row.
 #[allow(clippy::too_many_arguments)]
 fn choose_bar_look(
-    windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    scale: Res<UiScale>,
+    screen: Res<super::layout::Screen>,
     sim: Res<SimRes>,
     mut bars: Query<(&BarLook, &ComputedNode, &mut Visibility)>,
     mut shown: ResMut<ShownBarLook>,
@@ -2136,8 +2133,7 @@ fn choose_bar_look(
     mut feed: ResMut<Feed>,
     time: Res<Time>,
 ) {
-    let Ok(w) = windows.single() else { return };
-    let room = w.width() / scale.0.max(0.01) - 2.0 * SIDE;
+    let room = screen.size.x - 2.0 * SIDE;
     let mut widths = [0.0; 3];
     for (look, node, _) in &bars {
         let i = BarLook::ALL.iter().position(|l| l == look).unwrap_or(0);

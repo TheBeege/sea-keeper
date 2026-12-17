@@ -5,6 +5,7 @@
 //! are drawn on the CPU into a texture (lines, gridlines) with the labels as UI text on top,
 //! and a crosshair and tooltip follow the mouse.
 
+use super::layout::scroll_y;
 use super::theme::*;
 use crate::i18n::{self, CurrentLang, t, tf};
 use crate::sim_plugin::{ActiveWorld, SimRes};
@@ -13,7 +14,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::ui::RelativeCursorPosition;
-use bevy::ui_widgets::{Activate, ScrollArea};
+use bevy::ui_widgets::Activate;
 use sim::history::{Mark, Milestone};
 use sim::{Season, Sim, SpeciesState, TIERS};
 
@@ -241,7 +242,9 @@ fn update_screen(
                     ..default()
                 })
                 .with_children(|row| {
-                    row.spawn(Node {
+                    // The graph's height follows its width, so on a short screen the column
+                    // scrolls rather than running off the bottom.
+                    row.spawn(scroll_y(Node {
                         flex_grow: 1.0,
                         flex_shrink: 1.0,
                         flex_basis: px(0),
@@ -249,7 +252,7 @@ fn update_screen(
                         flex_direction: FlexDirection::Column,
                         row_gap: px(10),
                         ..default()
-                    })
+                    }))
                     .with_children(|left| graphs(left, s, &ui, &icons, &mut images));
                     row.spawn((
                         Node {
@@ -1382,76 +1385,71 @@ fn timeline(p: &mut ChildSpawnerCommands, s: &Sim, ui: &StatsUi, icons: &Icons) 
         .filter(|m| ui.filter.is_none_or(|f| filter_of(m.mark) == f))
         .take(TIMELINE_ROWS)
         .collect();
-    p.spawn((
-        ScrollArea,
-        Node {
-            flex_grow: 1.0,
-            min_height: px(0),
-            flex_direction: FlexDirection::Column,
-            row_gap: px(2),
-            overflow: Overflow::scroll_y(),
-            ..default()
-        },
-    ))
-    .with_children(|list| {
-        if entries.is_empty() {
-            list.spawn(text(t("log-empty"), 13.0, QUIET));
-        }
-        let tps = s.ticks_per_season().max(1);
-        let mut last_year = None;
-        for m in entries {
-            let year = m.tick / (tps * 4) + 1;
-            if last_year != Some(year) {
-                last_year = Some(year);
-                list.spawn((
-                    Node {
-                        margin: UiRect::top(px(6)),
-                        ..default()
-                    },
-                    children![label(
-                        tf("stats-year-long", &targs! { "year" => year as i64 }),
-                        QUIET
-                    )],
-                ));
+    p.spawn((scroll_y(Node {
+        flex_grow: 1.0,
+        flex_direction: FlexDirection::Column,
+        row_gap: px(2),
+        ..default()
+    }),))
+        .with_children(|list| {
+            if entries.is_empty() {
+                list.spawn(text(t("log-empty"), 13.0, QUIET));
             }
-            let season = Season::from_index(((m.tick / tps) % 4) as usize);
-            let (icon, color, words) = describe(s, m.mark);
-            let action = match (m.mark.species(), m.mark.col()) {
-                (Some(x), _) if x < s.data.species.len() => Some(StatsAction::Species(x)),
-                (_, Some(c)) => Some(StatsAction::Zone(c)),
-                _ => None,
-            };
-            let row = Node {
-                column_gap: px(10),
-                align_items: AlignItems::Center,
-                padding: UiRect::axes(px(6), px(4)),
-                border_radius: BorderRadius::all(px(8)),
-                width: percent(100),
-                flex_shrink: 0.0,
-                ..default()
-            };
-            let mut e = match action {
-                Some(a) => list.spawn(button_base(a, ButtonLook::GHOST, row)),
-                None => list.spawn(row),
-            };
-            e.with_children(|r| {
-                r.spawn(icons.tile(icon, 28.0, color, 8.0));
-                r.spawn(Node {
-                    flex_direction: FlexDirection::Column,
-                    flex_grow: 1.0,
-                    flex_shrink: 1.0,
-                    ..default()
-                })
-                .with_children(|v| {
-                    v.spawn(text(words, 13.0, INK));
-                    v.spawn(text(i18n::season(season), 11.0, QUIET));
-                });
-                if action.is_some() {
-                    r.spawn(icons.node(Icon::ChevronRight, 12.0, QUIET));
+            let tps = s.ticks_per_season().max(1);
+            let mut last_year = None;
+            for m in entries {
+                let year = m.tick / (tps * 4) + 1;
+                if last_year != Some(year) {
+                    last_year = Some(year);
+                    list.spawn((
+                        Node {
+                            margin: UiRect::top(px(6)),
+                            ..default()
+                        },
+                        children![label(
+                            tf("stats-year-long", &targs! { "year" => year as i64 }),
+                            QUIET
+                        )],
+                    ));
                 }
-            });
-        }
-    });
+                let season = Season::from_index(((m.tick / tps) % 4) as usize);
+                let (icon, color, words) = describe(s, m.mark);
+                let action = match (m.mark.species(), m.mark.col()) {
+                    (Some(x), _) if x < s.data.species.len() => Some(StatsAction::Species(x)),
+                    (_, Some(c)) => Some(StatsAction::Zone(c)),
+                    _ => None,
+                };
+                let row = Node {
+                    column_gap: px(10),
+                    align_items: AlignItems::Center,
+                    padding: UiRect::axes(px(6), px(4)),
+                    border_radius: BorderRadius::all(px(8)),
+                    width: percent(100),
+                    flex_shrink: 0.0,
+                    ..default()
+                };
+                let mut e = match action {
+                    Some(a) => list.spawn(button_base(a, ButtonLook::GHOST, row)),
+                    None => list.spawn(row),
+                };
+                e.with_children(|r| {
+                    r.spawn(icons.tile(icon, 28.0, color, 8.0));
+                    r.spawn(Node {
+                        flex_direction: FlexDirection::Column,
+                        flex_grow: 1.0,
+                        flex_shrink: 1.0,
+                        ..default()
+                    })
+                    .with_children(|v| {
+                        v.spawn(text(words, 13.0, INK));
+                        v.spawn(text(i18n::season(season), 11.0, QUIET));
+                    });
+                    if action.is_some() {
+                        r.spawn(icons.node(Icon::ChevronRight, 12.0, QUIET));
+                    }
+                });
+            }
+        });
 }
 
 #[cfg(test)]

@@ -18,6 +18,10 @@
 //! - `SEA_KEEPER_TRIUMPH=n` shows endgame n's win screen.
 //! - `SEA_KEEPER_ACHIEVEMENTS=1` opens the achievements screen.
 //! - `SEA_KEEPER_GAME_MENU=1` opens the in-game menu.
+//! - `SEA_KEEPER_CODEX=1` opens the codex (`pranks`: the Book of Pranks).
+//! - `SEA_KEEPER_SETTINGS=<page>` opens the settings screen on that page.
+//! - `SEA_KEEPER_WINDOW=WxH` opens the window at that size (any size, for phone layouts).
+//! - `SEA_KEEPER_LAYOUT_CHECK=out/name` checks that the interface fits (`ui/layout_check.rs`).
 //! - `SEA_KEEPER_CHALLENGE_OPEN=1` unfolds the challenge card's description (short screens).
 //! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
@@ -118,7 +122,9 @@ fn dev_input(
     mut screen: ResMut<crate::settings::SettingsScreen>,
     mut pad: ResMut<crate::gamepad::PadState>,
 ) {
-    if let Ok(page) = crate::appenv::var("SETTINGS") {
+    if let Ok(page) = crate::appenv::var("SETTINGS")
+        && page.starts_with("controls")
+    {
         screen.open = true;
         screen.tab = crate::settings::Tab::Controls;
         screen.pad_view = page == "controls-pad";
@@ -164,19 +170,15 @@ fn prepare(
     // `SETTINGS=general`, `audio`, `display`, `graphics`, `moments`, `access`, `privacy` or
     // `mods` opens the settings screen on that page.
     if let Ok(tab) = crate::appenv::var("SETTINGS") {
-        use crate::settings::Tab;
         settings_screen.open = true;
-        match tab.as_str() {
-            "general" => settings_screen.tab = Tab::General,
-            "audio" => settings_screen.tab = Tab::Audio,
-            "display" => settings_screen.tab = Tab::Display,
-            "graphics" => settings_screen.tab = Tab::Graphics,
-            "moments" => settings_screen.tab = Tab::Moments,
-            "access" => settings_screen.tab = Tab::Access,
-            "privacy" => settings_screen.tab = Tab::Privacy,
-            "mods" => settings_screen.tab = Tab::Mods,
-            _ => {}
+        if let Some(t) = crate::settings::Tab::named(&tab) {
+            settings_screen.tab = t;
         }
+    }
+    // `CODEX=1` opens the codex (`CODEX=pranks` the Book of Pranks).
+    if let Ok(v) = crate::appenv::var("CODEX") {
+        ui.codex_open = true;
+        ui.codex_pranks = v == "pranks";
     }
     // `CAPTIONS=1` shows a few captions (when captions are on), for a screenshot.
     if crate::appenv::var_os("CAPTIONS").is_some() {

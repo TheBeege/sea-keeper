@@ -6,6 +6,7 @@
 //! The sim picks and ranks the stories (`sim::gazette`); this file writes them, with a
 //! couple of wordings for the stories that come up often so years don't read the same.
 
+use super::layout::scroll_y;
 use super::theme::*;
 use super::{HudRoot, hud};
 use crate::AppState;
@@ -14,7 +15,7 @@ use crate::settings::Settings;
 use crate::sim_plugin::{SimRes, Speed};
 use crate::targs;
 use bevy::prelude::*;
-use bevy::ui_widgets::{Activate, ScrollArea};
+use bevy::ui_widgets::Activate;
 use sim::Sim;
 use sim::gazette::{Issue, Story};
 
@@ -355,18 +356,15 @@ fn update_paper(
             .with_children(|col| {
                 nav(col, s, issue.as_ref(), latest, &icons);
                 col.spawn((
-                    ScrollArea,
-                    Node {
+                    scroll_y(Node {
                         flex_shrink: 1.0,
-                        min_height: px(0),
                         flex_direction: FlexDirection::Column,
                         row_gap: px(12),
                         padding: UiRect::axes(px(32), px(24)),
                         border: UiRect::all(px(1)),
                         border_radius: BorderRadius::all(px(4)),
-                        overflow: Overflow::scroll_y(),
                         ..default()
-                    },
+                    }),
                     BackgroundColor(PAPER),
                     BorderColor::all(PAPER_RULE),
                 ))

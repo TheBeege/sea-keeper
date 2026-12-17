@@ -18,6 +18,8 @@ mod guide;
 pub mod hide;
 pub mod hscroll;
 pub(crate) mod hud;
+pub mod layout;
+pub mod layout_check;
 mod log;
 mod menu;
 mod moment;
@@ -205,6 +207,7 @@ impl Plugin for UiPlugin {
             })
             .add_observer(on_activate)
             .add_plugins((
+                layout::LayoutPlugin,
                 menu::MenuPlugin,
                 hud::HudPlugin,
                 log::LogPlugin,
