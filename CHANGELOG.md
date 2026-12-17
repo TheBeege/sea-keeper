@@ -6,9 +6,29 @@ files or balance.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-17
+
+A touch-screen patch: powers are easier to aim on phones and tablets, and the interface fits
+on phone screens.
+
+### Phones and tablets
+- Using a power now takes two steps: tap the sea to **place** it, drag it into position, then
+  press the check button (it shows the Glory cost) to cast. The X stops aiming. A click with a
+  mouse still casts right away.
+- The zone tooltip and outline no longer follow along while you pan, pinch, twist, or tilt
+  the sea.
+- Tapping a map layer in the Layers menu switches it on again. A tap on the top bar or a menu
+  no longer also picks the zone of sea underneath it.
+- The top bar fits on phone screens: it folds labels, chips, and buttons one step at a time
+  as space runs out, down to a single speed button that cycles 1x, 3x, 10x, and 30x. Photo
+  mode and Hide interface are also in the game menu now.
+- On short screens the challenge card folds to its title and progress (tap to unfold), and
+  the log filters fold into one chip, leaving room for the log.
+- Needs bubbles and god labels no longer cover the top bar, and the game menu scrolls when
+  the screen is too short for it.
+
 ### Fixed
-- On phones and tablets, tapping a map layer in the Layers menu switches it on again. A tap
-  on the top bar or a menu no longer also picks the zone of sea underneath it.
+- On wide desktop windows, the top bar no longer runs past the right edge.
 
 ## [0.5.0] - 2026-12-16
 
