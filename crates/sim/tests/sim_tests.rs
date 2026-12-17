@@ -2506,3 +2506,36 @@ fn heat_from_currents_survives_a_save() {
     assert_eq!(back.flow.heat, s.flow.heat);
     assert!(back.flow.heat.iter().any(|h| *h != 0.0));
 }
+
+#[test]
+fn dead_zones_only_threaten_animals_below_a_bloom() {
+    let mut d = data();
+    d.events.dead_zone_chance = 1.0;
+    let mut s = Sim::new(d, 3, Start::OpenOcean);
+    let col = s.home_col();
+    let cols = s.world.columns.len();
+    // A huge bloom died at home last season, but nothing lives below it.
+    s.local.bloom = [vec![0.0; cols], vec![0.0; cols]];
+    s.local.bloom[1][col] = 1000.0;
+    let n = s.data.species.len();
+    for c in 0..s.world.n_cells() {
+        if c % sim::SLOTS != 0 {
+            for sp in 0..n {
+                *s.world.pop_mut(c, sp) = 0.0;
+            }
+        }
+    }
+    let w = s.roll_weather_for_test(sim::Season::Summer);
+    assert_eq!(w.dead_zone, None, "no warning over empty water");
+    // Animals below it: now the bloom's rot is a threat worth a warning.
+    let fish = (0..n)
+        .find(|&i| s.data.species[i].role != Role::Producer)
+        .unwrap();
+    let below = (1..sim::SLOTS)
+        .map(|k| World::cell_index(col, k))
+        .find(|&c| s.world.cells[c].exists)
+        .unwrap();
+    *s.world.pop_mut(below, fish) = 50.0;
+    let w = s.roll_weather_for_test(sim::Season::Summer);
+    assert_eq!(w.dead_zone, Some(col));
+}

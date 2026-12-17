@@ -15,4 +15,6 @@
     dead_zone_ticks: 13,
     dead_zone_death: 0.05,
     dead_zone_min_detritus: 40.0,
+    // ...and only where animals live below the sunlit band for it to suffocate.
+    dead_zone_min_animals: 5.0,
 )

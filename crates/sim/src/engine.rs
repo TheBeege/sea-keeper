@@ -50,6 +50,10 @@ pub struct SeasonStats {
     pub col_sulfide: Vec<f64>,
     #[serde(default)]
     pub col_methane: Vec<f64>,
+    /// Dead matter made in the sunlit band per column: a bloom dying, which can start a
+    /// dead zone below it. Saved in its own trailing section (see `Sim::save`).
+    #[serde(skip)]
+    pub col_bloom: Vec<f64>,
 }
 
 /// Per-column food production of the last two seasons, for attraction.
@@ -60,6 +64,9 @@ pub struct LocalHistory {
     pub sulfide: [Vec<f64>; 2],
     #[serde(default)]
     pub methane: [Vec<f64>; 2],
+    /// The last two seasons of `SeasonStats::col_bloom`. Saved in a trailing section.
+    #[serde(skip)]
+    pub bloom: [Vec<f64>; 2],
 }
 
 /// Something the player (or Triton) should hear about.
@@ -459,6 +466,8 @@ struct SaveFileOut<'a> {
     sim: &'a Sim,
     history: &'a crate::history::History,
     flow: &'a crate::flow::Flow,
+    /// Bloom dead matter (this season so far, last two seasons), another trailing section.
+    bloom: (&'a Vec<f64>, &'a [Vec<f64>; 2]),
 }
 
 #[derive(Deserialize)]
@@ -651,6 +660,7 @@ impl Sim {
             col_detritus: vec![0.0; self.world.columns.len()],
             col_sulfide: vec![0.0; self.world.columns.len()],
             col_methane: vec![0.0; self.world.columns.len()],
+            col_bloom: vec![0.0; self.world.columns.len()],
         };
     }
 
@@ -747,6 +757,12 @@ impl Sim {
         }
     }
 
+    /// Roll the weather for a season without storing it, for tests and probes.
+    #[doc(hidden)]
+    pub fn roll_weather_for_test(&mut self, season: Season) -> Weather {
+        self.roll_weather(season)
+    }
+
     /// Roll Zeus's weather for a season.
     pub(crate) fn roll_weather(&mut self, season: Season) -> Weather {
         let ev = &self.data.events;
@@ -755,13 +771,16 @@ impl Sim {
         let (w, h) = (self.world.width, self.world.height);
         let blocks = w.div_ceil(crate::rules::STORM_BLOCK) * h.div_ceil(crate::rules::STORM_BLOCK);
         let storms = (0..blocks).map(|_| self.rng.random_bool(sc)).collect();
-        // A dead zone forms under the bloom that dropped the most dead matter last season.
+        // A dead zone forms under the bloom that dropped the most dead matter last season,
+        // but only where there are animals below the sunlit band for it to suffocate: a
+        // warning over empty water asks the player to fix a problem that hurts nothing.
         let warm = season == Season::Summer || season == Season::Autumn;
         let dead_zone = (warm && self.rng.random_bool(ev.dead_zone_chance.clamp(0.0, 1.0)))
             .then(|| {
-                let d = &self.local.detritus[1];
+                let d = &self.local.bloom[1];
                 (0..d.len())
                     .filter(|&c| d[c] >= ev.dead_zone_min_detritus)
+                    .filter(|&c| self.animals_below(c) >= ev.dead_zone_min_animals)
                     .max_by(|&a, &b| d[a].total_cmp(&d[b]))
             })
             .flatten();
@@ -770,6 +789,27 @@ impl Sim {
             heatwave,
             dead_zone,
         }
+    }
+
+    /// Animal biomass below the sunlit band in and around a column: what a dead zone there
+    /// would suffocate.
+    pub fn animals_below(&self, col: usize) -> f64 {
+        let n = self.world.n_species;
+        let mut sum = 0.0;
+        for (c, _) in self.world.within(col, 1) {
+            for slot in 1..crate::world::SLOTS {
+                let cell = World::cell_index(c, slot);
+                if !self.world.cells[cell].exists {
+                    continue;
+                }
+                for s in 0..n {
+                    if self.data.species[s].role != Role::Producer {
+                        sum += self.world.pop(cell, s);
+                    }
+                }
+            }
+        }
+        sum
     }
 
     /// What Proteus would say right now.
@@ -1296,6 +1336,7 @@ impl Sim {
             sim: self,
             history: &self.history,
             flow: &self.flow,
+            bloom: (&self.stats.col_bloom, &self.local.bloom),
         };
         let raw = postcard::to_allocvec(&file).expect("sim state serializes");
         zstd::encode_all(raw.as_slice(), 3).expect("compression works in memory")
@@ -1315,10 +1356,19 @@ impl Sim {
         let (f, rest): (SaveFile, _) = postcard::take_from_bytes(&raw).map_err(corrupt)?;
         debug_assert_eq!(f.version, version);
         // Heat carried by currents came later, as a trailing section; older saves end here.
-        let flow = if rest.is_empty() {
+        let (flow, rest) = if rest.is_empty() {
+            (None, rest)
+        } else {
+            let (f, rest) =
+                postcard::take_from_bytes::<crate::flow::Flow>(rest).map_err(corrupt)?;
+            (Some(f), rest)
+        };
+        // Bloom tallies for dead zones came later still; older saves start them from zero.
+        type Bloom = (Vec<f64>, [Vec<f64>; 2]);
+        let bloom: Option<Bloom> = if rest.is_empty() {
             None
         } else {
-            Some(postcard::from_bytes::<crate::flow::Flow>(rest).map_err(corrupt)?)
+            Some(postcard::from_bytes(rest).map_err(corrupt)?)
         };
         let (species_ids, sim, history) = (f.species_ids, f.sim, Some(f.history));
         let ids: Vec<String> = data.species.iter().map(|s| s.id.clone()).collect();
@@ -1329,6 +1379,14 @@ impl Sim {
         sim.data = data;
         sim.resolve_diets();
         sim.flow = flow.unwrap_or_default();
+        let cols = sim.world.columns.len();
+        match bloom {
+            Some((now, hist)) if now.len() == cols => {
+                sim.stats.col_bloom = now;
+                sim.local.bloom = hist;
+            }
+            _ => sim.stats.col_bloom = vec![0.0; cols],
+        }
         sim.history = match history {
             Some(h) if h.fits(sim.data.species.len()) => h,
             _ => crate::history::History::catch_up(&sim),
