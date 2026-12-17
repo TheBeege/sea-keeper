@@ -108,8 +108,6 @@ struct PanelKey {
     plotting: bool,
     can_offer: bool,
     afford: bool,
-    /// Grudge in 5% steps, or the meddle's ticks left.
-    level: u32,
     lang: i18n::Lang,
 }
 
@@ -134,6 +132,14 @@ struct CloseOffer;
 
 #[derive(Component)]
 struct OfferPanel;
+
+/// The panel's title, updated in place as the grudge or countdown moves.
+#[derive(Component)]
+struct OfferTitle;
+
+/// The panel's grudge or countdown bar, updated in place.
+#[derive(Component)]
+struct OfferFill;
 
 struct Show {
     prank: usize,
@@ -892,6 +898,11 @@ fn update_chip(
 }
 
 /// The offering panel above the powers, for the focused god.
+///
+/// The panel is rebuilt only when its buttons change. The title and bar move every tick while
+/// a meddle counts down, so they are updated in place: rebuilding the panel under a finger or
+/// a held mouse button loses the press, and the close and offer buttons then never fire.
+#[allow(clippy::too_many_arguments)]
 fn offer_panel(
     mut commands: Commands,
     sim: Res<SimRes>,
@@ -899,25 +910,35 @@ fn offer_panel(
     lang: Res<i18n::CurrentLang>,
     mut focus: ResMut<OlympusFocus>,
     panels: Query<Entity, With<OfferPanel>>,
+    mut titles: Query<&mut Text, With<OfferTitle>>,
+    mut fills: Query<&mut Node, With<OfferFill>>,
 ) {
     let s = &sim.0;
     let key = focus
         .god
         .filter(|&g| g < s.data.gods.gods.len())
-        .map(|god| {
-            let plot = s.plotted_meddle().filter(|p| p.0 == god);
-            PanelKey {
-                god,
-                plotting: plot.is_some(),
-                can_offer: s.can_offer(god),
-                afford: s.glory >= s.offering_cost(),
-                level: plot
-                    .map(|p| p.2)
-                    .unwrap_or((s.grudge(god) * 20.0).round() as u32),
-                lang: lang.0,
-            }
+        .map(|god| PanelKey {
+            god,
+            plotting: s.plotted_meddle().is_some_and(|p| p.0 == god),
+            can_offer: s.can_offer(god),
+            afford: s.glory >= s.offering_cost(),
+            lang: lang.0,
         });
     if key == focus.built && (key.is_none() || !panels.is_empty()) {
+        if let Some(k) = &key {
+            let (title, _, fill) = panel_live(s, k);
+            for mut t in &mut titles {
+                if t.0 != title {
+                    t.0 = title.clone();
+                }
+            }
+            for mut n in &mut fills {
+                let w = percent(fill * 100.0);
+                if n.width != w {
+                    n.width = w;
+                }
+            }
+        }
         return;
     }
     for e in &panels {
@@ -929,20 +950,8 @@ fn offer_panel(
     let id = s.data.gods.gods[god].id.clone();
     let (icon, color) = god_look(&id);
     let name = i18n::god_name(s, god);
-    let args = targs! {
-        "god" => name.clone(),
-        "pct" => (s.grudge(god) * 100.0).round() as i64,
-        "glory" => s.offering_cost().round() as i64,
-    };
-    let (title, title_color, fill) = if k.plotting {
-        let warn = s.data.gods.warn_ticks.max(1) as f32;
-        let left = s.plotted_meddle().map(|p| p.2).unwrap_or(0) as f32;
-        (tf("olympus-plotting", &args), RED, left / warn)
-    } else if k.can_offer {
-        (tf("olympus-grudge", &args), GOLD_SOFT, s.grudge(god) as f32)
-    } else {
-        (tf("olympus-calm", &args), color, 0.0)
-    };
+    let args = offer_args(s, god);
+    let (title, title_color, fill) = panel_live(s, &k);
     let body = t(&format!("meddle-desc-{id}"));
     commands
         .spawn((
@@ -981,7 +990,7 @@ fn offer_panel(
                     ..default()
                 })
                 .with_children(|c| {
-                    c.spawn(heading(title, 15.0, title_color));
+                    c.spawn((OfferTitle, heading(title, 15.0, title_color)));
                     c.spawn(text(body, 13.0, BODY));
                     c.spawn((
                         Node {
@@ -994,6 +1003,7 @@ fn offer_panel(
                     ))
                     .with_children(|b| {
                         b.spawn((
+                            OfferFill,
                             Node {
                                 width: percent(fill * 100.0),
                                 height: percent(100),
@@ -1046,6 +1056,31 @@ fn offer_panel(
         });
 }
 
+/// Text arguments for the offering panel.
+fn offer_args(s: &sim::Sim, god: usize) -> fluent_bundle::FluentArgs<'static> {
+    targs! {
+        "god" => i18n::god_name(s, god),
+        "pct" => (s.grudge(god) * 100.0).round() as i64,
+        "glory" => s.offering_cost().round() as i64,
+    }
+}
+
+/// The panel's moving parts: title, its colour, and how full the bar is (0 to 1).
+fn panel_live(s: &sim::Sim, k: &PanelKey) -> (String, Color, f32) {
+    let god = k.god;
+    let args = offer_args(s, god);
+    if k.plotting {
+        let warn = s.data.gods.warn_ticks.max(1) as f32;
+        let left = s.plotted_meddle().map(|p| p.2).unwrap_or(0) as f32;
+        (tf("olympus-plotting", &args), RED, left / warn)
+    } else if k.can_offer {
+        (tf("olympus-grudge", &args), GOLD_SOFT, s.grudge(god) as f32)
+    } else {
+        let (_, color) = god_look(&s.data.gods.gods[god].id);
+        (tf("olympus-calm", &args), color, 0.0)
+    }
+}
+
 /// Taps on the Olympus chip and the offering panel.
 #[allow(clippy::too_many_arguments)]
 fn on_olympus_activate(
@@ -1072,7 +1107,8 @@ fn on_olympus_activate(
         if sim.0.make_offering(o.0).is_ok() {
             // Changed here, not on the sim thread: send this state with the next batch.
             worker.reset();
-            focus.built = None;
+            // The god is calmed: the panel has done its job.
+            focus.god = None;
         }
     }
 }
