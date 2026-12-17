@@ -45,9 +45,20 @@ impl Plugin for HScrollPlugin {
 /// Spawns a sideways-scrolling row under `parent`, and returns the row to put the items in.
 /// The items stay centred when they fit and start at the left edge when they don't.
 pub fn spawn(parent: &mut ChildSpawnerCommands, max_width: f32, gap: f32) -> Entity {
+    spawn_scrolled(parent, max_width, gap, 0.0)
+}
+
+/// [`spawn`], starting `scroll` logical px along (to keep a rebuilt row where it was).
+pub fn spawn_scrolled(
+    parent: &mut ChildSpawnerCommands,
+    max_width: f32,
+    gap: f32,
+    scroll: f32,
+) -> Entity {
     let scroller = parent
         .spawn((
             HScroll,
+            ScrollPosition(Vec2::new(scroll, 0.0)),
             Node {
                 width: percent(100),
                 max_width: px(max_width),

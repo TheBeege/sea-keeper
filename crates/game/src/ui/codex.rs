@@ -47,7 +47,24 @@ fn state_code(st: SpeciesState) -> u8 {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Below this height (in interface pixels, such as a phone on its side) the codex tightens up:
+/// a one-line header with icon buttons, one sideways-scrolling row of tabs, and the endgames,
+/// legend, and tiers scrolling together as one page. Matches the settings screen's cut-off.
+const SHORT_H: f32 = 700.0;
+
+/// The codex's main scrolling page; its scroll survives rebuilds on the same tab.
+#[derive(Component)]
+struct CodexScroll;
+
+/// The row of tabs (inside a sideways scroller on a short screen).
+#[derive(Component)]
+struct CodexTabs;
+
+/// The picked species' detail column; its scroll survives rebuilds for the same species.
+#[derive(Component)]
+struct DetailScroll;
+
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update_codex(
     mut commands: Commands,
     ui: Res<UiState>,
@@ -58,7 +75,15 @@ fn update_codex(
     root: Query<Entity, With<CodexRoot>>,
     hud: Query<(), With<HudRoot>>,
     profile: Res<crate::profile::Profile>,
-    mut last: Local<Option<CodexKey>>,
+    (windows, ui_scale, pages, details, tab_rows, scrolls): (
+        Query<&Window, With<bevy::window::PrimaryWindow>>,
+        Res<UiScale>,
+        Query<&ScrollPosition, With<CodexScroll>>,
+        Query<&ScrollPosition, (With<DetailScroll>, Without<CodexScroll>)>,
+        Query<&ChildOf, With<CodexTabs>>,
+        Query<&ScrollPosition>,
+    ),
+    mut last: Local<Option<(CodexKey, bool)>>,
 ) {
     if !ui.codex_open {
         for e in &root {
@@ -70,6 +95,10 @@ fn update_codex(
     if hud.is_empty() {
         return;
     }
+    let short = windows
+        .single()
+        .map(|w| w.height() / ui_scale.0.max(0.1) < SHORT_H)
+        .unwrap_or(false);
     let s = &sim.0;
     let mut h = std::collections::hash_map::DefaultHasher::new();
     for r in &s.rules {
@@ -83,10 +112,29 @@ fn update_codex(
         selection.species,
         h.finish(),
     );
-    if *last == Some(key) && !lang.is_changed() && !root.is_empty() {
+    if *last == Some((key, short)) && !lang.is_changed() && !root.is_empty() {
         return;
     }
-    *last = Some(key);
+    // Keep the page where it was scrolled to while it shows the same tab (picking a species
+    // or a species settling rebuilds the codex), and the detail while it shows the same species.
+    let (page_scroll, detail_scroll) = match *last {
+        Some(((b, pr, sp, _), _)) if !root.is_empty() && (b, pr) == (key.0, key.1) => (
+            pages.iter().next().map(|p| p.0).unwrap_or_default(),
+            if sp == key.2 {
+                details.iter().next().map(|p| p.0).unwrap_or_default()
+            } else {
+                Vec2::ZERO
+            },
+        ),
+        _ => (Vec2::ZERO, Vec2::ZERO),
+    };
+    // The tab row stays where it was scrolled to, so the tab just picked stays in view.
+    let tabs_scroll = tab_rows
+        .iter()
+        .next()
+        .and_then(|c| scrolls.get(c.parent()).ok())
+        .map_or(0.0, |p| p.0.x);
+    *last = Some((key, short));
     for e in &root {
         commands.entity(e).despawn();
     }
@@ -105,7 +153,7 @@ fn update_codex(
                 bottom: px(0),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,
-                padding: UiRect::all(px(28)),
+                padding: UiRect::all(px(if short { 6 } else { 28 })),
                 ..default()
             },
             BackgroundColor(Color::srgba(0.0, 0.02, 0.05, 0.7)),
@@ -118,59 +166,69 @@ fn update_codex(
                     height: percent(100),
                     max_height: px(860),
                     flex_direction: FlexDirection::Column,
-                    row_gap: px(14),
-                    padding: UiRect::all(px(20)),
-                    ..panel_node(18.0)
+                    row_gap: px(if short { 6 } else { 14 }),
+                    padding: if short {
+                        UiRect::axes(px(12), px(8))
+                    } else {
+                        UiRect::all(px(20))
+                    },
+                    ..panel_node(if short { 12.0 } else { 18.0 })
                 },
                 BackgroundColor(Color::srgb(0.035, 0.082, 0.145)),
                 BorderColor::all(LINE),
             ))
             .with_children(|p| {
-                header(p, &icons);
-                tabs(p, s, &ui, &icons, &profile);
+                header(p, &icons, short);
+                tabs(p, s, &ui, &icons, &profile, short, tabs_scroll);
+                // One page that scrolls: on a short screen the endgames and legend scroll with
+                // the tiers, so the species get the whole height.
+                let page = (
+                    CodexScroll,
+                    ScrollArea,
+                    ScrollPosition(page_scroll),
+                    Node {
+                        flex_grow: 1.0,
+                        min_height: px(0),
+                        flex_direction: FlexDirection::Column,
+                        row_gap: px(if short { 10 } else { 12 }),
+                        padding: UiRect::right(px(6)),
+                        overflow: Overflow::scroll_y(),
+                        ..default()
+                    },
+                );
                 if ui.codex_pranks {
-                    p.spawn((
-                        ScrollArea,
-                        Node {
-                            flex_grow: 1.0,
-                            min_height: px(0),
-                            flex_direction: FlexDirection::Column,
-                            row_gap: px(14),
-                            overflow: Overflow::scroll_y(),
-                            ..default()
-                        },
-                    ))
-                    .with_children(|b| book_of_pranks(b, s, &profile, &icons));
+                    p.spawn(page)
+                        .with_children(|b| book_of_pranks(b, s, &profile, &icons, short));
                     return;
                 }
-                endgames(p, s, &icons);
-                legend(p);
+                if !short {
+                    endgames(p, s, &icons, false);
+                    legend(p);
+                }
                 p.spawn(Node {
                     flex_grow: 1.0,
                     min_height: px(0),
-                    column_gap: px(16),
+                    column_gap: px(if short { 10 } else { 16 }),
                     ..default()
                 })
                 .with_children(|body| {
+                    body.spawn(page).with_children(|tiers| {
+                        if short {
+                            endgames(tiers, s, &icons, true);
+                            legend(tiers);
+                        }
+                        tier_rows(tiers, s, ui.codex_branch, picked, &icons)
+                    });
                     body.spawn((
+                        DetailScroll,
                         ScrollArea,
+                        ScrollPosition(detail_scroll),
                         Node {
-                            flex_grow: 1.0,
-                            flex_direction: FlexDirection::Column,
-                            row_gap: px(12),
-                            overflow: Overflow::scroll_y(),
-                            ..default()
-                        },
-                    ))
-                    .with_children(|tiers| tier_rows(tiers, s, ui.codex_branch, picked, &icons));
-                    body.spawn((
-                        ScrollArea,
-                        Node {
-                            width: px(340),
+                            width: px(if short { 300 } else { 340 }),
                             flex_shrink: 0.0,
                             flex_direction: FlexDirection::Column,
                             row_gap: px(10),
-                            padding: UiRect::all(px(14)),
+                            padding: UiRect::all(px(if short { 10 } else { 14 })),
                             overflow: Overflow::scroll_y(),
                             ..panel_node(14.0)
                         },
@@ -183,53 +241,53 @@ fn update_codex(
         });
 }
 
-fn header(p: &mut ChildSpawnerCommands, icons: &Icons) {
+fn header(p: &mut ChildSpawnerCommands, icons: &Icons, short: bool) {
     p.spawn(Node {
-        column_gap: px(10),
+        column_gap: px(if short { 8 } else { 10 }),
         align_items: AlignItems::Center,
+        flex_shrink: 0.0,
         ..default()
     })
     .with_children(|h| {
-        h.spawn(icons.node(Icon::Codex, 24.0, TEAL));
-        h.spawn(Node {
-            flex_direction: FlexDirection::Column,
-            ..default()
-        })
-        .with_children(|v| {
-            v.spawn(heading(t("codex-title"), 22.0, INK));
-            v.spawn(text(t("codex-sub"), 12.0, QUIET));
-        });
+        h.spawn(icons.node(Icon::Codex, if short { 18.0 } else { 24.0 }, TEAL));
+        if short {
+            // Title only; the buttons keep their labels when there is room for them.
+            h.spawn(heading(t("codex-title"), 17.0, INK));
+        } else {
+            h.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                ..default()
+            })
+            .with_children(|v| {
+                v.spawn(heading(t("codex-title"), 22.0, INK));
+                v.spawn(text(t("codex-sub"), 12.0, QUIET));
+            });
+        }
         h.spawn(Node {
             flex_grow: 1.0,
             ..default()
         });
+        let size = if short { 30.0 } else { 36.0 };
+        let buttons: [(UiAction, Icon, Color, &str); 2] = [
+            (UiAction::OpenAchievements, Icon::Laurel, GOLD, "ach-open"),
+            (UiAction::CloseCodex, Icon::Close, INK, "codex-close"),
+        ];
         h.spawn(button_base(
             super::stats::StatsAction::Open,
             ButtonLook::OUTLINE,
-            row_node(36.0),
+            row_node(size),
         ))
         .with_children(|b| {
             b.spawn(icons.node(Icon::Chart, 14.0, TEAL));
             b.spawn(text(t("stats-open"), 13.0, INK));
         });
-        h.spawn(button_base(
-            UiAction::OpenAchievements,
-            ButtonLook::OUTLINE,
-            row_node(36.0),
-        ))
-        .with_children(|b| {
-            b.spawn(icons.node(Icon::Laurel, 14.0, GOLD));
-            b.spawn(text(t("ach-open"), 13.0, INK));
-        });
-        h.spawn(button_base(
-            UiAction::CloseCodex,
-            ButtonLook::OUTLINE,
-            row_node(36.0),
-        ))
-        .with_children(|b| {
-            b.spawn(icons.node(Icon::Close, 14.0, INK));
-            b.spawn(text(t("codex-close"), 13.0, INK));
-        });
+        for (action, icon, color, key) in buttons {
+            h.spawn(button_base(action, ButtonLook::OUTLINE, row_node(size)))
+                .with_children(|b| {
+                    b.spawn(icons.node(icon, 14.0, color));
+                    b.spawn(text(t(key), 13.0, INK));
+                });
+        }
     });
 }
 
@@ -239,14 +297,27 @@ fn tabs(
     ui: &UiState,
     icons: &Icons,
     profile: &crate::profile::Profile,
+    short: bool,
+    scroll: f32,
 ) {
-    p.spawn(Node {
-        column_gap: px(8),
-        flex_wrap: FlexWrap::Wrap,
-        row_gap: px(8),
-        ..default()
-    })
-    .with_children(|row| {
+    // On a short screen the tabs sit in one row that scrolls sideways, so they never take more
+    // than one line of the page.
+    let row = if short {
+        super::hscroll::spawn_scrolled(p, 1320.0, 6.0, scroll)
+    } else {
+        p.spawn(Node {
+            column_gap: px(8),
+            flex_wrap: FlexWrap::Wrap,
+            row_gap: px(8),
+            flex_shrink: 0.0,
+            ..default()
+        })
+        .id()
+    };
+    p.commands().entity(row).insert(CodexTabs);
+    let tab_node = || row_node(if short { 32.0 } else { 40.0 });
+    let icon_size = if short { 15.0 } else { 18.0 };
+    p.commands().entity(row).with_children(|row| {
         for b in BRANCH_ORDER {
             let (icon, color) = branch_look(b);
             let in_branch: Vec<usize> = (0..s.data.species.len())
@@ -263,9 +334,9 @@ fn tabs(
                 border: LINE,
                 border_active: color,
             };
-            row.spawn(button_base(UiAction::CodexBranch(b), look, row_node(40.0)))
+            row.spawn(button_base(UiAction::CodexBranch(b), look, tab_node()))
                 .with_children(|x| {
-                    x.spawn(icons.node(icon, 18.0, color));
+                    x.spawn(icons.node(icon, icon_size, color));
                     x.spawn(heading(i18n::branch_tab(b), 13.0, INK));
                     x.spawn(text(
                         tf(
@@ -292,9 +363,9 @@ fn tabs(
             border_active: GOLD,
         };
         let seen = pranks_seen(s, profile);
-        row.spawn(button_base(UiAction::CodexPranks, look, row_node(40.0)))
+        row.spawn(button_base(UiAction::CodexPranks, look, tab_node()))
             .with_children(|x| {
-                x.spawn(icons.node(Icon::Trident, 18.0, GOLD));
+                x.spawn(icons.node(Icon::Trident, icon_size, GOLD));
                 x.spawn(heading(t("codex-pranks-tab"), 13.0, INK));
                 x.spawn(text(
                     tf(
@@ -323,6 +394,7 @@ fn book_of_pranks(
     s: &sim::Sim,
     profile: &crate::profile::Profile,
     icons: &Icons,
+    short: bool,
 ) {
     p.spawn(text(t("codex-pranks-sub"), 12.0, QUIET));
     for g in 0..s.data.gods.gods.len() {
@@ -356,7 +428,9 @@ fn book_of_pranks(
                 let pulled = profile.pranks.contains(&def.id);
                 row.spawn((
                     Node {
-                        width: px(390),
+                        // Two to a row on a phone, growing to fill it.
+                        width: px(if short { 340 } else { 390 }),
+                        flex_grow: if short { 1.0 } else { 0.0 },
                         flex_direction: FlexDirection::Column,
                         row_gap: px(4),
                         padding: UiRect::axes(px(12), px(9)),
@@ -402,7 +476,8 @@ fn book_of_pranks(
 }
 
 /// The endgames: one card per route plus the capstone, with progress toward each.
-fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
+/// On a short screen each card is one line (title and progress), so the species show first.
+fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons, short: bool) {
     if s.data.endgames.endgames.is_empty() {
         return;
     }
@@ -411,6 +486,7 @@ fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
         row_gap: px(8),
         flex_wrap: FlexWrap::Wrap,
         align_items: AlignItems::Stretch,
+        flex_shrink: 0.0,
         ..default()
     })
     .with_children(|row| {
@@ -426,11 +502,11 @@ fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
             };
             row.spawn((
                 Node {
-                    width: px(300),
+                    width: px(if short { 220 } else { 300 }),
                     flex_grow: 1.0,
                     flex_direction: FlexDirection::Column,
                     row_gap: px(4),
-                    padding: UiRect::axes(px(12), px(8)),
+                    padding: UiRect::axes(px(12), px(if short { 6 } else { 8 })),
                     ..panel_node(10.0)
                 },
                 BackgroundColor(if won { alpha(GOLD, 0.1) } else { CARD }),
@@ -462,7 +538,9 @@ fn endgames(p: &mut ChildSpawnerCommands, s: &sim::Sim, icons: &Icons) {
                         if won { GOLD } else { QUIET },
                     ));
                 });
-                c.spawn(text(i18n::endgame_text(e), 11.0, BODY));
+                if !short {
+                    c.spawn(text(i18n::endgame_text(e), 11.0, BODY));
+                }
             });
         }
     });
@@ -474,6 +552,7 @@ fn legend(p: &mut ChildSpawnerCommands) {
         flex_wrap: FlexWrap::Wrap,
         row_gap: px(6),
         align_items: AlignItems::Center,
+        flex_shrink: 0.0,
         ..default()
     })
     .with_children(|l| {
