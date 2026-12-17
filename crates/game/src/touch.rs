@@ -271,6 +271,7 @@ fn drive_touch(
             .map(|t| t.position())
     };
     let scale = win.scale_factor();
+    let before = st.gesture;
 
     st.gesture = match st.gesture {
         Gesture::Idle => match down.first() {
@@ -415,6 +416,19 @@ fn drive_touch(
         },
         Gesture::Lift => after_lift(&down),
     };
+
+    // While fingers move the camera, the sea slides under a still cursor, so the zone hover
+    // tooltip and outline would chase the drag. Lift the cursor off the sea until the next
+    // touch: a tap puts it back where the finger lifts.
+    let moving_sea = matches!(st.gesture, Gesture::Pan { .. } | Gesture::Two { .. })
+        || (st.gesture == Gesture::Lift
+            && matches!(
+                before,
+                Gesture::Tap { .. } | Gesture::Pan { .. } | Gesture::Two { .. }
+            ));
+    if moving_sea && win.cursor_position().is_some() {
+        fake.move_to(&mut win, window, AWAY);
+    }
 }
 
 /// Start (or continue) a two-finger gesture.
@@ -533,6 +547,8 @@ mod tests {
         app.update();
         let cam = app.world_mut().resource_mut::<TouchCam>().take();
         assert_eq!(cam.pan, Vec2::new(60.0, 60.0));
+        // The cursor left the sea, so no zone tooltip follows the drag.
+        assert_eq!(cursor(&mut app), None);
         // No press was ever sent.
         let st = app.world().resource::<ButtonInput<MouseButton>>();
         assert!(!st.pressed(MouseButton::Left));
@@ -551,6 +567,7 @@ mod tests {
         app.update();
         let cam = app.world_mut().resource_mut::<TouchCam>().take();
         assert!((cam.zoom - 0.5).abs() < 1e-3, "{cam:?}");
+        assert_eq!(cursor(&mut app), None, "no zone tooltip while pinching");
         assert!(cam.turn.abs() < 1e-3);
         assert_eq!(cam.pan, Vec2::ZERO);
         // Turn the right finger a quarter turn up around the left: counter-clockwise.
