@@ -377,29 +377,31 @@ fn build_scene(
             )
         })
         .collect();
-    // DIAG variants, each a solid colour:
-    // A red: unlit, fog on, Blend (0.5.2)      B green: unlit, fog on, Opaque
-    // C blue: lit, fog on, Blend               D white: unlit, fog off, Blend (0.5.1)
-    // E yellow: like A, one material per tile  F magenta: unlit, fog off, Opaque
-    let sm = |c: Color, unlit: bool, fog: bool, blend: bool| StandardMaterial {
-        base_color: if blend { c.with_alpha(0.82) } else { c },
-        unlit,
-        fog_enabled: fog,
-        alpha_mode: if blend { AlphaMode::Blend } else { AlphaMode::Opaque },
+    // DIAG variants, each a solid colour at 82% alpha (except the opaque control):
+    // A red: Blend          B green: Opaque (control)   C blue: Premultiplied
+    // D white: Add          E yellow: Mask(0.5)         F magenta: AlphaToCoverage
+    let sm = |c: Color, mode: AlphaMode| StandardMaterial {
+        base_color: if matches!(mode, AlphaMode::Opaque) {
+            c
+        } else {
+            c.with_alpha(0.82)
+        },
+        unlit: true,
+        alpha_mode: mode,
         ..default()
     };
     let red = Color::srgb(1.0, 0.1, 0.1);
     let yellow = Color::srgb(1.0, 0.95, 0.1);
     let diag = vec![
-        materials.add(sm(red, true, true, true)),
-        materials.add(sm(Color::srgb(0.1, 1.0, 0.2), true, true, false)),
-        materials.add(sm(Color::srgb(0.1, 0.3, 1.0), false, true, true)),
-        materials.add(sm(Color::WHITE, true, false, true)),
-        materials.add(sm(yellow, true, true, true)),
-        materials.add(sm(Color::srgb(1.0, 0.1, 1.0), true, false, false)),
+        materials.add(sm(red, AlphaMode::Blend)),
+        materials.add(sm(Color::srgb(0.1, 1.0, 0.2), AlphaMode::Opaque)),
+        materials.add(sm(Color::srgb(0.1, 0.3, 1.0), AlphaMode::Premultiplied)),
+        materials.add(sm(Color::WHITE, AlphaMode::Add)),
+        materials.add(sm(yellow, AlphaMode::Mask(0.5))),
+        materials.add(sm(Color::srgb(1.0, 0.1, 1.0), AlphaMode::AlphaToCoverage)),
     ];
     let diag_unique = (0..world.columns.len())
-        .map(|_| materials.add(sm(yellow, true, true, true)))
+        .map(|_| materials.add(sm(yellow, AlphaMode::Mask(0.5))))
         .collect();
     let palette = Palette {
         haze,
@@ -1356,11 +1358,8 @@ fn sync_overlay(
         };
         let _ = v;
         let variant = (world.col_xy(tile.0).0 / 3) % 6;
-        let mat = if variant == 4 {
-            &palette.diag_unique[tile.0]
-        } else {
-            &palette.diag[variant]
-        };
+        let _ = &palette.diag_unique;
+        let mat = &palette.diag[variant];
         if m.0 != *mat {
             m.0 = mat.clone();
         }

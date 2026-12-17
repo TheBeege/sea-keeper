@@ -15,6 +15,7 @@ mod audio;
 mod camera;
 mod challenge;
 mod devshot;
+mod diag;
 mod doing;
 mod flow_view;
 mod gamepad;
@@ -120,6 +121,7 @@ pub fn main() {
             devshot::BenchPlugin,
         ))
         .add_plugins(telemetry::TelemetryPlugin)
+        .add_plugins(diag::DiagPlugin)
         .add_plugins((
             update::UpdatePlugin,
             gamepad::GamepadPlugin,
