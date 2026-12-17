@@ -8,7 +8,8 @@ files or balance.
 
 ## [0.5.2] - 2026-12-17
 
-A small patch for phones and for dead zone warnings.
+A small patch for phones and for dead zone warnings: map layers draw on more phones, two
+fingers spin the sea, and settings fit small screens.
 
 ### Phones and tablets
 - Sliding two fingers sideways now spins the sea, like dragging with the right mouse button.
@@ -18,6 +19,10 @@ A small patch for phones and for dead zone warnings.
   screens the tabs sit in one row you can slide sideways.
 
 ### Fixed
+- Map layers show their colours on phones whose graphics chip drew nothing for them (seen on a
+  Galaxy S24 Ultra). The sea's haze now clears while a layer is on instead.
+- Dragging a scrolling panel (like Triton's log) keeps scrolling it when the finger slides off
+  the panel, instead of zooming the sea.
 - Dead zones only form under a dying bloom with animals below it to suffocate, so you no
   longer get warnings (and hints to Stir the currents) over empty shallow corners or bare vent
   floors.

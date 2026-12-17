@@ -341,11 +341,11 @@ fn build_scene(
         .collect();
     let ramp: Vec<_> = (0..crate::light::STEPS)
         .map(|i| {
-            // No fog: the layer's colours must match the legend from any distance.
+            // No `fog_enabled: false`: it draws nothing on some phone graphics chips (Adreno
+            // 750). The haze clears while a layer is on instead (`apply_camera_effects`).
             materials.add(StandardMaterial {
                 base_color: crate::light::step_color(i).with_alpha(0.82),
                 unlit: true,
-                fog_enabled: false,
                 alpha_mode: AlphaMode::Blend,
                 ..default()
             })
@@ -356,7 +356,6 @@ fn build_scene(
             materials.add(StandardMaterial {
                 base_color: crate::light::step2_color(i).with_alpha(0.82),
                 unlit: true,
-                fog_enabled: false,
                 alpha_mode: AlphaMode::Blend,
                 ..default()
             })

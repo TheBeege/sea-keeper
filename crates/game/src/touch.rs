@@ -424,10 +424,17 @@ fn drive_touch(
                         let d = pos - start;
                         vertical = Some(d.y.abs() > d.x.abs());
                     }
-                    fake.move_to(&mut win, window, pos);
                     if vertical == Some(true) {
+                        // The scroll stays with the panel it began on: the cursor stays where
+                        // the finger landed, so a finger that slides off the panel keeps
+                        // scrolling it instead of zooming the sea under it.
+                        if win.cursor_position() != Some(start) {
+                            fake.move_to(&mut win, window, start);
+                        }
                         // Natural scrolling: the content follows the finger.
                         fake.scroll(window, pos.y - last.y);
+                    } else {
+                        fake.move_to(&mut win, window, pos);
                     }
                 }
                 if vertical.is_none() {

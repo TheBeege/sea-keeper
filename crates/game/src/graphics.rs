@@ -513,8 +513,11 @@ const FOG_ALPHA: f32 = 1.0;
 fn apply_camera_effects(
     mut commands: Commands,
     settings: Res<Settings>,
+    overlay: Option<Res<crate::view::Overlay>>,
     mut cams: Query<(Entity, &mut Msaa, Has<Bloom>, Option<&mut DistanceFog>), With<MainCamera>>,
 ) {
+    // A map layer clears the haze, so its colours match the legend at any distance.
+    let layer_on = overlay.is_some_and(|o| *o != crate::view::Overlay::None);
     let g = &settings.graphics;
     for (e, mut msaa, has_bloom, fog) in &mut cams {
         let want = if g.antialiasing {
@@ -531,7 +534,7 @@ fn apply_camera_effects(
             commands.entity(e).insert(crate::camera::bloom());
         }
         if let Some(mut fog) = fog {
-            let a = if g.haze { FOG_ALPHA } else { 0.0 };
+            let a = if g.haze && !layer_on { FOG_ALPHA } else { 0.0 };
             if fog.color.alpha() != a {
                 fog.color.set_alpha(a);
             }
