@@ -9,8 +9,10 @@
 //!   A drag that scrolled doesn't also press the button it started on.
 //! - A finger that lands on the sea taps (selects, or casts the power being aimed) when it
 //!   lifts without moving, and pans the camera when it drags.
-//! - Two fingers on the sea pinch to zoom, twist to turn the camera and slide up or down
-//!   together to tilt it.
+//! - Two fingers on the sea do one thing at a time, picked by how they first move (see
+//!   [`TwoMode`]): spreading or closing them zooms, sliding them sideways together spins the
+//!   sea around, sliding them up or down together tilts, and twisting them turns the sea
+//!   with them (and zooms too, like a map).
 //! - Holding a finger still on the interface counts how long it has rested there
 //!   ([`TouchHold`]): the power bar opens a tooltip after a long press, and a long press that
 //!   opened one lifts without clicking.
@@ -57,6 +59,8 @@ pub struct TouchCam {
     pub zoom: f32,
     /// Two-finger twist, radians (positive = counter-clockwise on screen).
     pub turn: f32,
+    /// Two fingers sliding sideways together, logical pixels (positive = right).
+    pub spin: f32,
     /// Two fingers sliding together, logical pixels (positive = down).
     pub tilt: f32,
 }
@@ -67,6 +71,7 @@ impl Default for TouchCam {
             pan: Vec2::ZERO,
             zoom: 1.0,
             turn: 0.0,
+            spin: 0.0,
             tilt: 0.0,
         }
     }
@@ -129,9 +134,77 @@ enum Gesture {
         dist: f32,
         angle: f32,
         mid: Vec2,
+        mode: TwoMode,
+        /// How far the fingers have moved since they landed.
+        moved: TwoMoved,
     },
     /// Wait for every finger to lift (after a pinch, so the last finger doesn't pan).
     Lift,
+}
+
+/// What a two-finger gesture on the sea turned out to be. The fingers must move a little
+/// before it's decided, then it stays that way until they lift, so a sideways slide doesn't
+/// also zoom from fingers drifting apart, and a pinch doesn't wobble the view around.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+enum TwoMode {
+    /// Not moved far enough to tell yet.
+    #[default]
+    Undecided,
+    /// Spreading or closing: zoom only. A clear twist later turns it into [`TwoMode::Twist`].
+    Pinch,
+    /// Turning around each other: the sea turns with them, and a pinch still zooms.
+    Twist,
+    /// Both sliding sideways together: spin the sea around the point in view.
+    Spin,
+    /// Both sliding up or down together: tilt.
+    Tilt,
+}
+
+/// How far two fingers have moved since they landed, per kind of motion.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+struct TwoMoved {
+    /// Change in the distance between them, logical pixels.
+    pinch: f32,
+    /// Turn around each other, radians.
+    twist: f32,
+    /// Their midpoint's slide, logical pixels.
+    slide: Vec2,
+}
+
+/// How far, in logical pixels, two fingers move before the gesture is decided.
+const TWO_DECIDE: f32 = 14.0;
+
+/// How far a pinch has to twist, in logical pixels along the fingers' arc, before it turns
+/// too: a deliberate twist, not the wobble of a pinch.
+const PINCH_TO_TWIST: f32 = 40.0;
+
+impl TwoMoved {
+    /// Each kind of motion in logical pixels: (pinch, twist arc, slide).
+    fn sizes(&self, dist: f32) -> (f32, f32, f32) {
+        (
+            self.pinch.abs(),
+            self.twist.abs() * dist / 2.0,
+            self.slide.length(),
+        )
+    }
+
+    /// The gesture these motions show, once one of them is clearly under way.
+    fn decide(&self, dist: f32) -> TwoMode {
+        let (pinch, twist, slide) = self.sizes(dist);
+        if pinch.max(twist).max(slide) < TWO_DECIDE {
+            TwoMode::Undecided
+        } else if slide >= pinch && slide >= twist {
+            if self.slide.x.abs() >= self.slide.y.abs() {
+                TwoMode::Spin
+            } else {
+                TwoMode::Tilt
+            }
+        } else if twist > pinch {
+            TwoMode::Twist
+        } else {
+            TwoMode::Pinch
+        }
+    }
 }
 
 /// A finger resting on the interface without scrolling: how long it has been down, and
@@ -329,7 +402,7 @@ fn drive_touch(
                         vertical: None,
                     }
                 } else if let Some(&(b, pb)) = down.get(1) {
-                    two(id, pos, b, pb)
+                    two_start(id, pos, b, pb)
                 } else if let Some(offset) = aim.grab(pos) {
                     aim.dragging = true;
                     fake.move_to(&mut win, window, pos + offset);
@@ -386,7 +459,7 @@ fn drive_touch(
         Gesture::Tap { id, start } => {
             if let Some(&(b, pb)) = down.iter().find(|(i, _)| *i != id) {
                 match find(id) {
-                    Some(pa) => two(id, pa, b, pb),
+                    Some(pa) => two_start(id, pa, b, pb),
                     None => Gesture::Lift,
                 }
             } else {
@@ -410,7 +483,7 @@ fn drive_touch(
         Gesture::Pan { id, last } => {
             if let Some(&(b, pb)) = down.iter().find(|(i, _)| *i != id) {
                 match find(id) {
-                    Some(pa) => two(id, pa, b, pb),
+                    Some(pa) => two_start(id, pa, b, pb),
                     None => Gesture::Lift,
                 }
             } else {
@@ -428,7 +501,7 @@ fn drive_touch(
                 // A second finger: stop dragging and pinch or turn instead.
                 aim.dragging = false;
                 match find(id) {
-                    Some(pa) => two(id, pa, b, pb),
+                    Some(pa) => two_start(id, pa, b, pb),
                     None => Gesture::Lift,
                 }
             } else {
@@ -454,23 +527,56 @@ fn drive_touch(
             dist,
             angle,
             mid,
+            mut mode,
+            mut moved,
         } => match (find(a), find(b)) {
             (Some(pa), Some(pb)) => {
-                let next = two(a, pa, b, pb);
-                if let Gesture::Two {
+                let (d2, a2, m2) = two_shape(pa, pb);
+                let step = TwoMoved {
+                    pinch: d2 - dist,
+                    twist: wrap(a2 - angle),
+                    slide: m2 - mid,
+                };
+                let start_dist = dist - moved.pinch;
+                moved.pinch += step.pinch;
+                moved.twist += step.twist;
+                moved.slide += step.slide;
+                // Once decided, move by this frame's motion; on the frame it's decided, by
+                // everything since the fingers landed, so the start of the gesture isn't lost.
+                let (by, from_dist) = if mode == TwoMode::Undecided {
+                    mode = moved.decide(d2);
+                    (moved, start_dist)
+                } else {
+                    if mode == TwoMode::Pinch && moved.sizes(d2).1 > PINCH_TO_TWIST {
+                        mode = TwoMode::Twist;
+                    }
+                    (step, dist)
+                };
+                // Fingers twice as far apart halve the camera distance.
+                let zoom = if d2 > 1.0 && from_dist > 1.0 {
+                    from_dist / d2
+                } else {
+                    1.0
+                };
+                match mode {
+                    TwoMode::Undecided => {}
+                    TwoMode::Pinch => cam.zoom *= zoom,
+                    TwoMode::Twist => {
+                        cam.zoom *= zoom;
+                        cam.turn += by.twist;
+                    }
+                    TwoMode::Spin => cam.spin += by.slide.x,
+                    TwoMode::Tilt => cam.tilt += by.slide.y,
+                }
+                Gesture::Two {
+                    a,
+                    b,
                     dist: d2,
                     angle: a2,
                     mid: m2,
-                    ..
-                } = next
-                {
-                    if d2 > 1.0 && dist > 1.0 {
-                        cam.zoom *= dist / d2;
-                    }
-                    cam.turn += wrap(a2 - angle);
-                    cam.tilt += m2.y - mid.y;
+                    mode,
+                    moved,
                 }
-                next
             }
             _ => after_lift(&down),
         },
@@ -491,17 +597,25 @@ fn drive_touch(
     }
 }
 
-/// Start (or continue) a two-finger gesture.
-fn two(a: u64, pa: Vec2, b: u64, pb: Vec2) -> Gesture {
-    let d = pb - pa;
+/// Start a two-finger gesture.
+fn two_start(a: u64, pa: Vec2, b: u64, pb: Vec2) -> Gesture {
+    let (dist, angle, mid) = two_shape(pa, pb);
     Gesture::Two {
         a,
         b,
-        dist: d.length(),
-        // Screen y points down, so flip it for a counter-clockwise-positive angle.
-        angle: (-d.y).atan2(d.x),
-        mid: (pa + pb) / 2.0,
+        dist,
+        angle,
+        mid,
+        mode: TwoMode::Undecided,
+        moved: TwoMoved::default(),
     }
+}
+
+/// Two fingers' distance apart, angle and midpoint.
+fn two_shape(pa: Vec2, pb: Vec2) -> (f32, f32, Vec2) {
+    let d = pb - pa;
+    // Screen y points down, so flip it for a counter-clockwise-positive angle.
+    (d.length(), (-d.y).atan2(d.x), (pa + pb) / 2.0)
 }
 
 /// After a gesture ends: wait for any fingers still down to lift.
@@ -650,6 +764,96 @@ mod tests {
         let cam = app.world_mut().resource_mut::<TouchCam>().take();
         assert_eq!(cam.pan, Vec2::ZERO);
         assert!(clicks(&app).is_empty());
+    }
+
+    #[test]
+    fn two_fingers_sliding_sideways_spin_without_zooming() {
+        let mut app = touch_app(true);
+        finger(&mut app, 1, TouchPhase::Started, 300.0, 300.0);
+        finger(&mut app, 2, TouchPhase::Started, 400.0, 320.0);
+        app.update();
+        // Slide both right, drifting a little apart and down as real fingers do.
+        for step in 1..=5 {
+            let x = step as f32 * 20.0;
+            finger(
+                &mut app,
+                1,
+                TouchPhase::Moved,
+                300.0 + x,
+                300.0 + step as f32,
+            );
+            finger(
+                &mut app,
+                2,
+                TouchPhase::Moved,
+                402.0 + x,
+                322.0 + step as f32,
+            );
+            app.update();
+        }
+        let cam = app.world_mut().resource_mut::<TouchCam>().take();
+        assert!((cam.spin - 101.0).abs() < 1e-3, "{cam:?}");
+        assert_eq!(cam.zoom, 1.0, "{cam:?}");
+        assert_eq!(cam.turn, 0.0, "{cam:?}");
+        assert_eq!(cam.tilt, 0.0, "{cam:?}");
+        assert_eq!(cam.pan, Vec2::ZERO);
+        // Once spinning, a slide up doesn't tilt.
+        finger(&mut app, 1, TouchPhase::Moved, 400.0, 250.0);
+        finger(&mut app, 2, TouchPhase::Moved, 502.0, 272.0);
+        app.update();
+        let cam = app.world_mut().resource_mut::<TouchCam>().take();
+        assert_eq!(cam.tilt, 0.0, "{cam:?}");
+        finger(&mut app, 1, TouchPhase::Ended, 400.0, 250.0);
+        finger(&mut app, 2, TouchPhase::Ended, 502.0, 272.0);
+        app.update();
+        app.update();
+        assert!(clicks(&app).is_empty());
+    }
+
+    #[test]
+    fn two_fingers_sliding_up_tilt_without_spinning() {
+        let mut app = touch_app(true);
+        finger(&mut app, 1, TouchPhase::Started, 300.0, 300.0);
+        finger(&mut app, 2, TouchPhase::Started, 450.0, 300.0);
+        app.update();
+        for step in 1..=4 {
+            let y = step as f32 * 10.0;
+            finger(
+                &mut app,
+                1,
+                TouchPhase::Moved,
+                300.0 + step as f32,
+                300.0 - y,
+            );
+            finger(
+                &mut app,
+                2,
+                TouchPhase::Moved,
+                450.0 + step as f32,
+                300.0 - y,
+            );
+            app.update();
+        }
+        let cam = app.world_mut().resource_mut::<TouchCam>().take();
+        assert!((cam.tilt + 40.0).abs() < 1e-3, "{cam:?}");
+        assert_eq!(cam.spin, 0.0, "{cam:?}");
+        assert_eq!(cam.zoom, 1.0, "{cam:?}");
+    }
+
+    #[test]
+    fn small_moves_decide_nothing_yet() {
+        let mut app = touch_app(true);
+        finger(&mut app, 1, TouchPhase::Started, 300.0, 300.0);
+        finger(&mut app, 2, TouchPhase::Started, 400.0, 300.0);
+        app.update();
+        finger(&mut app, 1, TouchPhase::Moved, 305.0, 303.0);
+        finger(&mut app, 2, TouchPhase::Moved, 408.0, 302.0);
+        app.update();
+        assert_eq!(
+            *app.world().resource::<TouchCam>(),
+            TouchCam::default(),
+            "no camera move before the gesture is clear"
+        );
     }
 
     #[test]

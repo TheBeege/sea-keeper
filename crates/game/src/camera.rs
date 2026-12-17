@@ -171,9 +171,10 @@ fn orbit_controls(
         cam.target_distance = None;
     }
     if controls.active() {
-        // Twisting two fingers turns the sea with them; sliding them up tilts towards the
-        // horizon.
-        cam.yaw -= touch.turn;
+        // Twisting two fingers turns the sea with them; sliding them sideways spins it the
+        // way they slide, like dragging with the right mouse button; sliding them up tilts
+        // towards the horizon.
+        cam.yaw -= touch.turn + touch.spin * 0.004 * turn;
         cam.pitch = (cam.pitch + touch.tilt * 0.005 * turn * invert).clamp(0.09, 1.55);
     }
     if controls.pressed(Action::TiltUp) {
