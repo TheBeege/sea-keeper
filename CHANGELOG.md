@@ -6,6 +6,23 @@ files or balance.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-17
+
+A small patch for phones and for dead zone warnings.
+
+### Phones and tablets
+- Sliding two fingers sideways now spins the sea, like dragging with the right mouse button.
+  Each two-finger gesture locks to one move (spin, tilt, or pinch zoom) once it starts, so
+  pinching no longer tips or turns the camera by accident.
+- The settings screen fits on phone screens: the page under the tabs scrolls, and on short
+  screens the tabs sit in one row you can slide sideways.
+
+### Fixed
+- Dead zones only form under a dying bloom with animals below it to suffocate, so you no
+  longer get warnings (and Stir the Waters hints) over empty shallow corners or bare vent
+  floors.
+- Needs bubbles for twilight species no longer sit over shallow water they can't live in.
+
 ## [0.5.1] - 2026-12-17
 
 A touch-screen patch: powers are easier to aim on phones and tablets, and the interface fits
