@@ -296,6 +296,7 @@ fn status_chip(
     build: impl FnOnce(&mut ChildSpawnerCommands),
 ) -> Entity {
     r.spawn((
+        BlocksWorld,
         Node {
             height: px(52),
             padding: UiRect::horizontal(px(14)),
@@ -315,6 +316,7 @@ fn status_chip(
 
 fn group(r: &mut ChildSpawnerCommands, build: impl FnOnce(&mut ChildSpawnerCommands)) {
     r.spawn((
+        BlocksWorld,
         Node {
             height: px(52),
             padding: UiRect::horizontal(px(6)),
@@ -559,8 +561,8 @@ fn spawn_hud(
                 );
             });
         });
-    // The chips and groups block the world; the gaps between them don't.
-    // (BlocksWorld goes on each chip via the query below.)
+    // The chips and groups block the world (`status_chip` and `group` mark them); the gaps
+    // between them don't.
     // Power bar, centred at the bottom. It comes in three looks, all laid out but only one
     // shown: full cards, named tiles and icon tiles. `choose_bar_look` shows the roomiest
     // one that fits on one row (locked powers stay hidden, see `update_powers`).
@@ -1566,6 +1568,7 @@ fn layers_menu(
     selection: Res<Selection>,
     lang: Res<CurrentLang>,
     mut menu: Query<(Entity, &mut Node), With<LayersMenu>>,
+    mut built: Local<Option<(bool, crate::i18n::Lang)>>,
 ) {
     let Ok((entity, mut node)) = menu.single_mut() else {
         return;
@@ -1578,9 +1581,17 @@ fn layers_menu(
     if node.display != d {
         node.display = d;
     }
-    if !(ui.is_changed() || selection.is_changed() || lang.is_changed()) || !ui.layers_menu {
+    if !ui.layers_menu {
+        *built = None;
         return;
     }
+    // Rebuild only when the rows would change. Rebuilding under a finger or cursor drops the
+    // press, so the layer it was choosing never switches on.
+    let want = (selection.species.is_some(), lang.0);
+    if built.as_ref() == Some(&want) {
+        return;
+    }
+    *built = Some(want);
     commands.entity(entity).despawn_children();
     commands.entity(entity).with_children(|m| {
         for o in OVERLAYS {

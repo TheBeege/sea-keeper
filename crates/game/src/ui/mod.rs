@@ -177,7 +177,13 @@ impl Plugin for UiPlugin {
             .init_resource::<UiHover>()
             .init_resource::<UiState>()
             .init_resource::<theme::Icons>()
-            .add_systems(PreUpdate, ui_hover)
+            // After touch and the controller have moved the cursor for this frame: a finger
+            // lands and presses in the same frame, so a hover read from the old cursor spot
+            // would let the press through to the sea under a button.
+            .add_systems(
+                PreUpdate,
+                ui_hover.after(bevy::picking::PickingSystems::ProcessInput),
+            )
             .add_systems(Update, (button_colors, clear_species_overlay))
             .add_systems(
                 Update,
