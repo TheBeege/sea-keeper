@@ -1235,7 +1235,7 @@ fn update_status(
         set_text(&mut txt, cut_label.clone());
     }
     let tps = s.ticks_per_season().max(1);
-    let frac = (s.tick % tps) as f32 / tps as f32;
+    let frac = ((s.tick % tps) as f32 + speed.tick_fraction()) / tps as f32;
     for mut n in &mut fill {
         n.width = percent(frac * 100.0);
     }

@@ -73,9 +73,10 @@ fn cast_y(sim: &Sim, c: &Cast) -> f32 {
 }
 
 /// Share of the cast's time still to run, 1 at the click and 0 when it wears off.
-fn left(sim: &Sim, c: &Cast) -> f32 {
+/// `frac` is how far the clock is toward the next tick, so the ring runs down smoothly.
+fn left(sim: &Sim, c: &Cast, frac: f32) -> f32 {
     let total = (c.until - c.tick).max(1) as f32;
-    let gone = (sim.tick.saturating_sub(c.tick)) as f32;
+    let gone = (sim.tick.saturating_sub(c.tick)) as f32 + frac;
     (1.0 - gone / total).clamp(0.0, 1.0)
 }
 
@@ -86,6 +87,7 @@ fn flat(at: Vec3) -> Isometry3d {
 fn draw_casts(
     time: Res<Time>,
     sim: Res<SimRes>,
+    speed: Res<crate::sim_plugin::Speed>,
     mut gizmos: Gizmos<PowerGizmos>,
     photo: Option<Res<crate::photo::PhotoMode>>,
 ) {
@@ -95,8 +97,9 @@ fn draw_casts(
     let s = &sim.0;
     let still = crate::access::reduce_motion();
     let now = if still { 0.0 } else { time.elapsed_secs() };
+    let frac = speed.tick_fraction();
     for c in &s.casts {
-        let k = left(s, c);
+        let k = left(s, c, frac);
         let color = power_color(c.power);
         let center = col_center(&s.world, c.col);
         let y = cast_y(s, c);
@@ -367,7 +370,7 @@ fn sync_tints(
             continue;
         };
         seen.push((t.power, t.col, t.tick));
-        let k = left(s, c);
+        let k = left(s, c, 0.0);
         if let Some(mut m) = materials.get_mut(&mat.0) {
             let a = TINT_ALPHA * (0.35 + 0.65 * k) * (k * 5.0).min(1.0);
             m.base_color = power_color(c.power).with_alpha(a);
