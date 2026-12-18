@@ -602,6 +602,11 @@ fn speed_keys(controls: Controls, mut speed: ResMut<Speed>) {
 }
 
 impl Speed {
+    /// How far the clock is toward the next tick, 0 to just under 1. With ticks several
+    /// seconds long, timers on screen add this so they run down smoothly between ticks.
+    pub fn tick_fraction(&self) -> f32 {
+        self.acc.clamp(0.0, 0.999)
+    }
     pub fn set(&mut self, m: f32) {
         self.multiplier = m;
         if m > 0.0 {

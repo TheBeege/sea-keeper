@@ -61,8 +61,10 @@
     attraction_seasons: 3,
     failure_cooldown_seasons: 4,
     starting_glory: 60.0,
-    // At 1x a season lasts 13 ticks x 4 s = 52 s, a year about 3.5 minutes.
-    seconds_per_tick: 4.0,
+    // At 1x a season lasts 13 ticks x 8 s = 104 s (under 2 minutes), a year about 7 minutes,
+    // and each moon phase 8 s. Only the real-time pace: every rule counts ticks and seasons, so
+    // changing this leaves the balance alone. (It was 4 s until 0.6.0, which felt rushed.)
+    seconds_per_tick: 8.0,
     attraction_radius: 2,
     // Index = tier. Higher tiers need a denser prey patch.
     tier_attraction_multiple: (1.0, 1.0, 1.0, 3.0, 1.5, 1.5, 1.5),

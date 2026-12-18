@@ -6,6 +6,15 @@ files or balance.
 
 ## [Unreleased]
 
+### Pacing
+- **The sea runs at half the speed.** At 1x a tick now takes 8 seconds instead of 4, so a moon
+  phase lasts 8 seconds, a season about 1 minute 45 seconds, and a year about 7 minutes. The
+  order of moons and seasons, power durations, cooldowns, warnings, and Glory all count ticks,
+  so they keep their balance and simply take twice as long on the clock. Use 3x, 10x, or 30x to
+  skip quiet stretches.
+- The season bar and the countdown rings round active powers now run down smoothly between
+  ticks instead of jumping.
+
 ## [0.6.0] - 2026-12-18
 
 Five new languages, and more fixes for phones: map layers show on Adreno phones, the codex

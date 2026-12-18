@@ -193,10 +193,12 @@ for vents in between. It is 96x96 zones by default; the new-game menu offers 24x
 classic map the balance checks run on), 48x48, 96x96 and 128x128. Run
 `cargo run --release -p sim --example bench_map -- DATA_DIR` to time a tick on any size.
 
-Pacing at 1x (one tick = 4 s, one season = 52 s): first settlers after about 4 minutes, first
-tier-2 species around 10 minutes, first tier-3 species after 35-60 minutes (the reef is the
-hardest branch: 1-2.5 hours), tier 4 (Humboldt squid, bluefin tuna, leatherback turtle,
-grenadier, harbor seal, blacktip reef shark) after roughly 1.5-3.5 hours of tending.
+Pacing at 1x (one tick = 8 s, one season = 104 s, a year about 7 minutes): first settlers after
+about 8 minutes, first tier-2 species around 20 minutes, first tier-3 species after 70-120 minutes
+(the reef is the hardest branch), tier 4 (Humboldt squid, bluefin tuna, leatherback turtle,
+grenadier, harbor seal, blacktip reef shark) after several hours of tending. The 3x, 10x and 30x
+speeds are there to skip the quiet stretches. The real-time pace is one number,
+`seconds_per_tick` in `assets/data/world.ron`; the balance counts ticks and seasons.
 Founders judge the best local patch (5x5 zones), and higher tiers need longer runs of
 good seasons (3/3/6/32/40). All of it is tunable in `assets/data/world.ron`.
 

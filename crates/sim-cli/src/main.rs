@@ -799,7 +799,9 @@ fn main() {
         if max_cell_ratio > 1.1 {
             failures.push(format!("cell exceeded space cap: {max_cell_ratio:.2}x"));
         }
-        let minutes = |t: u64| t as f64 * spt / 60.0;
+        // Pacing targets count seasons, not real minutes, so a change to seconds_per_tick
+        // (the real-time pace) doesn't move them. They were set when a season took 52 s.
+        let seasons = |t: u64| t as f64 / sim.ticks_per_season().max(1) as f64;
         if args.policy == "none" {
             // Life follows Poseidon's hand: a sea nobody tends never gains a species.
             if sim.data.world.tend_seasons > 0
@@ -807,18 +809,18 @@ fn main() {
             {
                 failures.push(format!("founders came to an untended sea at tick {t}"));
             }
-        } else if first_arrival.is_none_or(|t| minutes(t) > 10.0) {
+        } else if first_arrival.is_none_or(|t| seasons(t) > 12.0) {
             failures.push(format!("first arrival too late: {first_arrival:?}"));
         }
         // Pacing (design target): with a reasonable player, the first T3 settles after
-        // 25-90 minutes at 1x, and T2 before that. Only judged on runs long enough to see it.
-        if args.policy == "reasonable" && minutes(total_ticks) >= 120.0 {
+        // 29-104 seasons, and T2 before that. Only judged on runs long enough to see it.
+        if args.policy == "reasonable" && seasons(total_ticks) >= 138.0 {
             let t3 = first_est.iter().filter_map(|b| b[3]).min();
             match t3 {
-                Some(t) if (25.0..=90.0).contains(&minutes(t)) => {}
+                Some(t) if (29.0..=104.0).contains(&seasons(t)) => {}
                 other => failures.push(format!(
-                    "first T3 outside 25-90 min: {:?}",
-                    other.map(minutes)
+                    "first T3 outside 29-104 seasons: {:?}",
+                    other.map(seasons)
                 )),
             }
         }
