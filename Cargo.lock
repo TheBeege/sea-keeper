@@ -5414,7 +5414,7 @@ dependencies = [
 
 [[package]]
 name = "sea-keeper"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "bevy",
  "dirs",
@@ -5559,7 +5559,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sim"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "postcard",
  "proptest",
@@ -5574,7 +5574,7 @@ dependencies = [
 
 [[package]]
 name = "sim-cli"
-version = "0.5.2"
+version = "0.6.0"
 dependencies = [
  "sim",
 ]

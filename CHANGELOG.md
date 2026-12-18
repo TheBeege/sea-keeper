@@ -6,11 +6,33 @@ files or balance.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
+Five new languages, and more fixes for phones: map layers show on Adreno phones, the codex
+fits on a phone screen, and the god offering panel answers your taps.
+
+### Languages
+- The game now speaks **French, Bengali, Russian, Urdu, and Indonesian**, for 13 languages in
+  all. Pick one in Settings. These are new translations that native speakers haven't reviewed
+  yet, so some lines may read oddly.
+- Urdu shows in Naskh style for now.
+
 ### Phones and tablets
+- The codex fits on phone screens: on short screens the header and tabs take one line, the
+  endgame cards fold to their title and progress, and everything below scrolls as one page.
+- The codex keeps your place in its lists when you pick a species or a new one settles,
+  instead of jumping back to the top.
 - Map layers finally show on phones with Qualcomm Adreno graphics (such as the Galaxy S24
   Ultra), and they stay see-through. The same fix brings back flow arrows and other
   see-through effects on those phones.
 - Scrolling a panel no longer zooms the sea when your finger lifts over another panel.
+
+### Fixed
+- The god offering panel's X and Offer buttons work while a god is plotting a meddle. Before,
+  taps were often lost, mostly on phones and at fast game speeds. A successful offering now
+  closes the panel.
+- A challenge world's status line shows its progress numbers again instead of raw
+  placeholders.
 
 ## [0.5.2] - 2026-12-17
 
