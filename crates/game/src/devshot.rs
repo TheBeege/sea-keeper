@@ -6,6 +6,7 @@
 //!   a challenge; `SEA_KEEPER_CODE=daily` starts today's daily sea.
 //! - `SEA_KEEPER_SHOWCASE=1` fills every suitable zone with every species and pauses, to check art.
 //! - `SEA_KEEPER_SEASONS=n` runs the sim n seasons before showing it (ignored with SHOWCASE).
+//!   With `SEA_KEEPER_TEND=1` it uses a power every 3 ticks on a 5x5 patch round the start.
 //! - `SEA_KEEPER_UNLOCK_ALL=1` unlocks every power (`=n`: only the first n) and sets Glory to 900,
 //!   to check the power bar. `SEA_KEEPER_AIM=i` aims power i (its index in `Power::ALL`).
 //! - `SEA_KEEPER_CAM=x,y,z,yaw,pitch,distance` points the camera.
@@ -294,6 +295,32 @@ fn prepare(
         if crate::appenv::var_os("GAZETTE").is_some() {
             // Say yes to every prank on the way, so the paper has gossip to print.
             for _ in 0..ticks {
+                s.step();
+                s.approve_prank();
+            }
+        } else if crate::appenv::var_os("TEND").is_some() {
+            // A player tending one small patch round the start, to show a busy patch.
+            let (hx, hy) = s.world.col_xy(home);
+            let ps = [
+                sim::Power::TritonsConch,
+                sim::Power::HalcyonDays,
+                sim::Power::SpringTide,
+                sim::Power::StirCurrents,
+                sim::Power::SeedWaters,
+                sim::Power::EarthShake,
+            ];
+            for t in 0..ticks {
+                if t % 3 == 0 {
+                    let k = (t / 3) as i64;
+                    let x = (hx as i64 + (k * 7 % 5) - 2).clamp(0, s.world.width as i64 - 1);
+                    let y = (hy as i64 + (k * 3 % 5) - 2).clamp(0, s.world.height as i64 - 1);
+                    let col = s.world.col_index(x as usize, y as usize);
+                    for p in ps {
+                        if s.queue(sim::Command { power: p, col }).is_ok() {
+                            break;
+                        }
+                    }
+                }
                 s.step();
                 s.approve_prank();
             }
