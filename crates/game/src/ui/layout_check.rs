@@ -183,6 +183,7 @@ fn run_check(world: &mut World) {
     }
     if frames == 0 {
         open_screen(world, lang, &screen);
+        draw_sea(world, false);
     }
     {
         let mut c = world.resource_mut::<Check>();
@@ -194,6 +195,8 @@ fn run_check(world: &mut World) {
         return;
     }
     let name = format!("{}-{screen}", lang.code());
+    // Settled: draw the sea again for the watch and the screenshot.
+    draw_sea(world, true);
     // Watch the settled screen for a while, not one frame: panels that rebuild themselves
     // (the drawer does twice a second) can lay out wrong for a frame, which shows as flicker.
     {
@@ -247,6 +250,20 @@ fn run_check(world: &mut World) {
     c.report.push_str(&text);
     c.problems += problems.len();
     c.shot = Some(0);
+}
+
+/// Software rendering spends most of each frame drawing the 3D sea, which the check doesn't
+/// look at. The sea is switched off while a screen settles (about 3.5x more frames a second)
+/// and back on for the watch and the screenshot, so screenshots still show it. Picking and
+/// world-anchored labels don't need the camera to draw, and the interface has its own camera
+/// because `light_graphics` sets a render scale below 100%.
+fn draw_sea(world: &mut World, on: bool) {
+    let mut q = world.query_filtered::<&mut Camera, With<crate::camera::MainCamera>>();
+    for mut cam in q.iter_mut(world) {
+        if cam.is_active != on {
+            cam.is_active = on;
+        }
+    }
 }
 
 fn finish(world: &mut World) {

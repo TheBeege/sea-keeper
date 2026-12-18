@@ -45,3 +45,9 @@ frame while it rebuilds still fails. The in-game screens include both side panel
 screenshots are the `phone-layout` artifact. `crates/game/src/ui/layout_check.rs` explains the
 rules and `crates/game/src/ui/layout.rs` the shared layout rules screens follow. Run it locally
 with `cargo build -p sea-keeper && tools/phone_layout_check.sh` (`LANGS=en` for a quick pass).
+
+Time goes to software Vulkan drawing the 3D sea (over 90% of the CPU in a profile; the game's
+own code is about 3%, so an optimized build doesn't help). The check switches the sea off while
+each screen settles and back on for the watch and the screenshot. With 13 languages the game
+run took about 27 minutes on CI before that; each run may take up to `RUN_TIMEOUT` seconds
+(default 3600).
