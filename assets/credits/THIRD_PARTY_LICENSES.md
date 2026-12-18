@@ -8010,8 +8010,8 @@ SOFTWARE.
 ## MIT License
 
 Used by:
-- sea-keeper 0.5.2 (https://github.com/TheBeege/sea-keeper)
-- sim 0.5.2
+- sea-keeper 0.6.0 (https://github.com/TheBeege/sea-keeper)
+- sim 0.6.0
 - accesskit 0.24.1 (https://github.com/AccessKit/accesskit)
 - accesskit_consumer 0.38.0 (https://github.com/AccessKit/accesskit)
 - accesskit_ios 0.1.2 (https://github.com/AccessKit/accesskit)
