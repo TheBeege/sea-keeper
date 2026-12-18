@@ -126,7 +126,7 @@ err-out-of-bounds = Cette colonne est hors de la carte
 err-no-sunlit-water = L'ensemencement ne marche que là où l'eau est ensoleillée
 err-already-shallow = Le fond est déjà aussi haut que Poséidon veut bien le soulever
 challenge-next = Prochain défi
-challenge-progress = Année { $year } sur { $years } · { $glory } Gloire pour l'instant
+challenge-progress = { $have } sur { $need }
 challenge-reward = +{ $reward } Gloire
 challenge-more =
     { $count ->
@@ -976,7 +976,7 @@ sea-code = Code de mer
 code-copy = Copier
 code-copied = Copié
 challenge-score = Score : { $glory } Gloire en { $years } ans
-challenge-progress = Année { $year } sur { $years } · { $glory } Gloire pour l'instant
+challenge-year-progress = Année { $year } sur { $years } · { $glory } Gloire pour l'instant
 challenge-unscored = Pas encore de score ({ $years } ans)
 challenge-daily-chip = Mer du jour { $date }
 challenge-code-chip = Code de mer

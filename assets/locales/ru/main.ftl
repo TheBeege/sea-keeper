@@ -130,7 +130,7 @@ err-out-of-bounds = Эта колонна за пределами карты
 err-no-sunlit-water = Засевать можно только там, где есть солнечная вода
 err-already-shallow = Дно здесь уже так высоко, как Посейдон готов его поднять
 challenge-next = Следующее испытание
-challenge-progress = Год { $year } из { $years } · славы пока: { $glory }
+challenge-progress = { $have } из { $need }
 challenge-reward = +{ $reward } славы
 challenge-more =
     { $count ->
@@ -1002,7 +1002,7 @@ sea-code = Код моря
 code-copy = Копировать
 code-copied = Скопировано
 challenge-score = Счёт: { $glory } славы за { $years } лет
-challenge-progress = Год { $year } из { $years } · славы пока: { $glory }
+challenge-year-progress = Год { $year } из { $years } · славы пока: { $glory }
 challenge-unscored = Счёта пока нет ({ $years } лет)
 challenge-daily-chip = Море дня { $date }
 challenge-code-chip = Код моря

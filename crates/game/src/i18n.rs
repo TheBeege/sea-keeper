@@ -587,7 +587,14 @@ pub(crate) mod tests {
                 .unwrap_or_else(|(_, e)| panic!("{} does not parse: {e:?}", path.display()));
             for entry in res.entries() {
                 if let fluent_syntax::ast::Entry::Message(m) = entry {
-                    ids.insert(m.id.name.to_string());
+                    // Fluent keeps the first of two messages with one id and drops the other,
+                    // so a second one is always a mistake.
+                    let id = m.id.name.to_string();
+                    assert!(
+                        ids.insert(id.clone()),
+                        "{} has `{id}` twice",
+                        folder.display()
+                    );
                 }
             }
         }
