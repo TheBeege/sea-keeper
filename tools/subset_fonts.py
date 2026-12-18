@@ -37,6 +37,8 @@ FONTS = [
     ("NotoSansDevanagari-Regular.ttf",
      "notosansdevanagari/NotoSansDevanagari%5Bwdth,wght%5D.ttf",
      [(0x900, 0x97F), (0xA8E0, 0xA8FF), (0x200C, 0x200D)]),
+    ("NotoSansBengali-Regular.ttf", "notosansbengali/NotoSansBengali%5Bwdth,wght%5D.ttf",
+     [(0x980, 0x9FF), (0x200C, 0x200D)]),
     ("NotoSansKR-Regular.ttf", "notosanskr/NotoSansKR%5Bwght%5D.ttf",
      [(0x3000, 0x303F), (0xFF01, 0xFF5E)]),
     ("NotoSansSC-Regular.ttf", "notosanssc/NotoSansSC%5Bwght%5D.ttf",

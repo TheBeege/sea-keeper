@@ -85,7 +85,7 @@ cargo run --release -p sim-cli -- --mod path/to/my-mod --start vents --years 20
 ### locales/
 
 Fluent files (`.ftl`) in a folder per language code: `en`, `ko`, `zh-CN`, `es`, `ar`, `pt-BR`,
-`hi`, `el`. A message replaces the game's message with the same id, in that language. See
+`hi`, `el`, `fr`, `bn`, `ru`, `ur`, and `id`. A message replaces the game's message with the same id, in that language. See
 [assets/locales/en/main.ftl](../../assets/locales/en/main.ftl) for the ids.
 
 Species and challenges take their English text from the data files. Other languages look up:
