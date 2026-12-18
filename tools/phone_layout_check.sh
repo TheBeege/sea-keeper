@@ -12,7 +12,7 @@ BIN=${1:-target/debug/sea-keeper}
 OUT=${2:-target/phone-layout}
 LANGS=${LANGS:-all}
 TITLE_SCREENS=${TITLE_SCREENS:-title,new,worlds,challenges,credits,settings-general}
-GAME_SCREENS=${GAME_SCREENS:-hud,challenge,menu,settings-general,settings-display,settings-controls,settings-access,codex,pranks,stats,achievements}
+GAME_SCREENS=${GAME_SCREENS:-hud,challenge,zone,species,log,menu,settings-general,settings-display,settings-controls,settings-access,codex,pranks,stats,achievements}
 # Screens to check in the first language only (comma list).
 FIRST_ONLY=${FIRST_ONLY:-}
 WAIT=${WAIT:-8}
@@ -51,5 +51,6 @@ run() {
 
 status=0
 run title "$TITLE_SCREENS" || status=1
-run game "$GAME_SCREENS" env SEA_KEEPER_START=vents SEA_KEEPER_SEASONS=8 || status=1
+# One power used on the starting zone, so the zone card shows its longest lines.
+run game "$GAME_SCREENS" env SEA_KEEPER_START=vents SEA_KEEPER_SEASONS=8 SEA_KEEPER_CAST=0,0,0 || status=1
 exit $status

@@ -13,7 +13,8 @@
 //!
 //! - `SEA_KEEPER_LAYOUT_SCREENS=title,new,settings-general` picks the screens. On the title:
 //!   `title`, `new`, `worlds`, `challenges`, `credits` and `settings-<page>`. In a game (with
-//!   `SEA_KEEPER_START`, see `devshot.rs`): `hud`, `challenge` (the card unfolded), `menu`,
+//!   `SEA_KEEPER_START`, see `devshot.rs`): `hud`, `challenge` (the card unfolded), `zone` and
+//!   `species` (the right drawer unfolded, every depth layer open), `log` (the left panel), `menu`,
 //!   `settings-<page>`, `codex`, `pranks`, `stats` and `achievements`. Left out, it checks
 //!   whatever is on screen once (`current`).
 //! - `SEA_KEEPER_LAYOUT_LANGS=en,ko,...` (or `all`) checks every screen in each language.
@@ -47,6 +48,9 @@ const SLACK: f32 = 2.0;
 /// width can include a trailing space at a wrap.
 const TEXT_SLACK: f32 = 8.0;
 
+/// How many frames each settled screen is watched for problems.
+const WATCH_FRAMES: u32 = 40;
+
 #[derive(Resource)]
 struct Check {
     dir: String,
@@ -60,6 +64,9 @@ struct Check {
     shot: Option<u32>,
     report: String,
     problems: usize,
+    /// Problems seen so far on this screen, over the frames it is watched.
+    seen: Vec<String>,
+    watched: u32,
 }
 
 pub struct LayoutCheckPlugin;
@@ -110,6 +117,8 @@ impl Plugin for LayoutCheckPlugin {
             shot: None,
             report: String::new(),
             problems: 0,
+            seen: Vec::new(),
+            watched: 0,
         })
         .insert_resource(KeepLang(langs.first().copied().flatten().is_none()))
         .add_systems(Startup, light_graphics)
@@ -184,7 +193,28 @@ fn run_check(world: &mut World) {
         return;
     }
     let name = format!("{}-{screen}", lang.code());
-    let problems = find_problems(world);
+    // Watch the settled screen for a while, not one frame: panels that rebuild themselves
+    // (the drawer does twice a second) can lay out wrong for a frame, which shows as flicker.
+    {
+        let found = find_problems(world);
+        let mut c = world.resource_mut::<Check>();
+        for p in found {
+            let key = p.split(" at (").next().unwrap_or(&p).to_string();
+            if !c
+                .seen
+                .iter()
+                .any(|s| s.split(" at (").next() == Some(key.as_str()))
+            {
+                c.seen.push(p);
+            }
+        }
+        c.watched += 1;
+        if c.watched < WATCH_FRAMES {
+            return;
+        }
+        c.watched = 0;
+    }
+    let problems = std::mem::take(&mut world.resource_mut::<Check>().seen);
     let mut text = String::new();
     let (w, h, f) = {
         let mut q = world.query_filtered::<&Window, With<PrimaryWindow>>();
@@ -271,12 +301,31 @@ fn open_screen(world: &mut World, lang: Lang, screen: &str) {
         };
         return;
     }
+    if screen == "species" && world.resource::<crate::view::Selection>().species.is_none() {
+        // The commonest species in the sea, so the page has needs, losses and a food web.
+        let sim = &world.resource::<crate::sim_plugin::SimRes>().0;
+        let w = &sim.world;
+        let top = (0..w.n_species).max_by(|&a, &b| {
+            let total = |sp| (0..w.cells.len()).map(|c| w.pop(c, sp)).sum::<f64>();
+            total(a).total_cmp(&total(b))
+        });
+        world.resource_mut::<crate::view::Selection>().species = top;
+    }
     world.resource_mut::<super::GameMenu>().open = screen == "menu";
     world.resource_mut::<super::stats::StatsUi>().open = screen == "stats";
     world
         .resource_mut::<super::achievements::AchievementsOpen>()
         .0 = screen == "achievements";
     let mut ui = world.resource_mut::<super::UiState>();
+    // Phones start with both side panels folded; these screens unfold one.
+    ui.drawer_open = matches!(screen, "zone" | "species");
+    ui.log_open = screen == "log";
+    if screen == "zone" {
+        ui.drawer_tab = super::DrawerTab::Zone;
+        ui.open_layers = [true; sim::SLOTS];
+    } else if screen == "species" {
+        ui.drawer_tab = super::DrawerTab::Species;
+    }
     ui.challenge_open = screen == "challenge";
     ui.codex_open = screen == "codex" || screen == "pranks";
     ui.codex_pranks = screen == "pranks";
@@ -288,6 +337,7 @@ enum Kind {
     OffScreen,
     CutOff,
     TextSpills,
+    TextPastPanel,
 }
 
 impl Kind {
@@ -296,6 +346,7 @@ impl Kind {
             Kind::OffScreen => "runs off the screen",
             Kind::CutOff => "is cut off by a panel that doesn't scroll",
             Kind::TextSpills => "has text wider than its box",
+            Kind::TextPastPanel => "has letters drawn past the edge of its panel",
         }
     }
 }
@@ -309,6 +360,24 @@ fn text_spills(t: &TextLayoutInfo, node: &ComputedNode) -> bool {
         || t.glyphs
             .iter()
             .any(|g| g.position.x < -slack || g.position.x > width + slack)
+}
+
+/// The box around every letter actually drawn, on screen (physical pixels). Glyph
+/// positions are centres, relative to the top left of the node's content box.
+fn ink_rect(t: &TextLayoutInfo, node: &ComputedNode, tf: &UiGlobalTransform) -> Option<Rect> {
+    let origin = node.content_box().min;
+    let mut ink: Option<Rect> = None;
+    for g in &t.glyphs {
+        let r = Rect::from_center_size(origin + g.position, g.atlas_info.rect.size());
+        if r.width() <= 0.0 || r.height() <= 0.0 {
+            continue;
+        }
+        let a = tf.transform_point2(r.min);
+        let b = tf.transform_point2(r.max);
+        let r = Rect::from_corners(a, b);
+        ink = Some(ink.map_or(r, |i| i.union(r)));
+    }
+    ink
 }
 
 /// The node's bounding box on screen (physical pixels).
@@ -346,6 +415,8 @@ type NodeData<'a> = (
     Option<&'a ChildOf>,
     Option<&'a TextLayoutInfo>,
     Has<MayOverflow>,
+    // A node with a background or a border reads as a panel: letters shouldn't leave it.
+    Option<&'a BackgroundColor>,
     // Labels pinned to the sea go wherever the sea is.
     Has<crate::gods::Pinned>,
 );
@@ -371,20 +442,25 @@ fn find_problems(world: &mut World) -> Vec<String> {
         return vec!["couldn't read the interface".into()];
     };
     let mut found: HashMap<Entity, Kind> = HashMap::new();
-    for (e, node, tf, style, vis, _, text, _, _) in nodes.iter() {
+    for (e, node, tf, style, vis, _, text, _, _, _) in nodes.iter() {
         if vis.is_some_and(|v| !v.get()) || node.size().min_element() <= 0.0 {
             continue;
         }
         let rect = rect_of(node, tf);
         // Walk up: clips from panels, and whether something on the way opts out.
         let mut visible = rect;
+        let ink = text.and_then(|t| ink_rect(t, node, tf));
+        // How far the letters poke past the inside edge of the nearest panel around them.
+        let mut past_panel = None::<f32>;
+        // What the clipping panels met so far still let through.
+        let mut clip = Rect::new(f32::MIN, f32::MIN, f32::MAX, f32::MAX);
         let mut nearest = [None::<OverflowAxis>; 2];
         let mut cut = Vec2::ZERO;
         let mut skip = false;
         let mut hidden = false;
         let mut up = Some(e);
         while let Some(a) = up {
-            let Ok((_, an, atf, astyle, avis, parent, _, may, pinned)) = nodes.get(a) else {
+            let Ok((_, an, atf, astyle, avis, parent, _, may, panel, pinned)) = nodes.get(a) else {
                 break;
             };
             if may || pinned || avis.is_some_and(|v| !v.get()) {
@@ -400,6 +476,20 @@ fn find_problems(world: &mut World) -> Vec<String> {
                 let mut bound = rect_of(an, atf);
                 bound.min += an.border.min_inset;
                 bound.max -= an.border.max_inset;
+                let looks_like_panel =
+                    panel.is_some_and(|b| b.0.alpha() > 0.0) || an.border.min_inset.x > 0.0;
+                if looks_like_panel
+                    && past_panel.is_none()
+                    && let Some(ink) = ink
+                {
+                    // A panel that scrolls sideways may hold text wider than itself.
+                    past_panel = Some(if astyle.overflow.x == OverflowAxis::Scroll {
+                        0.0
+                    } else {
+                        // Only the letters still drawn (inside the clips met so far).
+                        poke(ink.intersect(clip), bound).x
+                    });
+                }
                 let p = poke(visible, bound);
                 for (i, axis) in [astyle.overflow.x, astyle.overflow.y]
                     .into_iter()
@@ -418,7 +508,11 @@ fn find_problems(world: &mut World) -> Vec<String> {
                     if i == 0 {
                         visible.min.x = visible.min.x.max(bound.min.x);
                         visible.max.x = visible.max.x.min(bound.max.x);
+                        clip.min.x = clip.min.x.max(bound.min.x);
+                        clip.max.x = clip.max.x.min(bound.max.x);
                     } else {
+                        clip.min.y = clip.min.y.max(bound.min.y);
+                        clip.max.y = clip.max.y.min(bound.max.y);
                         visible.min.y = visible.min.y.max(bound.min.y);
                         visible.max.y = visible.max.y.min(bound.max.y);
                     }
@@ -433,6 +527,8 @@ fn find_problems(world: &mut World) -> Vec<String> {
             Some(Kind::OffScreen)
         } else if cut.max_element() > SLACK {
             Some(Kind::CutOff)
+        } else if past_panel.is_some_and(|p| p > SLACK) {
+            Some(Kind::TextPastPanel)
         } else if let Some(t) = text
             && nearest[0].is_none()
             && style.overflow.x == OverflowAxis::Visible

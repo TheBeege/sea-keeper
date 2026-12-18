@@ -38,7 +38,10 @@ make one required, drop its path filters first, or a skipped run will block the 
 The Linux game job also runs `tools/phone_layout_check.sh`: it renders the title screens and
 the in-game screens at phone size (a Pixel 6 on its side, in a virtual X screen with software
 Vulkan) in every language, and fails when anything runs off the screen, is cut off by a panel
-that doesn't scroll, or has text wider than its box. The report is in the step's log; the
+that doesn't scroll, has text wider than its box, or draws letters past the edge of the panel
+around them. Each screen is watched for 40 frames, so a panel that lays out wrong for a single
+frame while it rebuilds still fails. The in-game screens include both side panels unfolded
+(`zone`, `species`, `log`), which phones otherwise start folded. The report is in the step's log; the
 screenshots are the `phone-layout` artifact. `crates/game/src/ui/layout_check.rs` explains the
 rules and `crates/game/src/ui/layout.rs` the shared layout rules screens follow. Run it locally
 with `cargo build -p sea-keeper && tools/phone_layout_check.sh` (`LANGS=en` for a quick pass).
