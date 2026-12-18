@@ -48,8 +48,9 @@ const SLACK: f32 = 2.0;
 /// width can include a trailing space at a wrap.
 const TEXT_SLACK: f32 = 8.0;
 
-/// How many frames each settled screen is watched for problems.
-const WATCH_FRAMES: u32 = 40;
+/// How long (seconds) each settled screen is watched for problems: past two drawer
+/// rebuilds (it rebuilds twice a second). Software rendering is slow, so frames are few.
+const WATCH_SECS: f32 = 1.2;
 
 #[derive(Resource)]
 struct Check {
@@ -64,9 +65,9 @@ struct Check {
     shot: Option<u32>,
     report: String,
     problems: usize,
-    /// Problems seen so far on this screen, over the frames it is watched.
+    /// Problems seen so far on this screen, over the time it is watched.
     seen: Vec<String>,
-    watched: u32,
+    watched: f32,
 }
 
 pub struct LayoutCheckPlugin;
@@ -118,7 +119,7 @@ impl Plugin for LayoutCheckPlugin {
             report: String::new(),
             problems: 0,
             seen: Vec::new(),
-            watched: 0,
+            watched: 0.0,
         })
         .insert_resource(KeepLang(langs.first().copied().flatten().is_none()))
         .add_systems(Startup, light_graphics)
@@ -208,11 +209,11 @@ fn run_check(world: &mut World) {
                 c.seen.push(p);
             }
         }
-        c.watched += 1;
-        if c.watched < WATCH_FRAMES {
+        c.watched += dt;
+        if c.watched < WATCH_SECS {
             return;
         }
-        c.watched = 0;
+        c.watched = 0.0;
     }
     let problems = std::mem::take(&mut world.resource_mut::<Check>().seen);
     let mut text = String::new();

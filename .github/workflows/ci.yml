@@ -101,7 +101,7 @@ jobs:
         run: |
           sudo apt-get install -y xvfb mesa-vulkan-drivers libxkbcommon-x11-0
           cargo build -p sea-keeper
-          FIRST_ONLY=worlds,challenges,credits,challenge,settings-display,settings-controls,settings-access,pranks,achievements \
+          FIRST_ONLY=worlds,challenges,credits,challenge,log,settings-display,settings-controls,settings-access,pranks,achievements \
             tools/phone_layout_check.sh target/debug/sea-keeper target/phone-layout
       - name: Phone layout screenshots
         if: runner.os == 'Linux' && always()
