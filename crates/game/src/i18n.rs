@@ -7,10 +7,11 @@
 //! ids `species-<id>`, `species-<id>-fact`, `goal-<id>-title`, `goal-<id>-text`,
 //! `goal-<id>-done`, and `endgame-<id>-title`, `-text` and `-done`.
 //!
-//! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic, letter
-//! joining and Devanagari conjuncts. The bundled Noto fonts carry their full character sets
-//! (made by `tools/subset_fonts.py`), so typed names in any script have glyphs; Greek is in
-//! Noto Sans, next to Latin.
+//! Text is shaped by Parley (Bevy's text stack), which handles right-to-left Arabic and Urdu,
+//! letter joining, and Devanagari and Bengali conjuncts. The bundled Noto fonts carry their full
+//! character sets (made by `tools/subset_fonts.py`), so typed names in any script have glyphs;
+//! Greek and Cyrillic are in Noto Sans, next to Latin, and Urdu uses Noto Sans Arabic (Naskh
+//! style, not Nastaliq).
 
 use crate::settings::Settings;
 use bevy::prelude::*;
@@ -35,10 +36,15 @@ pub enum Lang {
     Pt,
     Hi,
     El,
+    Fr,
+    Bn,
+    Ru,
+    Ur,
+    Id,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 8] = [
+    pub const ALL: [Lang; 13] = [
         Lang::En,
         Lang::Ko,
         Lang::Zh,
@@ -47,6 +53,11 @@ impl Lang {
         Lang::Pt,
         Lang::Hi,
         Lang::El,
+        Lang::Fr,
+        Lang::Bn,
+        Lang::Ru,
+        Lang::Ur,
+        Lang::Id,
     ];
 
     /// BCP 47 code, also the folder name under `assets/locales`.
@@ -60,6 +71,11 @@ impl Lang {
             Lang::Pt => "pt-BR",
             Lang::Hi => "hi",
             Lang::El => "el",
+            Lang::Fr => "fr",
+            Lang::Bn => "bn",
+            Lang::Ru => "ru",
+            Lang::Ur => "ur",
+            Lang::Id => "id",
         }
     }
 
@@ -76,6 +92,12 @@ impl Lang {
             "pt" => Lang::Pt,
             "hi" => Lang::Hi,
             "el" => Lang::El,
+            "fr" => Lang::Fr,
+            "bn" => Lang::Bn,
+            "ru" => Lang::Ru,
+            "ur" => Lang::Ur,
+            // `in` is the old ISO code for Indonesian, still reported by some systems.
+            "id" | "in" => Lang::Id,
             _ => return None,
         })
     }
@@ -91,6 +113,11 @@ impl Lang {
             Lang::Pt => "Português",
             Lang::Hi => "हिन्दी",
             Lang::El => "Ελληνικά",
+            Lang::Fr => "Français",
+            Lang::Bn => "বাংলা",
+            Lang::Ru => "Русский",
+            Lang::Ur => "اردو",
+            Lang::Id => "Bahasa Indonesia",
         }
     }
 }
@@ -473,20 +500,21 @@ pub fn choose_language(lang: Lang, current: &mut CurrentLang, settings: &mut Set
 }
 
 /// Font files under `assets/fonts`, in fallback order. Each covers the scripts its name says.
-const FONT_FILES: [&str; 5] = [
+const FONT_FILES: [&str; 6] = [
     "fonts/NotoSans-Regular.ttf",
     "fonts/NotoSansArabic-Regular.ttf",
     "fonts/NotoSansDevanagari-Regular.ttf",
+    "fonts/NotoSansBengali-Regular.ttf",
     "fonts/NotoSansKR-Regular.ttf",
     "fonts/NotoSansSC-Regular.ttf",
 ];
 
 /// The family names inside those files, as a CSS-style fallback list. Parley picks, for each
 /// character, the first family that has it.
-const FAMILIES_CJK_KO: &str =
-    "'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans KR', 'Noto Sans SC'";
-const FAMILIES_CJK_ZH: &str =
-    "'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans SC', 'Noto Sans KR'";
+const FAMILIES_CJK_KO: &str = "'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', \
+     'Noto Sans Bengali', 'Noto Sans KR', 'Noto Sans SC'";
+const FAMILIES_CJK_ZH: &str = "'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', \
+     'Noto Sans Bengali', 'Noto Sans SC', 'Noto Sans KR'";
 
 /// Keeps the bundled fonts loaded.
 #[derive(Resource)]
@@ -511,7 +539,7 @@ pub fn font(size: f32) -> TextFont {
     }
 }
 
-/// Text layout that starts at the reading edge: left for most languages, right for Arabic.
+/// Text layout that starts at the reading edge: left for most languages, right for Arabic and Urdu.
 #[allow(dead_code)]
 pub fn layout() -> TextLayout {
     TextLayout::justify(Justify::Start)
@@ -559,7 +587,14 @@ pub(crate) mod tests {
                 .unwrap_or_else(|(_, e)| panic!("{} does not parse: {e:?}", path.display()));
             for entry in res.entries() {
                 if let fluent_syntax::ast::Entry::Message(m) = entry {
-                    ids.insert(m.id.name.to_string());
+                    // Fluent keeps the first of two messages with one id and drops the other,
+                    // so a second one is always a mistake.
+                    let id = m.id.name.to_string();
+                    assert!(
+                        ids.insert(id.clone()),
+                        "{} has `{id}` twice",
+                        folder.display()
+                    );
                 }
             }
         }
@@ -719,7 +754,12 @@ pub(crate) mod tests {
         assert_eq!(Lang::from_code("pt-PT"), Some(Lang::Pt));
         assert_eq!(Lang::from_code("es-419"), Some(Lang::Es));
         assert_eq!(Lang::from_code("el_GR.UTF-8"), Some(Lang::El));
-        assert_eq!(Lang::from_code("fr-FR"), None);
+        assert_eq!(Lang::from_code("fr-FR"), Some(Lang::Fr));
+        assert_eq!(Lang::from_code("ru_RU.UTF-8"), Some(Lang::Ru));
+        assert_eq!(Lang::from_code("bn-IN"), Some(Lang::Bn));
+        assert_eq!(Lang::from_code("ur-PK"), Some(Lang::Ur));
+        assert_eq!(Lang::from_code("in-ID"), Some(Lang::Id));
+        assert_eq!(Lang::from_code("de-DE"), None);
         for l in Lang::ALL {
             assert_eq!(Lang::from_code(l.code()), Some(l));
         }

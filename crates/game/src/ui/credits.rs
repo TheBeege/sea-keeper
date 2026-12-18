@@ -222,7 +222,7 @@ fn credits_columns(
                 t("credits-fonts"),
                 t("credits-fonts-body"),
                 &[
-                    "Noto Sans, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans KR, Noto Sans SC",
+                    "Noto Sans, Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Bengali, Noto Sans KR, Noto Sans SC",
                     "Copyright 2012-2022 The Noto Project Authors · SIL Open Font License 1.1",
                 ],
             );

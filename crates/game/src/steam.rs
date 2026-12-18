@@ -39,7 +39,10 @@ pub fn lang_code(steam: &str) -> Option<&'static str> {
         "arabic" => "ar",
         "brazilian" => "pt-BR",
         "greek" => "el",
-        // Steam has no Hindi; the game falls back to the system language for it.
+        "french" => "fr",
+        "russian" => "ru",
+        "indonesian" => "id",
+        // Steam has no Hindi, Bengali, or Urdu; the game falls back to the system language.
         _ => return None,
     })
 }

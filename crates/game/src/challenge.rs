@@ -123,7 +123,7 @@ pub fn status_line(ch: &ChallengeMeta, sim: Option<&Sim>) -> String {
             &crate::targs! { "glory" => s as i64, "years" => CHALLENGE_YEARS as i64 },
         ),
         (None, Some(sim)) => crate::i18n::tf(
-            "challenge-progress",
+            "challenge-year-progress",
             &crate::targs! {
                 "year" => sim.year().min(CHALLENGE_YEARS) as i64,
                 "years" => CHALLENGE_YEARS as i64,

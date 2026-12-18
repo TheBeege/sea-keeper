@@ -40,18 +40,31 @@ Linux needs: `libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev pkg-con
 ## Languages
 
 English, 한국어 (Korean), 简体中文 (Simplified Chinese), Español, العربية (Arabic), Português
-(Brazilian), हिन्दी (Hindi) and Ελληνικά (Greek). Pick one with the buttons at the bottom of the main menu or on the
+(Brazilian), हिन्दी (Hindi), Ελληνικά (Greek), Français (French), বাংলা (Bengali), Русский (Russian),
+اردو (Urdu), and Bahasa Indonesia (Indonesian). Pick one with the buttons at the bottom of the main menu or on the
 General page of Settings; the choice is saved in `settings.ron`. On first run the game follows the
 system language, and `SEA_KEEPER_LANG=ko` overrides both.
 
 Text lives in [Fluent](https://projectfluent.org/) files in `assets/locales/<code>/main.ftl`, with
 English as the base and fallback. Species names and facts and Olympus's challenges stay in English
 in `assets/data/*.ron` and are translated in Fluent as `species-<id>`, `species-<id>-fact` and
-`goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic right to left with
-joined letters and Hindi with proper conjuncts; the bundled Noto fonts in `assets/fonts`
+`goal-<id>-title`/`-text`/`-done`. Bevy's text stack (Parley) shapes Arabic and Urdu right to left with
+joined letters, and Hindi and Bengali with proper conjuncts; the bundled Noto fonts in `assets/fonts`
 are the full character sets (built by `tools/subset_fonts.py`, see `assets/fonts/README.md`), so
 any text, including names typed through an IME, has glyphs. `cargo test -p sea-keeper` checks that
 every language has every message and that the fonts have a glyph for every character.
+
+### Why these languages
+
+The game ships in the top ten languages by total speakers (native and second-language speakers
+together), plus Korean, because the developer lives in Korea, and Greek, because the game is
+built on Greek mythology. The two sources we checked disagree on one place:
+Encyclopædia Britannica's list of the most spoken languages (based on older Ethnologue figures)
+has Russian in its top ten, while
+[Ethnologue 2026](https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers)
+has Indonesian in its place and Russian at eleventh. So the game covers both lists: English, Mandarin Chinese,
+Hindi, Spanish, Arabic, French, Bengali, Portuguese, Indonesian, Urdu, and Russian. Every
+translation besides English was written by Claude and is waiting for review by native speakers.
 
 ## Controls
 
