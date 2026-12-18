@@ -16,6 +16,9 @@ GAME_SCREENS=${GAME_SCREENS:-hud,challenge,zone,species,log,menu,settings-genera
 # Screens to check in the first language only (comma list).
 FIRST_ONLY=${FIRST_ONLY:-}
 WAIT=${WAIT:-8}
+# Seconds each run (title, game) may take. The game run checks every language; at 13
+# languages a debug build on software Vulkan takes about 30 minutes, so allow an hour.
+RUN_TIMEOUT=${RUN_TIMEOUT:-3600}
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -36,7 +39,7 @@ run() {
     SEA_KEEPER_LAYOUT_CHECK="$OUT/$name" SEA_KEEPER_LAYOUT_SCREENS="$screens" \
     SEA_KEEPER_LAYOUT_LANGS="$LANGS" SEA_KEEPER_LAYOUT_WAIT="$WAIT" \
     SEA_KEEPER_LAYOUT_FIRST_ONLY="$FIRST_ONLY" \
-    "$@" timeout 1800 "$BIN" >"$OUT/$name.log" 2>&1
+    "$@" timeout "$RUN_TIMEOUT" "$BIN" >"$OUT/$name.log" 2>&1
   local code=$?
   echo "::endgroup::"
   if [ -f "$OUT/$name/report.txt" ]; then
