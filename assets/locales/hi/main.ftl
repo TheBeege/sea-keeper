@@ -1712,3 +1712,13 @@ legend-rising = ऊपर उठता
 legend-sinking = नीचे डूबता
 legend-updown-note = ऊपर उठता पानी नीचे से ठंडा, पोषक तत्वों से भरपूर पानी लाता है। तूफ़ान, हवा, ज्वार, और धाराएँ मथें इसे बढ़ाते हैं।
 legend-flow3d-note = तीर दिखाते हैं कि पानी कहाँ जाता है, रंग उसका तापमान बताता है, और देखने के लिए तेज़ किए गए हैं।
+
+# Animals on the move between patches
+log-wander = { $species } सफ़र पर
+feed-wander-hunger = इतनों के लिए खाना बहुत कम है। { $species } का एक झुंड बेहतर पानी की ओर निकल पड़ा।
+feed-wander-crowding = बहुत भीड़ होने से { $species } का एक झुंड खुले पानी की ओर निकल पड़ा।
+feed-wander-hunted = { $eaters } उन्हें लगातार खा रहे थे, इसलिए { $species } का एक झुंड सुरक्षित पानी की ओर निकल पड़ा।
+log-wander-arrived = { $species } नए पानी में पहुँचे
+feed-wander-arrived = सफ़र कर रहा { $species } का झुंड अपने { $percent }% सदस्यों के साथ नए पानी में पहुँचा।
+log-wander-lost = { $species } रास्ते में भूख से मर गए
+feed-wander-lost = सफ़र कर रहे { $species } के झुंड को रास्ते में खाने को कुछ नहीं मिला। दो जगहों के बीच अच्छा पानी झुंडों को पार जाने देता है।

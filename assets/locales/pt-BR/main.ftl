@@ -1784,3 +1784,13 @@ legend-rising = subindo
 legend-sinking = descendo
 legend-updown-note = A água que sobe traz água fria e rica em nutrientes lá de baixo. Tempestades, vento, marés e Agitar correntes aumentam isso.
 legend-flow3d-note = As setas mostram para onde a água vai, coloridas pela temperatura e aceleradas para você ver.
+
+# Animals on the move between patches
+log-wander = { $species } em movimento
+feed-wander-hunger = Pouca comida para tantos. Um grupo de { $species } partiu em busca de águas melhores.
+feed-wander-crowding = Apertados demais, um grupo de { $species } partiu para águas mais espaçosas.
+feed-wander-hunted = { $eaters } não paravam de caçá-los, então um grupo de { $species } partiu para águas mais seguras.
+log-wander-arrived = { $species } chegaram a novas águas
+feed-wander-arrived = O grupo viajante de { $species } chegou a novas águas com { $percent }% dos membros.
+log-wander-lost = { $species } morreram de fome no caminho
+feed-wander-lost = O grupo viajante de { $species } não achou nada para comer no caminho. Águas boas entre dois lugares deixam os grupos atravessar.

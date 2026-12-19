@@ -1693,3 +1693,13 @@ legend-rising = 上升
 legend-sinking = 下沉
 legend-updown-note = 上升流把下方寒冷、富含营养的海水带上来。风暴、风、潮汐和搅动洋流都会让它更强。
 legend-flow3d-note = 箭头显示海水的去向，颜色代表水温，并已加快速度以便观察。
+
+# Animals on the move between patches
+log-wander = { $species }正在迁徙
+feed-wander-hunger = 食物太少，养不活这么多。一群{ $species }出发去寻找更好的水域。
+feed-wander-crowding = 太拥挤了，一群{ $species }出发前往更宽敞的水域。
+feed-wander-hunted = { $eaters }不停捕食它们，于是一群{ $species }出发前往更安全的水域。
+log-wander-arrived = { $species }抵达了新水域
+feed-wander-arrived = 迁徙中的{ $species }抵达了新水域，剩下{ $percent }%的成员。
+log-wander-lost = { $species }在途中饿死了
+feed-wander-lost = 迁徙中的{ $species }在途中找不到食物。两地之间有好水域，群体才能穿越过去。

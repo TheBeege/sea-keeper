@@ -2539,3 +2539,69 @@ fn dead_zones_only_threaten_animals_below_a_bloom() {
     let w = s.roll_weather_for_test(sim::Season::Summer);
     assert_eq!(w.dead_zone, Some(col));
 }
+
+/// Send a sardine group 10 zones east across the middle of the map, with `food` copepods in
+/// every zone on the way, and return the share of the group that arrived.
+fn sardine_trip(food: f64) -> f32 {
+    let mut s = Sim::new(data(), 1, Start::OpenOcean);
+    let sardine = s.species_index("sardine").unwrap();
+    let n = s.world.n_species;
+    let edible: Vec<usize> = ["copepods", "diatoms", "krill"]
+        .iter()
+        .map(|id| s.species_index(id).unwrap())
+        .collect();
+    let copepods = edible[0];
+    let y = 12;
+    let (from, to) = (s.world.col_index(6, y), s.world.col_index(16, y));
+    for x in 6..=16 {
+        let cell = world::World::cell_index(s.world.col_index(x, y), 0);
+        for &e in &edible {
+            s.world.pop[cell * n + e] = 0.0;
+        }
+        s.world.pop[cell * n + copepods] = food;
+    }
+    assert!(s.send_group(sardine, from, to, 10.0));
+    let before = s.world.totals()[sardine];
+    assert!(before >= 10.0, "the group counts in the species total");
+    for _ in 0..40 {
+        s.step();
+        for ev in s.drain_events() {
+            match ev {
+                SimEvent::WanderArrived {
+                    species, col, kept, ..
+                } if species == sardine => {
+                    assert_eq!(col, to);
+                    return kept;
+                }
+                SimEvent::WanderLost { species, .. } if species == sardine => return 0.0,
+                _ => {}
+            }
+        }
+    }
+    panic!("the group never arrived");
+}
+
+#[test]
+fn groups_cross_good_water_but_starve_in_empty_water() {
+    let empty = sardine_trip(0.0);
+    let corridor = sardine_trip(50.0);
+    assert!(
+        empty < 0.7,
+        "a group crossing empty water loses many: kept {empty}"
+    );
+    assert!(
+        corridor > 0.85,
+        "a group along a corridor keeps most: kept {corridor}"
+    );
+}
+
+#[test]
+fn groups_survive_saving_and_loading() {
+    let mut s = Sim::new(data(), 1, Start::OpenOcean);
+    let sardine = s.species_index("sardine").unwrap();
+    let (from, to) = (s.world.col_index(6, 12), s.world.col_index(16, 12));
+    assert!(s.send_group(sardine, from, to, 10.0));
+    s.step();
+    let loaded = Sim::load(&s.save(), data()).expect("loads");
+    assert_eq!(loaded.world.journeys, s.world.journeys);
+}

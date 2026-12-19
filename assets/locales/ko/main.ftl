@@ -1693,3 +1693,13 @@ legend-rising = 솟아오름
 legend-sinking = 가라앉음
 legend-updown-note = 솟아오르는 물은 아래에서 차갑고 영양분이 풍부한 물을 끌어올려요. 폭풍, 바람, 조수, 해류 휘젓기가 이를 더 키워요.
 legend-flow3d-note = 화살표는 물이 가는 곳을 보여 주며, 색은 수온을 나타내요. 잘 보이도록 빠르게 표시돼요.
+
+# Animals on the move between patches
+log-wander = 이동 중: { $species }
+feed-wander-hunger = 먹이가 너무 부족합니다. { $species } 무리가 더 나은 바다를 찾아 떠났습니다.
+feed-wander-crowding = 너무 붐벼서 { $species } 무리가 더 넓은 바다로 떠났습니다.
+feed-wander-hunted = { $eaters }에게 계속 잡아먹혀서 { $species } 무리가 더 안전한 바다로 떠났습니다.
+log-wander-arrived = 새 바다 도착: { $species }
+feed-wander-arrived = 이동하던 { $species } 무리가 { $percent }%만 남은 채 새 바다에 도착했습니다.
+log-wander-lost = 이동 중 굶어 죽음: { $species }
+feed-wander-lost = 이동하던 { $species } 무리가 가는 길에 먹이를 찾지 못했습니다. 두 곳 사이에 좋은 바다가 있으면 무리가 건너갈 수 있습니다.

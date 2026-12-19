@@ -1382,3 +1382,13 @@ legend-rising = rising
 legend-sinking = sinking
 legend-updown-note = Rising water brings cold, nutrient-rich water up from below. Storms, wind, tides, and Stir the currents make more of it.
 legend-flow3d-note = Arrows show where the water goes, coloured by its temperature, and sped up so you can see them.
+
+# Animals on the move between patches
+log-wander = { $species } on the move
+feed-wander-hunger = Too little to eat for so many. A group of { $species } set out for better water.
+feed-wander-crowding = Packed too tight, a group of { $species } set out for roomier water.
+feed-wander-hunted = { $eaters } kept picking them off, so a group of { $species } set out for safer water.
+log-wander-arrived = { $species } reached new water
+feed-wander-arrived = The travelling { $species } reached new water with { $percent }% of the group.
+log-wander-lost = { $species } starved on the way
+feed-wander-lost = The travelling { $species } found nothing to eat on the way. Good water between two places lets groups cross.

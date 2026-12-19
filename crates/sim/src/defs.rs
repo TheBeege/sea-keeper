@@ -477,6 +477,9 @@ pub struct WorldConfig {
     /// real lunar month is 29.5 days, so 4.
     #[serde(default = "four")]
     pub lunar_ticks: u32,
+    /// Animals leaving hungry, crowded or dangerous patches in groups.
+    #[serde(default)]
+    pub wander: crate::wander::WanderConfig,
 }
 
 /// The polar sea in the far north: cold water, sea ice and long winter nights.

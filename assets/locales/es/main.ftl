@@ -1784,3 +1784,13 @@ legend-rising = sube
 legend-sinking = baja
 legend-updown-note = El agua que sube trae agua fría y rica en nutrientes desde abajo. Las tormentas, el viento, las mareas y Agitar corrientes la aumentan.
 legend-flow3d-note = Las flechas muestran adónde va el agua, coloreadas según su temperatura y aceleradas para que se vean.
+
+# Animals on the move between patches
+log-wander = { $species } en marcha
+feed-wander-hunger = Muy poca comida para tantos. Un grupo de { $species } partió en busca de mejores aguas.
+feed-wander-crowding = Demasiado apretados, un grupo de { $species } partió hacia aguas más amplias.
+feed-wander-hunted = { $eaters } no dejaban de cazarlos, así que un grupo de { $species } partió hacia aguas más seguras.
+log-wander-arrived = { $species } llegaron a nuevas aguas
+feed-wander-arrived = El grupo viajero de { $species } llegó a nuevas aguas con el { $percent } % de sus miembros.
+log-wander-lost = { $species } murieron de hambre en el camino
+feed-wander-lost = El grupo viajero de { $species } no encontró nada que comer en el camino. Las buenas aguas entre dos lugares permiten cruzar a los grupos.
