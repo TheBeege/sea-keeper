@@ -497,6 +497,8 @@ fn main() {
     let mut glory_spent = 0.0;
     let mut glory_by_year: Vec<f64> = Vec::new();
     let mut powers_used = 0u32;
+    // Groups on the move: left, arrived, starved, share kept by those that arrived.
+    let mut wander = (0u32, 0u32, 0u32, 0.0f64);
     let mut sunlit_by_season: Vec<[f64; 4]> = Vec::new();
     let mut max_cell_ratio: f64 = 0.0;
     let mut sim_time = std::time::Duration::ZERO;
@@ -543,6 +545,12 @@ fn main() {
                 }
                 SimEvent::PowerUnlocked { power } => unlocks.push((*power, sim.tick)),
                 SimEvent::GoalCompleted { goal } => goals_done.push((*goal, sim.tick)),
+                SimEvent::Wandering { .. } => wander.0 += 1,
+                SimEvent::WanderArrived { kept, .. } => {
+                    wander.1 += 1;
+                    wander.3 += *kept as f64;
+                }
+                SimEvent::WanderLost { .. } => wander.2 += 1,
                 _ => {}
             }
             if !args.quiet {
@@ -765,6 +773,13 @@ fn main() {
     println!(
         "glory: spent {glory_spent:.0} on {powers_used} powers, balance {:.0} at the end",
         sim.glory
+    );
+    println!(
+        "wandering: {} groups left, {} arrived (kept {:.0}% on average), {} starved on the way",
+        wander.0,
+        wander.1,
+        100.0 * wander.3 / wander.1.max(1) as f64,
+        wander.2
     );
     let unlocked: Vec<String> = unlocks
         .iter()

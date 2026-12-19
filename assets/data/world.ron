@@ -106,4 +106,22 @@
     // species beyond the ones it starts with.
     tend_seasons: 4,
     home_tend_seasons: 0,
+    // Animals on the move: when a patch is too hungry, too crowded or too dangerous, part of a
+    // swimming species leaves as one group for better water within `radius` zones. Groups lose
+    // `hungry_loss` of their members per tick in water with nothing to eat and `fed_loss` where
+    // there is food, so a chain of good water (a corridor) is what lets them cross.
+    wander: (
+        radius: 12,
+        patch: 2,
+        share: 0.3,
+        min_pressure: 0.15,
+        crowd_trigger: 0.4,
+        min_founders: 0.5,
+        min_group: 0.1,
+        gain: 1.5,
+        fed_loss: 0.01,
+        hungry_loss: 0.06,
+        fed_score: 0.5,
+        max_groups: 24,
+    ),
 )

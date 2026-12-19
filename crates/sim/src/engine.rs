@@ -83,6 +83,26 @@ pub enum SimEvent {
     Established {
         species: usize,
     },
+    /// Part of a species left a hungry, crowded or dangerous patch and is heading for better
+    /// water at `to`.
+    Wandering {
+        species: usize,
+        from: usize,
+        to: usize,
+        why: crate::wander::Push,
+    },
+    /// A travelling group reached its new water with `kept` of its members (0-1).
+    WanderArrived {
+        species: usize,
+        from: usize,
+        col: usize,
+        kept: f32,
+    },
+    /// A travelling group starved on the way, at `col`.
+    WanderLost {
+        species: usize,
+        col: usize,
+    },
     /// A settled species reached a new vent, seep or whale fall away from its others.
     Spread {
         species: usize,
@@ -434,6 +454,9 @@ pub struct Sim {
     /// [`Sim::save`]) so saves from before it existed still load.
     #[serde(skip)]
     pub flow: crate::flow::Flow,
+    /// Season sums for judging when animals leave a patch (not saved).
+    #[serde(skip)]
+    pub(crate) press: crate::wander::Press,
 }
 
 /// Buffers the feeding step keeps between ticks (all zero between uses).
@@ -454,10 +477,10 @@ pub(crate) enum Food {
     Sulfide,
 }
 
-pub const SAVE_VERSION: u32 = 12;
+pub const SAVE_VERSION: u32 = 13;
 
 /// The oldest save version that still loads. Version 12 made arrival progress fractional.
-pub const OLDEST_SAVE_VERSION: u32 = 12;
+pub const OLDEST_SAVE_VERSION: u32 = 13;
 
 #[derive(Serialize)]
 struct SaveFileOut<'a> {
@@ -539,6 +562,7 @@ impl Sim {
             scratch: Vec::new(),
             feed: FeedBuffers::default(),
             diag: Default::default(),
+            press: Default::default(),
             flow: Default::default(),
             data,
         };
@@ -1218,6 +1242,7 @@ impl Sim {
         }
         let (first_event, glory) = (self.events.len(), self.glory);
         self.diag.ensure(self.data.species.len());
+        self.press_ensure();
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }
@@ -1228,6 +1253,7 @@ impl Sim {
         self.feeding_step();
         self.mortality_step();
         self.movement_step();
+        self.wander_travel();
         self.cleanup_step();
         self.tick += 1;
         let now = self.tick;
@@ -1266,6 +1292,7 @@ impl Sim {
         }
         let (first_event, glory) = (self.events.len(), self.glory);
         self.diag.ensure(self.data.species.len());
+        self.press_ensure();
         for cd in &mut self.cooldowns {
             *cd = cd.saturating_sub(1);
         }
@@ -1281,6 +1308,7 @@ impl Sim {
         self.mortality_step();
         lap(5, "mortality", &mut t);
         self.movement_step();
+        self.wander_travel();
         lap(6, "movement", &mut t);
         self.cleanup_step();
         self.tick += 1;

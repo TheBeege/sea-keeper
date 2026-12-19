@@ -52,6 +52,50 @@ pub fn describe(sim: &Sim, ev: &SimEvent) -> Option<FeedLine> {
             Some(*species),
             false,
         ),
+        SimEvent::Wandering {
+            species, to, why, ..
+        } => {
+            let text = match why {
+                sim::wander::Push::Hunger => sp("feed-wander-hunger", *species),
+                sim::wander::Push::Crowding => sp("feed-wander-crowding", *species),
+                sim::wander::Push::Hunted(p) => tf(
+                    "feed-wander-hunted",
+                    &targs! { "species" => name(sim, *species), "eaters" => name(sim, *p) },
+                ),
+            };
+            (
+                LogKind::Life,
+                sp("log-wander", *species),
+                text,
+                Some(*to),
+                Some(*species),
+                false,
+            )
+        }
+        SimEvent::WanderArrived {
+            species, col, kept, ..
+        } => (
+            LogKind::Life,
+            sp("log-wander-arrived", *species),
+            tf(
+                "feed-wander-arrived",
+                &targs! {
+                    "species" => name(sim, *species),
+                    "percent" => (kept * 100.0).round() as i64,
+                },
+            ),
+            Some(*col),
+            Some(*species),
+            false,
+        ),
+        SimEvent::WanderLost { species, col } => (
+            LogKind::Trouble,
+            sp("log-wander-lost", *species),
+            sp("feed-wander-lost", *species),
+            Some(*col),
+            Some(*species),
+            false,
+        ),
         SimEvent::Established { species } => (
             LogKind::Life,
             sp("log-established", *species),

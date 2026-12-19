@@ -17,6 +17,7 @@ pub mod history;
 pub mod mods;
 mod rules;
 mod tick;
+pub mod wander;
 pub mod world;
 
 pub use defs::*;

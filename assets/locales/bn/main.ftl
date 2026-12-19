@@ -1596,3 +1596,13 @@ ach-endgame_ice_crown-title = বরফের প্রভু
 ach-endgame_ice_crown-text = বরফের মুকুট সমাপ্তি জিতুন।
 ach-narwhal-title = সমুদ্রের ইউনিকর্ন
 ach-narwhal-text = নারহোয়াল থিতু করুন।
+
+# Animals on the move between patches
+log-wander = { $species } যাত্রাপথে
+feed-wander-hunger = এত জনের জন্য খাবার খুব কম। { $species }-এর একটি দল ভালো জলের খোঁজে রওনা দিয়েছে।
+feed-wander-crowding = বেশি ভিড়ে { $species }-এর একটি দল খোলা জলের দিকে রওনা দিয়েছে।
+feed-wander-hunted = { $eaters } ক্রমাগত শিকার করছিল, তাই { $species }-এর একটি দল নিরাপদ জলের দিকে রওনা দিয়েছে।
+log-wander-arrived = { $species } নতুন জলে পৌঁছেছে
+feed-wander-arrived = যাত্রী { $species }-এর দলটি { $percent }% সদস্য নিয়ে নতুন জলে পৌঁছেছে।
+log-wander-lost = { $species } পথে না খেয়ে মারা গেছে
+feed-wander-lost = যাত্রী { $species }-এর দলটি পথে খাওয়ার কিছু পায়নি। দুই জায়গার মাঝে ভালো জল থাকলে দলগুলো পার হতে পারে।

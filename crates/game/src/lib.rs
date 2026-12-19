@@ -40,6 +40,7 @@ mod triton;
 mod ui;
 mod update;
 mod view;
+mod wander_view;
 
 use bevy::prelude::*;
 
@@ -112,6 +113,7 @@ pub fn main() {
             (
                 gods::GodsPlugin,
                 power_area::PowerAreaPlugin,
+                wander_view::WanderViewPlugin,
                 scouts::ScoutsPlugin,
             ),
             settings::SettingsPlugin,

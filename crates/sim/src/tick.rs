@@ -681,6 +681,9 @@ impl Sim {
                 Food::Species(j) => {
                     self.world.pop[src * n + j] -= got;
                     self.diag.now[j].eaten_by[i] += got;
+                    if let Some(a) = self.press.slot(src / SLOTS, j) {
+                        a[2] += got as f32;
+                    }
                 }
                 Food::Detritus => self.world.cells[src].detritus -= got,
                 Food::Sulfide => {}
@@ -691,6 +694,9 @@ impl Sim {
             d.gained += gain;
             d.food_gain += gain;
             self.world.pop[cell * n + i] += gain;
+            if let Some(a) = self.press.slot(cell / SLOTS, i) {
+                a[1] += gain as f32;
+            }
             self.stats.production[i] += gain;
             self.stats.col_production[(cell / SLOTS) * n_all + i] += gain;
             let waste = got * detritus_share;
@@ -761,6 +767,10 @@ impl Sim {
                 d.upkeep += age * k;
                 d.crowding += crowd * k;
                 d.weight += b;
+                if let Some(a) = self.press.slot(cell / SLOTS, s) {
+                    a[0] += b as f32;
+                    a[3] += (crowd * k) as f32;
+                }
                 d.warmth += b * crate::diag::temp_factor(def, temp);
                 d.temp += b * temp;
                 if !suitable {

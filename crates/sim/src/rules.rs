@@ -798,6 +798,7 @@ impl Sim {
         }
 
         self.spread_to_new_spots();
+        self.wander_launch();
 
         // Glory.
         let totals = self.world.totals();

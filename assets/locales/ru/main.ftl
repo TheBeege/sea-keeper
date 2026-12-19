@@ -1717,3 +1717,13 @@ ach-endgame_ice_crown-title = Владыка льда
 ach-endgame_ice_crown-text = Победите в финале «Ледяная корона».
 ach-narwhal-title = Морской единорог
 ach-narwhal-text = Заселите нарвалов.
+
+# Animals on the move between patches
+log-wander = В пути: { $species }
+feed-wander-hunger = Слишком мало еды на всех. Группа вида { $species } отправилась искать воду получше.
+feed-wander-crowding = Слишком тесно: группа вида { $species } отправилась в более просторные воды.
+feed-wander-hunted = { $eaters } не давали им покоя, и группа вида { $species } ушла в более безопасные воды.
+log-wander-arrived = Новые воды: { $species }
+feed-wander-arrived = Группа вида { $species } добралась до новых вод, сохранив { $percent }% особей.
+log-wander-lost = Погибли в пути: { $species }
+feed-wander-lost = Группе вида { $species } было нечего есть в пути. Хорошая вода между двумя местами помогает группам перебраться.

@@ -120,11 +120,23 @@ pub struct World {
     /// Chebyshev distance from each column to the nearest feeding whale fall (u32::MAX if none).
     #[serde(default)]
     pub fall_distance: Vec<u32>,
+    /// Groups of animals travelling between zones (see `wander.rs`). Their biomass counts in
+    /// [`World::totals`].
+    #[serde(default)]
+    pub journeys: Vec<crate::wander::Journey>,
 }
 
 impl World {
     pub fn col_index(&self, x: usize, y: usize) -> usize {
         y * self.width + x
+    }
+    /// The next zone on the way from `col` to `to`: one step along each axis that differs,
+    /// so diagonal first, then straight.
+    pub fn step_toward(&self, col: usize, to: usize) -> usize {
+        let w = self.width as i64;
+        let (x, y) = (col as i64 % w, col as i64 / w);
+        let (tx, ty) = (to as i64 % w, to as i64 / w);
+        ((y + (ty - y).signum()) * w + x + (tx - x).signum()) as usize
     }
     pub fn col_xy(&self, col: usize) -> (usize, usize) {
         (col % self.width, col / self.width)
@@ -153,6 +165,11 @@ impl World {
         for row in self.pop.chunks_exact(n.max(1)) {
             for (t, v) in out.iter_mut().zip(row) {
                 *t += v;
+            }
+        }
+        for j in &self.journeys {
+            if let Some(t) = out.get_mut(j.species) {
+                *t += j.biomass;
             }
         }
         out
@@ -426,6 +443,7 @@ impl World {
             vent_distance: Vec::new(),
             carcasses: Vec::new(),
             fall_distance: vec![u32::MAX; w * h],
+            journeys: Vec::new(),
         };
         // Cold seeps sit on the continental slope, where buried organic matter has turned to
         // methane: three on the classic map, one per eight rows on a bigger one. Placed

@@ -1641,3 +1641,13 @@ ach-endgame_ice_crown-title = برف کا آقا
 ach-endgame_ice_crown-text = برف کا تاج کا اختتام جیتیں۔
 ach-narwhal-title = سمندر کا یک سنگھا
 ach-narwhal-text = ناروہیل آباد کریں۔
+
+# Animals on the move between patches
+log-wander = { $species } سفر پر
+feed-wander-hunger = اتنوں کے لیے خوراک بہت کم ہے۔ { $species } کا ایک گروہ بہتر پانی کی طرف نکل پڑا۔
+feed-wander-crowding = بہت زیادہ بھیڑ کی وجہ سے { $species } کا ایک گروہ کھلے پانی کی طرف نکل پڑا۔
+feed-wander-hunted = { $eaters } انہیں مسلسل شکار کر رہے تھے، اس لیے { $species } کا ایک گروہ محفوظ پانی کی طرف نکل پڑا۔
+log-wander-arrived = { $species } نئے پانی تک پہنچ گئے
+feed-wander-arrived = سفر کرنے والا { $species } کا گروہ اپنے { $percent }% ارکان کے ساتھ نئے پانی تک پہنچا۔
+log-wander-lost = { $species } راستے میں بھوک سے مر گئے
+feed-wander-lost = سفر کرنے والے { $species } کے گروہ کو راستے میں کھانے کو کچھ نہ ملا۔ دو جگہوں کے بیچ اچھا پانی گروہوں کو پار جانے دیتا ہے۔

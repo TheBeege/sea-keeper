@@ -26,6 +26,8 @@
 //! - `SEA_KEEPER_CHALLENGE_OPEN=1` unfolds the challenge card's description (short screens).
 //! - `SEA_KEEPER_STATS=1` opens the stats and history screen; `glory` shows the Glory graphs,
 //!   `tierN` one tier's species, `trouble` filters the timeline to trouble.
+//! - `SEA_KEEPER_WANDER=id,dx,dy,ticks[,corridor]` sends a group of that species from the start
+//!   zone toward (dx, dy) and runs `ticks` ticks; `corridor` feeds the first half of the way.
 //! - `SEA_KEEPER_PICK=id` picks that species and opens it in the drawer.
 //! - `SEA_KEEPER_FOCUS_SPECIES=id` starts the camera on the zone where that species is most common.
 //! - `SEA_KEEPER_OVERLAY=nitrate|iron|silica|sulfide|temperature|light|fit|currents|updown|flow3d`
@@ -351,6 +353,35 @@ fn prepare(
         let y = (hy as i64 + f.get(1).copied().unwrap_or(0)).clamp(0, s.world.height as i64 - 1);
         s.world.col_index(x as usize, y as usize)
     };
+    // `SEA_KEEPER_WANDER=id,dx,dy,ticks`: send a group of that species from the start zone to
+    // the zone (dx, dy) away, then run `ticks` ticks so it is on its way.
+    if let Ok(v) = crate::appenv::var("WANDER") {
+        let f: Vec<&str> = v.split(',').map(str::trim).collect();
+        if let Some(sp) = f.first().and_then(|id| s.species_index(id)) {
+            let num = |i: usize| f.get(i).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0);
+            let to = near(s, &format!("{},{}", num(1), num(2)));
+            let biomass = s.data.species[sp].founder_biomass;
+            if !s.send_group(sp, home, to, biomass) {
+                warn!("devshot wander: {} can't live at the start zone", f[0]);
+            }
+            // `corridor` as a fifth value: fill the first half of the way with its first food.
+            if f.get(4) == Some(&"corridor")
+                && let Some(j) = s.world.journeys.last().cloned()
+                && let Some(food) = s.data.species[sp]
+                    .diet
+                    .first()
+                    .and_then(|d| s.species_index(&d.food))
+            {
+                let route = s.route_ahead(&j);
+                for &(c, _) in route.iter().take(route.len() / 2 + 1) {
+                    *s.world
+                        .pop_mut(sim::world::World::cell_index(c, j.slot), food) = 60.0;
+                }
+            }
+            s.run(num(3).max(0) as u64);
+            let _ = s.drain_events();
+        }
+    }
     if let Ok(v) = crate::appenv::var("DEAD_ZONE") {
         let col = near(s, &v);
         let mut f = s.forecast.clone().unwrap_or_default();

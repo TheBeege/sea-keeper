@@ -1611,3 +1611,13 @@ ach-endgame_ice_crown-title = Penguasa es
 ach-endgame_ice_crown-text = Menangkan akhir Mahkota es.
 ach-narwhal-title = Unicorn laut
 ach-narwhal-text = Hadirkan narwhal.
+
+# Animals on the move between patches
+log-wander = { $species } sedang berpindah
+feed-wander-hunger = Makanan terlalu sedikit untuk sebanyak itu. Sekelompok { $species } berangkat mencari perairan yang lebih baik.
+feed-wander-crowding = Terlalu sesak, sekelompok { $species } berangkat ke perairan yang lebih lapang.
+feed-wander-hunted = { $eaters } terus memangsa mereka, jadi sekelompok { $species } berangkat ke perairan yang lebih aman.
+log-wander-arrived = { $species } tiba di perairan baru
+feed-wander-arrived = Kelompok { $species } yang berpindah tiba di perairan baru dengan { $percent }% anggotanya.
+log-wander-lost = { $species } kelaparan di jalan
+feed-wander-lost = Kelompok { $species } yang berpindah tidak menemukan makanan di jalan. Perairan yang baik di antara dua tempat membantu kelompok menyeberang.

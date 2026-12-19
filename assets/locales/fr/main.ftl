@@ -1669,3 +1669,13 @@ ach-endgame_ice_crown-title = Seigneur de la glace
 ach-endgame_ice_crown-text = Remportez la fin Couronne de glace.
 ach-narwhal-title = Licorne des mers
 ach-narwhal-text = Installez des narvals.
+
+# Animals on the move between patches
+log-wander = { $species } en route
+feed-wander-hunger = Trop peu à manger pour tant de bouches. Un groupe de { $species } est parti vers de meilleures eaux.
+feed-wander-crowding = Trop à l'étroit, un groupe de { $species } est parti vers des eaux plus spacieuses.
+feed-wander-hunted = { $eaters } les chassaient sans relâche, alors un groupe de { $species } est parti vers des eaux plus sûres.
+log-wander-arrived = { $species } : nouvelles eaux atteintes
+feed-wander-arrived = Le groupe de { $species } a atteint de nouvelles eaux avec { $percent } % de ses membres.
+log-wander-lost = { $species } : mort de faim en route
+feed-wander-lost = Le groupe de { $species } n'a rien trouvé à manger en route. De bonnes eaux entre deux lieux permettent aux groupes de traverser.

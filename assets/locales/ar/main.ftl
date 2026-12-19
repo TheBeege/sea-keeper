@@ -1723,3 +1723,13 @@ legend-rising = صاعدة
 legend-sinking = هابطة
 legend-updown-note = تجلب المياه الصاعدة مياهًا باردة غنية بالمغذيات من الأسفل. وتزيدها العواصف والرياح والمد وتحريك التيارات.
 legend-flow3d-note = تُظهر الأسهم إلى أين تذهب المياه، ملوّنةً بحسب حرارتها ومسرَّعةً كي تراها.
+
+# Animals on the move between patches
+log-wander = { $species } في رحلة
+feed-wander-hunger = الطعام قليل على هذا العدد. انطلقت مجموعة من { $species } بحثًا عن مياه أفضل.
+feed-wander-crowding = من شدة الازدحام، انطلقت مجموعة من { $species } نحو مياه أرحب.
+feed-wander-hunted = ظل { $eaters } يصطادونها، فانطلقت مجموعة من { $species } نحو مياه أكثر أمانًا.
+log-wander-arrived = { $species } وصل إلى مياه جديدة
+feed-wander-arrived = وصلت مجموعة { $species } المسافرة إلى مياه جديدة ومعها { $percent }% من أفرادها.
+log-wander-lost = { $species } مات جوعًا في الطريق
+feed-wander-lost = لم تجد مجموعة { $species } المسافرة ما تأكله في الطريق. المياه الجيدة بين مكانين تساعد المجموعات على العبور.
